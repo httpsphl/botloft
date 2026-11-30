@@ -134,6 +134,8 @@ uninstall() {
 		as_root rm -rf "$LIMITS_DIR"
 		as_root systemctl daemon-reload
 	fi
+	# The owner's own overrides (`systemctl edit botloft`), if any.
+	as_root rm -rf "$UNIT.d"
 	if [ -x "$BIN" ]; then
 		as_root "$BIN" tunnel remove >/dev/null 2>&1 || true
 	fi
@@ -142,10 +144,16 @@ uninstall() {
 		as_root apparmor_parser -R "$APPARMOR_PROFILE" >/dev/null 2>&1 || true
 		as_root rm -f "$APPARMOR_PROFILE"
 	fi
+	# apparmor_parser keeps a compiled copy of the profile, one per kernel.
+	for cached in /var/cache/apparmor/*/botloft-bwrap; do
+		if [ -e "$cached" ]; then as_root rm -f "$cached"; fi
+	done
 	if [ "$purge" = "yes" ]; then
+		# Each user is a member of the next one's group: in this order, no
+		# group still has members when it goes.
+		remove_user "$BROWSER"
 		remove_user "$ACCOUNT"
 		remove_user "$AGENTS"
-		remove_user "$BROWSER"
 		as_root rm -rf "$DATA" "$AGENTS_HOME" "$BROWSER_HOME"
 		say "Botloft, its data and the $ACCOUNT, $AGENTS and $BROWSER users were removed."
 	else
