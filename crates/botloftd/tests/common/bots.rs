@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use botloft_core::ids::BotId;
+use botloft_core::ids::{BotId, ConversationId};
 use botloft_core::protocol::BotState;
 use botloftd::runtime::fake::FakeProcess;
 use serde_json::{Value, json};
@@ -42,6 +42,23 @@ impl TestDaemon {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
         panic!("bot never reached {state:?}; it is {last:?}");
+    }
+
+    /// Waits up to 5 s for one conversation to reach `state`.
+    pub async fn until_conversation_state(&self, conversation: &ConversationId, state: BotState) {
+        let mut last = None;
+        for _ in 0..500 {
+            last = self
+                .daemon
+                .supervisor
+                .status_of(conversation)
+                .map(|(s, _)| s);
+            if last == Some(state) {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        panic!("conversation never reached {state:?}; it is {last:?}");
     }
 }
 

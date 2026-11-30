@@ -181,6 +181,8 @@ async fn compacting_one_conversation_wakes_only_that_one() {
     let mut app = t.session().await;
     let (_bot, id) = sleeping_bot(&t, &mut app).await;
     let other = open(&mut app, &id).await;
+    // A new conversation is asleep once the supervisor knows it.
+    t.until_conversation_state(&other, BotState::Sleeping).await;
     let compact = json!({ "botId": id, "conversationId": other });
     app.call("bots.compact", compact).await.expect("compact");
 
