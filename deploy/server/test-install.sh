@@ -59,9 +59,16 @@ grep -q "^# the owner's line$" "$config" || fail "a second install replaced the 
 sh "$INSTALL" --uninstall
 [ ! -e /usr/local/bin/botloftd ] || fail "--uninstall left the daemon"
 [ -f "$config" ] || fail "--uninstall removed the data"
-sh "$INSTALL" --uninstall --purge
-if id botloft >/dev/null 2>&1; then fail "--purge left the botloft user"; fi
-if id botloft-agents >/dev/null 2>&1; then fail "--purge left the botloft-agents user"; fi
+# An override the owner made with `systemctl edit botloft`.
+mkdir -p /etc/systemd/system/botloft.service.d
+purged="$(sh "$INSTALL" --uninstall --purge 2>&1)"
+echo "$purged"
+if echo "$purged" | grep -q "not removed"; then fail "--purge warned about a user or group"; fi
+for name in botloft botloft-agents botloft-browser botloft-tunnel; do
+	if id "$name" >/dev/null 2>&1; then fail "--purge left the $name user"; fi
+	if getent group "$name" >/dev/null 2>&1; then fail "--purge left the $name group"; fi
+done
+[ ! -e /etc/systemd/system/botloft.service.d ] || fail "--purge left the service's overrides"
 [ ! -e /var/lib/botloft ] || fail "--purge left the data"
 [ ! -e /var/lib/botloft-agents ] || fail "--purge left the agents' home"
 # shellcheck source=/dev/null
