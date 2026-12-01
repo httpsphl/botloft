@@ -19,7 +19,9 @@ command -v setpriv >/dev/null 2>&1 || {
 }
 command -v setpriv >/dev/null 2>&1 || fail "no setpriv here"
 
-BOTLOFT_FROM="$daemon" BOTLOFT_NO_SERVICE=1 BOTLOFT_NO_CLAUDE=1 sh /src/deploy/server/install.sh >/dev/null
+# No box (a container has no user namespaces for bubblewrap; test-sandbox.sh
+# covers the box) and no browser: neither is what this checks.
+BOTLOFT_FROM="$daemon" BOTLOFT_NO_SERVICE=1 BOTLOFT_NO_CLAUDE=1 BOTLOFT_NO_BOX=1 BOTLOFT_NO_BROWSER=1 sh /src/deploy/server/install.sh >/dev/null
 
 # The stand-in: its version, and who it ran as with which capabilities.
 bin="/var/lib/botloft-agents/.local/bin"
