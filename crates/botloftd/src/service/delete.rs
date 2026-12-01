@@ -132,6 +132,13 @@ fn release(daemon: &Daemon, bot: &BotId) {
     if let Err(err) = daemon.keys.remove(&daemon.paths.secrets(), bot, None) {
         tracing::warn!(bot = %bot, "could not remove the agent's keys: {err}");
     }
+    // And its own home on a server, when it had one (spec 42.5).
+    let home = daemon.paths.own_home(bot);
+    if home.exists()
+        && let Err(err) = std::fs::remove_dir_all(&home)
+    {
+        tracing::warn!(bot = %bot, "could not remove the agent's home: {err}");
+    }
 }
 
 /// What the other bots should hear about the unfinished tasks a deleted

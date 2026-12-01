@@ -33,18 +33,27 @@ fn made() -> Vec<String> {
             link: "/bin".into(),
         },
     ];
-    let writable = [
-        PathBuf::from("/var/lib/botloft/workspaces/ops"),
-        PathBuf::from("/srv/site"),
-    ];
     texts(&plan(
         &setup(),
         &system,
-        Path::new("/var/lib/botloft-agents/.local/bin/claude"),
+        Path::new("/opt/claude/claude"),
         &["-p".into(), "--verbose".into()],
         Path::new("/var/lib/botloft/workspaces/ops/scout"),
-        &writable,
+        &place(),
     ))
+}
+
+fn place() -> Place {
+    Place {
+        writable: vec![
+            PathBuf::from("/var/lib/botloft/workspaces/ops"),
+            PathBuf::from("/srv/site"),
+        ],
+        home: Some(PathBuf::from(
+            "/var/lib/botloft/workspaces/.botloft/homes/bot_1",
+        )),
+        logins: vec![PathBuf::from(".claude/.credentials.json")],
+    }
 }
 
 #[test]
@@ -53,7 +62,7 @@ fn the_box_writes_only_its_own_folders() {
     assert_eq!(
         after(&plan, "--bind"),
         [
-            "/var/lib/botloft-agents",
+            "/var/lib/botloft/workspaces/.botloft/homes/bot_1",
             "/var/lib/botloft/workspaces/ops",
             "/srv/site",
             "/var/lib/botloft/workspaces/.botloft/box/mcp.sock",
@@ -102,7 +111,7 @@ fn the_box_reaches_botloft_and_the_internet_through_its_bridges() {
             "127.0.0.1:45710=/run/botloft/mcp.sock",
             "127.0.0.1:3128=/run/botloft/gate.sock",
             "--",
-            "/var/lib/botloft-agents/.local/bin/claude",
+            "/opt/claude/claude",
             "-p",
             "--verbose",
         ]
@@ -115,14 +124,57 @@ fn the_box_reaches_botloft_and_the_internet_through_its_bridges() {
 }
 
 #[test]
-fn a_program_in_sight_is_not_mounted_again_and_one_elsewhere_is() {
-    // In the agents' home: Claude Code's own link, which cannot be mounted
-    // over. Mounting it made bubblewrap fail before Claude Code ran.
+fn each_agent_has_its_own_home_and_shares_only_the_login() {
     let plan = made();
+    let at = |flag: &str, source: &str| {
+        plan.windows(3)
+            .find(|three| three[0] == flag && three[1] == source)
+            .map(|three| three[2].clone())
+    };
+    // Its own folder, where the agents' home is: HOME stays the same.
+    assert_eq!(
+        at("--bind", "/var/lib/botloft/workspaces/.botloft/homes/bot_1").as_deref(),
+        Some("/var/lib/botloft-agents")
+    );
+    // Of the agents' home, only the login, after the home it lies in.
+    let login = "/var/lib/botloft-agents/.claude/.credentials.json";
+    assert_eq!(at("--bind-try", login).as_deref(), Some(login));
+    let home_at = plan
+        .iter()
+        .position(|part| part == "/var/lib/botloft-agents");
+    let login_at = plan.iter().position(|part| part == login);
+    assert!(home_at < login_at);
     assert!(
-        !after(&plan, "--ro-bind-try")
+        !after(&plan, "--bind")
             .iter()
-            .any(|path| path.contains("claude"))
+            .any(|path| path == "/var/lib/botloft-agents")
+    );
+    // A box that needs no home has none.
+    let bare = texts(&super::plan(
+        &setup(),
+        &[],
+        Path::new("/usr/bin/true"),
+        &[],
+        Path::new("/"),
+        &Place::default(),
+    ));
+    assert!(
+        !bare
+            .iter()
+            .any(|part| part.starts_with("/var/lib/botloft-agents"))
+    );
+}
+
+#[test]
+fn a_program_in_sight_is_not_mounted_again_and_one_elsewhere_is() {
+    // Claude Code's, in the agents' home, which the box no longer shows:
+    // its real file, read-only (agent_command resolves the link).
+    let in_home = texts(&plan_for(Path::new(
+        "/var/lib/botloft-agents/.local/share/claude/versions/2.1.333",
+    )));
+    assert!(
+        after(&in_home, "--ro-bind-try")
+            .contains(&"/var/lib/botloft-agents/.local/share/claude/versions/2.1.333".to_owned())
     );
     let elsewhere = texts(&plan_for(Path::new("/opt/tools/claude")));
     assert!(after(&elsewhere, "--ro-bind-try").contains(&"/opt/tools/claude".to_owned()));
@@ -141,13 +193,21 @@ fn plan_for(program: &Path) -> Vec<OsString> {
         program,
         &[],
         Path::new("/var/lib/botloft/workspaces/ops/scout"),
-        &[PathBuf::from("/var/lib/botloft/workspaces/ops")],
+        &Place {
+            writable: vec![PathBuf::from("/var/lib/botloft/workspaces/ops")],
+            ..place()
+        },
     )
 }
 
 #[test]
 fn without_a_box_the_command_is_the_program_itself() {
     // No box was set in this process's tests.
-    let command = agent_command(Path::new("/bin/echo"), &["hi".into()], Path::new("/"), &[]);
+    let command = agent_command(
+        Path::new("/bin/echo"),
+        &["hi".into()],
+        Path::new("/"),
+        &Place::default(),
+    );
     assert_eq!(command.get_program(), "/bin/echo");
 }

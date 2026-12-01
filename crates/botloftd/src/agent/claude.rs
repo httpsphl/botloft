@@ -121,6 +121,10 @@ impl Agent for ClaudeAgent {
         args
     }
 
+    fn login_files(&self) -> &'static [&'static str] {
+        &[".claude/.credentials.json"]
+    }
+
     fn extra_env(&self, _workspace: &Path) -> Vec<(OsString, OsString)> {
         // Loads the work folder's CLAUDE.md with the bot's memory.
         vec![(OsString::from(ADDITIONAL_MEMORY), OsString::from("1"))]

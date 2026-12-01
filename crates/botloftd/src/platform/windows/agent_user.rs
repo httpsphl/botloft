@@ -42,7 +42,7 @@ pub fn agent_command(
     program: &Path,
     args: &[std::ffi::OsString],
     cwd: &Path,
-    _writable: &[PathBuf],
+    _place: &crate::platform::Place,
 ) -> Command {
     let mut command = Command::new(program);
     command.args(args).current_dir(cwd);

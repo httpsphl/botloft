@@ -15,6 +15,8 @@ use std::path::{Path, PathBuf};
 pub use helper::run_helper;
 
 #[cfg(unix)]
+pub use unix::make_own_home;
+#[cfg(unix)]
 pub use unix::{BoxSetup, agent_command, boxed, check_box, own_addresses, use_box};
 #[cfg(unix)]
 pub use unix::{
@@ -36,6 +38,20 @@ pub use windows::{
 };
 #[cfg(windows)]
 pub use windows::{agent_command, boxed, own_addresses};
+
+/// Where an agent's box lets it be (spec 42.5). Without a box, only the
+/// working folder counts: the agent sees what its user sees.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Place {
+    /// The folders it writes in.
+    pub writable: Vec<PathBuf>,
+    /// Its own home, shown where the agents' home is; none for a box that
+    /// needs no home.
+    pub home: Option<PathBuf>,
+    /// The engine's login in the agents' home, relative to it: the one part
+    /// of that home every agent shares.
+    pub logins: Vec<PathBuf>,
+}
 
 /// What the system lets Botloft and its agents take together (spec 42.4).
 /// What it does not say is left out.
