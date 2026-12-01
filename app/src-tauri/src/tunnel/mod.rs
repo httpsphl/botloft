@@ -82,17 +82,6 @@ pub async fn tunnel_open(app: AppHandle, spec: TunnelSpec) -> Result<u16, String
         .map_err(|err| format!("failed: {err}"))?
 }
 
-/// The port of the tunnel that runs, for the island, which never opens one.
-/// It runs on the main thread: while a tunnel opens and holds the lock, the
-/// answer is none, and the island asks again.
-#[tauri::command]
-pub fn tunnel_port(app: AppHandle) -> Option<u16> {
-    let tunnels = app.state::<Tunnels>();
-    let mut slot = tunnels.0.try_lock().ok()?;
-    let running = slot.as_mut()?;
-    running.alive().then_some(running.port)
-}
-
 /// Stops the tunnel when the app goes back to this computer, after one
 /// that is opening.
 #[tauri::command]

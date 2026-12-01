@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FakeBotloft } from "./fake";
 
-describe("the fake's island methods", () => {
+describe("the fake's methods for the home", () => {
   it("lists what waits with the phone's rules, oldest first", async () => {
     const fake = new FakeBotloft();
     const ops = fake.addCrew("Ops");

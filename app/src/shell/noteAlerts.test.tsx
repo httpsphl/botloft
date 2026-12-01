@@ -1,15 +1,12 @@
 import { act, cleanup } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../lib/fake";
 import { FakeHost } from "../lib/fakeHost";
 import { crewOpened, renderApp } from "../test/app";
 import { prefs, resetPrefs } from "./prefs";
 
-// A question asked or a note left needs the owner (spec 23.10). Without the
-// island, which shows them itself (31.6), a Windows notification tells.
-beforeEach(() => {
-  prefs.island.set(false);
-});
+// A question asked or a note left needs the owner (spec 23.10): a Windows
+// notification tells.
 
 afterEach(() => {
   cleanup();

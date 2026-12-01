@@ -1,6 +1,6 @@
 // Settings, "Notifications" (spec 15.1): when Botloft tells the owner, with
 // a Windows notification while it is not in front, and whether a sound
-// goes with it. The island has its own part (spec 31.9).
+// goes with it.
 
 import { useT } from "../../i18n";
 import { SYSTEM } from "../../lib/system";

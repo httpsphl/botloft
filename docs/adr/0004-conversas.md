@@ -12,7 +12,7 @@ O código não tem id de conversa em lugar nenhum (mapa lido em 2026-11-12). Est
 - o token do MCP, que diz de quem é uma chamada de ferramenta;
 - o chat, as entregas, as perguntas ao dono, as tarefas entre agentes e o "lido até";
 - o contexto, a compactação, as tarefas em segundo plano e o botão Parar;
-- as telas que mostram ou mandam mensagem: barra lateral, chat, ilha, celular e busca.
+- as telas que mostram ou mandam mensagem: barra lateral, chat, celular e busca.
 
 ## Decisões do dono (2026-11-12)
 

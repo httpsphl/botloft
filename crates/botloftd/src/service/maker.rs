@@ -18,7 +18,7 @@ const NAME: &str = "Maker";
 /// Its handle, the same in every language (spec 36.13).
 const HANDLE: &str = "maker";
 /// White: the app draws every mascot in this color as the Maker's, in the
-/// chat, the island and everywhere else (spec 36.3). No other bot takes it.
+/// chat and everywhere else (spec 36.3). No other bot takes it.
 pub(crate) const COLOR: &str = "#FFFFFF";
 
 /// Its name and role in the language the owner reads the app in.

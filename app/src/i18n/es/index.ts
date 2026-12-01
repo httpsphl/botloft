@@ -18,7 +18,6 @@ import { desktop } from "./desktop";
 import { files } from "./files";
 import { home } from "./home";
 import { instructions } from "./instructions";
-import { island } from "./island";
 import { keys } from "./keys";
 import { logins } from "./logins";
 import { maker } from "./maker";
@@ -65,7 +64,6 @@ export const es: Messages = {
   instructions,
   versions,
   agentCards,
-  island,
   keys,
   messages,
   overview,

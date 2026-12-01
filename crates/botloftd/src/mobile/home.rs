@@ -10,7 +10,7 @@ use botloft_core::protocol::{
 
 use super::Mobile;
 use super::bridge::blocking_result;
-use crate::service::{ApiError, bots, island, routines};
+use crate::service::{ApiError, bots, home, routines};
 use crate::state::Daemon;
 
 /// The routines that wait for the owner's tap (spec 20.2), of agents that
@@ -61,7 +61,7 @@ impl Mobile {
             FromPhone::Home { since } => {
                 let home = blocking_result(daemon, move |daemon| ToPhone::Home {
                     shortcuts: shortcuts(daemon),
-                    today: island::today(daemon, ActivityTodayParams { since }).ok(),
+                    today: home::today(daemon, ActivityTodayParams { since }).ok(),
                 })
                 .await;
                 if let Some(home) = home {

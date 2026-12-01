@@ -1,5 +1,5 @@
-//! What every crew did since a moment (spec 31.4), counted from the tables
-//! without a bot's turn: the island's "Today" card.
+//! What every crew did since a moment (spec 15.1), counted from the tables
+//! without a bot's turn: the home's "Today".
 
 use botloft_core::protocol::{BusyBot, DayActivity, EditLines};
 use rusqlite::{OptionalExtension, params};

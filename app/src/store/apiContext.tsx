@@ -7,8 +7,7 @@ import type { BotloftApi } from "../lib/api";
 
 export const ApiContext = createContext<BotloftApi | null>(null);
 
-/** Provides `api` alone, for a page with no store of its own: the island
- *  (spec 31.3) reads with the home's hooks. */
+/** Provides `api` alone, for a part with no store of its own. */
 export function ApiProvider({ api, children }: { api: BotloftApi; children: ReactNode }) {
   return <ApiContext.Provider value={api}>{children}</ApiContext.Provider>;
 }

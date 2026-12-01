@@ -277,7 +277,6 @@ describe("the page of settings", () => {
       "Chat",
       "Instructions for all",
       "Notifications",
-      "Island",
       "Account and phone",
       "Tools",
       "Logins",

@@ -35,9 +35,6 @@
     "allow-open-url",
     "allow-open-at-sign-in",
     "allow-launched-at-sign-in",
-    "allow-quiet-now",
-    "allow-main-in-front",
-    "allow-set-summon",
     "allow-download-save",
     "allow-download-temp",
     "allow-download-write",
@@ -45,7 +42,6 @@
     "allow-upload-pick",
     "allow-upload-read",
     "allow-tunnel-open",
-    "allow-tunnel-port",
     "allow-tunnel-close"
   ]
 }

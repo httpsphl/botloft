@@ -36,17 +36,6 @@ function pref<T extends Value>(key: string, fallback: T, allowed: readonly T[]):
       listener();
     }
   };
-  // Another window of the app (the island, spec 31.3) changed it.
-  if (typeof window !== "undefined") {
-    window.addEventListener("storage", (event) => {
-      if (event.key === key) {
-        current = read();
-        for (const listener of listeners) {
-          listener();
-        }
-      }
-    });
-  }
   return {
     get: () => current,
     set,
@@ -83,18 +72,6 @@ export const prefs = {
   notifyDone: pref<boolean>("botloft.notifyDone", false, ON_OFF),
   /** A Windows notification when a routine fails (spec 20.9). */
   notifyRoutineFailed: pref<boolean>("botloft.notifyRoutineFailed", true, ON_OFF),
-  /** The island at the top of the screen (spec 31). */
-  island: pref<boolean>("botloft.island", true, ON_OFF),
-  /** Which screen the island sits on: the main one, or where the mouse is. */
-  islandScreen: pref<"primary" | "mouse">("botloft.islandScreen", "primary", ["primary", "mouse"]),
-  /** The island cheers when an agent finishes (spec 31.4). */
-  islandCheer: pref<boolean>("botloft.islandCheer", true, ON_OFF),
-  /** The island hides while Botloft's window is in front (spec 31.6). */
-  islandHideWithApp: pref<boolean>("botloft.islandHideWithApp", true, ON_OFF),
-  /** Holding the right Ctrl alone calls the island (spec 31.6). */
-  islandSummon: pref<boolean>("botloft.islandSummon", true, ON_OFF),
-  /** How long the right Ctrl is held, in milliseconds. */
-  islandHold: pref<"500" | "1000" | "2000">("botloft.islandHold", "1000", ["500", "1000", "2000"]),
   /** The mark on the app's icon also shows while a bot is unread. */
   markReplies: pref<boolean>("botloft.markReplies", true, ON_OFF),
   /** A short sound with each of those. */

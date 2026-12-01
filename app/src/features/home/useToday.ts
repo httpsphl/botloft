@@ -1,7 +1,7 @@
 // What the crews did since midnight, as the daemon counts it
-// (`activity.today`, spec 31.4), without a turn of any agent. Read when the
+// (`activity.today`, spec 15.1), without a turn of any agent. Read when the
 // page opens and again when a turn ends, the turns of a second read once.
-// The home's "Today" (15.1) and the island's (31.4) show it.
+// The home's "Today" shows it.
 
 import { useEffect, useState } from "react";
 import type { DayActivity } from "../../lib/protocol.gen";

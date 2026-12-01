@@ -4,7 +4,7 @@
 // Read when the page opens and when the connection comes back, and again
 // when a request, a question, a request for a key or a bot's state changes,
 // the changes of 200 ms read once. The home answers questions from the
-// store; the island (spec 31.5) shows these cards.
+// store.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ApprovalCard, KeyCard, QuestionCard } from "../../lib/protocol.gen";

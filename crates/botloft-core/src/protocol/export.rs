@@ -39,10 +39,10 @@ mod crew_access;
 mod desktop;
 #[path = "export_devices.rs"]
 mod devices;
+#[path = "export_home.rs"]
+mod home;
 #[path = "export_imports.rs"]
 mod imports;
-#[path = "export_island.rs"]
-mod island;
 #[path = "export_keys.rs"]
 mod keys;
 #[path = "export_logins.rs"]
@@ -259,7 +259,7 @@ fn export_bindings() {
     cloud::decls(&mut out);
     mobile::decls(&mut out);
     devices::decls(&mut out);
-    island::decls(&mut out);
+    home::decls(&mut out);
     keys::decls(&mut out);
     changes::decls(&mut out);
     connectors::decls(&mut out);
@@ -508,7 +508,7 @@ fn export_bindings() {
     cloud::methods(&mut out);
     mobile::methods(&mut out);
     devices::methods(&mut out);
-    island::methods(&mut out);
+    home::methods(&mut out);
     keys::methods(&mut out);
     changes::methods(&mut out);
     connectors::methods(&mut out);

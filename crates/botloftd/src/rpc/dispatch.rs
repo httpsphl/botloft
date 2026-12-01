@@ -9,9 +9,9 @@ use super::jsonrpc::{RpcError, empty_params};
 use crate::approvals;
 use crate::service::{
     self, ApiError, ApiResult, agents, archive, attachments, autobackup, backup, bots, catalog,
-    chat, cloud, conversations, crew_access, crews, delete, deliveries, desktop, files, island,
-    keys, lead, mcp, mcp_claude, messages, mobile, models, modes, permissions, questions,
-    reactions, routines, rules, screens, settings, tasks, usage, versions,
+    chat, cloud, conversations, crew_access, crews, delete, deliveries, desktop, files, home, keys,
+    lead, mcp, mcp_claude, messages, mobile, models, modes, permissions, questions, reactions,
+    routines, rules, screens, settings, tasks, usage, versions,
 };
 use crate::state::Daemon;
 
@@ -190,8 +190,8 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::ROUTINES_RUNS => reply(routines::runs(daemon, parse(params)?)),
         method::TASKS_LIST => reply(tasks::list(daemon, parse(params)?)),
         method::BROWSER_LIST => reply(Ok(daemon.browsers.list())),
-        method::CARDS_LIST => reply(Ok::<_, ApiError>(island::cards(daemon))),
-        method::ACTIVITY_TODAY => reply(island::today(daemon, parse(params)?)),
+        method::CARDS_LIST => reply(Ok::<_, ApiError>(home::cards(daemon))),
+        method::ACTIVITY_TODAY => reply(home::today(daemon, parse(params)?)),
         method::KEYS_LIST => reply(keys::list(daemon, parse(params)?)),
         method::KEYS_SET => reply(keys::set(daemon, parse(params)?)),
         method::KEYS_DELETE => reply(keys::delete(daemon, parse(params)?)),

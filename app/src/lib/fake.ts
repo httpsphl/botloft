@@ -21,9 +21,9 @@ import { crewHandlers } from "./fakeCrews";
 import { FakeDesktop } from "./fakeDesktop";
 import { deviceHandlers } from "./fakeDevices";
 import { FakeFiles } from "./fakeFiles";
+import { homeHandlers } from "./fakeHome";
 import { FakeImports } from "./fakeImports";
 import { instructionsHandlers } from "./fakeInstructions";
-import { islandHandlers } from "./fakeIsland";
 import { FakeKeys } from "./fakeKeys";
 import { FakeLesson } from "./fakeLesson";
 import { FakeLogins } from "./fakeLogins";
@@ -402,7 +402,7 @@ export class FakeBotloft implements BotloftApi {
     ...usageHandlers(this),
     ...instructionsHandlers(this),
     ...this.versions.handlers(),
-    ...islandHandlers(this),
+    ...homeHandlers(this),
     ...backupHandlers(this),
     ...cloudHandlers(this),
     ...autoBackupHandlers(this),

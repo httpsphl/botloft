@@ -1,4 +1,4 @@
-//! What the island reads (spec 31): the cards that wait for the owner, as
+//! What the home reads (spec 15.1): the cards that wait for the owner, as
 //! the phone sees them but with no account, the requests for a key, which
 //! only the app sees, and what the crews did today.
 
@@ -84,7 +84,7 @@ async fn ask_key(mcp: &mut Mcp, name: &str, why: &str) {
 }
 
 #[tokio::test]
-async fn the_island_sees_what_waits_as_the_phone_does_without_an_account() {
+async fn the_home_sees_what_waits_as_the_phone_does_without_an_account() {
     let t = TestDaemon::start_supervised().await;
     let mut app = t.session().await;
     let (bot, process, mut mcp) = lead(&t, &mut app).await;
@@ -115,7 +115,7 @@ async fn the_island_sees_what_waits_as_the_phone_does_without_an_account() {
     assert_eq!(approvals[0]["text"], "git status");
     assert_eq!(approvals[0]["explanation"], "Shows what changed");
     assert_eq!(approvals[0]["bot"]["name"], "Lead");
-    // Which bot, for the app's home and the island to open its chat.
+    // Which bot, for the app's home to open its chat.
     assert_eq!(approvals[0]["bot"]["id"], bot["id"]);
     assert_eq!(cards["questions"][0]["bot"]["id"], bot["id"]);
     assert_eq!(approvals[0]["crew"], "Ops");

@@ -16,7 +16,7 @@ export const home = {
   working: "Working now",
   replies: "New replies",
   crews: "Crews",
-  /** What the crews did since midnight, counted by Botloft (spec 31.4). */
+  /** What the crews did since midnight, counted by Botloft (spec 15.1). */
   today: {
     title: "Today",
     nothing: "Nothing done yet today.",
