@@ -5,10 +5,12 @@
 import { Fragment, type ReactNode } from "react";
 import type { Bot, BotId, Crew, CrewId } from "../../lib/protocol.gen";
 import { BotAvatar } from "../bots/BotAvatar";
+import { CrewMark } from "../crews/CrewMark";
 
 export interface Group<T> {
   bot: Bot;
-  crew: string;
+  /** `null` when the crew is not in the store (an archived one). */
+  crew: Crew | null;
   items: T[];
 }
 
@@ -25,12 +27,14 @@ export function groupByAgent<T extends { botId: BotId }>(
     if (!bot || (only !== null && item.botId !== only)) {
       continue;
     }
-    const group = groups.get(bot.id) ?? { bot, crew: crews[bot.crewId]?.name ?? "", items: [] };
+    const group = groups.get(bot.id) ?? { bot, crew: crews[bot.crewId] ?? null, items: [] };
     group.items.push(item);
     groups.set(bot.id, group);
   }
   return [...groups.values()].sort(
-    (a, b) => a.crew.localeCompare(b.crew) || a.bot.name.localeCompare(b.bot.name),
+    (a, b) =>
+      (a.crew?.name ?? "").localeCompare(b.crew?.name ?? "") ||
+      a.bot.name.localeCompare(b.bot.name),
   );
 }
 
@@ -59,7 +63,12 @@ export function AgentGroups<T>({
           <h3 className="flex min-w-0 items-center gap-2 font-medium text-sm">
             <BotAvatar color={bot.color} size={20} still botId={bot.id} />
             <span className="truncate">{bot.name}</span>
-            {crew && <span className="truncate text-muted text-xs">{crew}</span>}
+            {crew && (
+              <span className="flex min-w-0 items-center gap-1 text-muted text-xs">
+                <CrewMark crew={crew} size={14} />
+                <span className="truncate">{crew.name}</span>
+              </span>
+            )}
           </h3>
           <ul className="flex flex-col gap-1.5">
             {items.map((item) => (

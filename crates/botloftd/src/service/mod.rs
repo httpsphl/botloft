@@ -15,6 +15,7 @@ pub mod cloud;
 pub mod conversations;
 pub mod costs;
 pub mod crew_access;
+pub mod crew_logo;
 pub mod crews;
 pub mod delete;
 pub mod deliveries;

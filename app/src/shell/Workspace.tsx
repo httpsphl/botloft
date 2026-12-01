@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { SettingsPage } from "../features/account/SettingsPage";
 import { BotAvatar } from "../features/bots/BotAvatar";
 import { BotView } from "../features/bots/BotView";
+import { CrewMark } from "../features/crews/CrewMark";
 import { CrewView } from "../features/crews/CrewView";
 import { Sidebar } from "../features/crews/Sidebar";
 import { AwayNotice } from "../features/desktop/AwayNotice";
@@ -204,9 +205,10 @@ function Breadcrumb() {
           <button
             type="button"
             onClick={() => selectCrew(crew.id)}
-            className="truncate text-ink-soft hover:text-ink"
+            className="flex min-w-0 items-center gap-1.5 text-ink-soft hover:text-ink"
           >
-            {crew.name}
+            <CrewMark crew={crew} size={16} />
+            <span className="truncate">{crew.name}</span>
           </button>
         </>
       )}

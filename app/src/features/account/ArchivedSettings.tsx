@@ -2,7 +2,6 @@
 // rest of the app does not show, with a way to bring each back or delete
 // it for good (spec 7.6).
 
-import { Users } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { useT } from "../../i18n";
 import { errorText } from "../../lib/api";
@@ -11,9 +10,9 @@ import type { Archive, Bot, Crew } from "../../lib/protocol.gen";
 import { useApi, useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Callout } from "../../ui/Callout";
-import { IconBadge } from "../../ui/ChatCard";
 import { BotAvatar } from "../bots/BotAvatar";
 import { DeleteBot } from "../bots/DeleteBot";
+import { CrewMark } from "../crews/CrewMark";
 import { DeleteCrew } from "../crews/DeleteCrew";
 import { Section } from "./settingsParts";
 
@@ -99,7 +98,7 @@ export function ArchivedSettings() {
           {archive.crews.map((crew) => (
             <Row
               key={crew.id}
-              icon={<IconBadge icon={Users} tone="quiet" />}
+              icon={<CrewMark crew={crew} size={28} />}
               name={crew.name}
               line={s.archivedCrew(botsOf(crew).length, fromNow(crew.archivedAt ?? 0))}
               busy={restoring === crew.id}

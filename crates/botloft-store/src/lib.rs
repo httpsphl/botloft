@@ -20,6 +20,7 @@ mod conversations;
 mod copier;
 mod costs;
 mod crew_access;
+mod crew_logos;
 mod crews;
 mod delete;
 mod deliveries;
@@ -62,6 +63,7 @@ pub use conversations::ConversationRecord;
 pub use copier::Copier;
 pub use costs::TurnCost;
 pub use crew_access::{AccessKinds, CrewAccessRecord};
+pub use crew_logos::LogoPictures;
 pub use deliveries::DeliveryOutcome;
 pub use history::Pruned;
 pub use key_scan::{Pasted, pasted_id};
@@ -218,6 +220,8 @@ pub(crate) mod tests {
                 lead_bot_id: None,
                 paused: false,
                 color: None,
+                logo: None,
+                logo_background: None,
                 auto_mode: false,
                 system: None,
                 created_at: 0,

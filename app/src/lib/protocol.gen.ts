@@ -120,6 +120,51 @@ export type ConversationId = string;
 export type DeviceId = string;
 
 /**
+ * How a crew's logo sits on a background, measured when it is saved
+ * (spec 43.2).
+ */
+export type LogoTone = "opaque" | "dark" | "light";
+
+/**
+ * The background the owner chose for the crew's logo (spec 43.2).
+ */
+export type LogoBackground = "light" | "dark" | "crew";
+
+/**
+ * That the crew has a logo. The picture itself comes from `crews.logo`, so
+ * that the crew stays small in every `crew.changed`.
+ */
+export type CrewLogo = { tone: LogoTone, 
+/**
+ * Unix time in milliseconds of the picture's last change: a new value
+ * means a new picture.
+ */
+updatedAt: number, };
+
+/**
+ * A picture as bytes, both ways: what the owner sends and what
+ * `crews.logo` returns.
+ */
+export type LogoImage = { mediaType: string, 
+/**
+ * The picture's bytes, base64.
+ */
+data: string, };
+
+export type CrewsSetLogoParams = { crewId: CrewId, 
+/**
+ * PNG, JPEG, WebP, GIF, BMP or ICO, up to 5 MiB; `null` removes the
+ * logo. Botloft keeps it as a PNG at most 256 px on its longer side.
+ */
+image: LogoImage | null, };
+
+export type CrewsSetLogoBackgroundParams = { crewId: CrewId, 
+/**
+ * `null` picks the background from the logo's tone.
+ */
+background: LogoBackground | null, };
+
+/**
  * A group of bots that can message each other and share a folder.
  */
 export type Crew = { id: CrewId, name: string, 
@@ -150,6 +195,15 @@ autoMode: boolean,
  * Color `#RRGGBB` the owner gave the crew; `null` for none.
  */
 color: string | null, 
+/**
+ * The crew's logo (spec 43); `null` while it has none.
+ */
+logo: CrewLogo | null, 
+/**
+ * The background the owner chose for the logo; `null` picks it from
+ * the logo's tone.
+ */
+logoBackground: LogoBackground | null, 
 /**
  * [`MAKER_CREW`] for the crew Botloft keeps for the Maker (spec 36.2),
  * which the app does not list with the owner's crews; `null` for the
@@ -3852,6 +3906,9 @@ export interface RpcMethods {
   "crews.create": { params: CrewsCreateParams; result: Crew };
   "crews.rename": { params: CrewsRenameParams; result: Crew };
   "crews.setColor": { params: CrewsSetColorParams; result: Crew };
+  "crews.setLogo": { params: CrewsSetLogoParams; result: Crew };
+  "crews.logo": { params: CrewIdParams; result: LogoImage | null };
+  "crews.setLogoBackground": { params: CrewsSetLogoBackgroundParams; result: Crew };
   "crews.setPaused": { params: CrewsSetPausedParams; result: Crew };
   "crews.setAutoMode": { params: CrewsSetAutoModeParams; result: Crew };
   "crews.setWorkFolder": { params: CrewsSetWorkFolderParams; result: Crew };

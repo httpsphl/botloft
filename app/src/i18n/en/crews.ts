@@ -4,7 +4,9 @@
 export const crews = {
   newCrew: "New crew",
   newBot: "New agent",
-  rename: "Rename",
+  /** The crew menu's item that opens the crew's name, color and logo. */
+  edit: "Edit crew",
+  save: "Save",
   /** The crew's automatic mode (spec 7.4): a switch in the new-crew form and in the crew's header. */
   autoMode: {
     label: "Automatic mode",
@@ -52,6 +54,29 @@ export const crews = {
     calm: "All quiet",
     noBots: "No agents yet",
   },
+  /** The crew's logo (spec 43), in the crew dialog. */
+  logo: {
+    label: "Logo",
+    hint: "Your company's or project's mark, to find this crew at a glance.",
+    choose: "Choose image…",
+    remove: "Remove",
+    drop: "Drop or paste an image",
+    background: "Background",
+    backgrounds: {
+      auto: "Automatic",
+      light: "Light",
+      dark: "Dark",
+      crew: "Crew color",
+    },
+    errors: {
+      logo_too_big: "This image is larger than 5 MB.",
+      logo_svg: "This SVG could not be read. Save it as a PNG and try again.",
+      logo_not_a_picture:
+        "This is not an image Botloft reads. Use PNG, JPEG, WebP, GIF, ICO or SVG.",
+      logo_empty: "This image has nothing to show: it is all see-through.",
+    },
+    failed: "Could not save the logo",
+  },
   dialog: {
     color: "Color",
     noColor: "No color",
@@ -69,7 +94,7 @@ export const crews = {
     chiefModel: "Chief's model",
     chiefName: "Chief",
     chiefRole: "Leads the crew: plans the work, suggests new agents and hands out tasks",
-    renameTitle: "Rename crew",
+    editTitle: "Edit crew",
     create: "Create crew",
     name: "Name",
     namePlaceholder: "Research",

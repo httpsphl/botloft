@@ -9,9 +9,9 @@ use super::jsonrpc::{RpcError, empty_params};
 use crate::approvals;
 use crate::service::{
     self, ApiError, ApiResult, agents, archive, attachments, autobackup, backup, bots, catalog,
-    chat, cloud, conversations, crew_access, crews, delete, deliveries, desktop, files, home, keys,
-    lead, mcp, mcp_claude, messages, mobile, models, modes, permissions, questions, reactions,
-    routines, rules, screens, settings, tasks, usage, versions,
+    chat, cloud, conversations, crew_access, crew_logo, crews, delete, deliveries, desktop, files,
+    home, keys, lead, mcp, mcp_claude, messages, mobile, models, modes, permissions, questions,
+    reactions, routines, rules, screens, settings, tasks, usage, versions,
 };
 use crate::state::Daemon;
 
@@ -41,6 +41,11 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::CREWS_CREATE => reply(crews::create(daemon, parse(params)?)),
         method::CREWS_RENAME => reply(crews::rename(daemon, parse(params)?)),
         method::CREWS_SET_COLOR => reply(crews::set_color(daemon, parse(params)?)),
+        method::CREWS_SET_LOGO => reply(crew_logo::set_logo(daemon, parse(params)?)),
+        method::CREWS_LOGO => reply(crew_logo::logo(daemon, parse(params)?)),
+        method::CREWS_SET_LOGO_BACKGROUND => {
+            reply(crew_logo::set_logo_background(daemon, parse(params)?))
+        }
         method::CREWS_SET_PAUSED => reply(crews::set_paused(daemon, parse(params)?)),
         method::CREWS_SET_AUTO_MODE => reply(crews::set_auto_mode(daemon, parse(params)?)),
         method::CREWS_SET_WORK_FOLDER => reply(crews::set_work_folder(daemon, parse(params)?)),

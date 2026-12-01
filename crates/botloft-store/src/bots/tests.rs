@@ -14,6 +14,8 @@ fn setup() -> (Store, CrewId) {
         lead_bot_id: None,
         paused: false,
         color: None,
+        logo: None,
+        logo_background: None,
         auto_mode: false,
         system: None,
         created_at: 1,

@@ -83,6 +83,8 @@ mod tests {
                   token_hash, session_id, created_at)
                   VALUES ('bot_1', 'crw_1', 'Scout', 'scout', 'scout', 'r', 'i', 'c', 'h', 's', 1);
                  INSERT INTO settings (key, value) VALUES ('k', 'v');
+                 INSERT INTO crew_logos (crew_id, image, thumb, tone, updated_at)
+                  VALUES ('crw_1', x'89', x'89', 'dark', 1);
                  INSERT INTO turn_costs (bot_id, at, cost) VALUES ('bot_1', 1, 0.5);",
             )
             .expect("rows");
@@ -93,6 +95,8 @@ mod tests {
         assert_eq!(count(&copy, "crews"), 1);
         assert_eq!(count(&copy, "bots"), 1);
         assert_eq!(count(&copy, "settings"), 1);
+        // The logo goes along: it is the crew's, not a conversation (spec 43).
+        assert_eq!(count(&copy, "crew_logos"), 1);
         assert_eq!(count(&copy, "turn_costs"), 0);
         let (session, token): (Option<String>, Option<String>) = copy
             .query_row("SELECT session_id, token_hash FROM bots", [], |row| {

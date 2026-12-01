@@ -60,6 +60,8 @@ pub fn create(daemon: &Daemon, params: CrewsCreateParams) -> ApiResult<Crew> {
         paused: false,
         auto_mode: params.auto_mode.unwrap_or(false),
         color: None,
+        logo: None,
+        logo_background: None,
         system: None,
         created_at: now_ms(),
         archived_at: None,

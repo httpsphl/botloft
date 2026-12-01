@@ -17,6 +17,7 @@ import { cloudHandlers } from "./fakeCloud";
 import { FakeConversation } from "./fakeConversation";
 import { FakeConversations } from "./fakeConversations";
 import { FakeCrewAccess } from "./fakeCrewAccess";
+import { crewLogoHandlers } from "./fakeCrewLogo";
 import { crewHandlers } from "./fakeCrews";
 import { FakeDesktop } from "./fakeDesktop";
 import { deviceHandlers } from "./fakeDevices";
@@ -373,6 +374,7 @@ export class FakeBotloft implements BotloftApi {
       bots: [...this.bots.values()].filter((bot) => bot.archivedAt !== null),
     }),
     ...crewHandlers(this),
+    ...crewLogoHandlers(this),
     ...botHandlers(this),
     ...catalogHandlers(this),
     ...this.chat.handlers(),

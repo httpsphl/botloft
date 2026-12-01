@@ -36,6 +36,7 @@ pub mod limits;
 pub mod local;
 pub mod logging;
 pub mod logins;
+pub mod logo;
 pub mod loops;
 pub mod mcp_secrets;
 pub mod media;

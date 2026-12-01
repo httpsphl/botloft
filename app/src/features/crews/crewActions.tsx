@@ -40,7 +40,9 @@ export interface CrewActions {
   openFolder: (() => void) | null;
   /** Turns the crew's automatic mode on or off (spec 7.4). */
   setAutoMode(enabled: boolean): void;
-  /** Rename, the folder, archive and delete. */
+  /** Opens the crew's name, color and logo (spec 43). */
+  edit(): void;
+  /** Edit, the folder, archive and delete. */
   items: MenuItem[];
   /** The dialog an action opened, `null` while none is. */
   dialogs: ReactNode | null;
@@ -127,13 +129,15 @@ export function useCrewActions(crew: Crew): CrewActions {
   return {
     newBot: { label: t.crews.newBot, icon: Plus, onSelect: () => setOpen("bot") },
     agency: { label: t.catalog.open, onSelect: () => setOpen("agency") },
+    /** Opens the crew's name, color and logo (spec 43). */
+    edit: () => setOpen("rename"),
     openFolder,
     setAutoMode,
     pause: crew.paused
       ? { label: words.resume, icon: Play, onSelect: () => setPaused(false) }
       : { label: words.pause, icon: Pause, onSelect: () => setPaused(true) },
     items: [
-      { label: t.crews.rename, icon: Pencil, onSelect: () => setOpen("rename") },
+      { label: t.crews.edit, icon: Pencil, onSelect: () => setOpen("rename") },
       // A server's folders are not this computer's to open or pick.
       ...(openFolder
         ? [

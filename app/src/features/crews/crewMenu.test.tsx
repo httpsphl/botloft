@@ -40,7 +40,7 @@ describe("a crew's right-click menu", () => {
       "New agent",
       "Pause crew",
       "Move up",
-      "Rename",
+      "Edit crew",
       "Open work folder",
       "Change work folder…",
       "Archive crew",
@@ -65,8 +65,8 @@ describe("a crew's right-click menu", () => {
     fireEvent.click(item(rightClick("Site"), "Open work folder"));
     await waitFor(() => expect(host.opened).toEqual([site.workFolder]));
 
-    fireEvent.click(item(rightClick("Site"), "Rename"));
-    expect(await screen.findByRole("dialog", { name: /Rename/ })).toBeDefined();
+    fireEvent.click(item(rightClick("Site"), "Edit crew"));
+    expect(await screen.findByRole("dialog", { name: /Edit crew/ })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     fireEvent.click(item(rightClick("Site"), "Delete crew"));
