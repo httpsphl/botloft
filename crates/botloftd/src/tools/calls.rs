@@ -22,7 +22,8 @@ use super::question::{self, ASK_OWNER, TELL_OWNER};
 use super::share::{self, SHARE_FILE};
 use super::signal::{self, SEND_SIGNAL};
 use super::{
-    activity, crew_reach, history, nothing_new, overview, retry, routine_change, templates, wait,
+    activity, crew_logo, crew_reach, history, nothing_new, overview, retry, routine_change,
+    templates, wait,
 };
 use crate::seat::Seat;
 use crate::service::tasks::{self, BotMessage};
@@ -64,6 +65,9 @@ pub(super) fn call(daemon: &Daemon, bot: &Seat, params: &Value) -> Result<Value,
             retry::RETRY_AGENT => parse(arguments).and_then(|args| retry::call(daemon, bot, args)),
             activity::CREW_ACTIVITY => {
                 parse(arguments).and_then(|args| activity::call(daemon, bot, args))
+            }
+            crew_logo::SET_CREW_LOGO => {
+                parse(arguments).and_then(|args| crew_logo::call(daemon, bot, args))
             }
             overview::CREWS_OVERVIEW => {
                 parse(arguments).and_then(|args| overview::call(daemon, bot, args))

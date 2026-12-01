@@ -41,6 +41,7 @@ export const tools = {
     nothing_new: "Nothing new to report",
     change_bot: "Change an agent",
     ask_crew_access: "Reach another crew",
+    set_crew_logo: "Change the crew's logo",
     share_file: "Share a file",
     ask_owner: "Ask you a question",
     tell_owner: "Leave you a note",
