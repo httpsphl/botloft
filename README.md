@@ -279,7 +279,10 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
   with the same conversation when work comes. On a computer with little memory, you can also cap how
   many run at once.
 - **Botloft near the clock.** It waits there and tells you when an agent needs you.
-- **Your plan's usage.** See how much of it is left, from your account menu or the island.
+- **Your plan's usage.** See how much of it is left, read straight from your Claude account, from
+  your account menu or the island.
+- **What the agents cost.** Each turn shows its price at API rates, and the usage window adds it up
+  by agent, model, day and routine. Your plan does not charge it: it shows what the work is worth.
 - **The island (Windows).** A small island at the top of the screen shows who works and comes down
   when an agent needs you, so you answer without opening Botloft. Hold the right Ctrl alone to call
   it any time, for a quick request, your shortcuts or a chat.
@@ -307,6 +310,23 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
   agents' memory and the routines in the cloud and restore them on another computer. The server
   cannot read it.
 - **Automatic copies (Windows).** Every day or week, only when something changed.
+
+</details>
+
+<details>
+<summary><b>On a Linux server</b></summary>
+
+- **One command to install.** Botloft, Claude Code and a browser for the agents, as a service that
+  starts with the server and updates itself (see [On a Linux server](#on-a-linux-server)).
+- **The same app.** Connect it with a key from the server: it opens its own SSH tunnel, and files
+  you open, save or send cross that connection. Each device has its own key, which you can remove.
+- **Each agent in a box.** The agents run as their own system user, apart from Botloft's data.
+  Each one sees only its crew's folders and a home of its own, and reaches only the public internet.
+- **Sized to the server.** Agents wake as the server's memory allows. You can cap the memory,
+  processors and agents awake at once with `sudo botloftd limits`.
+- **Before the sign-in ends.** The app warns days before Claude's sign-in for the agents runs out,
+  with the command to sign in again.
+- **Docker.** An image for Intel/AMD and ARM, with or without a browser.
 
 </details>
 
@@ -386,6 +406,29 @@ background. On Linux and macOS, stop it first with
 app. Your agents and their files stay either way (see
 [Where are my agents and their files?](#faq)).
 
+### On a Linux server
+
+Your agents can also live on a Linux server of yours, so they keep working with your computer off.
+The app on your computer is still where you see and talk to them. It runs on Debian, Ubuntu, Fedora
+and Alpine, on 64-bit Intel/AMD or ARM.
+
+1. On the server, as root or with sudo:
+
+   ```sh
+   curl -fsSL https://github.com/httpsphl/botloft/releases/latest/download/install.sh | sh
+   ```
+
+   It installs Botloft as a service that starts with the server, Claude Code for the agents and a
+   browser for them. Botloft then updates itself every hour, and waits while an agent is working.
+2. Sign the agents in to Claude: `sudo -u botloft-agents -i claude auth login`.
+3. Run `sudo botloftd pair` and copy the key it shows. In the app, open Settings > General > Where
+   your agents run, choose **Connect to a server** and paste it. The app opens its own SSH tunnel
+   to the server, and Botloft never listens on the network.
+
+To bring your crews along, save a backup on your computer and restore it once the app is connected
+to the server. Docker works too: see [deploy/docker](deploy/docker/README.md). To remove Botloft,
+run the same command with `| sh -s -- --uninstall`; add `--purge` to remove the data as well.
+
 ## How it works
 
 ```mermaid
@@ -427,9 +470,10 @@ The full design, from the protocol to the states of an agent, lives in [`docs/sp
   or the cloud, and Botloft can find keys already pasted in a conversation and scrub them.
 - **Tokens stay safe.** The app authenticates with an owner token readable only by your user
   account. Each agent gets its own token per start, and the daemon keeps only its SHA-256 hash.
-- **Botloft is not a sandbox.** Every agent runs as your user account, so isolation between agents
-  is cooperative: an agent can read other agents' folders if it decides to. Give agents only the
-  permissions you would give that engine directly.
+- **On your computer, Botloft is not a sandbox.** Every agent runs as your user account, so
+  isolation between agents is cooperative: an agent can read other agents' folders if it decides
+  to. Give agents only the permissions you would give that engine directly. On a Linux server, each
+  agent runs in a box of its own instead (see [Everything it does](#everything-it-does)).
 
 What Botloft sends over the network, what it changes on your computer and how to remove it are in
 the [code signing policy](docs/code-signing-policy.md).
@@ -493,7 +537,8 @@ are made and how to check a download.
 
 Yes, as a preview since 0.8.0: Linux (64-bit, `.deb` or AppImage) and macOS on Apple Silicon. Intel
 Macs are not supported yet. Windows came first and has had the most use; if something does not work
-elsewhere, please [open an issue](https://github.com/httpsphl/botloft/issues).
+elsewhere, please [open an issue](https://github.com/httpsphl/botloft/issues). Botloft also runs on a
+Linux server, with the app on your computer (see [On a Linux server](#on-a-linux-server)).
 </details>
 
 <details>
@@ -506,7 +551,7 @@ your computer and is not affiliated with or endorsed by Anthropic, Google or Ope
 ## Status
 
 Botloft is young (version 0.x) and moves fast: the latest release is
-[0.21.0](https://github.com/httpsphl/botloft/releases/tag/v0.21.0) (2026-11-14), and the
+[0.22.0](https://github.com/httpsphl/botloft/releases/tag/v0.22.0) (2026-12-01), and the
 [releases page](https://github.com/httpsphl/botloft/releases) says what each version brought. Still
 open: a code-signed installer, and checking the phone page on an iPhone.
 
