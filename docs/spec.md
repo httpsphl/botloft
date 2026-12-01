@@ -744,6 +744,7 @@ Transporte: Streamable HTTP, só POST e resposta `application/json`, sem sessão
 | `list_bot_templates` | `category?` | `templates`: `id`, `category`, `name`, `role` e `summary` de cada modelo de bot do catálogo (26). Só o chefe |
 | `get_bot_template` | `id` | a ficha de um modelo: os campos acima, `model`, `effort` e `instructions` (26.2). Só o chefe |
 | `crew_activity` | `hours?` (1 a 168, 24 por padrão) | o que a crew fez na janela, por bot: contagens de tasks (`done`, `failed`, `expired`, `open`, `overdue`), uma amostra das últimas com o pedido e o resultado cortados, o que espera o dono e a última execução de cada rotina (29.2). Só o chefe |
+| `set_crew_logo` | `path` (uma imagem na pasta de trabalho da crew ou na do bot, como em `share_file`) ou `remove: true` | dá à crew o logo da imagem, pelo mesmo normalizador do app (PNG, JPEG, WebP, GIF, BMP ou ICO, até 5 MB; SVG recusado com a dica de salvar em PNG), ou o tira (43.4). Só o chefe |
 | `schedule_routine` | `name`, `prompt` (até 8 000 caracteres), `schedule` (como em 20.2), `bot?` (handle de outro bot da crew) | `created` e, criada, `routine_id`, nome, pedido, horário, fuso e a próxima vez; recusada ou sem resposta, o aviso de que nada foi agendado (20.12) |
 | `ask_crew_access` | `crew` (nome da outra crew), `bot?` (handle de um bot dela), `access` (`talk`, `read`, `edit`), `why` (até 1 000) | `allowed` e, permitido, como usar; recusado ou sem resposta, o porquê (10.4) |
 | `crew_files`, `read_crew_file`, `write_crew_file` | `crew`, e `bot?`, `path` ou `path` e `content` | os arquivos de outra crew que o bot alcança, o texto de um, ou o aviso de que gravou (10.4) |
@@ -4231,7 +4232,7 @@ Com muitas equipes na lista, achar a de um projeto pelo nome cansa. Cada equipe 
 
 - **Pelo dono, no diálogo da equipe.** "Renomear" virou "Editar equipe": nome, cor e logo, ao criar e ao editar. O campo do logo mostra a prévia (56 px) já com o fundo; "Escolher imagem…" abre o seletor, e a prévia aceita arrastar e colar. Com logo, aparecem "Remover" e os fundos (Automático, Claro, Escuro, Cor da equipe). O app estima o tom na prévia com um canvas de 32 px; o que vale é o do daemon. Ao criar, a equipe é feita mesmo que o logo seja recusado: o dono vê o aviso e põe outro depois.
 - **Pelo site da empresa.** "Buscar pelo site" abre um campo de endereço (Enter busca, não salva a equipe). `crews.findLogo` lê a página (só `http`/`https`, `https://` quando falta, 10 s, até 3 redirecionamentos, 1 MiB), junta os `<link rel="icon">` e `apple-touch-icon` dela, os ícones do manifest (`<link rel="manifest">`, até 256 KiB) e o `/favicon.ico`, ordena pelo tamanho que cada um diz ter e baixa até 10 deles (até 5 MiB cada), guardando até 6 que sejam imagem de pelo menos 16 px (ou SVG). Volta a maior primeiro, o SVG valendo 512 px. O dono escolhe uma: um SVG o app desenha em PNG, e daí em diante é como um arquivo escolhido. Falhas com `reason`: `logo_site_address` (não é um endereço), `logo_site_unreachable` (o site não abriu) e `logo_site_nothing` (nada que sirva). O pedido sai do daemon, sem cookies, com o user agent `botloftd/<versão>`.
-- **Pelo chefe da equipe** (marco LG3, a fazer).
+- **Pelo chefe da equipe.** A ferramenta `set_crew_logo` (10) é do chefe, como `crew_activity`: outro bot recebe um erro que o manda pedir ao chefe. O chefe usa quando o dono pede um logo ou concorda com um, a partir de um arquivo que ele alcança (a pasta de trabalho ou a dele, com as regras de `share_file`), e a imagem passa pelo mesmo normalizador. No chat, a chamada aparece como "Trocar o logo da equipe".
 
 ### 43.5 Protocolo e dados
 
@@ -4251,5 +4252,5 @@ Marco LG4, a fazer.
 |---|---|---|
 | LG1 | Dados, normalizador, `crews.setLogo`/`logo`/`setLogoBackground`, a marca em todo o app e o campo no diálogo | feito |
 | LG2 | Buscar o logo pelo site da empresa | feito |
-| LG3 | O chefe troca o logo (`set_crew_logo`) | a fazer |
+| LG3 | O chefe troca o logo (`set_crew_logo`) | feito |
 | LG4 | O logo no celular | a fazer |

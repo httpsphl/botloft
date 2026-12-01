@@ -21,6 +21,7 @@ mod catalog;
 mod chrome;
 mod connector;
 mod crew_access;
+mod crew_logo;
 mod crew_reach;
 mod desktop;
 mod desktop_act;

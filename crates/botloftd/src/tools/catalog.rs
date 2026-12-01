@@ -51,6 +51,7 @@ pub fn tools(server: bool) -> Value {
         .chain([super::retry::tool()])
         .chain([super::build::tool(), super::overview::tool()])
         .chain(super::activity::tools())
+        .chain([super::crew_logo::tool()])
         .chain(super::crew_reach::tools())
         .chain(super::browser_catalog::tools())
         .chain(super::desktop_catalog::tools())

@@ -41,6 +41,7 @@ export const tools: Messages["tools"] = {
     nothing_new: "Nada novo para contar",
     change_bot: "Mudar um agente",
     ask_crew_access: "Acessar outra equipe",
+    set_crew_logo: "Trocar o logo da equipe",
     share_file: "Compartilhar um arquivo",
     ask_owner: "Fazer uma pergunta a você",
     tell_owner: "Deixar um recado para você",
