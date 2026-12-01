@@ -204,11 +204,12 @@ impl Phone {
     }
 
     /// The next thing the computer says, opened, except for the changes in
-    /// the list of conversations (`next_any` gives those too).
+    /// the list of conversations and the crews' marks (`next_any` gives
+    /// those too).
     pub async fn next(&mut self) -> ToPhone {
         loop {
             let message = self.next_any().await;
-            if !matches!(message, ToPhone::Line { .. }) {
+            if !matches!(message, ToPhone::Line { .. } | ToPhone::CrewMark { .. }) {
                 return message;
             }
         }
