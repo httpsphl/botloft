@@ -1,4 +1,5 @@
-//! The island part of the TypeScript bindings (spec 31).
+//! The home's part of the TypeScript bindings (spec 15.1): `cards.list` and
+//! `activity.today`.
 
 use super::super::*;
 use super::Out;

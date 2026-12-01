@@ -1,4 +1,4 @@
-//! `cards.list` and `activity.today` (spec 31): what the island shows.
+//! `cards.list` and `activity.today` (spec 15.1): what the home shows.
 
 use botloft_core::protocol::{ActivityTodayParams, Cards, DayActivity};
 

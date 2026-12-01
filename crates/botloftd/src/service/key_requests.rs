@@ -56,7 +56,7 @@ pub fn ask(daemon: &Daemon, bot: &Seat, name: &str, why: &str) -> ApiResult<Chat
 }
 
 /// Every open request of a bot that is not archived, oldest first, for the
-/// home and the island (spec 32.5). Only the app gets these: the phone's
+/// home (spec 32.5). Only the app gets these: the phone's
 /// cards come from `mobile::cards::waiting`, which leaves them out.
 pub fn waiting(daemon: &Daemon) -> Vec<KeyCard> {
     let items = match daemon.store().open_key_request_items() {

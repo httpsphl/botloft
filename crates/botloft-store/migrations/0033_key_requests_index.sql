@@ -1,4 +1,4 @@
--- The home and the island list the bots' open requests for a key (spec 32.5)
+-- The home lists the bots' open requests for a key (spec 32.5)
 -- each time something waits; they are chat items, among every other one.
 -- The expressions must match `open_key_request_items` in agent_keys.rs word
 -- for word.

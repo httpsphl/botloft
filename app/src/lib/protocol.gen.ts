@@ -2549,7 +2549,7 @@ export type DevicePaired = { device: Device, token: string, };
 export type DeviceIdParams = { deviceId: DeviceId, };
 
 /**
- * A bot's open request for a key, as the home and the island list it: who
+ * A bot's open request for a key, as the home lists it: who
  * asks, for which key and why. It is answered only in the chat's card.
  */
 export type KeyCard = { 
@@ -2572,7 +2572,7 @@ why: string, };
 
 /**
  * Every request and question waiting for the owner, oldest first, as the
- * phone sees them (spec 31.5, 28.5), and the bots' requests for a key,
+ * phone sees them (spec 15.1, 28.5), and the bots' requests for a key,
  * which only the app sees (spec 32.5).
  */
 export type Cards = { approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, 
@@ -2599,7 +2599,7 @@ workMs: number, };
 
 /**
  * What every crew did since `since`, counted from the database without a
- * bot's turn (spec 31.4).
+ * bot's turn (spec 15.1).
  */
 export type DayActivity = { 
 /**

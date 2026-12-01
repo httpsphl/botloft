@@ -1,4 +1,4 @@
-// The fake daemon's island methods (spec 31): the cards that wait, built
+// The fake daemon's methods for the home (spec 15.1): the cards that wait, built
 // from the fake chat and questions with the phone's rules (28.5), the open
 // requests for a key (32.5), and what the crews did since a moment, counted
 // like the daemon's `today.rs`.
@@ -44,7 +44,7 @@ function textOf(input: string): { text: string; cut: boolean } {
     : { text, cut: false };
 }
 
-export function islandHandlers(fake: FakeBotloft): Pick<Handlers, "cards.list" | "activity.today"> {
+export function homeHandlers(fake: FakeBotloft): Pick<Handlers, "cards.list" | "activity.today"> {
   const who = (botId: string) => {
     const bot = fake.bot(botId, false);
     return {

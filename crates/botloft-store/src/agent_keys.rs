@@ -58,7 +58,7 @@ impl Store {
     }
 
     /// Every bot's requests for a key the owner has not answered, oldest
-    /// first: what the home and the island list (spec 32.5). Read through
+    /// first: what the home lists (spec 32.5). Read through
     /// the index of migration 0033, which holds only these.
     pub fn open_key_request_items(&self) -> Result<Vec<ChatItem>> {
         let mut stmt = self.conn.prepare_cached(&format!(
