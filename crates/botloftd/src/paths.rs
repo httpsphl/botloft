@@ -3,6 +3,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
+use botloft_core::ids::BotId;
 use botloft_core::protocol::Crew;
 
 use crate::config::Config;
@@ -61,6 +62,11 @@ impl Paths {
         } else {
             self.home.join(name)
         }
+    }
+
+    /// An agent's own home in its box (spec 42.5).
+    pub fn own_home(&self, bot: &BotId) -> PathBuf {
+        self.agents_scratch("homes").join(bot.as_str())
     }
 
     pub fn crew_dir(&self, crew_slug: &str) -> PathBuf {

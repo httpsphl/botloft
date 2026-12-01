@@ -82,6 +82,10 @@ impl Agent for CodexAgent {
         args
     }
 
+    fn login_files(&self) -> &'static [&'static str] {
+        &[".codex/auth.json"]
+    }
+
     fn extra_env(&self, _workspace: &Path) -> Vec<(OsString, OsString)> {
         Vec::new()
     }

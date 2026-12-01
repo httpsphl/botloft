@@ -28,7 +28,7 @@ use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
 pub use self::account::{computer_name, owner_name};
-pub use self::agent_box::{BoxSetup, agent_command, boxed, check_box, use_box};
+pub use self::agent_box::{BoxSetup, agent_command, boxed, check_box, make_own_home, use_box};
 pub use self::agent_user::{agents_apart, agents_home, as_agent, use_agent_user};
 pub use self::browser_user::{as_browser, browser_profiles, remove_profile, use_browser_user};
 pub use self::credentials::{secret_available, secret_delete, secret_load, secret_save};

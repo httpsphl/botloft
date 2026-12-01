@@ -1,7 +1,7 @@
 //! The agents' box on a Linux server (spec 42.5): each agent runs under
 //! bubblewrap and sees only the system's programs, read-only, and its own
-//! folders. Not the data folder, other crews, people's homes, nor anything
-//! of the server's other systems. Its processes are the only ones it sees,
+//! folders and home. Not the data folder, other crews, other agents' homes,
+//! people's homes, nor anything of the server's other systems. Its processes are the only ones it sees,
 //! and its network is a loopback of its own: two ports there, bridged by
 //! `botloftd box-bridge` to sockets outside, lead to Botloft (its MCP) and
 //! to the gate, the one way to the internet (`crate::gate`).
@@ -11,6 +11,8 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
+
+use crate::platform::Place;
 
 /// Inside the box: where Botloft's own program and the sockets are.
 const INSIDE: &str = "/run/botloft";
@@ -63,7 +65,8 @@ pub struct BoxSetup {
     pub bwrap: PathBuf,
     /// `botloftd` itself, which bridges the ports inside.
     pub exe: PathBuf,
-    /// The agents' home: their Claude login and settings.
+    /// The agents' home: where the engines keep their login. Each box shows
+    /// its agent's own home there, with only the login from this one.
     pub home: PathBuf,
     /// The MCP's and the gate's sockets.
     pub mcp_socket: PathBuf,
@@ -99,15 +102,10 @@ pub fn boxed() -> bool {
     BOX.get().is_some()
 }
 
-/// `program` with `args` in `cwd`, in a box that may also write `writable`
-/// when the agents have one; as it is otherwise. The caller sets the rest
+/// `program` with `args` in `cwd`, in a box made for `place` when the
+/// agents have one; as it is otherwise. The caller sets the rest
 /// (environment, pipes, the agents' user) as for any command.
-pub fn agent_command(
-    program: &Path,
-    args: &[OsString],
-    cwd: &Path,
-    writable: &[PathBuf],
-) -> Command {
+pub fn agent_command(program: &Path, args: &[OsString], cwd: &Path, place: &Place) -> Command {
     let Some((setup, system)) = BOX.get() else {
         let mut command = Command::new(program);
         command.args(args).current_dir(cwd);
@@ -115,21 +113,21 @@ pub fn agent_command(
     };
     // A program kept elsewhere is mounted by itself, and a link cannot be:
     // its real file then. One already in sight runs as it is.
-    let real = (!shown(setup, system, writable, program))
+    let real = (!shown(system, &place.writable, program))
         .then(|| std::fs::canonicalize(program).ok())
         .flatten();
     let program = real.as_deref().unwrap_or(program);
     let mut command = Command::new(&setup.bwrap);
     command
-        .args(plan(setup, system, program, args, cwd, writable))
+        .args(plan(setup, system, program, args, cwd, place))
         .current_dir("/");
     command
 }
 
-/// Whether `path` is inside a folder the box shows anyway.
-fn shown(setup: &BoxSetup, system: &[Mount], writable: &[PathBuf], path: &Path) -> bool {
-    path.starts_with(&setup.home)
-        || writable.iter().any(|folder| path.starts_with(folder))
+/// Whether `path` is inside a folder the box shows anyway. Not the agents'
+/// home: the box shows its agent's own one there.
+fn shown(system: &[Mount], writable: &[PathBuf], path: &Path) -> bool {
+    writable.iter().any(|folder| path.starts_with(folder))
         || system.iter().any(|mount| match mount {
             Mount::ReadOnly(folder) => path.starts_with(folder),
             Mount::Link { link, .. } => path.starts_with(link),
@@ -176,7 +174,7 @@ pub(crate) fn plan(
     program: &Path,
     args: &[OsString],
     cwd: &Path,
-    writable: &[PathBuf],
+    place: &Place,
 ) -> Vec<OsString> {
     let mut plan: Vec<OsString> = Vec::new();
     // Its own users, processes, network and shared memory. Not a host name
@@ -200,14 +198,22 @@ pub(crate) fn plan(
     // `nproc` and the like read how many processors there are.
     let cpus = Path::new("/sys/devices/system/cpu");
     put!(plan, "--ro-bind-try", cpus, cpus);
-    put!(plan, "--bind", setup.home, setup.home);
-    for folder in writable {
+    // Its own home where the agents' home is, and of that home only the
+    // engine's login, which a refresh rewrites for every agent.
+    if let Some(own) = &place.home {
+        put!(plan, "--bind", own, setup.home);
+        for login in &place.logins {
+            let path = setup.home.join(login);
+            put!(plan, "--bind-try", path, path);
+        }
+    }
+    for folder in &place.writable {
         put!(plan, "--bind", folder, folder);
     }
-    // A program kept outside the visible folders still runs. Not one inside
-    // them: there it may be a link (Claude Code's installer makes one in its
-    // home), and bubblewrap cannot mount over a link.
-    if !shown(setup, system, writable, program) {
+    // A program kept outside the visible folders runs read-only (Claude
+    // Code's, in the agents' home, too). Not one inside them: there it may be
+    // a link, and bubblewrap cannot mount over a link.
+    if !shown(system, &place.writable, program) {
         put!(plan, "--ro-bind-try", program, program);
     }
     let inside = Path::new(INSIDE);
@@ -237,6 +243,15 @@ pub(crate) fn plan(
     plan
 }
 
+/// Makes `folder` an agent's own home, the first time: the agents' user
+/// writes in it through the folder's group, which the daemon's own folders
+/// pass on.
+pub fn make_own_home(folder: &Path) -> io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::create_dir_all(folder)?;
+    std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o2770))
+}
+
 /// Makes one box as an agent's, bridges and all, around `true`, as the
 /// agents' user: what the service or the system refuses shows here, before
 /// any agent starts.
@@ -249,7 +264,7 @@ pub fn check_box() -> io::Result<()> {
         .map(Path::new)
         .find(|path| path.exists())
         .unwrap_or(Path::new("/bin/true"));
-    let mut command = agent_command(program, &[], Path::new("/"), &[]);
+    let mut command = agent_command(program, &[], Path::new("/"), &Place::default());
     command.env_clear();
     super::agent_user::as_agent(&mut command);
     let output = command.output()?;

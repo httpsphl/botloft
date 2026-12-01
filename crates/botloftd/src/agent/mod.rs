@@ -127,6 +127,12 @@ pub trait Agent: Send + Sync + 'static {
     /// The arguments of the process, after the program.
     fn args(&self, plan: &LaunchPlan<'_>) -> Vec<OsString>;
 
+    /// Where the engine keeps its login, in its user's home: what every
+    /// agent's box shares of that home (spec 42.5).
+    fn login_files(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     /// Variables the agent needs beyond the ones every bot gets.
     fn extra_env(&self, workspace: &Path) -> Vec<(OsString, OsString)>;
 

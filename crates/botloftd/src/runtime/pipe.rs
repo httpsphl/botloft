@@ -39,7 +39,7 @@ impl Runtime for PipeRuntime {
     fn spawn(&self, spec: SpawnSpec) -> io::Result<Process> {
         // In its box, when the agents have one (spec 42.5).
         let mut command =
-            platform::agent_command(&spec.program, &spec.args, &spec.cwd, &spec.writable);
+            platform::agent_command(&spec.program, &spec.args, &spec.cwd, &spec.place);
         command
             .env_clear()
             .envs(spec.env.iter().map(|(name, value)| (name, value)))
