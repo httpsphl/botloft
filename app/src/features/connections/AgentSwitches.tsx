@@ -7,6 +7,7 @@ import { crewList } from "../../store/app";
 import { useApp } from "../../store/context";
 import { Switch } from "../../ui/Switch";
 import { BotAvatar } from "../bots/BotAvatar";
+import { CrewMark } from "../crews/CrewMark";
 
 export function AgentSwitches({
   bots,
@@ -37,7 +38,10 @@ export function AgentSwitches({
     }
     return (
       <div key={crew.id} className="flex flex-col gap-1">
-        <p className="px-1 text-muted text-xs">{crew.name}</p>
+        <p className="flex items-center gap-1.5 px-1 text-muted text-xs">
+          <CrewMark crew={crew} size={14} />
+          {crew.name}
+        </p>
         <ul aria-label={crew.name} className="flex flex-col gap-0.5 rounded-xl bg-bubble p-1.5">
           {mine.map((bot) => (
             <li key={bot.id} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5">

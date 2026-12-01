@@ -62,6 +62,7 @@ mod cloud;
 mod connectors;
 mod conversations;
 mod crew_access;
+mod crew_logo;
 mod desktop;
 mod devices;
 #[cfg(test)]
@@ -109,6 +110,7 @@ pub use cloud::*;
 pub use connectors::*;
 pub use conversations::*;
 pub use crew_access::*;
+pub use crew_logo::*;
 pub use desktop::*;
 pub use devices::*;
 pub use files::*;
@@ -161,6 +163,10 @@ pub mod method {
     pub const CREWS_CREATE: &str = "crews.create";
     pub const CREWS_RENAME: &str = "crews.rename";
     pub const CREWS_SET_COLOR: &str = "crews.setColor";
+    /// The crew's logo (spec 43).
+    pub const CREWS_SET_LOGO: &str = "crews.setLogo";
+    pub const CREWS_LOGO: &str = "crews.logo";
+    pub const CREWS_SET_LOGO_BACKGROUND: &str = "crews.setLogoBackground";
     pub const CREWS_SET_PAUSED: &str = "crews.setPaused";
     pub const CREWS_SET_AUTO_MODE: &str = "crews.setAutoMode";
     pub const CREWS_SET_WORK_FOLDER: &str = "crews.setWorkFolder";

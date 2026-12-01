@@ -1,7 +1,13 @@
 import { type FormEvent, useState } from "react";
 import { useT } from "../../i18n";
 import { errorText } from "../../lib/api";
-import { type BotModel, type Crew, FIELD_LIMITS } from "../../lib/protocol.gen";
+import {
+  type BotModel,
+  type Crew,
+  FIELD_LIMITS,
+  type LogoBackground,
+} from "../../lib/protocol.gen";
+import { RpcError } from "../../lib/rpc";
 import { useApi, useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
@@ -11,6 +17,7 @@ import { useCatalog } from "../catalog/useCatalog";
 import { AutoModeSwitch } from "./AutoModeSwitch";
 import { addTemplateBots } from "./addTemplateBots";
 import { CrewColorField } from "./CrewColorField";
+import { CrewLogoField, type LogoDraft, logoError } from "./CrewLogoField";
 import type { CrewTemplate } from "./crewTemplates";
 import { PickedTemplate, TemplatePicker } from "./TemplatePicker";
 import { WorkFolderField } from "./WorkFolderField";
@@ -18,7 +25,8 @@ import { WorkFolderField } from "./WorkFolderField";
 const MODELS: BotModel[] = ["default", "fable", "opus", "sonnet", "haiku"];
 
 /**
- * Creates a crew with its chief, or renames `crew`. `start` opens a new crew
+ * Creates a crew with its chief, or edits `crew`'s name, color and logo
+ * (spec 43). `start` opens a new crew
  * already on that template, as when the owner taps an idea on the welcome
  * screen.
  */
@@ -39,6 +47,8 @@ export function CrewDialog({
     crew?.name ?? (start ? t.crewTemplates.items[start.id].name : ""),
   );
   const [color, setColor] = useState<string | null>(crew?.color ?? null);
+  const [logo, setLogo] = useState<LogoDraft>({ kind: "kept" });
+  const [background, setBackground] = useState<LogoBackground | null>(crew?.logoBackground ?? null);
   const [folder, setFolder] = useState<string | null>(null);
   const [autoMode, setAutoMode] = useState(false);
   const [goal, setGoal] = useState(start ? t.crewTemplates.items[start.id].goal : "");
@@ -81,9 +91,10 @@ export function CrewDialog({
               ...(chiefModel !== "default" && { model: chiefModel }),
             },
           });
-      if (crew && color !== crew.color) {
-        saved = await api.call("crews.setColor", { crewId: crew.id, color });
+      if (color !== (crew?.color ?? null)) {
+        saved = await api.call("crews.setColor", { crewId: saved.id, color });
       }
+      saved = await saveLogo(saved);
       putCrew(saved);
       if (!crew) {
         selectCrew(saved.id);
@@ -112,17 +123,43 @@ export function CrewDialog({
     }
   };
 
+  /**
+   * The logo and its background, after the crew exists. A new crew is made
+   * even if its logo is refused: the owner hears why and can set it later.
+   */
+  const saveLogo = async (saved: Crew): Promise<Crew> => {
+    const words = t.crews.logo;
+    try {
+      if (logo.kind === "new") {
+        saved = await api.call("crews.setLogo", { crewId: saved.id, image: logo.image });
+      } else if (logo.kind === "removed" && saved.logo) {
+        saved = await api.call("crews.setLogo", { crewId: saved.id, image: null });
+      }
+      if (background !== saved.logoBackground) {
+        saved = await api.call("crews.setLogoBackground", { crewId: saved.id, background });
+      }
+    } catch (failure) {
+      const reason = failure instanceof RpcError ? failure.reason : undefined;
+      const worded = logoError(reason, words.errors);
+      if (crew) {
+        throw new Error(worded ?? errorText(failure));
+      }
+      notifyError(words.failed, failure);
+    }
+    return saved;
+  };
+
   const formId = "crew-form";
   return (
     <Dialog
-      title={crew ? t.crews.dialog.renameTitle : choosing ? t.crewTemplates.title : t.crews.newCrew}
+      title={crew ? t.crews.dialog.editTitle : choosing ? t.crewTemplates.title : t.crews.newCrew}
       onClose={onClose}
       footer={
         <>
           <Button onClick={onClose}>{t.common.cancel}</Button>
           {!loading && !choosing && (
             <Button variant="primary" type="submit" form={formId} disabled={busy}>
-              {crew ? t.crews.rename : t.crews.dialog.create}
+              {crew ? t.crews.save : t.crews.dialog.create}
             </Button>
           )}
         </>
@@ -156,7 +193,20 @@ export function CrewDialog({
           autoFocus
           required
         />
-        {crew && <CrewColorField value={color} onChange={setColor} />}
+        <CrewColorField value={color} onChange={setColor} />
+        <CrewLogoField
+          crew={{
+            id: crew?.id ?? "crw_new",
+            name: name || "?",
+            color,
+            logo: crew?.logo ?? null,
+            logoBackground: background,
+          }}
+          draft={logo}
+          onDraft={setLogo}
+          background={background}
+          onBackground={setBackground}
+        />
         {!crew && (
           <>
             <TextArea

@@ -15,6 +15,7 @@ import { CrewRoutines } from "../routines/RoutineList";
 import { TaskList } from "../tasks/TaskList";
 import { AutoModeSwitch } from "./AutoModeSwitch";
 import { CrewBots } from "./CrewBots";
+import { CrewMark } from "./CrewMark";
 import { useCrewActions } from "./crewActions";
 
 type Pane = "bots" | "timeline" | "tasks" | "routines";
@@ -39,6 +40,16 @@ export function CrewView({ crew }: { crew: Crew }) {
           go to a line of their own under it instead of covering it. The tabs
           under it draw the line that closes it, as in a bot's header. */}
       <header className="@container flex flex-wrap items-center gap-x-3 gap-y-2.5 px-5 pt-3.5 pb-2">
+        {/* The crew's mark opens its name, color and logo (spec 43.3). */}
+        <button
+          type="button"
+          onClick={actions.edit}
+          title={t.crews.edit}
+          aria-label={t.crews.edit}
+          className="shrink-0 rounded-[10px] outline-offset-2 hover:opacity-90"
+        >
+          <CrewMark crew={crew} size={40} />
+        </button>
         <div className="min-w-48 flex-1">
           <h1 className="truncate font-semibold text-xl tracking-tight">{crew.name}</h1>
           <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-muted text-sm">

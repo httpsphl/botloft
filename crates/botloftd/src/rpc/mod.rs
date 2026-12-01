@@ -153,6 +153,7 @@ const ASIDE: &[&str] = &[
     method::BACKUP_CHUNK,
     method::SCREENS_LIST,
     method::ATTACHMENTS_READ,
+    method::CREWS_LOGO,
     method::USAGE_TOKENS,
     method::USAGE_COSTS,
     method::CHAT_SEARCH,

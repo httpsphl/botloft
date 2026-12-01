@@ -35,6 +35,8 @@ mod connectors;
 mod conversations;
 #[path = "export_crew_access.rs"]
 mod crew_access;
+#[path = "export_crew_logo.rs"]
+mod crew_logo;
 #[path = "export_desktop.rs"]
 mod desktop;
 #[path = "export_devices.rs"]
@@ -160,6 +162,7 @@ fn export_bindings() {
     out.decl::<ImportId>();
     out.decl::<ConversationId>();
     out.decl::<DeviceId>();
+    crew_logo::decls(&mut out);
     out.decl::<Crew>();
     out.decl::<Build>();
     out.decl::<BuildIdParams>();
@@ -360,6 +363,7 @@ fn export_bindings() {
         &out.name::<CrewsSetColorParams>(),
         &crew,
     );
+    crew_logo::methods(&mut out);
     out.method(
         method::CREWS_SET_PAUSED,
         &out.name::<CrewsSetPausedParams>(),

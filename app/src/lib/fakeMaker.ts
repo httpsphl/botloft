@@ -44,6 +44,8 @@ export class FakeMaker {
       workFolderChosen: false,
       leadBotId: null,
       color: null,
+      logo: null,
+      logoBackground: null,
       paused: false,
       autoMode: false,
       system: "maker",

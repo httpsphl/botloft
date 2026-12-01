@@ -6,12 +6,13 @@ import { AlarmClock, ChevronDown, LoaderCircle, Plus, Radar } from "lucide-react
 import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
-import { AVATAR_PALETTE, type Bot, type Routine } from "../../lib/protocol.gen";
+import { AVATAR_PALETTE, type Bot, type Crew, type Routine } from "../../lib/protocol.gen";
 import { crewList } from "../../store/app";
 import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { EmptyState } from "../../ui/EmptyState";
 import { BotAvatar } from "../bots/BotAvatar";
+import { CrewMark } from "../crews/CrewMark";
 import { describeSchedule, nextText } from "./describe";
 import { RoutineDialog } from "./RoutineDialog";
 import { RoutineRow } from "./RoutineRow";
@@ -30,7 +31,7 @@ const byCreation = (a: { createdAt: number; id: string }, b: { createdAt: number
   a.createdAt - b.createdAt || a.id.localeCompare(b.id);
 
 /** The bots with routines, crew by crew, each with its routines. */
-function useGroups(): { bot: Bot; crew: string; routines: Routine[] }[] {
+function useGroups(): { bot: Bot; crew: Crew; routines: Routine[] }[] {
   // The store's own objects, so the selections stay equal between renders.
   const crews = useApp(useShallow(crewList));
   const bots = useApp(useShallow((state) => Object.values(state.bots)));
@@ -43,7 +44,7 @@ function useGroups(): { bot: Bot; crew: string; routines: Routine[] }[] {
           .sort(byCreation)
           .flatMap((bot) => {
             const own = routines.filter((routine) => routine.botId === bot.id).sort(byCreation);
-            return own.length ? [{ bot, crew: crew.name, routines: own }] : [];
+            return own.length ? [{ bot, crew, routines: own }] : [];
           }),
       ),
     [crews, bots, routines],
@@ -104,7 +105,7 @@ function Upcoming({ bot, routine }: Owned) {
   );
 }
 
-function BotGroup({ bot, crew, routines }: { bot: Bot; crew: string; routines: Routine[] }) {
+function BotGroup({ bot, crew, routines }: { bot: Bot; crew: Crew; routines: Routine[] }) {
   const r = useT().routines;
   const [open, setOpen] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -119,7 +120,10 @@ function BotGroup({ bot, crew, routines }: { bot: Bot; crew: string; routines: R
         >
           <BotAvatar color={bot.color} size={24} />
           <span className="truncate font-semibold text-base">{bot.name}</span>
-          <span className="truncate text-muted text-xs">{crew}</span>
+          <span className="flex min-w-0 items-center gap-1 text-muted text-xs">
+            <CrewMark crew={crew} size={14} />
+            <span className="truncate">{crew.name}</span>
+          </span>
           <ChevronDown
             aria-hidden
             size={14}

@@ -3,7 +3,9 @@ import type { Messages } from "../en";
 export const crews: Messages["crews"] = {
   newCrew: "Nova equipe",
   newBot: "Novo agente",
-  rename: "Renomear",
+  /** The crew menu's item that opens the crew's name, color and logo. */
+  edit: "Editar equipe",
+  save: "Salvar",
   /** The crew's automatic mode (spec 7.4): a switch in the new-crew form and in the crew's header. */
   autoMode: {
     label: "Modo automático",
@@ -44,6 +46,29 @@ export const crews: Messages["crews"] = {
     calm: "Tudo calmo",
     noBots: "Nenhum agente ainda",
   },
+  /** The crew's logo (spec 43), in the crew dialog. */
+  logo: {
+    label: "Logo",
+    hint: "A marca da empresa ou do projeto, para achar esta equipe de relance.",
+    choose: "Escolher imagem…",
+    remove: "Remover",
+    drop: "Arraste ou cole uma imagem",
+    background: "Fundo",
+    backgrounds: {
+      auto: "Automático",
+      light: "Claro",
+      dark: "Escuro",
+      crew: "Cor da equipe",
+    },
+    errors: {
+      logo_too_big: "Esta imagem passa de 5 MB.",
+      logo_svg: "Não deu para ler este SVG. Salve como PNG e tente de novo.",
+      logo_not_a_picture:
+        "Isto não é uma imagem que o Botloft lê. Use PNG, JPEG, WebP, GIF, ICO ou SVG.",
+      logo_empty: "Esta imagem não tem nada para mostrar: é toda transparente.",
+    },
+    failed: "Não foi possível salvar o logo",
+  },
   dialog: {
     color: "Cor",
     noColor: "Sem cor",
@@ -61,7 +86,7 @@ export const crews: Messages["crews"] = {
     chiefModel: "Modelo do Chefe",
     chiefName: "Chefe",
     chiefRole: "Lidera a equipe: planeja o trabalho, sugere agentes novos e distribui as tarefas",
-    renameTitle: "Renomear equipe",
+    editTitle: "Editar equipe",
     create: "Criar equipe",
     name: "Nome",
     namePlaceholder: "Pesquisa",

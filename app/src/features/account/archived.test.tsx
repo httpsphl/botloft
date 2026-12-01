@@ -37,7 +37,8 @@ describe("settings, archived", () => {
     const list = await within(dialog).findByRole("list", { name: "Archived" });
     const rows = within(list).getAllByRole("listitem");
     expect(rows.map((row) => row.textContent)).toEqual([
-      "DocsCrew · 1 agent · archived nowRestoreDelete",
+      // The first D is the crew's mark, its initial (spec 43.3).
+      "DDocsCrew · 1 agent · archived nowRestoreDelete",
       "ScoutAgent in Ops · archived nowRestoreDelete",
     ]);
     // A bot of an archived crew goes with its crew, not on its own.

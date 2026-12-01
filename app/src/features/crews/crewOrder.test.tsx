@@ -16,7 +16,9 @@ afterEach(() => {
 /** The crews' names in the sidebar, top to bottom. */
 const names = () =>
   [...sidebar().querySelectorAll<HTMLElement>(":scope [data-crew-id]")].map(
-    (item) => item.querySelector("button[aria-current], button.font-semibold")?.textContent ?? "",
+    (item) =>
+      item.querySelector("button[aria-current], button.font-semibold")?.querySelector(".truncate")
+        ?.textContent ?? "",
   );
 
 async function threeCrews() {

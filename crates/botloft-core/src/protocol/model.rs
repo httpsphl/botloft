@@ -2,7 +2,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{Activity, BackgroundTask, BotEffort, ContextUsage, ModelEffort};
+use super::{
+    Activity, BackgroundTask, BotEffort, ContextUsage, CrewLogo, LogoBackground, ModelEffort,
+};
 use crate::ids::{BotId, CrewId};
 
 /// `Crew::system` of the Maker's own crew (spec 36.2).
@@ -31,6 +33,11 @@ pub struct Crew {
     pub auto_mode: bool,
     /// Color `#RRGGBB` the owner gave the crew; `null` for none.
     pub color: Option<String>,
+    /// The crew's logo (spec 43); `null` while it has none.
+    pub logo: Option<CrewLogo>,
+    /// The background the owner chose for the logo; `null` picks it from
+    /// the logo's tone.
+    pub logo_background: Option<LogoBackground>,
     /// [`MAKER_CREW`] for the crew Botloft keeps for the Maker (spec 36.2),
     /// which the app does not list with the owner's crews; `null` for the
     /// owner's own.

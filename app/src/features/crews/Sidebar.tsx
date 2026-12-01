@@ -20,6 +20,7 @@ import { CountBadge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { ContextMenu, menuPoint, type Point } from "../../ui/ContextMenu";
 import { CrewDialog } from "./CrewDialog";
+import { CrewMark } from "./CrewMark";
 import { setAllCollapsed, setCollapsed, useCollapsed, useCollapsedSet } from "./collapsed";
 import { useCrewActions } from "./crewActions";
 import { moveBy, orderedCrews, setCrewOrder, useCrewOrder } from "./crewOrder";
@@ -187,16 +188,9 @@ function CrewEntry({
             event.preventDefault();
             setMenuAt(menuPoint(event));
           }}
-          className={`${row} h-8 gap-2 pr-2.5 pl-8 font-semibold text-sm ${selected || menuAt ? "bg-sunken" : ""}`}
+          className={`${row} h-9 gap-2 pr-2.5 pl-8 font-semibold text-sm ${selected || menuAt ? "bg-sunken" : ""}`}
         >
-          {crew.color && (
-            <span
-              aria-hidden
-              data-testid="crew-color"
-              className="size-2.5 shrink-0 rounded-full"
-              style={{ background: crew.color }}
-            />
-          )}
+          <CrewMark crew={crew} size={22} />
           <span className="min-w-0 flex-1 truncate">{crew.name}</span>
           {waiting && (
             <span className="flex shrink-0">

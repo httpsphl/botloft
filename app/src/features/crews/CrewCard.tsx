@@ -10,6 +10,7 @@ import { useApp } from "../../store/context";
 import { unreadIn } from "../../store/seen";
 import { CountBadge } from "../../ui/Badge";
 import { BotAvatar, moodOf } from "../bots/BotAvatar";
+import { CrewMark } from "./CrewMark";
 
 /** Faces shown on a card; the rest are counted. */
 const FACES = 6;
@@ -36,7 +37,8 @@ export function CrewCard({ crew }: { crew: Crew }) {
         onClick={() => selectCrew(crew.id)}
         className="flex h-full w-full flex-col gap-3 rounded-2xl bg-bubble p-4 text-left transition-[background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-line/60"
       >
-        <span className="flex w-full items-center gap-2">
+        <span className="flex w-full items-center gap-2.5">
+          <CrewMark crew={crew} size={32} />
           <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold">{crew.name}</span>
             <span className="block text-muted text-xs">{t.crews.view.bots(bots.length)}</span>
