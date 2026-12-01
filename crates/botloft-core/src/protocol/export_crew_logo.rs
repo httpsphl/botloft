@@ -11,6 +11,9 @@ pub(super) fn decls(out: &mut Out) {
     out.decl::<LogoImage>();
     out.decl::<CrewsSetLogoParams>();
     out.decl::<CrewsSetLogoBackgroundParams>();
+    out.decl::<CrewsFindLogoParams>();
+    out.decl::<LogoCandidate>();
+    out.decl::<FoundLogos>();
 }
 
 pub(super) fn methods(out: &mut Out) {
@@ -29,5 +32,10 @@ pub(super) fn methods(out: &mut Out) {
         method::CREWS_SET_LOGO_BACKGROUND,
         &out.name::<CrewsSetLogoBackgroundParams>(),
         &crew,
+    );
+    out.method(
+        method::CREWS_FIND_LOGO,
+        &out.name::<CrewsFindLogoParams>(),
+        &out.name::<FoundLogos>(),
     );
 }

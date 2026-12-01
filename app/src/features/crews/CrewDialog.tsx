@@ -17,8 +17,9 @@ import { useCatalog } from "../catalog/useCatalog";
 import { AutoModeSwitch } from "./AutoModeSwitch";
 import { addTemplateBots } from "./addTemplateBots";
 import { CrewColorField } from "./CrewColorField";
-import { CrewLogoField, type LogoDraft, logoError } from "./CrewLogoField";
+import { CrewLogoField, type LogoDraft } from "./CrewLogoField";
 import type { CrewTemplate } from "./crewTemplates";
+import { logoError } from "./logoFile";
 import { PickedTemplate, TemplatePicker } from "./TemplatePicker";
 import { WorkFolderField } from "./WorkFolderField";
 

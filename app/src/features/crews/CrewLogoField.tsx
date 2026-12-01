@@ -1,10 +1,11 @@
-import { ImagePlus, Trash2 } from "lucide-react";
+import { Globe, ImagePlus, Trash2 } from "lucide-react";
 import { type ClipboardEvent, type DragEvent, useRef, useState } from "react";
 import { useT } from "../../i18n";
 import type { LogoBackground, LogoImage, LogoTone } from "../../lib/protocol.gen";
 import { Button } from "../../ui/Button";
 import { CrewMark, type MarkedCrew } from "./CrewMark";
-import { LOGO_ACCEPT, LogoFileError, logoFromFile, previewTone } from "./logoFile";
+import { LogoSiteSearch } from "./LogoSiteSearch";
+import { LOGO_ACCEPT, LogoFileError, logoError, logoFromFile, previewTone } from "./logoFile";
 
 /**
  * The logo while the dialog is open: the one the crew has (or none), one
@@ -16,14 +17,6 @@ export type LogoDraft =
   | { kind: "new"; image: LogoImage; url: string; tone: LogoTone };
 
 const BACKGROUNDS: (LogoBackground | null)[] = [null, "light", "dark", "crew"];
-
-/** Words for a logo the daemon or the app refused, by its reason. */
-export function logoError(
-  reason: string | undefined,
-  errors: Record<string, string>,
-): string | undefined {
-  return reason && Object.hasOwn(errors, reason) ? errors[reason] : undefined;
-}
 
 /**
  * Picks, pastes or drops the crew's logo, shows it as it will look and
@@ -47,6 +40,7 @@ export function CrewLogoField({
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
+  const [site, setSite] = useState(false);
 
   const has = draft.kind === "new" || (draft.kind === "kept" && crew.logo !== null);
   const shown: MarkedCrew = {
@@ -61,18 +55,22 @@ export function CrewLogoField({
   };
   const url = draft.kind === "new" ? draft.url : draft.kind === "removed" ? null : undefined;
 
+  /** A new picture for the preview, its background guessed until measured. */
+  const use = async (picked: { image: LogoImage; url: string }) => {
+    onDraft({ kind: "new", ...picked, tone: "dark" });
+    const tone = await previewTone(picked.url);
+    if (tone) {
+      onDraft({ kind: "new", ...picked, tone });
+    }
+  };
+
   const take = async (file: File | undefined) => {
     if (!file) {
       return;
     }
     setError(null);
     try {
-      const picked = await logoFromFile(file);
-      onDraft({ kind: "new", ...picked, tone: "dark" });
-      const tone = await previewTone(picked.url);
-      if (tone) {
-        onDraft({ kind: "new", ...picked, tone });
-      }
+      await use(await logoFromFile(file));
     } catch (failure) {
       const reason = failure instanceof LogoFileError ? failure.reason : "logo_not_a_picture";
       setError(logoError(reason, words.errors) ?? null);
@@ -117,6 +115,15 @@ export function CrewLogoField({
             <Button size="sm" icon={ImagePlus} onClick={() => input.current?.click()}>
               {words.choose}
             </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={Globe}
+              aria-expanded={site}
+              onClick={() => setSite(!site)}
+            >
+              {words.site.open}
+            </Button>
             {has && (
               <Button
                 size="sm"
@@ -146,6 +153,15 @@ export function CrewLogoField({
         <p role="alert" className="text-danger text-xs">
           {error}
         </p>
+      )}
+      {site && (
+        <LogoSiteSearch
+          onPick={(picked) => {
+            setSite(false);
+            setError(null);
+            void use(picked);
+          }}
+        />
       )}
       {has && (
         <fieldset className="m-0 flex flex-wrap items-center gap-1.5 border-0 p-0 pt-1">

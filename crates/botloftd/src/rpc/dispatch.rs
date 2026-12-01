@@ -43,6 +43,7 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::CREWS_SET_COLOR => reply(crews::set_color(daemon, parse(params)?)),
         method::CREWS_SET_LOGO => reply(crew_logo::set_logo(daemon, parse(params)?)),
         method::CREWS_LOGO => reply(crew_logo::logo(daemon, parse(params)?)),
+        method::CREWS_FIND_LOGO => reply(crew_logo::find_logo(parse(params)?)),
         method::CREWS_SET_LOGO_BACKGROUND => {
             reply(crew_logo::set_logo_background(daemon, parse(params)?))
         }

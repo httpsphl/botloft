@@ -78,3 +78,43 @@ pub struct CrewsSetLogoBackgroundParams {
     /// `null` picks the background from the logo's tone.
     pub background: Option<LogoBackground>,
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct CrewsFindLogoParams {
+    /// The company's website, with or without `https://`.
+    pub url: String,
+}
+
+/// A picture the website shows as its icon, as it came (spec 43.4).
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct LogoCandidate {
+    pub media_type: String,
+    /// The picture's bytes, base64.
+    pub data: String,
+    /// `0` for an SVG, which has no pixels.
+    pub width: u32,
+    pub height: u32,
+}
+
+impl std::fmt::Debug for LogoCandidate {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LogoCandidate")
+            .field("media_type", &self.media_type)
+            .field("data", &format_args!("<{} base64 chars>", self.data.len()))
+            .field("width", &self.width)
+            .field("height", &self.height)
+            .finish()
+    }
+}
+
+/// What `crews.findLogo` found, biggest first.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct FoundLogos {
+    pub candidates: Vec<LogoCandidate>,
+}

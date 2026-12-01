@@ -164,6 +164,30 @@ export type CrewsSetLogoBackgroundParams = { crewId: CrewId,
  */
 background: LogoBackground | null, };
 
+export type CrewsFindLogoParams = { 
+/**
+ * The company's website, with or without `https://`.
+ */
+url: string, };
+
+/**
+ * A picture the website shows as its icon, as it came (spec 43.4).
+ */
+export type LogoCandidate = { mediaType: string, 
+/**
+ * The picture's bytes, base64.
+ */
+data: string, 
+/**
+ * `0` for an SVG, which has no pixels.
+ */
+width: number, height: number, };
+
+/**
+ * What `crews.findLogo` found, biggest first.
+ */
+export type FoundLogos = { candidates: Array<LogoCandidate>, };
+
 /**
  * A group of bots that can message each other and share a folder.
  */
@@ -3909,6 +3933,7 @@ export interface RpcMethods {
   "crews.setLogo": { params: CrewsSetLogoParams; result: Crew };
   "crews.logo": { params: CrewIdParams; result: LogoImage | null };
   "crews.setLogoBackground": { params: CrewsSetLogoBackgroundParams; result: Crew };
+  "crews.findLogo": { params: CrewsFindLogoParams; result: FoundLogos };
   "crews.setPaused": { params: CrewsSetPausedParams; result: Crew };
   "crews.setAutoMode": { params: CrewsSetAutoModeParams; result: Crew };
   "crews.setWorkFolder": { params: CrewsSetWorkFolderParams; result: Crew };

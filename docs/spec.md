@@ -889,6 +889,7 @@ Endpoint: `ws://127.0.0.1:45710/rpc`. Mensagens seguem JSON-RPC 2.0: requests co
 | `crews.setLogo` | `crewId, image` (`{mediaType, data}` em base64, ou `null` para tirar) | `Crew`, com `logo: {tone, updatedAt}`; a imagem não vai no `Crew` (43.5) |
 | `crews.logo` | `crewId` | `{mediaType, data}` (PNG em base64) ou `null`; corre por fora da fila (11.1) |
 | `crews.setLogoBackground` | `crewId, background` (`light`, `dark`, `crew`, ou `null` para o automático) | `Crew` |
+| `crews.findLogo` | `url` (o site da empresa, com ou sem `https://`) | `{candidates: [{mediaType, data, width, height}]}`, as imagens que o site mostra como ícone, a maior primeiro (43.4); corre por fora da fila |
 | `crews.setPaused` | `crewId, paused` | `Crew` |
 | `crews.setAutoMode` | `crewId, enabled` | `Crew`; ligado, todo bot da crew passa ao modo `auto` (cada um reinicia quando nada estiver em andamento, 7.4) e todo bot que entrar depois já nasce nele (`bots.create`, `catalog.add`, o chefe, sugestões aprovadas); desligado, os bots ficam como estão e os novos voltam ao Manual |
 | `crews.setLead` | `crewId, botId` (ou `null`, sem chefe) | `Crew`; o chefe antigo e o novo reiniciam quando nada estiver em andamento (10.2) |
@@ -4229,7 +4230,7 @@ Com muitas equipes na lista, achar a de um projeto pelo nome cansa. Cada equipe 
 ### 43.4 Como o logo entra
 
 - **Pelo dono, no diálogo da equipe.** "Renomear" virou "Editar equipe": nome, cor e logo, ao criar e ao editar. O campo do logo mostra a prévia (56 px) já com o fundo; "Escolher imagem…" abre o seletor, e a prévia aceita arrastar e colar. Com logo, aparecem "Remover" e os fundos (Automático, Claro, Escuro, Cor da equipe). O app estima o tom na prévia com um canvas de 32 px; o que vale é o do daemon. Ao criar, a equipe é feita mesmo que o logo seja recusado: o dono vê o aviso e põe outro depois.
-- **Pelo site da empresa** (marco LG2, a fazer).
+- **Pelo site da empresa.** "Buscar pelo site" abre um campo de endereço (Enter busca, não salva a equipe). `crews.findLogo` lê a página (só `http`/`https`, `https://` quando falta, 10 s, até 3 redirecionamentos, 1 MiB), junta os `<link rel="icon">` e `apple-touch-icon` dela, os ícones do manifest (`<link rel="manifest">`, até 256 KiB) e o `/favicon.ico`, ordena pelo tamanho que cada um diz ter e baixa até 10 deles (até 5 MiB cada), guardando até 6 que sejam imagem de pelo menos 16 px (ou SVG). Volta a maior primeiro, o SVG valendo 512 px. O dono escolhe uma: um SVG o app desenha em PNG, e daí em diante é como um arquivo escolhido. Falhas com `reason`: `logo_site_address` (não é um endereço), `logo_site_unreachable` (o site não abriu) e `logo_site_nothing` (nada que sirva). O pedido sai do daemon, sem cookies, com o user agent `botloftd/<versão>`.
 - **Pelo chefe da equipe** (marco LG3, a fazer).
 
 ### 43.5 Protocolo e dados
@@ -4249,6 +4250,6 @@ Marco LG4, a fazer.
 | Marco | O quê | Estado |
 |---|---|---|
 | LG1 | Dados, normalizador, `crews.setLogo`/`logo`/`setLogoBackground`, a marca em todo o app e o campo no diálogo | feito |
-| LG2 | Buscar o logo pelo site da empresa | a fazer |
+| LG2 | Buscar o logo pelo site da empresa | feito |
 | LG3 | O chefe troca o logo (`set_crew_logo`) | a fazer |
 | LG4 | O logo no celular | a fazer |

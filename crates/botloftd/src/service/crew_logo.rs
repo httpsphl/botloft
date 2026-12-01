@@ -1,15 +1,18 @@
-//! `crews.setLogo`, `crews.logo` and `crews.setLogoBackground` (spec 43).
+//! `crews.setLogo`, `crews.logo`, `crews.setLogoBackground` and `crews.findLogo`
+//! (spec 43).
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use botloft_core::ids::CrewId;
 use botloft_core::now_ms;
 use botloft_core::protocol::{
-    Crew, CrewIdParams, CrewsSetLogoBackgroundParams, CrewsSetLogoParams, LogoImage,
+    Crew, CrewIdParams, CrewsFindLogoParams, CrewsSetLogoBackgroundParams, CrewsSetLogoParams,
+    FoundLogos, LogoCandidate, LogoImage,
 };
 
 use super::crews::{active, changed, find};
 use super::{ApiError, ApiResult};
+use crate::logo::find::FindError;
 use crate::logo::{self, LogoError};
 use crate::state::Daemon;
 
@@ -86,4 +89,33 @@ pub fn set_logo_background(
     crew.logo_background = params.background;
     store.update_crew(&crew)?;
     Ok(changed(daemon, crew))
+}
+
+/// The pictures the website shows as its icon, for the owner to pick one
+/// (spec 43.4). It waits for the network: the connection answers it aside.
+pub fn find_logo(params: CrewsFindLogoParams) -> ApiResult<FoundLogos> {
+    let found = tokio::runtime::Handle::current()
+        .block_on(logo::find::find(&params.url))
+        .map_err(|error| {
+            let reason = match error {
+                FindError::BadAddress => "logo_site_address",
+                FindError::Unreachable => "logo_site_unreachable",
+                FindError::Nothing => "logo_site_nothing",
+            };
+            ApiError::Rule {
+                reason,
+                message: error.to_string(),
+            }
+        })?;
+    Ok(FoundLogos {
+        candidates: found
+            .into_iter()
+            .map(|picture| LogoCandidate {
+                media_type: picture.media_type,
+                data: BASE64.encode(picture.bytes),
+                width: picture.width,
+                height: picture.height,
+            })
+            .collect(),
+    })
 }
