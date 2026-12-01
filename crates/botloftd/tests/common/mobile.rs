@@ -235,7 +235,8 @@ impl Phone {
         }
     }
 
-    /// Nothing more from the computer for a while.
+    /// Nothing more from the computer for a while, apart from changes in the
+    /// list of conversations and the crews' marks.
     pub async fn quiet(&mut self) {
         let socket = self.socket.as_mut().expect("connected");
         loop {
@@ -253,7 +254,7 @@ impl Phone {
                         .expect("a message that opens");
                         let message: ToPhone = serde_json::from_slice(&plain).expect("known");
                         assert!(
-                            matches!(message, ToPhone::Line { .. }),
+                            matches!(message, ToPhone::Line { .. } | ToPhone::CrewMark { .. }),
                             "unexpected message: {message:?}"
                         );
                     }
