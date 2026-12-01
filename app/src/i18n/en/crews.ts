@@ -68,6 +68,21 @@ export const crews = {
       dark: "Dark",
       crew: "Crew color",
     },
+    site: {
+      open: "Find on website",
+      label: "Company website",
+      placeholder: "example.com",
+      search: "Find",
+      searching: "Looking…",
+      found: "Pictures found on the website",
+      use: (size: string) => `Use this one (${size})`,
+      errors: {
+        logo_site_address: "Type a website address, like example.com.",
+        logo_site_unreachable: "Could not open that website. Check the address and try again.",
+        logo_site_nothing:
+          "No logo found on that website. Save the image from the site and choose it here.",
+      },
+    },
     errors: {
       logo_too_big: "This image is larger than 5 MB.",
       logo_svg: "This SVG could not be read. Save it as a PNG and try again.",

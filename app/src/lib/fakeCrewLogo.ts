@@ -6,11 +6,22 @@ import { invalid } from "./fakeRules";
 import { type LogoImage, RpcErrorCode } from "./protocol.gen";
 import { RpcError } from "./rpc";
 
-export type LogoMethods = "crews.setLogo" | "crews.logo" | "crews.setLogoBackground";
+export type LogoMethods =
+  | "crews.setLogo"
+  | "crews.logo"
+  | "crews.setLogoBackground"
+  | "crews.findLogo";
 
 const TAKEN = ["image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp", "image/x-icon"];
 /** Five MiB of bytes, as base64. */
 const MAX_BASE64 = Math.ceil((5 * 1024 * 1024) / 3) * 4;
+
+/** What any website shows as its icon here: a mark in two sizes. */
+const SITE_SVG = btoa(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="#1d2b53"/></svg>',
+);
+const SITE_PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
 
 const refused = (reason: string, message: string) =>
   new RpcError(RpcErrorCode.validation, message, reason);
@@ -47,6 +58,20 @@ export function crewLogoHandlers(fake: FakeBotloft): Pick<Handlers, LogoMethods>
     "crews.logo": ({ crewId }) => {
       fake.crew(crewId);
       return pictures.get(crewId) ?? null;
+    },
+    "crews.findLogo": ({ url }) => {
+      if (!/^[\w.-]+\.[a-z]{2,}/i.test(url.replace(/^https?:\/\//, ""))) {
+        throw refused("logo_site_address", "not a website address");
+      }
+      if (url.includes("nothing")) {
+        throw refused("logo_site_nothing", "no logo was found on the website");
+      }
+      return {
+        candidates: [
+          { mediaType: "image/svg+xml", data: SITE_SVG, width: 0, height: 0 },
+          { mediaType: "image/png", data: SITE_PNG, width: 180, height: 180 },
+        ],
+      };
     },
     "crews.setLogoBackground": ({ crewId, background }) => {
       const crew = fake.crew(crewId);

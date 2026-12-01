@@ -195,5 +195,7 @@ fn png(picture: &RgbaImage) -> Vec<u8> {
     out
 }
 
+pub mod find;
+
 #[cfg(test)]
 mod tests;

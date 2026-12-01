@@ -154,6 +154,8 @@ const ASIDE: &[&str] = &[
     method::SCREENS_LIST,
     method::ATTACHMENTS_READ,
     method::CREWS_LOGO,
+    // It waits for the company's website (spec 43.4).
+    method::CREWS_FIND_LOGO,
     method::USAGE_TOKENS,
     method::USAGE_COSTS,
     method::CHAT_SEARCH,

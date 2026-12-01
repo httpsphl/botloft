@@ -2,7 +2,15 @@
 // ready for `crews.setLogo`. The daemon decodes and shrinks it; SVG it does
 // not read, so the app draws it into a PNG first.
 
-import type { LogoImage, LogoTone } from "../../lib/protocol.gen";
+import type { LogoCandidate, LogoImage, LogoTone } from "../../lib/protocol.gen";
+
+/** Words for a logo the daemon or the app refused, by its reason. */
+export function logoError(
+  reason: string | undefined,
+  errors: Record<string, string>,
+): string | undefined {
+  return reason && Object.hasOwn(errors, reason) ? errors[reason] : undefined;
+}
 
 /** What the file picker offers. */
 export const LOGO_ACCEPT =
@@ -78,6 +86,18 @@ export async function logoFromFile(file: File): Promise<{ image: LogoImage; url:
   const url = isSvg(file) ? await drawn(read) : read;
   const mediaType = url.slice(5, url.indexOf(";")) || file.type || "image/png";
   return { image: { mediaType, data: url.slice(url.indexOf(",") + 1) }, url };
+}
+
+/** A picture found on a website, ready like a picked file: SVG drawn first. */
+export async function logoFromCandidate(
+  candidate: LogoCandidate,
+): Promise<{ image: LogoImage; url: string }> {
+  const read = `data:${candidate.mediaType};base64,${candidate.data}`;
+  if (candidate.mediaType !== "image/svg+xml") {
+    return { image: { mediaType: candidate.mediaType, data: candidate.data }, url: read };
+  }
+  const url = await drawn(read);
+  return { image: { mediaType: "image/png", data: url.slice(url.indexOf(",") + 1) }, url };
 }
 
 /**

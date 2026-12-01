@@ -167,6 +167,8 @@ pub mod method {
     pub const CREWS_SET_LOGO: &str = "crews.setLogo";
     pub const CREWS_LOGO: &str = "crews.logo";
     pub const CREWS_SET_LOGO_BACKGROUND: &str = "crews.setLogoBackground";
+    /// Looks for the logo on a website; waits for the network (spec 43.4).
+    pub const CREWS_FIND_LOGO: &str = "crews.findLogo";
     pub const CREWS_SET_PAUSED: &str = "crews.setPaused";
     pub const CREWS_SET_AUTO_MODE: &str = "crews.setAutoMode";
     pub const CREWS_SET_WORK_FOLDER: &str = "crews.setWorkFolder";

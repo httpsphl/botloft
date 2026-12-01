@@ -80,6 +80,32 @@ describe("a crew's logo", () => {
     expect(fake.calls.some((call) => call.method === "crews.setLogo")).toBe(false);
   });
 
+  test("the logo is found on the company's website and picked", async () => {
+    const fake = new FakeBotloft();
+    const crew = fake.addCrew("Bakery");
+    renderApp(fake);
+    await crewOpened("Bakery");
+    const dialog = await editDialog("Bakery");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Find on website" }));
+    const address = within(dialog).getByLabelText("Company website");
+
+    fireEvent.change(address, { target: { value: "nothing.example.com" } });
+    fireEvent.keyDown(address, { key: "Enter" });
+    expect((await within(dialog).findByRole("alert")).textContent).toMatch(/No logo found/);
+    // Enter looked for the logo; it did not save the crew.
+    expect(screen.getByRole("dialog", { name: "Edit crew" })).toBeDefined();
+
+    fireEvent.change(address, { target: { value: "example.com" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Find" }));
+    const found = await within(dialog).findByRole("list", {
+      name: "Pictures found on the website",
+    });
+    fireEvent.click(within(found).getByRole("button", { name: "Use this one (180×180)" }));
+    await within(dialog).findByRole("group", { name: "Background" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(fake.crew(crew.id).logo).not.toBeNull());
+  });
+
   test("a new crew is made with its logo", async () => {
     const fake = new FakeBotloft();
     fake.addCrew("Ops");

@@ -60,6 +60,22 @@ export const crews: Messages["crews"] = {
       dark: "Oscuro",
       crew: "Color del equipo",
     },
+    site: {
+      open: "Buscar en el sitio",
+      label: "Sitio de la empresa",
+      placeholder: "ejemplo.com",
+      search: "Buscar",
+      searching: "Buscando…",
+      found: "Imágenes encontradas en el sitio",
+      use: (size: string) => `Usar esta (${size})`,
+      errors: {
+        logo_site_address: "Escribe la dirección de un sitio, como ejemplo.com.",
+        logo_site_unreachable:
+          "No se pudo abrir ese sitio. Revisa la dirección e inténtalo de nuevo.",
+        logo_site_nothing:
+          "No se encontró ningún logo en ese sitio. Guarda la imagen del sitio y elígela aquí.",
+      },
+    },
     errors: {
       logo_too_big: "Esta imagen pasa de 5 MB.",
       logo_svg: "No se pudo leer este SVG. Guárdalo como PNG e inténtalo de nuevo.",
