@@ -31,7 +31,9 @@ ssh-keygen -A >/dev/null
 mkdir -p /run/sshd
 /usr/sbin/sshd || fail "sshd did not start"
 
-out="$(BOTLOFT_FROM="$daemon" BOTLOFT_NO_SERVICE=1 BOTLOFT_NO_CLAUDE=1 sh /src/deploy/server/install.sh 2>&1)" ||
+# No box (a container has no user namespaces for bubblewrap; test-sandbox.sh
+# covers the box) and no browser: neither is what this checks.
+out="$(BOTLOFT_FROM="$daemon" BOTLOFT_NO_SERVICE=1 BOTLOFT_NO_CLAUDE=1 BOTLOFT_NO_BOX=1 BOTLOFT_NO_BROWSER=1 sh /src/deploy/server/install.sh 2>&1)" ||
 	fail "install.sh: $out"
 echo "$out" | grep -q "can now open its own SSH connection" || fail "no tunnel set up: $out"
 [ -f /etc/ssh/sshd_config.d/botloft.conf ] || fail "no drop-in"
@@ -41,8 +43,9 @@ for_user botloft-tunnel | grep -qx "permitopen 127.0.0.1:45710" || fail "the tun
 for_user botloft-tunnel | grep -qx "allowtcpforwarding local" || fail "the tunnel user may forward more"
 if for_user root | grep -q "botloftd tunnel keys"; then fail "the settings reach other users"; fi
 
-# The daemon as its own user; the agents are not part of this test.
-sed -i '/^agents_user/d' /var/lib/botloft/home/config.toml
+# The daemon as its own user; the agents and their browser are not part of
+# this test (test-agents-user.sh runs it with the service's capabilities).
+sed -i '/^agents_user/d; /^browser_user/d' /var/lib/botloft/home/config.toml
 su -s /bin/sh botloft -c "BOTLOFT_HOME=/var/lib/botloft/home $BIN serve" >/tmp/daemon.log 2>&1 &
 tries=0
 until curl -fsS http://127.0.0.1:45710/health >/dev/null 2>&1; do
