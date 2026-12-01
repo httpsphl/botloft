@@ -59,11 +59,10 @@ export default defineConfig(({ mode }) => ({
   build: {
     // WebView2 on Windows is evergreen Chromium.
     target: "chrome120",
-    // The app's two windows: the main one and the island (spec 31.3).
     ...(mode !== "setup" &&
       mode !== "phone" &&
       mode !== "site" && {
-        rollupOptions: { input: ["index.html", "island.html"], output: notices },
+        rollupOptions: { input: "index.html", output: notices },
       }),
     ...(mode === "setup" && {
       outDir: "dist-setup",

@@ -145,8 +145,8 @@ export function BotAvatar({
   /** The Maker with its flow behind it, where there is room. */
   scene?: boolean;
 }) {
-  // The Maker's bot is white in the daemon (spec 36.3), so the chat, the
-  // island and every other place show it as the Maker without asking.
+  // The Maker's bot is white in the daemon (spec 36.3), so the chat and
+  // every other place show it as the Maker without asking.
   const maker = asked || chosen.toUpperCase() === MAKER_COLOR;
   const color = maker ? MAKER_COLOR : chosen;
   // Every avatar on the page needs its own clip, blur and gradients.

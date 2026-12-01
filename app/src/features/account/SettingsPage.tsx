@@ -13,7 +13,6 @@ import {
   type LucideIcon,
   MessageSquare,
   Palette,
-  PanelTop,
   Plug,
   Puzzle,
   ScrollText,
@@ -25,7 +24,6 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useT } from "../../i18n";
-import { SYSTEM } from "../../lib/system";
 import { useApp } from "../../store/context";
 import { ToolsPage } from "../connections/ToolsPage";
 import { KeysSettings } from "../keys/KeysSettings";
@@ -43,7 +41,6 @@ import { BackupSettings } from "./BackupSettings";
 import { ChatSettings } from "./ChatSettings";
 import { GeneralSettings } from "./GeneralSettings";
 import { InstructionsSettings } from "./InstructionsSettings";
-import { IslandSettings } from "./IslandSettings";
 import { type Page, plain, search, settingsIndex } from "./settingsIndex";
 
 type GroupId = "groupDaily" | "groupConnect" | "groupData" | "groupBotloft";
@@ -57,7 +54,6 @@ const GROUPS: { id: GroupId; pages: { id: Page; icon: LucideIcon }[] }[] = [
       { id: "chat", icon: MessageSquare },
       { id: "instructions", icon: ScrollText },
       { id: "alerts", icon: Bell },
-      { id: "island", icon: PanelTop },
     ],
   },
   {
@@ -83,12 +79,6 @@ const GROUPS: { id: GroupId; pages: { id: Page; icon: LucideIcon }[] }[] = [
   { id: "groupBotloft", pages: [{ id: "about", icon: Info }] },
 ];
 
-/** The island only runs on Windows for now (spec 31.10). */
-const groups = GROUPS.map((group) => ({
-  ...group,
-  pages: group.pages.filter((page) => page.id !== "island" || SYSTEM === "Windows"),
-}));
-
 export function SettingsPage() {
   const t = useT();
   const s = t.account.settings;
@@ -108,7 +98,6 @@ export function SettingsPage() {
     chat: s.chat,
     instructions: t.instructions.page,
     alerts: s.alerts,
-    island: s.islandPart,
     account: s.account,
     tools: s.tools,
     logins: s.logins,
@@ -128,11 +117,11 @@ export function SettingsPage() {
   // server has none (spec 42.2).
   const onServer = useApp((state) => state.system?.server ?? false);
   const shown = onServer
-    ? groups.map((group) => ({
+    ? GROUPS.map((group) => ({
         ...group,
         pages: group.pages.filter((each) => each.id !== "logins"),
       }))
-    : groups;
+    : GROUPS;
 
   useEffect(() => {
     if (permissionsAt) {
@@ -229,7 +218,6 @@ export function SettingsPage() {
                 {page === "chat" && <ChatSettings />}
                 {page === "instructions" && <InstructionsSettings />}
                 {page === "alerts" && <AlertsSettings />}
-                {page === "island" && <IslandSettings />}
                 {page === "account" && <AccountSettings />}
                 {page === "tools" && <ToolsPage />}
                 {page === "logins" && <LoginsPage />}

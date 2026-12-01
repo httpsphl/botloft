@@ -1,8 +1,7 @@
-//! The app's own commands under Tauri's ACL (spec 31.3): `build.rs` lists
+//! The app's own commands under Tauri's ACL (spec 15.2): `build.rs` lists
 //! every command `lib.rs` registers, so each gets an `allow-` permission and
 //! no window may call it unless its capability grants it. The main window
-//! is granted all of them; the island only the few it needs, and nothing
-//! that opens files, links or folders.
+//! is granted all of them.
 
 use serde_json::Value;
 
@@ -73,36 +72,4 @@ fn the_main_window_may_call_every_command() {
     main.sort();
     all.sort();
     assert_eq!(main, all);
-}
-
-#[test]
-fn the_island_may_call_only_its_own_few() {
-    let island = granted(include_str!("../capabilities/island.json"));
-    let own = [
-        "daemon_status",
-        "read_owner_token",
-        "quiet_now",
-        "main_in_front",
-        "set_summon",
-        "tunnel_port",
-    ]
-    .map(allow);
-    assert_eq!(island, own);
-}
-
-/// The island hears the app's events: the right Ctrl held and the main
-/// window in front (spec 31.6). Without `listen`, both are lost silently.
-#[test]
-fn the_island_hears_the_app() {
-    let json: Value =
-        serde_json::from_str(include_str!("../capabilities/island.json")).expect("capability JSON");
-    let permissions: Vec<&str> = json["permissions"]
-        .as_array()
-        .expect("permissions")
-        .iter()
-        .filter_map(Value::as_str)
-        .collect();
-    for needed in ["core:event:allow-listen", "core:event:allow-unlisten"] {
-        assert!(permissions.contains(&needed), "{needed} in {permissions:?}");
-    }
 }

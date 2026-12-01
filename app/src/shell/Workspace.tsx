@@ -27,7 +27,6 @@ import { useBotAlerts } from "./alerts";
 import { useAttentionMark } from "./attention";
 import { ClaudeSignInNotice } from "./ClaudeSignInNotice";
 import { useFolderNotices } from "./folders";
-import { useIslandLocale, useIslandOpen } from "./islandOpen";
 import { Rail } from "./Rail";
 import { useRoutineAlerts } from "./routineAlerts";
 import { SidebarSlot, SidebarToggle } from "./sidebarToggle";
@@ -60,8 +59,6 @@ export function Workspace() {
   useTray();
   useBotAlerts();
   useRoutineAlerts();
-  useIslandOpen();
-  useIslandLocale();
   useAppSounds();
   useFolderNotices();
   useOpenAtSignIn();

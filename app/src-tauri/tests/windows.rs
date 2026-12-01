@@ -1,6 +1,6 @@
 //! Files dropped on a window reach its page (spec 15.1): with Tauri's own
 //! drag-and-drop on, Windows hands the drop to Tauri and the page never
-//! sees it, so dropping a file on the chat or the island attached nothing.
+//! sees it, so dropping a file on the chat attached nothing.
 
 use serde_json::Value;
 

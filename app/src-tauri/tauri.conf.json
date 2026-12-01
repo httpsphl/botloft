@@ -21,22 +21,6 @@
         "visible": false,
         "label": "main",
         "dragDropEnabled": false
-      },
-      {
-        "label": "island",
-        "url": "island.html",
-        "title": "Botloft",
-        "width": 200,
-        "height": 36,
-        "decorations": false,
-        "transparent": true,
-        "alwaysOnTop": true,
-        "skipTaskbar": true,
-        "resizable": false,
-        "shadow": false,
-        "visible": false,
-        "focus": false,
-        "dragDropEnabled": false
       }
     ],
     "security": {

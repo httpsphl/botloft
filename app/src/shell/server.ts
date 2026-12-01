@@ -170,14 +170,3 @@ export const server = {
 export function useServer(): ServerProfile | null {
   return useSyncExternalStore(server.subscribe, server.get);
 }
-
-/** Another window of the app chose a server, or this computer again. */
-export function onChosenElsewhere(listener: () => void): () => void {
-  const changed = (event: StorageEvent) => {
-    if (event.key === STORAGE_KEY) {
-      listener();
-    }
-  };
-  window.addEventListener("storage", changed);
-  return () => window.removeEventListener("storage", changed);
-}

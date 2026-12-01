@@ -10,7 +10,6 @@ import { toolTitle } from "../features/chat/toolNames";
 import { t } from "../i18n";
 import { plainText } from "../lib/plainText";
 import type { Bot, BotId, BotState, Question } from "../lib/protocol.gen";
-import { SYSTEM } from "../lib/system";
 import { type AppState, activityOf } from "../store/app";
 import { useAppStore, useHost } from "../store/context";
 import { prefs, wantsDone } from "./prefs";
@@ -121,20 +120,7 @@ export function useBotAlerts(): void {
       }
       const sound = prefs.sound.get();
       last = { bot, at: Date.now() };
-      const toast = () => host.notify({ ...words, sound }).catch(() => {});
-      // The island shows it instead (spec 31.6), unless the screen is quiet,
-      // where Windows keeps its own rule.
-      if (SYSTEM === "Windows" && prefs.island.get()) {
-        host.quiet().then((quiet) => {
-          if (quiet) {
-            toast();
-          } else if (sound) {
-            playSound(chime);
-          }
-        }, toast);
-        return;
-      }
-      toast();
+      host.notify({ ...words, sound }).catch(() => {});
     };
 
     const follow = (state: AppState) => {

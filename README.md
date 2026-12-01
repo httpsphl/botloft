@@ -126,8 +126,8 @@ has the details for each system.
   another crew only when you allow it.
 - **You stay in charge.** Commands, file edits and new websites ask first, unless you said they
   may. Keys go in a hidden field and never into the chat.
-- **Windows first.** Made and used every day on Windows, with your desktop apps, the island at the
-  top of the screen and an installer that needs no administrator. Linux and macOS come as a preview.
+- **Windows first.** Made and used every day on Windows, with your desktop apps and an installer
+  that needs no administrator. Linux and macOS come as a preview.
 - **Free, with its code public.** Use it for anything, at home or at work (see [License](#license)).
 
 ## Everything it does
@@ -258,7 +258,7 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
 - **On a schedule.** Weekday mornings, every two hours or any cron schedule, with missed runs and
   overlaps handled.
 - **On a signal.** A routine can wait for another agent to say its part is done.
-- **As a shortcut.** Run one with a click from the home, the chat, the island or your phone.
+- **As a shortcut.** Run one with a click from the home, the chat or your phone.
 - **Wait without spending.** A routine can wait for a file to appear, a program to end or a page
   to change before the agent starts, without using your plan while it waits.
 - **Quiet when nothing changed.** A run that finds nothing new ends without bothering you, and after
@@ -280,12 +280,9 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
   many run at once.
 - **Botloft near the clock.** It waits there and tells you when an agent needs you.
 - **Your plan's usage.** See how much of it is left, read straight from your Claude account, from
-  your account menu or the island.
+  your account menu.
 - **What the agents cost.** Each turn shows its price at API rates, and the usage window adds it up
   by agent, model, day and routine. Your plan does not charge it: it shows what the work is worth.
-- **The island (Windows).** A small island at the top of the screen shows who works and comes down
-  when an agent needs you, so you answer without opening Botloft. Hold the right Ctrl alone to call
-  it any time, for a quick request, your shortcuts or a chat.
 
 </details>
 

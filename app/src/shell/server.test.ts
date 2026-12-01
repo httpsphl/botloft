@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "vitest";
-import { onChosenElsewhere, parseKey, server, throughTunnel, tunnelCommand } from "./server";
+import { parseKey, server, throughTunnel, tunnelCommand } from "./server";
 
 /** A key as `botloftd pair` writes it: base64url without padding. */
 function keyOf(body: unknown): string {
@@ -61,15 +61,5 @@ describe("the chosen server", () => {
     expect(localStorage.getItem("botloft.server")).toBeNull();
     off();
     expect(heard).toEqual([body, null]);
-  });
-
-  test("another window choosing is heard", () => {
-    const heard: string[] = [];
-    const off = onChosenElsewhere(() => heard.push("chosen"));
-    window.dispatchEvent(new StorageEvent("storage", { key: "botloft.other" }));
-    window.dispatchEvent(new StorageEvent("storage", { key: "botloft.server" }));
-    off();
-    window.dispatchEvent(new StorageEvent("storage", { key: "botloft.server" }));
-    expect(heard).toEqual(["chosen"]);
   });
 });

@@ -252,23 +252,6 @@ export const account: Messages["account"] = {
     notifyRoutineFailed: "Quando uma rotina falhar",
     notifyRoutineFailedHint:
       "Um aviso com o agente e a rotina. Um celular conectado também é avisado, sem dizer do que se trata.",
-    island: "Mostrar o Botloft no topo da tela",
-    islandHint:
-      "Uma ilha pequena no topo da tela enquanto os agentes trabalham ou esperam você. Ela desce quando um deles pede algo, para você responder sem abrir o Botloft, e fica no lugar dos avisos.",
-    islandScreen: "Em qual tela",
-    islandScreens: { primary: "A tela principal", mouse: "Onde está o mouse" },
-    islandCheer: "Comemorar quando um agente terminar",
-    islandCheerHint:
-      "A ilha mostra por um instante que um agente terminou, com a primeira linha da resposta.",
-    islandPart: "Ilha",
-    islandHideWithApp: "Esconder com o Botloft na frente",
-    islandHideWithAppHint:
-      "Com a janela do Botloft na frente, tudo já está nela, então a ilha sai do caminho.",
-    islandSummon: "Segurar o Ctrl da direita para abrir",
-    islandSummonHint:
-      "Segure só o Ctrl da direita e a ilha abre, a qualquer hora, mesmo sem nada acontecendo. Segure de novo para esconder. O Botloft só olha essa tecla.",
-    islandHold: "Por quanto tempo segurar",
-    islandHolds: { "500": "Meio segundo", "1000": "1 segundo", "2000": "2 segundos" },
     markReplies: "Marcar o ícone quando um agente responder",
     markRepliesHint:
       "Um ponto no ícone do Botloft na barra de tarefas enquanto houver conversa que você não leu.",

@@ -1,5 +1,5 @@
-// How a window of the plan reads in the usage dialog and the island (spec
-// 8.13): by its name, or as a model's own week.
+// How a window of the plan reads in the usage dialog (spec 8.13): by its
+// name, or as a model's own week.
 
 import type { Messages } from "../i18n";
 import type { UsageWindow } from "./protocol.gen";
