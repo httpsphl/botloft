@@ -21,6 +21,7 @@ import { files } from "./files";
 import { home } from "./home";
 import { instructions } from "./instructions";
 import { keys } from "./keys";
+import { links } from "./links";
 import { logins } from "./logins";
 import { maker } from "./maker";
 import { messages } from "./messages";
@@ -59,6 +60,7 @@ export const es: Messages = {
   chat,
   connections,
   conversations,
+  links,
   logins,
   maker,
   crews,
