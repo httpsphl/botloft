@@ -6,18 +6,18 @@
 // cost between moments. The moods map onto its three states (toyLook.ts);
 // the moments of mascotMoments.ts play on its rig: a cheer is a hop with
 // a full turn, a wake or a change of mood eases from one pose to the next.
+// Its face (focused, worried, sleepy, surprised as it wakes) is the rig's
+// pose adjusted before each draw (toyFace.ts).
 
-import {
-  BOT_AVATAR_OVERSCAN,
-  type BotAvatarFace,
-  BotAvatarSim,
-  drawBotAvatarFrame,
-} from "bot-avatars";
+import { BOT_AVATAR_OVERSCAN, BotAvatarSim, drawBotAvatarFrame } from "bot-avatars";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Mood } from "../BotAvatar";
 import { lessMotion } from "../eyeMoments";
+import type { Face } from "../mascotLook";
 import { MOMENT_MS, useMoment } from "../mascotMoments";
+import { GLANCE_MS } from "../useGlance";
 import { join, keepMoving, liven, type Toy } from "./toyClock";
+import { type ToyFace, withFace } from "./toyFace";
 import {
   DEFAULT_FINISH,
   drawConfig,
@@ -28,9 +28,13 @@ import {
   toyState,
   type Wear,
 } from "./toyLook";
+import "./toy.css";
 
 /** How long a change of mood takes to ease into the new pose. */
 const SETTLE_MS = 1400;
+/** How long it looks surprised as it wakes, and worried after a failure. */
+const SURPRISE_MS = 700;
+const WORRY_MS = 5000;
 
 /** A number from 0 to 1 that stays the same for the same mascot. */
 function seedOf(key: string): number {
@@ -53,7 +57,13 @@ export function ToyAvatar({
   shape = "flame",
   finish = DEFAULT_FINISH,
   wear = NO_WEAR,
-  face = "eyes",
+  face = null,
+  mouth = false,
+  outline,
+  light,
+  glow,
+  maker = false,
+  gaze = null,
   theme,
 }: {
   color: string;
@@ -66,7 +76,20 @@ export function ToyAvatar({
   shape?: ToyShape;
   finish?: Finish;
   wear?: Wear;
-  face?: BotAvatarFace;
+  /** The face on top of its mood (mascotLook.ts). */
+  face?: Face | null;
+  /** A small mouth under the eyes. */
+  mouth?: boolean;
+  /** An outline of its own in place of the shape's (the Maker's). */
+  outline?: Look["outline"];
+  /** Light of its own over its finish's. */
+  light?: Look["light"];
+  /** A soft halo of this color behind it, standing still. */
+  glow?: string | undefined;
+  /** The Maker's toy: outlined on a light surface (toy.css). */
+  maker?: boolean;
+  /** Where it glances for a moment, toward another mascot (useGlance.ts): -1 to 1 across its head. */
+  gaze?: { x: number; y: number } | null;
   /** The surface it sits on; by default the app's theme. */
   theme?: "dark" | "light";
 }) {
@@ -82,6 +105,9 @@ export function ToyAvatar({
   const look = useRef<(Omit<Look, "theme"> & { theme: Look["theme"] | null }) | null>(null);
   const toy = useRef<Toy | null>(null);
   const working = state === "working" && !still;
+  const surprisedUntil = useRef(0);
+  const expression = useRef<{ face: ToyFace | null; tired: boolean }>({ face, tired: false });
+  expression.current = { face, tired: mood === "tired" };
 
   // What it looks like, read by every draw, the clock's included.
   look.current = {
@@ -89,7 +115,9 @@ export function ToyAvatar({
     color,
     finish,
     wear,
-    face,
+    mouth,
+    outline,
+    light,
     theme: theme ?? null,
   };
 
@@ -107,10 +135,13 @@ export function ToyAvatar({
       if (!look.current) return;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       const surface = look.current.theme ?? themeOf(holder);
+      const now = performance.now();
+      const { face: made, tired } = expression.current;
+      const shown = now < surprisedUntil.current ? "surprised" : made;
       drawBotAvatarFrame(
         g,
         size,
-        sim.pose,
+        withFace(sim.pose, shown, tired, now),
         drawConfig({ ...look.current, theme: surface }, stillNow, dpr),
       );
     };
@@ -127,12 +158,15 @@ export function ToyAvatar({
   // A new look is drawn at once; a moving mascot picks it up on its next step.
   const lookKey = [
     shape,
+    outline?.key,
     color,
     finish,
     wear.hat,
     wear.glasses,
     wear.headphones,
+    mouth,
     face,
+    mood === "tired",
     theme,
   ].join();
   const drawnKey = useRef(lookKey);
@@ -161,16 +195,42 @@ export function ToyAvatar({
     const mine = toy.current;
     if (!mine || !moment || still) return;
     if (moment === "cheer") sim.poke();
+    if (moment === "wake") surprisedUntil.current = performance.now() + SURPRISE_MS;
     liven(mine, MOMENT_MS[moment] + 400);
   }, [sim, moment, still]);
+
+  // A glance: head and eyes toward the other mascot while it lasts. The
+  // moment comes first, since a new one lets go of the pointer.
+  const gazeX = gaze?.x ?? null;
+  const gazeY = gaze?.y ?? null;
+  useEffect(() => {
+    const mine = toy.current;
+    if (!mine || still) return;
+    if (gazeX !== null && gazeY !== null) {
+      liven(mine, GLANCE_MS);
+      sim.setPointer(gazeX, gazeY, 1);
+    } else {
+      sim.setPointer(0, 0, 0);
+    }
+  }, [sim, gazeX, gazeY, still]);
+
+  // A worried look darts its eyes from side to side for as long as it lasts.
+  useEffect(() => {
+    const mine = toy.current;
+    if (!mine || face !== "worried" || still) return;
+    liven(mine, WORRY_MS);
+  }, [face, still]);
 
   const pad = (size * (BOT_AVATAR_OVERSCAN - 1)) / 2;
   return (
     <span
       ref={root}
       aria-hidden
+      className="toy"
       data-mood={mood}
       data-shape={shape}
+      data-face={face ?? undefined}
+      data-maker={maker || undefined}
       style={{
         position: "relative",
         display: "inline-block",
@@ -179,6 +239,18 @@ export function ToyAvatar({
         height: size,
       }}
     >
+      {glow && (
+        <span
+          className="toy-glow"
+          style={{
+            position: "absolute",
+            inset: -size * 0.3,
+            borderRadius: "50%",
+            background: `radial-gradient(circle, ${glow} 0%, transparent 62%)`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
       <canvas
         ref={canvas}
         style={{

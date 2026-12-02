@@ -1,11 +1,12 @@
 // The toy mascot (ToyAvatar.tsx) in `?lab`, dev only: each shape in our
-// colors, every mood, plush or plastic, what it may wear, crews that share
-// a style, the Maker in white and the sizes the app uses. Only working
+// colors, every mood and face, each finish, what it may wear, crews that
+// share a style, and the Maker's white sparkle where it shows. Only working
 // mascots move on and on; the others move in short moments. Nothing here
 // reaches the owner.
 
 import { type ReactNode, useState } from "react";
-import type { Mood } from "../features/bots/BotAvatar";
+import type { Face } from "../features/bots/mascotLook";
+import type { Mood } from "../features/bots/mascotMood";
 import { ToyAvatar } from "../features/bots/toy/ToyAvatar";
 import {
   DEFAULT_FINISH,
@@ -17,8 +18,10 @@ import {
   type Wear,
 } from "../features/bots/toy/toyLook";
 import { Pick, Row } from "./labParts";
+import { MakerInPlace } from "./MakerInPlace";
 
 const MOODS: Mood[] = ["awake", "working", "waiting", "tired", "idle"];
+const FACES = ["no face", "focus", "worried", "sleepy"] as const;
 const WEARS = [
   "none",
   "beret",
@@ -109,12 +112,18 @@ export function ToyLab() {
   const [mood, setMood] = useState<Mood>("awake");
   const [finish, setFinish] = useState<Finish>(DEFAULT_FINISH);
   const [wear, setWear] = useState<WearName>("none");
+  const [face, setFace] = useState<(typeof FACES)[number]>("no face");
   /** From working to idle: the mascot cheers, then sleeps. */
   const cheer = () => {
     setMood("working");
     setTimeout(() => setMood("idle"), 1500);
   };
-  const look = { mood, finish, wear: wearOf(wear) };
+  const look = {
+    mood,
+    finish,
+    wear: wearOf(wear),
+    face: face === "no face" ? null : (face satisfies Face),
+  };
   return (
     <>
       <Row title="toy (bot-avatars on our clock)">
@@ -123,6 +132,7 @@ export function ToyLab() {
           <Pick all={["cheer"] as const} now={null} set={cheer} />
           <Pick all={FINISHES} now={finish} set={setFinish} />
           <Pick all={WEARS} now={wear} set={setWear} />
+          <Pick all={FACES} now={face} set={setFace} />
         </div>
       </Row>
       <Row title="toy · finishes · 96">
@@ -196,15 +206,7 @@ export function ToyLab() {
           </Panel>
         ))}
       </Row>
-      <Row title="toy · maker · sizes 96 · 64 · 40 · 28 · 24">
-        {[DARK, LIGHT].map((background) => (
-          <Panel key={background} background={background}>
-            {[96, 64, 40, 28, 24].map((size) => (
-              <ToyAvatar key={size} shape="flame" color="#ffffff" size={size} {...look} />
-            ))}
-          </Panel>
-        ))}
-      </Row>
+      <MakerInPlace mood={mood} face={look.face} />
     </>
   );
 }

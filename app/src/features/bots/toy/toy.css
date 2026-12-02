@@ -1,0 +1,96 @@
+/* The toy mascot (ToyAvatar.tsx). Its body is a canvas drawn by
+   toyClock.ts; the only motion here is a worried shake, once, when a tool
+   fails (spec 15.3, 44.4). It runs once and stops, so the WebView does not
+   keep drawing, and less motion (motion-less.css) leaves it out. */
+
+/* The Maker is white: on a light surface a soft outline and shadow keep it
+   from fading into the page (spec 44.2). A dark surface inside a light one
+   comes later in the page's order of rules and drops it. */
+[data-theme="light"] .toy[data-maker] > canvas {
+  filter: drop-shadow(0 0 0.6px rgb(0 0 0 / 0.5)) drop-shadow(0 1px 2px rgb(0 0 0 / 0.16));
+}
+
+[data-theme="dark"] .toy[data-maker] > canvas {
+  filter: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toy[data-face="worried"] > canvas {
+    animation: toy-shake 420ms ease-out;
+  }
+}
+
+:root[data-motion="less"] .toy[data-face="worried"] > canvas {
+  animation: none;
+}
+
+@keyframes toy-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  20% {
+    transform: translateX(-6%) rotate(-3deg);
+  }
+
+  45% {
+    transform: translateX(5%) rotate(2deg);
+  }
+
+  70% {
+    transform: translateX(-3%) rotate(-1deg);
+  }
+
+  85% {
+    transform: translateX(1%);
+  }
+}
+
+/* A bot's toy (BotAvatar.tsx) pops in when its bot was just created, and
+   bounces as it catches an ember another bot tossed it (toss.ts). Both run
+   once. */
+@media (prefers-reduced-motion: no-preference) {
+  .toy-bot[data-arrive] {
+    animation: toy-arrive 700ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  }
+
+  .toy-bot[data-catch] {
+    animation: toy-catch 450ms ease-out;
+  }
+}
+
+:root[data-motion="less"] .toy-bot {
+  animation: none;
+}
+
+@keyframes toy-arrive {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+
+  55% {
+    transform: scale(1.08, 0.92);
+    opacity: 1;
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes toy-catch {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+
+  30% {
+    transform: translateY(-14%) scale(0.95, 1.05);
+  }
+
+  65% {
+    transform: translateY(0) scale(1.06, 0.94);
+  }
+}

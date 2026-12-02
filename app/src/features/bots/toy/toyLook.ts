@@ -7,7 +7,6 @@
 import {
   autoInk,
   type BotAvatarDrawConfig,
-  type BotAvatarFace,
   type BotAvatarShading,
   type BotAvatarState,
   type BotAvatarType,
@@ -73,7 +72,8 @@ export function toyColor(color: string): string {
   return toHex(h, Math.min(1, s + 0.1), l);
 }
 
-interface Outline {
+/** A toy's outline in the package's design box, and where its face sits. */
+export interface Outline {
   path: string;
   parts?: string;
   faceX: number;
@@ -196,23 +196,29 @@ function path2d(d: string): Path2D {
 }
 
 export interface Look {
+  /** An outline of its own, in place of the shape's, with a name for the material caches. */
+  outline?: (Outline & { key: string }) | undefined;
+  /** Light of its own over its finish's (the Maker's), with the outline's key naming it. */
+  light?: Partial<BotAvatarDrawConfig> | undefined;
   shape: ToyShape;
   color: string;
   finish: Finish;
   wear: Wear;
-  face: BotAvatarFace;
+  /** A small mouth under the eyes, as the package can draw. */
+  mouth: boolean;
   theme: "dark" | "light";
 }
 
 /** The renderer's settings for `look`. `still`: no motion follows, so it bakes its material now. */
 export function drawConfig(look: Look, still: boolean, dpr: number): BotAvatarDrawConfig {
-  const outline = outlineOf(look.shape);
+  const outline = look.outline ?? outlineOf(look.shape);
   const color = toyColor(look.color);
   return {
     ...LIGHT[look.finish],
+    ...look.light,
     path: path2d(outline.path),
     ...(outline.parts ? { parts: path2d(outline.parts), partsDepth: 0.5 } : {}),
-    face: look.face,
+    face: look.mouth ? "mouth" : "eyes",
     faceX: outline.faceX,
     faceY: outline.faceY,
     faceScale: outline.faceScale,
@@ -222,7 +228,7 @@ export function drawConfig(look: Look, still: boolean, dpr: number): BotAvatarDr
     depth: 0.65,
     roundness: 1,
     vivid: 0,
-    typeKey: `botloft-${look.shape}-${look.finish}`,
+    typeKey: `botloft-${look.outline?.key ?? look.shape}-${look.finish}`,
     still,
     theme: look.theme,
     dpr,

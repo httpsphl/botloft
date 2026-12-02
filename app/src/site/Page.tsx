@@ -4,7 +4,7 @@
 // and picks the visitor's download (main.tsx).
 
 import { Code, Download } from "lucide-react";
-import { BOTLOFT_COLOR } from "../features/bots/BotAvatar";
+import { BOTLOFT_COLOR } from "../features/bots/mascotMood";
 import type { SiteMessages } from "../i18n/en/site";
 import { Cards } from "./Cards";
 import { GetButtons, Languages } from "./Controls";

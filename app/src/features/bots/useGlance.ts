@@ -12,8 +12,8 @@ import { toss } from "./toss";
 /** How long a glance lasts, as in mascot-glance.css. */
 export const GLANCE_MS = 1600;
 
-/** How far the eyes move, in the artwork's units (it is 634 across). */
-const REACH = { x: 32, y: 22 };
+/** How far the flame's eyes move, in the artwork's units (it is 634 across). */
+export const REACH = { x: 32, y: 22 };
 
 export interface Glance {
   x: number;
@@ -25,7 +25,8 @@ export function glanceToward(from: Element, botId: BotId): Glance | null {
   const here = from.getBoundingClientRect();
   const center = { x: here.left + here.width / 2, y: here.top + here.height / 2 };
   let nearest: { dx: number; dy: number; distance: number } | null = null;
-  for (const other of document.querySelectorAll(`svg[data-bot="${botId}"]`)) {
+  // A flame's svg or a toy's span (spec 44) carries its bot.
+  for (const other of document.querySelectorAll(`[data-bot="${botId}"]`)) {
     const there = other.getBoundingClientRect();
     if (there.width === 0 || there.height === 0) continue;
     const dx = there.left + there.width / 2 - center.x;
@@ -43,10 +44,7 @@ export function glanceToward(from: Element, botId: BotId): Glance | null {
 }
 
 /** Where the mascot of `botId` (drawn in `svg`) is glancing now, if it is. */
-export function useGlance(
-  botId: BotId | undefined,
-  svg: RefObject<SVGSVGElement | null>,
-): Glance | null {
+export function useGlance(botId: BotId | undefined, svg: RefObject<Element | null>): Glance | null {
   const api = useOptionalApi();
   const [glance, setGlance] = useState<Glance | null>(null);
   useEffect(() => {

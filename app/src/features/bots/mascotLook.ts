@@ -13,7 +13,7 @@ import type { Activity, BotId } from "../../lib/protocol.gen";
 import { activityOf } from "../../store/app";
 import { useOptionalApi, useOptionalApp } from "../../store/context";
 import { toolKey } from "../chat/toolNames";
-import type { Mood } from "./BotAvatar";
+import type { Mood } from "./mascotMood";
 
 export type Doing = "search" | "browse" | "write" | "run" | "read" | "control" | "think" | "ask";
 export type Face = "focus" | "worried" | "sleepy";

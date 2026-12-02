@@ -2,11 +2,12 @@ import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import moodRules from "../../mascot.css?raw";
 import flameFrames from "../../mascot-flame.css?raw";
-import { BOTLOFT_COLOR, BotAvatar, CHEER_MS } from "./BotAvatar";
 import { BotStateBadge } from "./BotStateBadge";
+import { FlameAvatar } from "./FlameAvatar";
 import { WORKING_FRAMES } from "./flameFrames";
 import { ListAvatar } from "./ListAvatar";
 import { BODY, DRAWN_IN, OUTLINE, SHADES } from "./mascotArt";
+import { BOTLOFT_COLOR, CHEER_MS } from "./mascotMood";
 import { retint, toHex, toHsl } from "./retint";
 
 afterEach(cleanup);
@@ -71,7 +72,7 @@ describe("mascot", () => {
   });
 
   test("the eyes glance together, and the shading keeps its holes", () => {
-    const { container } = render(<BotAvatar color="#ff7a59" mood="awake" />);
+    const { container } = render(<FlameAvatar color="#ff7a59" mood="awake" />);
     expect(container.querySelectorAll(".avatar-look .avatar-eye")).toHaveLength(2);
     const shades = container.querySelectorAll("[filter] path");
     expect(shades).toHaveLength(SHADES.length);
@@ -83,8 +84,8 @@ describe("mascot", () => {
   test("each avatar clips to its own outline", () => {
     const { container } = render(
       <>
-        <BotAvatar color="#ff7a59" />
-        <BotAvatar color="#5ec8ff" />
+        <FlameAvatar color="#ff7a59" />
+        <FlameAvatar color="#5ec8ff" />
       </>,
     );
     const clips = [...container.querySelectorAll("clipPath")].map((clip) => clip.id);
@@ -96,37 +97,37 @@ describe("mascot", () => {
   });
 
   test("the mood drives the motion, and only a working agent throws embers", () => {
-    const { container, rerender } = render(<BotAvatar color="#ff7a59" mood="idle" />);
+    const { container, rerender } = render(<FlameAvatar color="#ff7a59" mood="idle" />);
     const svg = () => container.querySelector("svg");
     expect(svg()?.dataset.mood).toBe("idle");
     expect(container.querySelectorAll(".avatar-spark")).toHaveLength(0);
 
-    rerender(<BotAvatar color="#ff7a59" mood="working" />);
+    rerender(<FlameAvatar color="#ff7a59" mood="working" />);
     expect(container.querySelectorAll(".avatar-spark")).toHaveLength(3);
 
-    rerender(<BotAvatar color="#ff7a59" />);
+    rerender(<FlameAvatar color="#ff7a59" />);
     expect(svg()?.dataset.mood).toBeUndefined();
   });
 
   test("cheers once when its agent finishes, not when it shows up idle", () => {
     vi.useFakeTimers();
     try {
-      const { container, rerender } = render(<BotAvatar color="#ff7a59" mood="idle" />);
+      const { container, rerender } = render(<FlameAvatar color="#ff7a59" mood="idle" />);
       const cheering = () => container.querySelector("svg")?.hasAttribute("data-cheer");
       expect(container.querySelectorAll(".avatar-happy")).toHaveLength(2);
       expect(cheering()).toBe(false);
 
-      rerender(<BotAvatar color="#ff7a59" mood="working" />);
+      rerender(<FlameAvatar color="#ff7a59" mood="working" />);
       expect(cheering()).toBe(false);
-      rerender(<BotAvatar color="#ff7a59" mood="idle" />);
+      rerender(<FlameAvatar color="#ff7a59" mood="idle" />);
       expect(cheering()).toBe(true);
       act(() => vi.advanceTimersByTime(CHEER_MS));
       expect(cheering()).toBe(false);
       // Done cheering, it falls asleep.
       expect(container.querySelector("svg")?.hasAttribute("data-sleep")).toBe(true);
 
-      rerender(<BotAvatar color="#ff7a59" mood="waiting" />);
-      rerender(<BotAvatar color="#ff7a59" mood="idle" />);
+      rerender(<FlameAvatar color="#ff7a59" mood="waiting" />);
+      rerender(<FlameAvatar color="#ff7a59" mood="idle" />);
       expect(cheering()).toBe(false);
     } finally {
       vi.useRealTimers();
@@ -134,7 +135,7 @@ describe("mascot", () => {
   });
 
   test("shut and smiling eyes lean with the line through the open ones", () => {
-    const { container } = render(<BotAvatar color="#ff7a59" mood="sleeping" />);
+    const { container } = render(<FlameAvatar color="#ff7a59" mood="sleeping" />);
     for (const arc of container.querySelectorAll(".avatar-closed, .avatar-happy")) {
       const turn = arc.parentElement?.getAttribute("transform")?.match(/^rotate\((-?[\d.]+) /);
       expect(Number(turn?.[1])).toBeCloseTo(-14.3, 0);
@@ -142,7 +143,7 @@ describe("mascot", () => {
   });
 
   test("framed sits on the icon square without the thin edge", () => {
-    const { container } = render(<BotAvatar color={BOTLOFT_COLOR} framed />);
+    const { container } = render(<FlameAvatar color={BOTLOFT_COLOR} framed />);
     expect(container.querySelector("svg")?.getAttribute("class")).toContain("bg-[#0b0b0b]");
     expect(container.querySelector('[stroke="var(--avatar-edge)"]')).toBeNull();
   });
@@ -182,7 +183,8 @@ describe("ListAvatar", () => {
     const { container, rerender } = render(
       <ListAvatar bot={bot("idle")} crewPaused={false} size={32} />,
     );
-    const svg = () => container.querySelector("svg") as SVGElement;
+    // A toy (spec 44): its mood sits on the toy itself.
+    const svg = () => container.querySelector(".toy") as HTMLElement;
     expect(svg().dataset.mood).toBe("idle");
 
     rerender(<ListAvatar bot={bot("offline")} crewPaused={false} size={32} />);

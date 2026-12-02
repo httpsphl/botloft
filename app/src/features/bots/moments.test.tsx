@@ -5,7 +5,7 @@ import type { BotId, Message, MessageId } from "../../lib/protocol.gen";
 import glanceFrames from "../../mascot-glance.css?raw";
 import { crewOpened, renderApp } from "../../test/app";
 import { APP_OPENED } from "../../ui/motion";
-import { BotAvatar } from "./BotAvatar";
+import { FlameAvatar } from "./FlameAvatar";
 import { ListAvatar } from "./ListAvatar";
 import { ARRIVE_MS, MOMENT_MS } from "./mascotMoments";
 
@@ -20,12 +20,12 @@ const svgOf = (container: HTMLElement) => container.querySelector("svg") as SVGS
 describe("moments", () => {
   test("wakes when its agent comes back, not when it shows up awake", () => {
     vi.useFakeTimers();
-    const { container, rerender } = render(<BotAvatar color="#5ec8ff" mood="idle" />);
+    const { container, rerender } = render(<FlameAvatar color="#5ec8ff" mood="idle" />);
     expect(svgOf(container).hasAttribute("data-wake")).toBe(false);
 
-    rerender(<BotAvatar color="#5ec8ff" mood="sleeping" />);
+    rerender(<FlameAvatar color="#5ec8ff" mood="sleeping" />);
     expect(svgOf(container).hasAttribute("data-wake")).toBe(false);
-    rerender(<BotAvatar color="#5ec8ff" mood="working" />);
+    rerender(<FlameAvatar color="#5ec8ff" mood="working" />);
     expect(svgOf(container).hasAttribute("data-wake")).toBe(true);
     act(() => vi.advanceTimersByTime(MOMENT_MS.wake));
     expect(svgOf(container).hasAttribute("data-wake")).toBe(false);
@@ -33,23 +33,23 @@ describe("moments", () => {
 
   test("falls asleep once when it has nothing left to do", () => {
     vi.useFakeTimers();
-    const { container, rerender } = render(<BotAvatar color="#5ec8ff" mood="working" starting />);
+    const { container, rerender } = render(<FlameAvatar color="#5ec8ff" mood="working" starting />);
     const sleeping = () => svgOf(container).hasAttribute("data-sleep");
-    rerender(<BotAvatar color="#5ec8ff" mood="idle" />);
+    rerender(<FlameAvatar color="#5ec8ff" mood="idle" />);
     expect(sleeping()).toBe(true);
     act(() => vi.advanceTimersByTime(MOMENT_MS.sleep));
     expect(sleeping()).toBe(false);
 
     // Paused while it had nothing to do, it was asleep already.
-    rerender(<BotAvatar color="#5ec8ff" mood="sleeping" />);
+    rerender(<FlameAvatar color="#5ec8ff" mood="sleeping" />);
     expect(sleeping()).toBe(false);
     expect(svgOf(container).hasAttribute("data-wake")).toBe(false);
   });
 
   test("turned back on, it wakes, then goes back to sleep with nothing to do", () => {
     vi.useFakeTimers();
-    const { container, rerender } = render(<BotAvatar color="#5ec8ff" mood="sleeping" />);
-    rerender(<BotAvatar color="#5ec8ff" mood="idle" />);
+    const { container, rerender } = render(<FlameAvatar color="#5ec8ff" mood="sleeping" />);
+    rerender(<FlameAvatar color="#5ec8ff" mood="idle" />);
     expect(svgOf(container).hasAttribute("data-wake")).toBe(true);
     act(() => vi.advanceTimersByTime(MOMENT_MS.wake));
     expect(svgOf(container).hasAttribute("data-wake")).toBe(false);
@@ -59,14 +59,14 @@ describe("moments", () => {
   });
 
   test("does not cheer when it only finished starting up", () => {
-    const { container, rerender } = render(<BotAvatar color="#5ec8ff" mood="working" starting />);
-    rerender(<BotAvatar color="#5ec8ff" mood="idle" />);
+    const { container, rerender } = render(<FlameAvatar color="#5ec8ff" mood="working" starting />);
+    rerender(<FlameAvatar color="#5ec8ff" mood="idle" />);
     expect(svgOf(container).hasAttribute("data-cheer")).toBe(false);
 
     // Started, then worked: finishing that work is worth a cheer.
-    rerender(<BotAvatar color="#5ec8ff" mood="working" starting />);
-    rerender(<BotAvatar color="#5ec8ff" mood="working" />);
-    rerender(<BotAvatar color="#5ec8ff" mood="idle" />);
+    rerender(<FlameAvatar color="#5ec8ff" mood="working" starting />);
+    rerender(<FlameAvatar color="#5ec8ff" mood="working" />);
+    rerender(<FlameAvatar color="#5ec8ff" mood="idle" />);
     expect(svgOf(container).hasAttribute("data-cheer")).toBe(true);
   });
 
@@ -85,8 +85,10 @@ describe("moments", () => {
         size={32}
       />,
     );
-    expect(svgOf(container).hasAttribute("data-arrive")).toBe(true);
-    expect(svgOf(container).hasAttribute("data-wake")).toBe(false);
+    // The sidebar's toy pops in (toy.css) and keeps popping in as it starts.
+    const toy = container.querySelector(".toy-bot") as HTMLElement;
+    expect(toy.hasAttribute("data-arrive")).toBe(true);
+    expect(toy.hasAttribute("data-wake")).toBe(false);
   });
 
   test("an agent created a moment ago pops in once; an older one does not", () => {
@@ -102,12 +104,13 @@ describe("moments", () => {
     const fresh = render(
       <ListAvatar bot={bot(APP_OPENED + 59_000)} crewPaused={false} size={32} />,
     );
-    expect(svgOf(fresh.container).hasAttribute("data-arrive")).toBe(true);
+    const toyOf = (container: HTMLElement) => container.querySelector(".toy-bot") as HTMLElement;
+    expect(toyOf(fresh.container).hasAttribute("data-arrive")).toBe(true);
     act(() => vi.advanceTimersByTime(ARRIVE_MS));
-    expect(svgOf(fresh.container).hasAttribute("data-arrive")).toBe(false);
+    expect(toyOf(fresh.container).hasAttribute("data-arrive")).toBe(false);
 
     const old = render(<ListAvatar bot={bot(APP_OPENED - 1)} crewPaused={false} size={32} />);
-    expect(svgOf(old.container).hasAttribute("data-arrive")).toBe(false);
+    expect(toyOf(old.container).hasAttribute("data-arrive")).toBe(false);
   });
 
   test("the glance ends where it started, so less motion shows none of it", () => {
@@ -135,7 +138,7 @@ describe("glances", () => {
     });
     renderApp(fake);
     await crewOpened("Ops");
-    const mascots = (botId: BotId) => [...document.querySelectorAll(`svg[data-bot="${botId}"]`)];
+    const mascots = (botId: BotId) => [...document.querySelectorAll(`[data-bot="${botId}"]`)];
 
     const message: Message = {
       id: "msg_glance" as MessageId,
@@ -154,11 +157,11 @@ describe("glances", () => {
     };
     act(() => fake.emit({ name: "message.created", params: message }));
 
-    const looking = (botId: BotId) => mascots(botId).find((svg) => svg.hasAttribute("data-glance"));
+    const looking = (botId: BotId) => mascots(botId).find((toy) => toy.hasAttribute("data-glance"));
     await waitFor(() => expect(looking(writer.id)).toBeDefined());
-    // Writer looks up at Scout; Scout looks down at Writer.
-    expect((looking(writer.id) as SVGElement).style.getPropertyValue("--glance-y")).toBe("-22px");
-    expect((looking(scout.id) as SVGElement).style.getPropertyValue("--glance-y")).toBe("22px");
+    // Writer looks up at Scout; Scout looks down at Writer (the toys of spec 44).
+    expect(looking(writer.id)?.getAttribute("data-glance")).toBe("0 -22");
+    expect(looking(scout.id)?.getAttribute("data-glance")).toBe("0 22");
     await waitFor(() => expect(looking(writer.id)).toBeUndefined(), { timeout: 3000 });
   });
 });

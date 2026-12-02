@@ -1,0 +1,85 @@
+import { act, cleanup, render, waitFor } from "@testing-library/react";
+import { drawBotAvatarFrame } from "bot-avatars";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { FakeBotloft } from "../../lib/fake";
+import type { Wear } from "../../lib/protocol.gen";
+import { DaemonProvider } from "../../store/context";
+import { BotAvatar } from "./BotAvatar";
+import { BOTLOFT_COLOR, MAKER_COLOR } from "./mascotMood";
+
+vi.mock("bot-avatars", async (original) => ({
+  ...(await original<typeof import("bot-avatars")>()),
+  drawBotAvatarFrame: vi.fn(),
+}));
+
+const draws = vi.mocked(drawBotAvatarFrame);
+const PHONES: Wear = { hat: "none", glasses: "round", headphones: true };
+
+beforeEach(() => {
+  // jsdom draws nothing: a canvas context and Path2D that only take the calls.
+  (globalThis as { Path2D?: unknown }).Path2D ??= class {};
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    setTransform: () => {},
+  } as unknown as CanvasRenderingContext2D);
+  draws.mockClear();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const lastConfig = () => draws.mock.calls.at(-1)?.[3];
+
+describe("a bot's mascot", () => {
+  test("is the toy of its bot's shape, in its crew's wear, and the chief wears the crown", async () => {
+    const fake = new FakeBotloft();
+    const crew = fake.addCrew("Studio");
+    const writer = fake.addBot(crew.id, "Writer");
+    await fake.call("bots.setMascot", { botId: writer.id, shape: "cloud", wear: null });
+    await fake.call("crews.setWear", { crewId: crew.id, wear: PHONES });
+    render(
+      <DaemonProvider api={fake}>
+        <BotAvatar color={writer.color} botId={writer.id} mood="awake" size={32} />
+      </DaemonProvider>,
+    );
+    await waitFor(() => expect(lastConfig()?.typeKey).toContain("cloud"));
+    expect(lastConfig()?.wear).toMatchObject({ hat: "none", headphones: true });
+
+    const lead = fake.crews.get(crew.id);
+    if (lead) lead.leadBotId = writer.id;
+    act(() =>
+      fake.emit({ name: "crew.changed", params: { ...crew, leadBotId: writer.id, wear: PHONES } }),
+    );
+    await waitFor(() =>
+      expect(lastConfig()?.wear).toMatchObject({ hat: "crown", glasses: "round" }),
+    );
+  });
+
+  test("the Maker is its white sparkle, and the app icon keeps the flame", () => {
+    const { container, rerender } = render(
+      <BotAvatar color={MAKER_COLOR} mood="awake" size={40} />,
+    );
+    expect(container.querySelector(".toy[data-maker]")).not.toBeNull();
+    rerender(<BotAvatar color={BOTLOFT_COLOR} framed size={18} />);
+    expect(container.querySelector("svg .avatar-fire")).not.toBeNull();
+    expect(container.querySelector(".toy")).toBeNull();
+  });
+
+  test("a mascot that is no bot's is the flame as a toy, smooth when it is small", () => {
+    render(<BotAvatar color={BOTLOFT_COLOR} mood="awake" size={20} />);
+    expect(lastConfig()?.typeKey).toBe("botloft-flame-smooth");
+    cleanup();
+    render(<BotAvatar color={BOTLOFT_COLOR} mood="awake" size={56} />);
+    expect(lastConfig()?.typeKey).toBe("botloft-flame-velvet");
+  });
+
+  test("shows what its bot does in a badge by its head, from 24 px", () => {
+    const { container, rerender } = render(
+      <BotAvatar color="#5ec8ff" mood="working" doing="write" size={32} />,
+    );
+    expect(container.querySelector(".toy-bot > svg")).not.toBeNull();
+    rerender(<BotAvatar color="#5ec8ff" mood="working" doing="write" size={20} />);
+    expect(container.querySelector(".toy-bot > svg")).toBeNull();
+  });
+});

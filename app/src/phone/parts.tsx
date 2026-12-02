@@ -4,7 +4,8 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { BotAvatar, moodOf } from "../features/bots/BotAvatar";
+import { FlameAvatar } from "../features/bots/FlameAvatar";
+import { moodOf } from "../features/bots/mascotMood";
 import type { BotState } from "../lib/protocol.gen";
 
 type Look = "primary" | "danger" | "quiet";
@@ -50,7 +51,7 @@ export function BotDot({
       style={{ width: size * 1.3, height: size * 1.3 }}
       className="inline-flex shrink-0 items-end justify-center overflow-hidden"
     >
-      <BotAvatar
+      <FlameAvatar
         color={/^#[0-9a-f]{3,8}$/i.test(color) ? color : "#FF7A59"}
         size={size}
         mood={state ? moodOf({ state, paused: false }) : undefined}

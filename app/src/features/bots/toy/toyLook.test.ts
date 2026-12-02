@@ -61,7 +61,7 @@ describe("the toy mascot's look", () => {
       shape: "star" as const,
       color: "#ffcf3f",
       wear: { ...NO_WEAR, hat: "beret" as const },
-      face: "eyes" as const,
+      mouth: false,
       theme: "light" as const,
     };
     const plush = drawConfig({ ...look, finish: "fabric" }, true, 2);
@@ -84,7 +84,7 @@ describe("the toy mascot's look", () => {
       shape: "circle" as const,
       color: "#5ec8ff",
       wear: NO_WEAR,
-      face: "eyes" as const,
+      mouth: false,
       theme: "dark" as const,
     };
     const of = (finish: (typeof FINISHES)[number]) => drawConfig({ ...look, finish }, true, 1);

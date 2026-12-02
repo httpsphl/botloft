@@ -3,7 +3,7 @@
 // page); the page's script puts a live one there, with the color, size and
 // mood written on the place (main.tsx).
 
-import type { Mood } from "../features/bots/BotAvatar";
+import type { Mood } from "../features/bots/mascotMood";
 
 export interface MascotProps {
   color: string;

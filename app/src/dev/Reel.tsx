@@ -6,7 +6,8 @@
 // `scripts/reel.mjs` records it to a video.
 
 import { type CSSProperties, useEffect, useState } from "react";
-import { BotAvatar, CHEER_MS, type Mood } from "../features/bots/BotAvatar";
+import { FlameAvatar } from "../features/bots/FlameAvatar";
+import { CHEER_MS, type Mood } from "../features/bots/mascotMood";
 import "./reel.css";
 
 const COLORS = [
@@ -79,7 +80,7 @@ export function Reel() {
             style={{ "--across": across(offset) } as CSSProperties}
           >
             <div className="reel-land">
-              <BotAvatar color={color ?? COLORS[0] ?? ""} size={size} mood={mood} />
+              <FlameAvatar color={color ?? COLORS[0] ?? ""} size={size} mood={mood} />
             </div>
           </div>
         );
