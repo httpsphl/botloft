@@ -1,0 +1,89 @@
+/* A livelier app, the owner's choice (spec 15.3): pages that come in by
+   parts, cards that answer the mouse, tabs that swap softly. None of it
+   blocks a click, and less motion turns it off. */
+
+/* A page's parts (the home, a crew's agents) come in one after another:
+   40 ms apart, the first six, the rest together. */
+.stagger > * {
+  animation: rise var(--dur-base) var(--ease-out) both;
+}
+.stagger > :nth-child(2) {
+  animation-delay: 40ms;
+}
+.stagger > :nth-child(3) {
+  animation-delay: 80ms;
+}
+.stagger > :nth-child(4) {
+  animation-delay: 120ms;
+}
+.stagger > :nth-child(5) {
+  animation-delay: 160ms;
+}
+.stagger > :nth-child(6) {
+  animation-delay: 200ms;
+}
+.stagger > :nth-child(n + 7) {
+  animation-delay: 240ms;
+}
+
+/* A card that opens something rises under the mouse, with its shadow, and
+   sinks under the click. Touch screens fire a hover on tap: only a real
+   mouse lifts it. */
+.card-lift {
+  transition:
+    transform var(--dur-base) ease,
+    box-shadow var(--dur-base) ease,
+    background-color var(--dur-fast) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .card-lift:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 12px 32px -8px var(--lift),
+      0 2px 8px -2px var(--lift);
+  }
+}
+.card-lift:active {
+  transform: scale(0.97);
+  transition-duration: var(--dur-press);
+}
+
+/* A tab's content fades up when clicked; with the arrow keys it swaps at
+   once (shell/inputModality.ts), as a key pressed again and again should. */
+.tab-in {
+  animation: tab-in var(--dur-fast) var(--ease-out) both;
+}
+:root[data-input="keys"] .tab-in {
+  animation: none;
+}
+@keyframes tab-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* From one agent to another, the most frequent move of all: only a short
+   fade, no rise (Workspace.tsx). */
+.pane-fade {
+  animation: fade var(--dur-fast) var(--ease-out) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stagger > *,
+  .tab-in {
+    animation: none;
+  }
+  .card-lift:hover,
+  .card-lift:active {
+    transform: none;
+  }
+}
+:root[data-motion="less"] .stagger > *,
+:root[data-motion="less"] .tab-in {
+  animation: none;
+}
+:root[data-motion="less"] .card-lift:hover,
+:root[data-motion="less"] .card-lift:active {
+  transform: none;
+}

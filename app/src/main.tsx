@@ -7,6 +7,7 @@ import { currentLocale } from "./i18n";
 import { connect, rpcUrl } from "./lib/client";
 import type { Host } from "./lib/host";
 import { tauriHost } from "./lib/tauriHost";
+import { watchInput } from "./shell/inputModality";
 import { prefs } from "./shell/prefs";
 import { markHidden, watchVisibility } from "./shell/visibility";
 import { currentZoom } from "./shell/zoom";
@@ -62,6 +63,7 @@ if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("reel
       document.documentElement.dataset.motion = "less";
     }
     watchVisibility();
+    watchInput();
     // Opened at sign-in, the window stays hidden until the owner opens it.
     host.launchedAtSignIn().then(
       (hidden) => hidden && !document.hasFocus() && markHidden(true),

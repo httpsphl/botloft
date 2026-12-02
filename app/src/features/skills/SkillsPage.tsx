@@ -66,7 +66,7 @@ export function SkillsPage() {
               <button
                 type="button"
                 onClick={() => setOpen(skill.name)}
-                className="flex h-full w-full flex-col gap-1.5 rounded-xl bg-bubble px-3 py-2.5 text-left hover:bg-sunken"
+                className="card-lift flex h-full w-full flex-col gap-1.5 rounded-xl bg-bubble px-3 py-2.5 text-left hover:bg-sunken"
               >
                 <span className="flex items-center gap-2">
                   <Sparkles aria-hidden size={14} className="shrink-0 text-muted" />

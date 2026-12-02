@@ -217,7 +217,12 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
       <Tabs<Pane> label={bot.name} tabs={tabs} value={pane} onChange={setPane} />
       {/* A panel slides out over the chat, and is cut at the window's edge. */}
       <div className="relative flex min-h-0 flex-1 overflow-x-clip">
-        <div role="tabpanel" aria-labelledby={tabId(pane)} className="flex min-h-0 min-w-0 flex-1">
+        <div
+          key={pane}
+          role="tabpanel"
+          aria-labelledby={tabId(pane)}
+          className="tab-in flex min-h-0 min-w-0 flex-1"
+        >
           {pane === "chat" ? (
             <ShowFile.Provider value={showFile}>
               <ShowBrowser.Provider value={showBrowser}>

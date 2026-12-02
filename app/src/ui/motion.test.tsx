@@ -62,7 +62,7 @@ describe("arrivals", () => {
 });
 
 describe("switching views", () => {
-  test("the new agent's pane rises in, and the window around it stays", async () => {
+  test("the first agent's pane rises in, the next one only fades in, and the window stays", async () => {
     const fake = new FakeBotloft();
     const ops = fake.addCrew("Ops");
     for (const name of ["Scout", "Writer"]) {
@@ -77,6 +77,7 @@ describe("switching views", () => {
     openBot("Writer");
     await screen.findByLabelText("Message to Writer");
     expect(pane()).not.toBe(scout);
-    expect(pane().className).toContain("pane-rise");
+    // Between agents, the most frequent switch, only the opacity moves (spec 15.3).
+    expect(pane().className).toContain("pane-fade");
   });
 });

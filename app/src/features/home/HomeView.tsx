@@ -50,7 +50,7 @@ export function HomeView() {
         </Button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
-        <div className="mx-auto flex max-w-3xl flex-col gap-8">
+        <div className="stagger mx-auto flex max-w-3xl flex-col gap-8">
           <Shortcuts />
           <section aria-labelledby="home-needs-you">
             <h2
@@ -86,7 +86,7 @@ export function HomeView() {
             <Today />
           </Part>
           <Part id="home-crews" title={words.crews}>
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
+            <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
               {crews.map((crew) => (
                 <CrewCard key={crew.id} crew={crew} />
               ))}
