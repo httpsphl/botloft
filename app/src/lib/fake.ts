@@ -28,6 +28,7 @@ import { FakeImports } from "./fakeImports";
 import { instructionsHandlers } from "./fakeInstructions";
 import { FakeKeys } from "./fakeKeys";
 import { FakeLesson } from "./fakeLesson";
+import { FakeLinks } from "./fakeLinks";
 import { FakeLogins } from "./fakeLogins";
 import { FakeMaker } from "./fakeMaker";
 import { mascotHandlers } from "./fakeMascot";
@@ -125,6 +126,7 @@ export class FakeBotloft implements BotloftApi {
   readonly chat = new FakeChat(this);
   readonly allow = new FakeAllow(this);
   readonly crewAccess = new FakeCrewAccess(this);
+  readonly links = new FakeLinks(this);
   readonly desktop = new FakeDesktop(this);
   readonly sites = new FakeSites(this);
   readonly chrome = new FakeChrome(this);
@@ -392,6 +394,7 @@ export class FakeBotloft implements BotloftApi {
     ...this.chat.handlers(),
     ...this.allow.handlers(),
     ...this.crewAccess.handlers(),
+    ...this.links.handlers(),
     ...this.desktop.handlers(),
     ...this.sites.handlers(),
     ...this.chrome.handlers(),

@@ -27,7 +27,7 @@ use super::{
 };
 use crate::seat::Seat;
 use crate::service::tasks::{self, BotMessage};
-use crate::service::{ApiError, bots, lead};
+use crate::service::{ApiError, bots, lead, links};
 use crate::state::Daemon;
 
 /// What the bot reads when a tool fails.
@@ -133,12 +133,15 @@ struct RosterArgs {
 
 fn roster(daemon: &Daemon, bot: &BotId) -> Outcome {
     let (crew, me) = bots::active(&daemon.store(), bot).map_err(explain)?;
+    // The other crews it reaches, those the owner linked it to (spec 10.4).
+    let reached = links::reached(daemon, &daemon.store(), &me).map_err(explain)?;
     if crew.is_solo() {
-        // An assistant has nobody else (spec 46.4).
+        // An assistant has nobody else in its crew (spec 46.4).
         return Ok(json!({
             "alone": true,
             "you": me.handle,
             "note": "You work alone as the owner's assistant: no crew and no chief.",
+            "other_crews": reached,
             "signals": signal::waited_for(daemon, bot)?,
         }));
     }
@@ -176,6 +179,7 @@ fn roster(daemon: &Daemon, bot: &BotId) -> Outcome {
         "you": me.handle,
         "you_lead": lead::is_lead(&crew, &me.id),
         "bots": others,
+        "other_crews": reached,
         "signals": signal::waited_for(daemon, bot)?,
     }))
 }

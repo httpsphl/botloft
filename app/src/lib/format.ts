@@ -184,6 +184,17 @@ export function clock(ms: number): string {
   return formats().clock.format(ms);
 }
 
+/** "Sep 28" for today's year, "Sep 28, 2025" otherwise. */
+export function shortDate(ms: number, now = Date.now()): string {
+  const sameYear = new Date(ms).getFullYear() === new Date(now).getFullYear();
+  const year: Intl.DateTimeFormatOptions = sameYear ? {} : { year: "numeric" };
+  return new Intl.DateTimeFormat(currentLocale(), {
+    month: "short",
+    day: "numeric",
+    ...year,
+  }).format(ms);
+}
+
 /** "Monday, September 28" for today's year, with the year otherwise. */
 export function day(ms: number, now = Date.now()): string {
   const sameYear = new Date(ms).getFullYear() === new Date(now).getFullYear();

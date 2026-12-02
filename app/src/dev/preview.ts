@@ -20,6 +20,7 @@ import { seedCosts } from "./seedCosts";
 import { seedDesktop } from "./seedDesktop";
 import { seedHands } from "./seedHands";
 import { seedKeys } from "./seedKeys";
+import { seedLinks } from "./seedLinks";
 import { seedLongReply } from "./seedLongReply";
 import { seedMaker } from "./seedMaker";
 import { seedMedia } from "./seedMedia";
@@ -179,4 +180,5 @@ function seed(fake: FakeBotloft): void {
   fake.setBotState(deploy.id, "offline");
   fake.setBotState(watcher.id, "offline");
   seedChief(fake);
+  seedLinks(fake, { research: research.id, ops: ops.id, scout: scout.id });
 }
