@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { StrictMode, useState } from "react";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Dialog } from "./Dialog";
 
 // jsdom runs no animations; a stand-in says this one does.
@@ -8,8 +8,11 @@ const proto = HTMLElement.prototype as { getAnimations?: () => Animation[] };
 beforeEach(() => {
   proto.getAnimations = () => [];
 });
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  // A dialog still open when the test ends leaves its copy a moment later.
+  await Promise.resolve();
+  vi.restoreAllMocks();
   delete proto.getAnimations;
   for (const copy of document.querySelectorAll(".dialog-exit")) {
     copy.remove();
@@ -44,6 +47,37 @@ describe("dialog motion", () => {
     const end = new Event("animationend");
     fireEvent(copy, end);
     expect(document.querySelector(".dialog-exit")).toBeNull();
+  });
+
+  test("the fading copy keeps what a mascot's canvas shows", async () => {
+    const drawImage = vi.fn();
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      drawImage,
+    } as unknown as CanvasRenderingContext2D);
+    function Drawn() {
+      const [open, setOpen] = useState(true);
+      return open ? (
+        <Dialog title="Edit Scout" onClose={() => setOpen(false)}>
+          <canvas data-testid="toy" width={40} height={40} />
+        </Dialog>
+      ) : null;
+    }
+    render(<Drawn />);
+    const picture = screen.getByTestId("toy");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await settle();
+    expect(drawImage).toHaveBeenCalledWith(picture, 0, 0);
+  });
+
+  test("it sits on the page itself, not inside its owner", () => {
+    render(
+      <section aria-label="Old row">
+        <Owner />
+      </section>,
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.closest("section")).toBeNull();
+    expect(dialog.parentElement?.parentElement).toBe(document.body);
   });
 
   test("being mounted again in strict mode leaves no copy", async () => {

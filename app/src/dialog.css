@@ -1,14 +1,22 @@
 /* A dialog closing (ui/dialogExit.ts): its still copy fades out with the
    backdrop, shrinking a little, the way it came in backwards and faster.
-   Reduced motion makes it instant (motion.css, motion-less.css). */
+   It leaves with the ease-out, fast at first, so it is out of the way at
+   once. Reduced motion makes it instant (motion.css, motion-less.css). */
 
 .dialog-exit {
   pointer-events: none;
-  animation: dialog-fade-out 150ms ease-in both;
+  animation: dialog-fade-out var(--dur-fast) var(--ease-out) both;
 }
 
 .dialog-exit > [role="dialog"] {
-  animation: dialog-pop-out 150ms ease-in both;
+  animation: dialog-pop-out var(--dur-fast) var(--ease-out) both;
+}
+
+/* The copy is a new element: what popped or rose in when the dialog opened
+   would come in again while it leaves. Inside, it stays still; the rule
+   above is more specific and still moves the dialog's own box. */
+.dialog-exit * {
+  animation: none;
 }
 
 @keyframes dialog-fade-out {
