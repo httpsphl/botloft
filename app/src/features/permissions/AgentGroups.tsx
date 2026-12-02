@@ -3,9 +3,11 @@
 // says nothing is there yet.
 
 import { Fragment, type ReactNode } from "react";
+import { useT } from "../../i18n";
 import type { Bot, BotId, Crew, CrewId } from "../../lib/protocol.gen";
+import { placeName } from "../../store/assistants";
+import { PlaceMark } from "../assistants/PlaceMark";
 import { BotAvatar } from "../bots/BotAvatar";
-import { CrewMark } from "../crews/CrewMark";
 
 export interface Group<T> {
   bot: Bot;
@@ -53,6 +55,7 @@ export function AgentGroups<T>({
   keyOf(item: T): string;
   row(bot: Bot, item: T): ReactNode;
 }) {
+  const t = useT();
   if (groups.length === 0) {
     return <p className="text-ink-soft text-sm leading-relaxed">{empty}</p>;
   }
@@ -65,8 +68,8 @@ export function AgentGroups<T>({
             <span className="truncate">{bot.name}</span>
             {crew && (
               <span className="flex min-w-0 items-center gap-1 text-muted text-xs">
-                <CrewMark crew={crew} size={14} />
-                <span className="truncate">{crew.name}</span>
+                <PlaceMark crew={crew} size={14} />
+                <span className="truncate">{placeName(t, crew)}</span>
               </span>
             )}
           </h3>

@@ -7,6 +7,7 @@ import { Check, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useT } from "../../i18n";
 import type { Bot, BotId, DesktopApp, DesktopLevel } from "../../lib/protocol.gen";
+import { placeName } from "../../store/assistants";
 import { useApi, useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Choices } from "../../ui/Choices";
@@ -94,7 +95,7 @@ export function GiveAppDialog({
             value={botId ?? ""}
             options={agents.map((agent) => ({
               value: agent.id,
-              label: [agent.name, crews[agent.crewId]?.name].filter(Boolean).join(" · "),
+              label: [agent.name, placeName(t, crews[agent.crewId])].filter(Boolean).join(" · "),
             }))}
             onChange={setBotId}
           />

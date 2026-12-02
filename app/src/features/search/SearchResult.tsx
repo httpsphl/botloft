@@ -4,6 +4,7 @@
 import { useT } from "../../i18n";
 import { when } from "../../lib/format";
 import { type SearchHit, SNIPPET_MARKS } from "../../lib/protocol.gen";
+import { isSolo } from "../../store/assistants";
 import { useApp } from "../../store/context";
 import { BotAvatar } from "../bots/BotAvatar";
 
@@ -73,7 +74,11 @@ export function SearchResult({ hit }: { hit: SearchHit }) {
                 {conversation.title ?? t.conversations.untitled}
               </span>
             )}
-            {crew && <span className="truncate text-muted text-xs">{words.inCrew(crew.name)}</span>}
+            {crew && (
+              <span className="truncate text-muted text-xs">
+                {isSolo(crew) ? t.assistants.place : words.inCrew(crew.name)}
+              </span>
+            )}
             <time
               className="ml-auto shrink-0 text-muted text-xs"
               dateTime={new Date(hit.item.createdAt).toISOString()}

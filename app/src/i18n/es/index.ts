@@ -4,6 +4,7 @@ import type { Messages } from "../en";
 import { account } from "./account";
 import { agentCards } from "./agentCards";
 import { alerts } from "./alerts";
+import { assistants } from "./assistants";
 import { bots } from "./bots";
 import { browser } from "./browser";
 import { catalog } from "./catalog";
@@ -51,6 +52,7 @@ export const es: Messages = {
   updates,
   account,
   alerts,
+  assistants,
   bots,
   browser,
   chrome,

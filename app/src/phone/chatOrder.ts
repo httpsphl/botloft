@@ -1,9 +1,10 @@
 // How the phone arranges its list of conversations: as the computer's
 // sidebar does (spec 15.1, 28.12). The Maker first, on its own; then the
-// crews in the owner's order (a crew it does not name goes last, by name);
-// in each crew its agents in the order they were made. From a computer older
-// than this, which sends no order nor dates, the list stays as it came:
-// crews by name, agents by their last activity.
+// assistants together (spec 46.7); then the crews in the owner's order (a
+// crew it does not name goes last, by name); in each group its agents in
+// the order they were made. From a computer older than this, which sends no
+// order nor dates, the list stays as it came: crews by name, agents by their
+// last activity.
 
 import type { ChatLine, PhoneCrew } from "../lib/protocol.gen";
 
@@ -16,6 +17,20 @@ export interface ChatGroup {
 /** Whether the line is the Maker's, which the computer lists on its own. */
 export function isMaker(line: ChatLine, marks: Record<string, PhoneCrew>): boolean {
   return line.crewId !== undefined && marks[line.crewId]?.maker === true;
+}
+
+/** Whether the line is an assistant's, alone in a hidden crew (spec 46.2). */
+export function isAssistant(line: ChatLine, marks: Record<string, PhoneCrew>): boolean {
+  return line.crewId !== undefined && marks[line.crewId]?.assistant === true;
+}
+
+/** The lines with every assistant's under `label`, as one group of the list. */
+export function withAssistants(
+  chats: ChatLine[],
+  marks: Record<string, PhoneCrew>,
+  label: string,
+): ChatLine[] {
+  return chats.map((line) => (isAssistant(line, marks) ? { ...line, crew: label } : line));
 }
 
 function rankOf(order: readonly string[]): (line: ChatLine) => number {
@@ -38,6 +53,11 @@ export function crewNames(
   }
   return [...firstOf.entries()]
     .sort(([nameA, a], [nameB, b]) => {
+      // The assistants come before the crews, as on the computer.
+      const [aloneA, aloneB] = [isAssistant(a, marks), isAssistant(b, marks)];
+      if (aloneA !== aloneB) {
+        return aloneA ? -1 : 1;
+      }
       const [rankA, rankB] = [rank(a), rank(b)];
       if (rankA >= 0 && rankB >= 0) {
         return rankA - rankB;

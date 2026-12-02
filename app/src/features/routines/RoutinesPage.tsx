@@ -8,12 +8,13 @@ import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
 import type { Bot, Crew, Routine } from "../../lib/protocol.gen";
-import { crewList } from "../../store/app";
+import { type AppState, crewList } from "../../store/app";
+import { placeName, soloCrews } from "../../store/assistants";
 import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { EmptyState } from "../../ui/EmptyState";
+import { PlaceMark } from "../assistants/PlaceMark";
 import { BotAvatar } from "../bots/BotAvatar";
-import { CrewMark } from "../crews/CrewMark";
 import { describeSchedule, nextText } from "./describe";
 import { NewRoutine } from "./NewRoutine";
 import { RoutineDialog } from "./RoutineDialog";
@@ -32,10 +33,13 @@ const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase() + text.s
 const byCreation = (a: { createdAt: number; id: string }, b: { createdAt: number; id: string }) =>
   a.createdAt - b.createdAt || a.id.localeCompare(b.id);
 
-/** The bots with routines, crew by crew, each with its routines. */
+/** The owner's crews, then the assistants' hidden ones (spec 46.5). */
+const places = (state: AppState): Crew[] => [...crewList(state), ...soloCrews(state)];
+
+/** The bots with routines, crew by crew and then the assistants, each with its routines. */
 function useGroups(): { bot: Bot; crew: Crew; routines: Routine[] }[] {
   // The store's own objects, so the selections stay equal between renders.
-  const crews = useApp(useShallow(crewList));
+  const crews = useApp(useShallow(places));
   const bots = useApp(useShallow((state) => Object.values(state.bots)));
   const routines = useApp(useShallow((state) => Object.values(state.routines)));
   return useMemo(
@@ -53,9 +57,9 @@ function useGroups(): { bot: Bot; crew: Crew; routines: Routine[] }[] {
   );
 }
 
-/** Every agent, crew by crew: who a new routine may be for. */
+/** Every agent, crew by crew and then the assistants: who a new routine may be for. */
 function useAgents(): Bot[] {
-  const crews = useApp(useShallow(crewList));
+  const crews = useApp(useShallow(places));
   const bots = useApp(useShallow((state) => Object.values(state.bots)));
   return useMemo(
     () => crews.flatMap((crew) => bots.filter((bot) => bot.crewId === crew.id).sort(byCreation)),
@@ -123,7 +127,8 @@ function Upcoming({ bot, routine }: Owned) {
 }
 
 function BotGroup({ bot, crew, routines }: { bot: Bot; crew: Crew; routines: Routine[] }) {
-  const r = useT().routines;
+  const t = useT();
+  const r = t.routines;
   const [open, setOpen] = useState(true);
   const [creating, setCreating] = useState(false);
   return (
@@ -138,8 +143,8 @@ function BotGroup({ bot, crew, routines }: { bot: Bot; crew: Crew; routines: Rou
           <BotAvatar color={bot.color} botId={bot.id} size={24} />
           <span className="truncate font-semibold text-base">{bot.name}</span>
           <span className="flex min-w-0 items-center gap-1 text-muted text-xs">
-            <CrewMark crew={crew} size={14} />
-            <span className="truncate">{crew.name}</span>
+            <PlaceMark crew={crew} size={14} />
+            <span className="truncate">{placeName(t, crew)}</span>
           </span>
           <ChevronDown
             aria-hidden

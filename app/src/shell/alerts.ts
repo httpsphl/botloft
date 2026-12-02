@@ -11,6 +11,7 @@ import { t } from "../i18n";
 import { plainText } from "../lib/plainText";
 import type { Bot, BotId, BotState, Question } from "../lib/protocol.gen";
 import { type AppState, activityOf } from "../store/app";
+import { isSolo } from "../store/assistants";
 import { useAppStore, useHost } from "../store/context";
 import { prefs, wantsDone } from "./prefs";
 import { playSound } from "./sounds";
@@ -85,20 +86,22 @@ export function questionNotice(bot: Bot, question: Question): Words {
 
 function notice(state: AppState, bot: Bot, kind: Kind): Words {
   const words = t();
-  const crew = state.crews[bot.crewId]?.name ?? "";
+  // An assistant is said as one, not as a crew (spec 46.5).
+  const crew = state.crews[bot.crewId];
+  const where = isSolo(crew) ? words.assistants.place : words.alerts.crew(crew?.name ?? "");
   switch (kind) {
     case "approval": {
       const activity = activityOf(state, bot.id);
       const tool = activity?.kind === "approval" ? activity.tool : null;
       return {
         title: words.alerts.approval(bot.name),
-        body: tool ? toolTitle(tool, words.tools) : words.alerts.crew(crew),
+        body: tool ? toolTitle(tool, words.tools) : where,
       };
     }
     case "signIn":
       return { title: words.alerts.signIn(bot.name), body: words.alerts.signInBody };
     case "done":
-      return { title: words.alerts.done(bot.name), body: words.alerts.crew(crew) };
+      return { title: words.alerts.done(bot.name), body: where };
   }
 }
 

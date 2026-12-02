@@ -8,6 +8,7 @@ import { errorText } from "../../lib/api";
 import { fromNow } from "../../lib/format";
 import { shapeOf, wearOf } from "../../lib/mascot";
 import type { Archive, Bot, Crew } from "../../lib/protocol.gen";
+import { isSolo } from "../../store/assistants";
 import { useApi, useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Callout } from "../../ui/Callout";
@@ -20,7 +21,7 @@ import { Section } from "./settingsParts";
 type Asking = { bot: Bot } | { crew: Crew } | null;
 
 export function ArchivedSettings() {
-  const s = useT().settings;
+  const { settings: s, assistants } = useT();
   const api = useApi();
   const active = useApp((state) => state.crews);
   const [archive, setArchive] = useState<Archive | null>(null);
@@ -120,7 +121,11 @@ export function ArchivedSettings() {
                 />
               }
               name={bot.name}
-              line={s.archivedBot(active[bot.crewId]?.name ?? "", fromNow(bot.archivedAt ?? 0))}
+              line={
+                isSolo(active[bot.crewId])
+                  ? assistants.archived(fromNow(bot.archivedAt ?? 0))
+                  : s.archivedBot(active[bot.crewId]?.name ?? "", fromNow(bot.archivedAt ?? 0))
+              }
               busy={restoring === bot.id}
               onRestore={() => restore({ bot })}
               onDelete={() => setAsking({ bot })}

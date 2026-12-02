@@ -9,6 +9,7 @@ import {
   FIELD_LIMITS,
   type Wear,
 } from "../../lib/protocol.gen";
+import { isSolo } from "../../store/assistants";
 import { useApi, useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
@@ -23,13 +24,14 @@ const MODELS: BotModel[] = ["default", "fable", "opus", "sonnet", "haiku"];
 const CLAUDE_ONLY: AgentKind[] = ["claude"];
 
 type Props = { onClose(): void } & (
-  | { crewId: CrewId; bot?: undefined; chief?: boolean }
+  | { crewId: CrewId | null; bot?: undefined; chief?: boolean }
   | { bot: Bot; chief?: undefined }
 );
 
 /**
- * Creates a bot in `crewId`, or edits `bot`. With `chief`, the new bot is
- * made the crew's chief, named and described as one (spec 10.2).
+ * Creates a bot in `crewId`, or an assistant with no crew when it is `null`
+ * (spec 46.3), or edits `bot`. With `chief`, the new bot is made the
+ * crew's chief, named and described as one (spec 10.2).
  */
 export function BotDialog(props: Props) {
   const t = useT();
@@ -48,7 +50,8 @@ export function BotDialog(props: Props) {
   // Its own wear, or `null` for its crew's (spec 44.3).
   const [wear, setWear] = useState<Wear | null>(editing?.wear ?? null);
   const crewId = props.bot ? props.bot.crewId : props.crewId;
-  const crew = useApp((state) => state.crews[crewId]);
+  const crew = useApp((state) => (crewId === null ? undefined : state.crews[crewId]));
+  const assistant = !editing && props.crewId === null;
   // The chief a new chief takes over from, who stays in the crew.
   const before = useApp((state) =>
     chief && crew?.leadBotId ? state.bots[crew.leadBotId]?.name : undefined,
@@ -97,7 +100,7 @@ export function BotDialog(props: Props) {
         }
       } else {
         bot = await api.call("bots.create", {
-          crewId: props.crewId,
+          ...(props.crewId !== null && { crewId: props.crewId }),
           name,
           role,
           instructions,
@@ -127,7 +130,9 @@ export function BotDialog(props: Props) {
           ? t.bots.dialog.editTitle(editing.name)
           : chief
             ? t.bots.dialog.newChief.title
-            : t.bots.dialog.newTitle
+            : assistant
+              ? t.assistants.new
+              : t.bots.dialog.newTitle
       }
       onClose={props.onClose}
       width="lg"
@@ -162,6 +167,7 @@ export function BotDialog(props: Props) {
             crew={crew}
             wear={wear}
             onWear={setWear}
+            alone={assistant || isSolo(crew)}
             newChief={chief}
           />
         )}
