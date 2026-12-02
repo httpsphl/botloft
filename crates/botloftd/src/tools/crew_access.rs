@@ -128,7 +128,14 @@ async fn run(daemon: &Daemon, me: &BotId, generation: u64, args: Value) -> Resul
             None => None,
             Some(handle) => Some(find(&store, &crew, handle).map_err(explain)?),
         };
-        let target_id = target.as_ref().map(|t| &t.id);
+        // An assistant's hidden crew is the assistant: a link to it counts.
+        let alone = match (&target, crew.is_solo()) {
+            (None, true) => store
+                .bots(Some(&crew.id), false)
+                .map_err(|err| explain(err.into()))?,
+            _ => Vec::new(),
+        };
+        let target_id = target.as_ref().or(alone.first()).map(|t| &t.id);
         let mut already = true;
         for (asked, need) in [
             (kinds.talk, Need::Talk),
@@ -201,15 +208,19 @@ async fn run(daemon: &Daemon, me: &BotId, generation: u64, args: Value) -> Resul
                 }
                 Scope::Bot | Scope::Crew => {
                     let to = if scope == Scope::Bot {
-                        &reach.to
+                        reach.to.clone()
                     } else {
-                        &whole_crew
+                        whole_crew.clone()
                     };
                     let from = LinkEnd::Bot { bot_id: me.clone() };
-                    daemon
-                        .store()
-                        .grant_crew_access(&from, to, kinds, now)
-                        .map_err(|err| explain(err.into()))?;
+                    {
+                        let store = daemon.store();
+                        // An assistant's hidden crew is the assistant (spec 46).
+                        let to = links::by_agent(&store, to).map_err(explain)?;
+                        store
+                            .grant_crew_access(&from, &to, kinds, now)
+                            .map_err(|err| explain(err.into()))?;
+                    }
                     links::changed(daemon);
                     "The owner allowed it for good."
                 }

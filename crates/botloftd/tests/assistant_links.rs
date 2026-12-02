@@ -64,3 +64,79 @@ async fn an_assistant_links_to_a_crew_and_a_crew_to_it() {
     assert_eq!(roster["other_crews"][0]["crew"], "Ana");
     assert_eq!(roster["other_crews"][0]["talk"], json!(["ana"]));
 }
+
+#[tokio::test]
+async fn a_link_to_an_assistants_hidden_crew_is_kept_as_the_assistant() {
+    let t = TestDaemon::start_supervised().await;
+    let mut app = t.session().await;
+    let blog = app
+        .call("crews.create", json!({ "name": "Blog" }))
+        .await
+        .expect("blog");
+    let (_, _, writer) = ready_bot(&t, &mut app, &blog, "Writer").await;
+    let ana = app
+        .call(
+            "bots.create",
+            json!({ "name": "Ana", "role": "", "instructions": "" }),
+        )
+        .await
+        .expect("assistant");
+    let hidden = json!({ "kind": "crew", "crewId": ana["crewId"] });
+    let ana_end = json!({ "kind": "bot", "botId": ana["id"] });
+
+    // From the page, by its hidden crew: kept as the assistant, who it is.
+    let links = app
+        .call(
+            "links.set",
+            set(json!({ "kind": "crew", "crewId": blog["id"] }), hidden),
+        )
+        .await
+        .expect("to the hidden crew");
+    assert_eq!(links[0]["to"], ana_end);
+
+    // From the chat: "always" for the whole of Ana is the assistant too, and
+    // asking again finds it already there.
+    let mut asking = Mcp::new(writer.addr, writer.token.clone());
+    let waiting = tokio::spawn(async move {
+        asking
+            .tool(
+                "ask_crew_access",
+                json!({ "crew": "Ana", "access": ["talk", "read"], "why": "Notes." }),
+            )
+            .await
+    });
+    let asked = loop {
+        let changed = app.notification("chat.item").await;
+        let body = &changed["item"]["body"];
+        if body["kind"] == "approval" && body["status"] == "pending" {
+            break body.clone();
+        }
+    };
+    let answer = json!({ "approvalId": asked["approvalId"], "allow": true,
+        "input": json!({ "scope": "crew" }).to_string() });
+    app.call("approvals.answer", answer).await.expect("answer");
+    waiting.await.expect("task").expect("allowed");
+    let links = app.call("links.list", Value::Null).await.expect("links");
+    let from_writer: Vec<&Value> = links
+        .as_array()
+        .expect("links")
+        .iter()
+        .filter(|link| link["from"]["kind"] == "bot")
+        .collect();
+    assert_eq!(from_writer.len(), 1);
+    assert_eq!(from_writer[0]["to"], ana_end);
+    let mut again = Mcp::new(writer.addr, writer.token.clone());
+    let already = again
+        .tool(
+            "ask_crew_access",
+            json!({ "crew": "Ana", "access": ["read"], "why": "Notes." }),
+        )
+        .await
+        .expect("already");
+    assert!(
+        already["note"]
+            .as_str()
+            .is_some_and(|note| note.contains("already")),
+        "{already}"
+    );
+}
