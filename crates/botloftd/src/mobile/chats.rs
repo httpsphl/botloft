@@ -2,10 +2,12 @@
 //! bots, and the items of a chat as text only, cut and split to fit the
 //! sealed message.
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD as BASE64;
 use botloft_core::ids::{BotId, ChatItemId};
 use botloft_core::protocol::{
-    ChatBody, ChatItem, ChatLine, ITEM_TEXT_MAX, PhoneItem, QuestionKind, RunFailure, SEALED_MAX,
-    SenderKind, ToPhone,
+    ChatBody, ChatItem, ChatLine, Crew, ITEM_TEXT_MAX, PhoneCrew, PhoneItem, QuestionKind,
+    RunFailure, SEALED_MAX, SenderKind, ToPhone,
 };
 use botloft_store::Store;
 use serde::Serialize;
@@ -51,6 +53,7 @@ pub fn line(daemon: &Daemon, bot: &BotId) -> Option<ChatLine> {
     let store = daemon.store();
     let (crew, record) = bots::active(&store, bot).ok()?;
     let crew_name = crew.name.clone();
+    let crew_id = crew.id.clone();
     let bot = bots::to_protocol(daemon, &store, &crew, record);
     let read_at = daemon.mobile.read_at(&bot.id);
     let failed = store
@@ -63,6 +66,7 @@ pub fn line(daemon: &Daemon, bot: &BotId) -> Option<ChatLine> {
         name: bot.name,
         color: bot.color,
         crew: crew_name,
+        crew_id: Some(crew_id),
         state: bot.state,
         last_reply_at: bot.last_reply_at,
         last: bot.last_activity,
@@ -83,6 +87,33 @@ pub fn lines(daemon: &Daemon) -> Vec<ChatLine> {
     let mut lines: Vec<ChatLine> = ids.iter().filter_map(|id| line(daemon, id)).collect();
     lines.sort_by_key(|line| std::cmp::Reverse(line.last.as_ref().map_or(0, |last| last.at)));
     lines
+}
+
+/// Every active crew's mark (spec 43.6), one message each: a logo's copy
+/// takes a good part of a sealed message.
+pub fn marks(daemon: &Daemon) -> Vec<ToPhone> {
+    let crews = daemon.store().crews(false).unwrap_or_default();
+    crews.iter().map(|crew| mark(daemon, crew)).collect()
+}
+
+/// The crew as the phone draws it; the logo is left out when its copy
+/// would not fit a sealed message.
+pub fn mark(daemon: &Daemon, crew: &Crew) -> ToPhone {
+    let logo = crew
+        .logo
+        .and_then(|_| daemon.store().crew_logo_thumb(&crew.id).ok().flatten())
+        .map(|thumb| format!("data:image/png;base64,{}", BASE64.encode(thumb)))
+        .filter(|url| url.len() <= PART_ROOM);
+    ToPhone::CrewMark {
+        crew: PhoneCrew {
+            id: crew.id.clone(),
+            name: crew.name.clone(),
+            color: crew.color.clone(),
+            logo,
+            tone: crew.logo.map(|logo| logo.tone),
+            background: crew.logo_background,
+        },
+    }
 }
 
 /// Who wrote a message to a bot: the bot, the routine or the daemon.

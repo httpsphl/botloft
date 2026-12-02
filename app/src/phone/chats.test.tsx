@@ -334,6 +334,34 @@ describe("finding the way around", () => {
     expect(screen.getByRole("button", { name: /Writer/ })).toBeTruthy();
   });
 
+  test("each crew shows its mark: the logo the computer sent, or its initial", () => {
+    const phone = withList(
+      line({ crew: "Ops", crewId: "crw_1" }),
+      line({ botId: "bot_2", name: "Writer", crew: "Marketing", crewId: "crw_2", lastReplyAt: 1 }),
+    );
+    act(() =>
+      phone.receive({
+        t: "crew.mark",
+        crew: {
+          id: "crw_1",
+          name: "Ops",
+          color: "#FF7A59",
+          logo: "data:image/png;base64,iVBORw0KGgo=",
+          tone: "dark",
+          background: null,
+        },
+      }),
+    );
+    const section = (name: string) =>
+      screen.getAllByRole("region").find((one) => one.getAttribute("aria-label") === name);
+    const ops = within(section("Ops") as HTMLElement).getByTestId("crew-mark");
+    expect(ops.dataset.mark).toBe("logo");
+    expect(ops.querySelector("img")?.getAttribute("src")).toMatch(/^data:image\/png/);
+    const marketing = within(section("Marketing") as HTMLElement).getByTestId("crew-mark");
+    expect(marketing.dataset.mark).toBe("initial");
+    expect(marketing.textContent).toBe("M");
+  });
+
   test("a chip tells when its crew has a reply not seen", () => {
     const phone = withList(...many());
     act(() => phone.set({ seen: { bot_1: 100, bot_2: 0, bot_3: 1 } }));

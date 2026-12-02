@@ -204,11 +204,12 @@ impl Phone {
     }
 
     /// The next thing the computer says, opened, except for the changes in
-    /// the list of conversations (`next_any` gives those too).
+    /// the list of conversations and the crews' marks (`next_any` gives
+    /// those too).
     pub async fn next(&mut self) -> ToPhone {
         loop {
             let message = self.next_any().await;
-            if !matches!(message, ToPhone::Line { .. }) {
+            if !matches!(message, ToPhone::Line { .. } | ToPhone::CrewMark { .. }) {
                 return message;
             }
         }
@@ -234,7 +235,8 @@ impl Phone {
         }
     }
 
-    /// Nothing more from the computer for a while.
+    /// Nothing more from the computer for a while, apart from changes in the
+    /// list of conversations and the crews' marks.
     pub async fn quiet(&mut self) {
         let socket = self.socket.as_mut().expect("connected");
         loop {
@@ -252,7 +254,7 @@ impl Phone {
                         .expect("a message that opens");
                         let message: ToPhone = serde_json::from_slice(&plain).expect("known");
                         assert!(
-                            matches!(message, ToPhone::Line { .. }),
+                            matches!(message, ToPhone::Line { .. } | ToPhone::CrewMark { .. }),
                             "unexpected message: {message:?}"
                         );
                     }

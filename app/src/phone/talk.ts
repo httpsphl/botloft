@@ -6,6 +6,7 @@ import type {
   BotState,
   ChatLine,
   FromPhone,
+  PhoneCrew,
   PhoneFile,
   PhoneItem,
   ToPhone,
@@ -54,6 +55,8 @@ export interface ChatPart {
   convo: Convo | null;
   /** The last reply the owner has seen, by bot. */
   seen: Record<string, number>;
+  /** Each crew's mark, by crew id (spec 43.6). */
+  marks: Record<string, PhoneCrew>;
 }
 
 /** The number kept for each bot: the last reply the owner has seen. */
@@ -84,7 +87,13 @@ export function browserSeen(key = "botloft.phone.seen"): SeenStore {
   };
 }
 
-export const noChats: ChatPart = { chats: [], chatsLoaded: false, convo: null, seen: {} };
+export const noChats: ChatPart = {
+  chats: [],
+  chatsLoaded: false,
+  convo: null,
+  seen: {},
+  marks: {},
+};
 
 /** Longest text the phone sends, in bytes: the sealed message holds 16 KiB. */
 export const SEND_MAX = 12 * 1024;
@@ -316,6 +325,9 @@ export class Talk {
         return true;
       case "read":
         this.absorb({ [message.botId]: message.upto });
+        return true;
+      case "crew.mark":
+        this.set({ marks: { ...this.get().marks, [message.crew.id]: message.crew } });
         return true;
       case "line": {
         const rest = this.list.filter((line) => line.botId !== message.bot.botId);

@@ -2899,9 +2899,9 @@ Status: **CH1 a CH3 feitos**, no 0.14.0; o CH4 foi visto no Android e falta o iP
 | Sentido | Mensagem |
 |---|---|
 | celular → computador | `chats`: pede a lista de conversas. `history {req, botId, before?}`: uma página do histórico, as 20 mais novas ou as 20 antes do item `before`. `send {clientId, botId, text, files?}` (`files` em 28.14). `watch {botId}` (ou `{botId: null}`): qual conversa está aberta |
-| computador → celular | `chats {bots: [ChatLine], first}`: a lista (`first` é verdadeiro na primeira parte). `history {req, botId, items: [PhoneItem], more, done}`: as partes de uma página, do mais antigo ao mais novo (`done` na última; `more` diz se há páginas antes). `sent {clientId, ok, reason?}` (`reason`: `invalid`, `not_found`, `rate_limited` ou `failed`). `item {botId, item}` e `live {botId, text}` e `state {botId, state}` (só da conversa aberta). `line {bot: ChatLine}` (a linha de qualquer bot mudou) |
+| computador → celular | `chats {bots: [ChatLine], first}`: a lista (`first` é verdadeiro na primeira parte). `history {req, botId, items: [PhoneItem], more, done}`: as partes de uma página, do mais antigo ao mais novo (`done` na última; `more` diz se há páginas antes). `sent {clientId, ok, reason?}` (`reason`: `invalid`, `not_found`, `rate_limited` ou `failed`). `item {botId, item}` e `live {botId, text}` e `state {botId, state}` (só da conversa aberta). `line {bot: ChatLine}` (a linha de qualquer bot mudou). `crew.mark {crew: PhoneCrew}` (a marca de uma equipe, uma por mensagem, depois da lista e quando a equipe muda, 43.6) |
 
-- **`ChatLine`**: `botId`, `name`, `color`, `crew`, `state` (o `BotState`, de 7.1, que a tela mostra como "trabalhando" ou "parado"), `lastReplyAt?` e `last?: {kind, text, at}` (a última atividade, em uma linha, como 11.2) e `failed?: {routine, at}`, a rotina do bot que falhou por último (`routine_runs`). Só bots e equipes ativos.
+- **`ChatLine`**: `botId`, `name`, `color`, `crew`, `crewId?` (para achar a marca da equipe, 43.6; um daemon de antes dos logos não manda), `state` (o `BotState`, de 7.1, que a tela mostra como "trabalhando" ou "parado"), `lastReplyAt?` e `last?: {kind, text, at}` (a última atividade, em uma linha, como 11.2) e `failed?: {routine, at}`, a rotina do bot que falhou por último (`routine_runs`). Só bots e equipes ativos.
 - **Rotina que falhou:** quando uma execução vira `failed` (20.3), o daemon manda a `ChatLine` do bot, com `failed`, aos celulares ligados, e o `{t: "wake"}` de 28.8 aos outros, vazio como sempre. O celular mostra a falha que o dono ainda não leu, isto é, com `at` depois da última vez que ele abriu aquela conversa no celular ou a leu no computador (`readAt`): em Pedidos, um cartão "A rotina “<rotina>” de <bot> falhou" com "Abrir a conversa", que leva à conversa, e que conta como algo esperando; e, na lista de conversas, a linha do bot em vermelho, "“<rotina>” falhou". Ler a conversa, lá ou no computador, tira os dois.
 - **`PhoneItem`** (`kind` diz qual): `you {id, at, text, cut, files?}` (o dono escreveu; `files`, os nomes dos anexos), `bot_message {id, at, from, text, cut}` (outro bot, uma rotina ou o daemon escreveu ao bot; `from` é o nome), `reply {id, at, text, cut}` (o bot respondeu, markdown), `tool {id, at, summary}`, `approval {id, at, approvalId, summary, status}`, `question {id, at, questionId, text, status}`, `failed {id, at, error?}` (um turno que falhou) e `notice {id, at, level, text}`. Os turnos que deram certo não viram item (só ruído).
 - **`live`** é o texto inteiro da resposta que o bot está escrevendo agora (não pedaços: um pedaço perdido não estraga o resto), no máximo uma vez por segundo, só enquanto aquela conversa está aberta; vazio quando a resposta termina e o item `reply` chega. **`item`** leva um item novo ou que mudou (o status de um pedido que foi respondido, por exemplo).
@@ -4244,7 +4244,9 @@ Com muitas equipes na lista, achar a de um projeto pelo nome cansa. Cada equipe 
 
 ### 43.6 Celular
 
-Marco LG4, a fazer.
+- **O que vai:** a `ChatLine` leva `crewId`, e cada equipe ativa ganha uma mensagem `crew.mark {crew: PhoneCrew}` com `id`, `name`, `color`, `logo` (a cópia pequena de 43.2 como endereço `data:image/png;base64,`), `tone` e `background`. É uma mensagem por equipe porque a cópia ocupa boa parte dos 16 KiB selados (28.3); se não couber, vai sem `logo`, e o celular mostra a inicial. As marcas vão logo depois das partes de `chats`, e de novo a cada `crew.changed` aos celulares ligados. Tudo vai selado, como o resto: o servidor não vê nome nem logo.
+- **Onde aparece:** nos títulos das equipes da lista de conversas (26 px) e nos chips de equipe (24 px), com o mesmo desenho do computador (`MarkView`), o fundo vindo do `tone` e do `background`. O PWA aceita imagens `data:` (28.7).
+- **Celular e computador de versões diferentes:** sem `crewId` ou sem `crew.mark` (um daemon de antes dos logos), o celular mostra a inicial do nome numa cor tirada dele; um celular antigo ignora `crew.mark`.
 
 ### 43.7 Marcos
 
@@ -4253,4 +4255,4 @@ Marco LG4, a fazer.
 | LG1 | Dados, normalizador, `crews.setLogo`/`logo`/`setLogoBackground`, a marca em todo o app e o campo no diálogo | feito |
 | LG2 | Buscar o logo pelo site da empresa | feito |
 | LG3 | O chefe troca o logo (`set_crew_logo`) | feito |
-| LG4 | O logo no celular | a fazer |
+| LG4 | O logo no celular | feito |

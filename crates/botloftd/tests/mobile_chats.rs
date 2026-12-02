@@ -391,3 +391,49 @@ async fn a_failed_routine_reaches_the_phones_line_of_its_bot() {
     .expect("a line with the failure");
     assert_eq!(line.failed.expect("failure").routine, "Morning summary");
 }
+
+/// The mark of the crew `name`, from what comes next.
+async fn mark_of(phone: &mut Phone, name: &str) -> botloft_core::protocol::PhoneCrew {
+    tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            if let ToPhone::CrewMark { crew } = phone.next_any().await
+                && crew.name == name
+            {
+                return crew;
+            }
+        }
+    })
+    .await
+    .expect("the crew's mark")
+}
+
+#[tokio::test]
+async fn the_list_comes_with_each_crews_mark_and_a_new_logo_follows() {
+    let (_t, mut app, mut phone, bot) = start().await;
+    let lines = chats(&mut phone).await;
+    let crew_id = lines[0].crew_id.clone().expect("crew id");
+    assert_eq!(crew_id.as_str(), bot["crewId"].as_str().expect("crew"));
+    let plain = mark_of(&mut phone, "Ops").await;
+    assert_eq!((plain.logo, plain.tone), (None, None));
+
+    let picture = image::RgbaImage::from_pixel(300, 300, image::Rgba([30, 90, 200, 255]));
+    let mut png = Vec::new();
+    image::DynamicImage::ImageRgba8(picture)
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .expect("png");
+    use base64::Engine as _;
+    let data = base64::engine::general_purpose::STANDARD.encode(png);
+    app.call(
+        "crews.setLogo",
+        json!({ "crewId": crew_id.as_str(), "image": { "mediaType": "image/png", "data": data } }),
+    )
+    .await
+    .expect("logo");
+
+    // The change reaches the phone that is on, with the small copy.
+    let marked = mark_of(&mut phone, "Ops").await;
+    let logo = marked.logo.expect("logo");
+    assert!(logo.starts_with("data:image/png;base64,"), "{logo}");
+    assert!(logo.len() < SEALED_MAX, "{}", logo.len());
+    assert_eq!(marked.tone, Some(botloft_core::protocol::LogoTone::Opaque));
+}

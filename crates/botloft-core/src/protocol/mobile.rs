@@ -3,10 +3,10 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::ids::{ApprovalId, BotId, ChatItemId, QuestionId, RoutineId};
+use crate::ids::{ApprovalId, BotId, ChatItemId, CrewId, QuestionId, RoutineId};
 use crate::protocol::{
-    Activity, ApprovalStatus, BotState, DayActivity, NoticeLevel, PhoneFile, PhoneShortcut,
-    QuestionKind, QuestionStatus,
+    Activity, ApprovalStatus, BotState, DayActivity, LogoBackground, LogoTone, NoticeLevel,
+    PhoneFile, PhoneShortcut, QuestionKind, QuestionStatus,
 };
 
 /// Whether the computer's connection to the relay is up.
@@ -181,6 +181,11 @@ pub struct ChatLine {
     pub name: String,
     pub color: String,
     pub crew: String,
+    /// The bot's crew, to draw its mark (spec 43.6); left out by a daemon
+    /// older than the logos.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub crew_id: Option<CrewId>,
     pub state: BotState,
     /// When the bot last finished a reply, in Unix milliseconds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -200,6 +205,23 @@ pub struct ChatLine {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub failed: Option<RunFailure>,
+}
+
+/// A crew as the phone draws it beside its name (spec 43.6): its logo's
+/// small copy, or its initial in its color.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct PhoneCrew {
+    pub id: CrewId,
+    pub name: String,
+    /// `#RRGGBB`; `null` when the owner gave the crew none.
+    pub color: Option<String>,
+    /// The logo's small copy as a `data:image/png;base64,` address; `null`
+    /// without a logo or when it would not fit a sealed message.
+    pub logo: Option<String>,
+    pub tone: Option<LogoTone>,
+    pub background: Option<LogoBackground>,
 }
 
 /// A routine run that failed, as the phone tells it.
@@ -315,6 +337,10 @@ pub enum ToPhone {
     /// The list of conversations, in parts when it is long (spec 28.12).
     #[serde(rename = "chats")]
     Chats { bots: Vec<ChatLine>, first: bool },
+    /// A crew's mark, one message each, after the list and when the crew
+    /// changes (spec 43.6).
+    #[serde(rename = "crew.mark")]
+    CrewMark { crew: PhoneCrew },
     /// A part of a page of history, oldest first; `done` on the last part,
     /// `more` when there are older pages.
     #[serde(rename = "history")]

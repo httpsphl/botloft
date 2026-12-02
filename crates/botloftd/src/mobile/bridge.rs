@@ -58,6 +58,8 @@ impl Mobile {
                 self.bot_state(daemon, &changed.bot_id, changed.state);
                 None
             }
+            // A new name, color or logo (spec 43.6).
+            Event::CrewChanged(crew) => Some(super::chats::mark(daemon, crew)),
             Event::RoutineRun(run) if run.status == RunStatus::Failed => {
                 self.routine_failed(daemon, run);
                 None

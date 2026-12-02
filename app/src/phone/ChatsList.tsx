@@ -1,10 +1,12 @@
 // The list of conversations (spec 28.12): the bots by crew, each with its
 // mascot, its last activity, "working…" while it is busy and a dot when it
 // wrote since the owner looked. Chips at the top narrow it to one crew, as
-// the tabs of the computer do.
+// the tabs of the computer do. Each crew shows its mark: its logo, or its
+// initial in its color (spec 43.6).
 
+import { type MarkedCrew, MarkView } from "../features/crews/MarkView";
 import { useT } from "../i18n";
-import type { ChatLine } from "../lib/protocol.gen";
+import type { ChatLine, PhoneCrew } from "../lib/protocol.gen";
 import { failureOf } from "./FailedRuns";
 import { BotDot } from "./parts";
 
@@ -17,6 +19,38 @@ export function crewsOf(chats: ChatLine[]): string[] {
   return [...new Set(chats.map((line) => line.crew))].sort((a, b) => a.localeCompare(b));
 }
 
+/**
+ * The crew `name` as its mark draws it: what the computer sent, or, from a
+ * computer older than the logos, just its name.
+ */
+function marked(name: string, chats: ChatLine[], marks: Record<string, PhoneCrew>) {
+  const id = chats.find((line) => line.crew === name)?.crewId;
+  const sent = id === undefined ? undefined : marks[id];
+  const crew: MarkedCrew = {
+    id: id ?? name,
+    name,
+    color: sent?.color ?? null,
+    logo: sent?.tone ? { tone: sent.tone, updatedAt: 0 } : null,
+    logoBackground: sent?.background ?? null,
+  };
+  return { crew, logo: sent?.logo ?? null };
+}
+
+function Mark({
+  name,
+  chats,
+  marks,
+  size,
+}: {
+  name: string;
+  chats: ChatLine[];
+  marks: Record<string, PhoneCrew>;
+  size: number;
+}) {
+  const { crew, logo } = marked(name, chats, marks);
+  return <MarkView crew={crew} logo={logo} size={size} />;
+}
+
 const Dot = ({ label }: { label: string }) => (
   <span role="img" aria-label={label} className="h-3 w-3 shrink-0 rounded-full bg-work" />
 );
@@ -24,11 +58,13 @@ const Dot = ({ label }: { label: string }) => (
 export function CrewChips({
   chats,
   seen,
+  marks,
   crew,
   pick,
 }: {
   chats: ChatLine[];
   seen: Record<string, number>;
+  marks: Record<string, PhoneCrew>;
   crew: string | null;
   pick(crew: string | null): void;
 }) {
@@ -48,8 +84,9 @@ export function CrewChips({
         type="button"
         aria-pressed={on}
         onClick={() => pick(name)}
-        className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 font-medium text-sm ${on ? "border-ink bg-ink text-canvas" : "border-transparent bg-bubble text-ink"}`}
+        className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 font-medium text-sm ${name === null ? "" : "pl-2"} ${on ? "border-ink bg-ink text-canvas" : "border-transparent bg-bubble text-ink"}`}
       >
+        {name !== null && <Mark name={name} chats={chats} marks={marks} size={24} />}
         {label}
         {news && <Dot label={t.tabs.newReply} />}
       </button>
@@ -70,12 +107,14 @@ export function ChatsList({
   chats,
   loaded,
   seen,
+  marks,
   crew,
   open,
 }: {
   chats: ChatLine[];
   loaded: boolean;
   seen: Record<string, number>;
+  marks: Record<string, PhoneCrew>;
   crew: string | null;
   open(botId: string): void;
 }) {
@@ -105,7 +144,8 @@ export function ChatsList({
       {groups.map((group) => (
         <section key={group.name} aria-label={group.name} className="flex flex-col gap-2">
           {headings && (
-            <h2 className="flex items-baseline gap-2 px-1 font-semibold text-base">
+            <h2 className="flex items-center gap-2 px-1 font-semibold text-base">
+              <Mark name={group.name} chats={chats} marks={marks} size={26} />
               {group.name}
               <span className="font-normal text-muted text-sm">
                 {t.chats.bots(group.lines.length)}

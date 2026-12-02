@@ -2526,7 +2526,12 @@ at: number, };
 /**
  * A bot in the phone's list of conversations (spec 28.12).
  */
-export type ChatLine = { botId: BotId, name: string, color: string, crew: string, state: BotState, 
+export type ChatLine = { botId: BotId, name: string, color: string, crew: string, 
+/**
+ * The bot's crew, to draw its mark (spec 43.6); left out by a daemon
+ * older than the logos.
+ */
+crewId?: CrewId, state: BotState, 
 /**
  * When the bot last finished a reply, in Unix milliseconds.
  */
@@ -2547,6 +2552,21 @@ readAt?: number,
 failed?: RunFailure, };
 
 /**
+ * A crew as the phone draws it beside its name (spec 43.6): its logo's
+ * small copy, or its initial in its color.
+ */
+export type PhoneCrew = { id: CrewId, name: string, 
+/**
+ * `#RRGGBB`; `null` when the owner gave the crew none.
+ */
+color: string | null, 
+/**
+ * The logo's small copy as a `data:image/png;base64,` address; `null`
+ * without a logo or when it would not fit a sealed message.
+ */
+logo: string | null, tone: LogoTone | null, background: LogoBackground | null, };
+
+/**
  * One thing in a conversation, as the phone shows it (spec 28.12): the
  * text, and never the output of a tool.
  */
@@ -2565,7 +2585,7 @@ export type PhoneShortcut = { routineId: RoutineId, name: string, botId: BotId, 
 /**
  * What the computer sends the phone, sealed (spec 28.3).
  */
-export type ToPhone = { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, } | { "t": "sent", clientId: string, ok: boolean, reason?: string, } | { "t": "item", botId: BotId, item: PhoneItem, } | { "t": "live", botId: BotId, text: string, } | { "t": "state", botId: BotId, state: BotState, } | { "t": "line", bot: ChatLine, } | { "t": "read", botId: BotId, upto: number, } | { "t": "home", shortcuts: Array<PhoneShortcut>, today?: DayActivity, } | { "t": "ran", clientId: string, ok: boolean, reason?: string, };
+export type ToPhone = { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "crew.mark", crew: PhoneCrew, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, } | { "t": "sent", clientId: string, ok: boolean, reason?: string, } | { "t": "item", botId: BotId, item: PhoneItem, } | { "t": "live", botId: BotId, text: string, } | { "t": "state", botId: BotId, state: BotState, } | { "t": "line", bot: ChatLine, } | { "t": "read", botId: BotId, upto: number, } | { "t": "home", shortcuts: Array<PhoneShortcut>, today?: DayActivity, } | { "t": "ran", clientId: string, ok: boolean, reason?: string, };
 
 export type PhoneFile = { 
 /**

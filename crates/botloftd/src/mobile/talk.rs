@@ -283,6 +283,11 @@ impl Mobile {
                 for part in parts.unwrap_or_default() {
                     self.send_to(daemon, phone, &part);
                 }
+                // The crews' marks, after the list they draw on (spec 43.6).
+                let marks = blocking_result(daemon, chats::marks).await;
+                for mark in marks.unwrap_or_default() {
+                    self.send_to(daemon, phone, &mark);
+                }
             }
             FromPhone::History {
                 req,
