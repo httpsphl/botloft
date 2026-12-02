@@ -4478,5 +4478,10 @@ Um **assistente** é um agente (7) que não pertence a nenhuma equipe do dono. C
 |---|---|---|
 | **AS1** Daemon | `SOLO_CREW`, `bots.create` e `catalog.add` sem `crewId`, a pasta sem `shared\` e sem `--add-dir`, as regras, o roster, a sugestão de assistente, a Agência, o acesso entre equipes pelo nome do assistente, renomear, arquivar e excluir, os recusados | daemon com `FakeRuntime` (`tests/assistants.rs`): criar (pasta, crew escondida, regras, `crew_roster`), a cerca entre um assistente e uma equipe, o `--add-dir` ausente, a sugestão que vira outro assistente, as tools do chefe recusadas, `ask_crew_access` com o nome dele, renomear, arquivar e voltar, excluir com a crew; os recusados |
 | **AS2** App | a seção "Assistentes" na lista e a página, "Novo assistente" (do zero ou da Agência), o chat de sempre, o caminho no alto, Início, busca, avisos, Rotinas, Permissões, Arquivados e os grupos de quem usa cada coisa, três idiomas | `FakeBotloft` (`assistants.test.tsx`): criar pela lista, o caminho, o menu sem chefe, a página com um papel da Agência que vira assistente, o Início; `pnpm check` |
-| **AS3** Celular | os assistentes na lista do celular | — |
+| **AS3** Celular | `PhoneCrew.assistant`, o grupo Assistentes e o chip na lista do celular (46.7) | daemon com `FakeRuntime` (`tests/mobile_assistants.rs`): a marca da crew escondida com `assistant`; `phone/assistants.test.tsx`: o grupo depois do Criador e antes das equipes, na ordem de criação, e o chip |
 | **AS4** Mudar de lugar | mover um agente de uma equipe para Assistentes e de volta | — |
+
+### 46.7 Celular
+
+- **A marca:** a de cada crew que o celular recebe (`PhoneCrew`, 43.6) traz `assistant: true` na crew escondida de um assistente, como traz `maker` na do Criador.
+- **A lista de conversas** (28.12) junta os assistentes num grupo "Assistentes", com a marca dos assistentes, depois do Criador e antes das equipes, cada um na ordem em que foi criado, e um chip no alto mostra só eles (`phone/chatOrder.ts`, `withAssistants`). O resto (o chat, os pedidos, as perguntas, o Início do celular) é o de qualquer agente.

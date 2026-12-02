@@ -2774,7 +2774,12 @@ icon?: CrewIcon,
  * The crew Botloft keeps for the Maker (spec 36.2): its bot goes first,
  * on its own, as on the computer.
  */
-maker?: boolean, };
+maker?: boolean, 
+/**
+ * The hidden crew of an assistant (spec 46.2): its bot goes in the
+ * assistants' group, as on the computer (46.7).
+ */
+assistant?: boolean, };
 
 /**
  * One thing in a conversation, as the phone shows it (spec 28.12): the
