@@ -19,7 +19,7 @@ import { Section } from "./settingsParts";
 type Asking = { bot: Bot } | { crew: Crew } | null;
 
 export function ArchivedSettings() {
-  const s = useT().account.settings;
+  const s = useT().settings;
   const api = useApi();
   const active = useApp((state) => state.crews);
   const [archive, setArchive] = useState<Archive | null>(null);
@@ -153,7 +153,7 @@ function Row({
   onRestore(): void;
   onDelete(): void;
 }) {
-  const s = useT().account.settings;
+  const s = useT().settings;
   return (
     <li className="flex items-center gap-3 py-2">
       {icon}

@@ -38,7 +38,7 @@ import { withQuestion } from "./questions";
 import { loadMarked, loadSeen, loadSeenSince, seenActions, seenKey, withReply } from "./seen";
 
 /** Parts of Settings the rest of the app opens them on. */
-export type SettingsPart = "tools" | "skills" | "keys";
+export type SettingsPart = "tools" | "skills" | "keys" | "usage";
 
 /** A panel beside a bot's chat (spec 15.1). */
 export type BotPanel =

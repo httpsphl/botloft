@@ -32,6 +32,7 @@ import { routines } from "./routines";
 import { screens } from "./screens";
 import { search } from "./search";
 import { server } from "./server";
+import { settings } from "./settings";
 import { setup } from "./setup";
 import { shell } from "./shell";
 import { skills } from "./skills";
@@ -75,6 +76,7 @@ export const es: Messages = {
   screens,
   search,
   server,
+  settings,
   setup,
   skills,
   terminal,

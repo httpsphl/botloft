@@ -17,7 +17,7 @@ async function openInstructions(fake: FakeBotloft) {
   fireEvent.click(await screen.findByRole("button", { name: /Ana Lima/ }));
   fireEvent.click(screen.getByRole("menuitem", { name: "Settings" }));
   const page = screen.getByRole("region", { name: "Settings" });
-  fireEvent.click(within(page).getByRole("tab", { name: "Instructions for all" }));
+  fireEvent.click(within(page).getByRole("tab", { name: "Agents" }));
   return page;
 }
 
@@ -55,8 +55,8 @@ describe("instructions for every agent", () => {
     const page = await openInstructions(fake);
     fireEvent.change(within(page).getByRole("searchbox"), { target: { value: "every agent" } });
     fireEvent.click(within(page).getByRole("button", { name: /What every agent follows/ }));
-    expect(
-      within(page).getByRole("tab", { name: "Instructions for all" }).getAttribute("aria-selected"),
-    ).toBe("true");
+    expect(within(page).getByRole("tab", { name: "Agents" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
   });
 });

@@ -10,7 +10,7 @@ import { Field, Section, Toggle } from "./settingsParts";
 
 export function AppearanceSettings() {
   const t = useT();
-  const s = t.account.settings;
+  const s = t.settings;
   const { choice: theme } = useTheme();
   const zoom = useZoom();
   const lessMotion = usePref(prefs.lessMotion);

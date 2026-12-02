@@ -12,7 +12,7 @@ import { Section } from "./settingsParts";
 import { useCloud } from "./useCloud";
 
 export function CloudBackup({ goToAccount }: { goToAccount(): void }) {
-  const s = useT().account.settings;
+  const s = useT().settings;
   const { status, refresh } = useCloud();
   const [version, setVersion] = useState(0);
   // No cloud set up in this Botloft: the Account page says so.
