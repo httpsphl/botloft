@@ -4,7 +4,8 @@
 
 mod common;
 
-use botloft_core::protocol::BotState;
+use botloft_core::protocol::{BotState, LinkEnd};
+use botloft_store::AccessKinds;
 use common::TestDaemon;
 use common::bots::ready_bot;
 use common::mcp::Mcp;
@@ -139,4 +140,50 @@ async fn a_link_to_an_assistants_hidden_crew_is_kept_as_the_assistant() {
             .is_some_and(|note| note.contains("already")),
         "{already}"
     );
+}
+
+#[tokio::test]
+async fn a_link_kept_by_the_hidden_crew_before_still_changes_and_goes() {
+    let t = TestDaemon::start_supervised().await;
+    let mut app = t.session().await;
+    let blog = app
+        .call("crews.create", json!({ "name": "Blog" }))
+        .await
+        .expect("blog");
+    let (writer, _, _) = ready_bot(&t, &mut app, &blog, "Writer").await;
+    let ana = app
+        .call(
+            "bots.create",
+            json!({ "name": "Ana", "role": "", "instructions": "" }),
+        )
+        .await
+        .expect("assistant");
+    let writer_end = json!({ "kind": "bot", "botId": writer["id"] });
+    let hidden = json!({ "kind": "crew", "crewId": ana["crewId"] });
+    // As the chat's "always the crew" for an assistant kept it before.
+    let plant = || {
+        let end = |value: &Value| serde_json::from_value::<LinkEnd>(value.clone()).expect("end");
+        let kinds = AccessKinds {
+            talk: true,
+            read: true,
+            edit: false,
+        };
+        t.daemon
+            .store()
+            .grant_crew_access(&end(&writer_end), &end(&hidden), kinds, 10)
+            .expect("planted");
+    };
+    let page = |talk: bool| json!({ "from": writer_end, "to": hidden, "talk": talk, "read": false, "edit": false });
+
+    // The page sends it back as it came: changed, it is the assistant's.
+    plant();
+    let links = app.call("links.set", page(true)).await.expect("changed");
+    assert_eq!(links.as_array().map(Vec::len), Some(1), "{links}");
+    assert_eq!(links[0]["to"], json!({ "kind": "bot", "botId": ana["id"] }));
+    assert_eq!(links[0]["read"], false);
+
+    // Its X takes it away, with the assistant's own.
+    plant();
+    let links = app.call("links.set", page(false)).await.expect("unlinked");
+    assert_eq!(links, json!([]));
 }

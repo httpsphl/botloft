@@ -48,8 +48,17 @@ pub fn set(daemon: &Daemon, params: LinksSetParams) -> ApiResult<Vec<CrewLink>> 
             read: params.read || params.edit,
             edit: params.edit,
         };
-        let (from, to) = (by_agent(&store, params.from)?, by_agent(&store, params.to)?);
-        store.set_crew_link(&from, &to, kinds, daemon.clock.now_ms())?;
+        let now = daemon.clock.now_ms();
+        let (from, to) = (
+            by_agent(&store, params.from.clone())?,
+            by_agent(&store, params.to.clone())?,
+        );
+        // A link kept by the hidden crew before, as the page sends it back,
+        // gives way to the assistant's: changing it or taking it away works.
+        if (&from, &to) != (&params.from, &params.to) {
+            store.set_crew_link(&params.from, &params.to, AccessKinds::default(), now)?;
+        }
+        store.set_crew_link(&from, &to, kinds, now)?;
     }
     info!("the owner changed a link between crews");
     let links = list(daemon)?;
