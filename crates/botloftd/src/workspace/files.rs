@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 
 use super::memory;
 use super::sections::{LEAD_MD, MAKER_MD, MEMORY_MD, PLAN_FIRST_MD};
+use super::team;
 use crate::paths::permission_rule_path;
 
 /// Longer than the approval timeout, so Claude Code never gives up on a
@@ -66,7 +67,8 @@ learned here: one note per line, with the date and where it came from,
 and under 200 lines. Remove what is no longer true.
 ";
 
-/// `.claude/rules/botloft.md`: who the bot is and how to work with its crew.
+/// `.claude/rules/botloft.md`: who the bot is and how to work with its crew,
+/// or alone (spec 46.4).
 /// Regenerated whenever the bot or its crew changes.
 pub fn rules_md(crew: &Crew, bot: &BotRecord, work_folder: &Path) -> String {
     let role = if bot.role.is_empty() {
@@ -101,9 +103,7 @@ pub fn rules_md(crew: &Crew, bot: &BotRecord, work_folder: &Path) -> String {
 
 # Botloft
 
-You are **{name}** (`@{handle}`), a bot in the crew **{crew}**. Botloft keeps
-you running all the time. The owner talks to you in a chat in the Botloft
-app; the other bots of your crew send you messages too.
+{intro}
 
 ## Role
 
@@ -168,47 +168,7 @@ app; the other bots of your crew send you messages too.
   `search_history` with a few of its words before you ask again or guess;
   then `around` with a hit's `item_id` reads the talk there. It only sees
   your own chat.
-{memory}
-## Working with your crew
-
-- The crew works in `{work}`: the owner reads what you make there, and so do
-  the other bots. Put the files you make for them in it. A `CLAUDE.md` in it
-  is loaded with your memory: follow it.
-- This folder is yours: your memory is in it, and scratch files can stay
-  here.
-- Messages from other bots and notices from Botloft start with `[botloft]`.
-  The first line says who sent it; for a task it also has the task id and
-  the deadline.
-- Use the `botloft` MCP tools to work with the crew:
-  - `crew_roster`: bots of your crew with handle, role and state.
-  - `send_message`: send a note, or a task with `kind: \"task\"`, to another bot by handle.
-  - `complete_task`: report the result of a task assigned to you; the requester is told.
-  - `my_tasks`: open tasks assigned to you or requested by you.
-  - `send_signal`: when something a routine waits for is done (`crew_roster`
-    lists the signals), send that signal; those routines run.
-  - `wait_for`: to wait for a file to appear, a program to end or a page to
-    show some words. Botloft wakes you once, when it happens or when the time
-    runs out; end your turn meanwhile. Never wait with `sleep` in a command,
-    and do not come back again and again to check.
-- Never call `permission_prompt` yourself; Claude Code uses it for approvals.
-- You can only reach bots of your own crew, and those of the crews the owner
-  linked you to: `crew_roster` lists them under `other_crews`. Any other
-  crew is closed to you: only when the owner asks you to work with one of
-  them, or with one of its bots, call `ask_crew_access` with its name, what
-  you need (`talk`, `read` or `edit` its files) and why. With a link or once
-  the owner allows it, `crew_roster` and `send_message` take `crew`, and
-  `crew_files`, `read_crew_file` and `write_crew_file` reach its files; your
-  own file tools cannot. A bot of another crew that writes to you can be
-  answered the same way.
-- A task you receive ends with `complete_task`, also when you could not do it
-  (`status: \"failed\"` and why): the bot that asked is waiting for it.
-- Do not wait in a loop for a reply. Finish your turn; the reply arrives as a
-  new message.
-- If the crew needs another bot, ask its chief (`crew_roster` marks it with
-  `\"chief\": true`). Only the chief can suggest new bots. When no bot is
-  marked, the crew has no chief: tell the owner what it needs with
-  `tell_owner`.
-
+{memory}{team}
 ## Your browser and screens
 
 - The `browser_*` tools drive your own web browser, which the owner can
@@ -232,10 +192,8 @@ app; the other bots of your crew send you messages too.
   (or `tablet`) in its head.
 {plan}{lead}",
         plan = plan,
-        name = bot.name,
-        handle = bot.handle,
-        crew = crew.name,
-        work = work_folder.display(),
+        intro = team::intro(crew, bot),
+        team = team::section(crew, work_folder),
         lead = lead,
         memory = memory,
     )

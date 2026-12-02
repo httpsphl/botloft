@@ -30,7 +30,7 @@ pub fn bot(daemon: &Daemon, params: BotsDeleteParams) -> ApiResult<BotDeleted> {
     super::maker::refuse(&crew, "is always there: hide it in Settings instead")?;
     let notices = task_notices(&store, &crew, &record)?;
     let waiting = store.pending_approvals(&record.id)?;
-    let folder = daemon.paths.bot_workspace(&crew.slug, &record.slug);
+    let folder = daemon.paths.bot_workspace(&crew, &record.slug);
     store.delete_bot(&record.id)?;
     stop(daemon, &record.id);
 
@@ -48,6 +48,15 @@ pub fn bot(daemon: &Daemon, params: BotsDeleteParams) -> ApiResult<BotDeleted> {
     daemon.emit(Event::BotDeleted(deleted.clone()));
     for (to, body) in notices {
         tell(daemon, &store, &crew, to, body);
+    }
+    if crew.is_solo() {
+        // An assistant's crew goes with it (spec 46.3).
+        match store.delete_crew(&crew.id) {
+            Ok(_) => daemon.emit(Event::CrewDeleted(CrewDeleted {
+                crew_id: crew.id.clone(),
+            })),
+            Err(err) => warn!(crew = %crew.id, "could not delete an assistant's crew: {err}"),
+        }
     }
     drop(store);
     daemon.approvals.forget(&waiting);
@@ -192,9 +201,15 @@ fn task_notices(store: &Store, crew: &Crew, bot: &BotRecord) -> ApiResult<Vec<(B
 
 /// A notice from Botloft to a bot of the crew.
 fn tell(daemon: &Daemon, store: &Store, crew: &Crew, to: BotId, body: String) {
+    // A message belongs to the crew of the bot it is for (spec 10.4); the
+    // deleted bot's crew may be going too, as an assistant's does.
+    let crew_id = match store.bot(&to) {
+        Ok(Some(bot)) => bot.crew_id,
+        _ => crew.id.clone(),
+    };
     let notice = Message {
         id: MessageId::generate(),
-        crew_id: crew.id.clone(),
+        crew_id,
         from_kind: SenderKind::System,
         from_bot_id: None,
         to_bot_id: to,

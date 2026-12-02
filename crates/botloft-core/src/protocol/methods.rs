@@ -330,7 +330,11 @@ pub struct BotsListParams {
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct BotsCreateParams {
-    pub crew_id: CrewId,
+    /// The crew it joins; absent, a new assistant with a crew of its own
+    /// (spec 46.3).
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub crew_id: Option<CrewId>,
     pub name: String,
     pub role: String,
     pub instructions: String,

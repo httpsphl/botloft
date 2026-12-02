@@ -133,6 +133,18 @@ struct RosterArgs {
 
 fn roster(daemon: &Daemon, bot: &BotId) -> Outcome {
     let (crew, me) = bots::active(&daemon.store(), bot).map_err(explain)?;
+    // The other crews it reaches, those the owner linked it to (spec 10.4).
+    let reached = links::reached(daemon, &daemon.store(), &me).map_err(explain)?;
+    if crew.is_solo() {
+        // An assistant has nobody else in its crew (spec 46.4).
+        return Ok(json!({
+            "alone": true,
+            "you": me.handle,
+            "note": "You work alone as the owner's assistant: no crew and no chief.",
+            "other_crews": reached,
+            "signals": signal::waited_for(daemon, bot)?,
+        }));
+    }
     let list = BotsListParams {
         crew_id: Some(crew.id.clone()),
     };
@@ -162,7 +174,6 @@ fn roster(daemon: &Daemon, bot: &BotId) -> Outcome {
             })
         })
         .collect();
-    let reached = links::reached(daemon, &daemon.store(), &me).map_err(explain)?;
     Ok(json!({
         "crew": crew.name,
         "you": me.handle,

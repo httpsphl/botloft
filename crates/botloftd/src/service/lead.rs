@@ -21,7 +21,12 @@ pub(crate) fn is_lead(crew: &Crew, bot: &BotId) -> bool {
 /// the chief or, in a crew without one, the owner. `deed` is what only the
 /// chief can do, like "suggest new bots".
 pub(crate) fn not_the_chief(crew: &Crew, deed: &str) -> String {
-    if crew.lead_bot_id.is_some() {
+    if crew.is_solo() {
+        format!(
+            "only a crew's chief can {deed}, and you work alone as the owner's assistant, \
+             with no crew; tell the owner what you need with tell_owner"
+        )
+    } else if crew.lead_bot_id.is_some() {
         format!("only the crew's chief can {deed}; ask the chief with send_message")
     } else {
         format!(
@@ -78,6 +83,7 @@ pub fn set_lead(daemon: &Daemon, params: CrewsSetLeadParams) -> ApiResult<Crew> 
     let store = daemon.store();
     let mut crew = crews::active(&store, &params.crew_id)?;
     super::maker::refuse(&crew, "has no chief: it works alone")?;
+    super::assistants::refuse(&crew, "an assistant has no chief")?;
     if let Some(bot) = &params.bot_id {
         let (bot_crew, _) = bots::active(&store, bot)?;
         if bot_crew.id != crew.id {
@@ -147,10 +153,15 @@ pub(crate) fn check_suggestion(daemon: &Daemon, lead: &BotId, new: &NewBot) -> A
     room_for(daemon, &store, lead, new).map(drop)
 }
 
-/// Creates a bot the chief suggested and the owner allowed (spec 10.2).
+/// Creates a bot the chief suggested and the owner allowed (spec 10.2). An
+/// assistant's suggestion is another assistant (spec 46.4).
 pub(crate) fn create_suggested(daemon: &Daemon, lead: &BotId, new: NewBot) -> ApiResult<Bot> {
     let store = daemon.store();
     let crew = room_for(daemon, &store, lead, &new)?;
+    if crew.is_solo() {
+        drop(store);
+        return super::assistants::create(daemon, new);
+    }
     let record = bots::insert(daemon, &store, &crew, BotId::generate(), new)?;
     let bot = bots::changed(daemon, &store, &crew, record);
     drop(store);
@@ -160,9 +171,13 @@ pub(crate) fn create_suggested(daemon: &Daemon, lead: &BotId, new: NewBot) -> Ap
 }
 
 /// In a crew without a chief nobody suggests bots: the others tell the
-/// owner what the crew needs (spec 10.2).
+/// owner what the crew needs (spec 10.2). An assistant suggests assistants,
+/// each alone in a crew of its own, so no crew's size counts (spec 46.4).
 fn room_for(daemon: &Daemon, store: &Store, lead: &BotId, new: &NewBot) -> ApiResult<Crew> {
     let (crew, _) = bots::active(store, lead)?;
+    if crew.is_solo() {
+        return Ok(crew);
+    }
     if !is_lead(&crew, lead) {
         return Err(ApiError::Conflict(not_the_chief(&crew, "suggest new bots")));
     }

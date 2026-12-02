@@ -66,7 +66,7 @@ fn places(daemon: &Daemon, bot_id: &BotId) -> ApiResult<(BotRecord, Places)> {
     drop(store);
     let places = Places {
         work: daemon.paths.work_folder(&crew),
-        workspace: daemon.paths.bot_workspace(&crew.slug, &bot.slug),
+        workspace: daemon.paths.bot_workspace(&crew, &bot.slug),
         written,
         fenced: crate::workspace::fences(&daemon.paths, &crew, &crews),
     };

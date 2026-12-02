@@ -1,7 +1,8 @@
 //! `suggest_bot` (spec 10.2): the crew's chief asks for a new bot. The owner
 //! sees the suggestion in the chief's chat, may change it, and allows or
 //! declines it; the call waits for that, like a permission request. A chief
-//! that bypasses permissions creates the bot at once.
+//! that bypasses permissions creates the bot at once. An assistant suggests
+//! another assistant the same way (spec 46.4).
 
 use botloft_core::chat::SUGGEST_TOOL;
 use botloft_core::ids::BotId;
@@ -15,7 +16,7 @@ use super::calls::{explain, parse, tool_result};
 use crate::approvals::{self, Answer};
 use crate::catalog;
 use crate::service::bots::{self, NewBot};
-use crate::service::{lead, models};
+use crate::service::{assistants, lead, models};
 use crate::state::Daemon;
 
 /// Longest instructions a chief may write for a new bot, in characters.
@@ -58,7 +59,8 @@ async fn run(
     arguments: Value,
 ) -> Result<Value, String> {
     let mut suggestion: Suggestion = parse(arguments)?;
-    resolve(&mut suggestion)?;
+    let alone = assistants::is_assistant(&daemon.store(), bot).map_err(explain)?;
+    resolve(&mut suggestion, alone)?;
     let new = check(&suggestion, bots::default_agent(daemon))?;
     // Nothing impossible goes to the owner.
     lead::check_suggestion(daemon, bot, &new).map_err(explain)?;
@@ -70,6 +72,7 @@ async fn run(
         return Ok(created_note(
             &created,
             "You bypass permissions, so it was created without asking the owner.",
+            alone,
         ));
     }
 
@@ -77,7 +80,7 @@ async fn run(
     match approvals::ask(daemon, bot, generation, SUGGEST_TOOL, &input, "").await {
         Some(Answer::Allowed { input: None, .. }) => {
             let created = create(daemon, bot, new, &suggestion)?;
-            Ok(created_note(&created, "The owner approved it."))
+            Ok(created_note(&created, "The owner approved it.", alone))
         }
         Some(Answer::Allowed {
             input: Some(changed),
@@ -95,6 +98,7 @@ async fn run(
                 &created,
                 "The owner changed the suggestion before approving it: read the name, role, \
                  model and effort above.",
+                alone,
             ))
         }
         Some(Answer::Denied { note }) => {
@@ -118,10 +122,11 @@ async fn run(
 
 /// Fills a suggestion that names a catalog role (spec 26.4): the sheet's role,
 /// instructions, model and effort stand in for what is missing, and what the
-/// chief wrote goes after the sheet's instructions. Afterwards it is a plain
-/// suggestion, so the owner's card, and any change the owner makes to it,
-/// read the same as for a bot written from scratch.
-fn resolve(suggestion: &mut Suggestion) -> Result<(), String> {
+/// chief (or the assistant, when `alone`) wrote goes after the sheet's
+/// instructions. Afterwards it is a plain suggestion, so the owner's card,
+/// and any change the owner makes to it, read the same as for a bot written
+/// from scratch.
+fn resolve(suggestion: &mut Suggestion, alone: bool) -> Result<(), String> {
     let Some(id) = suggestion.template.take() else {
         if suggestion.role.trim().is_empty() || suggestion.instructions.trim().is_empty() {
             return Err("role and instructions are required unless you give a template".to_owned());
@@ -137,7 +142,12 @@ fn resolve(suggestion: &mut Suggestion) -> Result<(), String> {
     suggestion.instructions = if extra.is_empty() {
         sheet.instructions
     } else {
-        format!("{}\n\nFor this crew:\n{extra}", sheet.instructions)
+        let heading = if alone {
+            "For the owner"
+        } else {
+            "For this crew"
+        };
+        format!("{}\n\n{heading}:\n{extra}", sheet.instructions)
     };
     suggestion
         .model
@@ -212,7 +222,22 @@ fn check(suggestion: &Suggestion, agent: AgentKind) -> Result<NewBot, String> {
     .map_err(explain)
 }
 
-fn created_note(bot: &Bot, how: &str) -> Value {
+/// What the bot that suggested reads once the new one exists; an
+/// assistant's suggestion is another assistant, which it cannot write to
+/// unless the owner lets it (spec 46.4).
+fn created_note(bot: &Bot, how: &str, alone: bool) -> Value {
+    let note = if alone {
+        format!(
+            "{how} {} is a new assistant of the owner, with its own chat, starting now. You \
+             cannot write to it unless the owner lets you: tell the owner it is ready.",
+            bot.name
+        )
+    } else {
+        format!(
+            "{how} @{} is starting now. Give it work with send_message(to: \"{}\", kind: \"task\").",
+            bot.handle, bot.handle
+        )
+    };
     json!({
         "created": true,
         "handle": bot.handle,
@@ -220,9 +245,6 @@ fn created_note(bot: &Bot, how: &str) -> Value {
         "role": bot.role,
         "model": bot.model,
         "effort": bot.effort,
-        "note": format!(
-            "{how} @{} is starting now. Give it work with send_message(to: \"{}\", kind: \"task\").",
-            bot.handle, bot.handle
-        ),
+        "note": note,
     })
 }

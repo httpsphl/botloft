@@ -74,7 +74,10 @@ pub struct CatalogGetParams {
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct CatalogAddParams {
-    pub crew_id: CrewId,
+    /// The crew it joins; absent, a new assistant (spec 46.3).
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub crew_id: Option<CrewId>,
     pub template_id: String,
     /// In the owner's language, as the app writes it.
     pub name: String,

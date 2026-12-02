@@ -77,14 +77,23 @@ impl Paths {
         self.crew_dir(crew_slug).join(SHARED_DIR)
     }
 
-    pub fn bot_workspace(&self, crew_slug: &str, bot_slug: &str) -> PathBuf {
-        self.crew_dir(crew_slug).join(bot_slug)
+    /// A bot's own folder: its crew's folder for an assistant, which lives
+    /// alone in its crew (spec 46.2), and a folder in it otherwise.
+    pub fn bot_workspace(&self, crew: &Crew, bot_slug: &str) -> PathBuf {
+        if crew.is_solo() {
+            self.crew_dir(&crew.slug)
+        } else {
+            self.crew_dir(&crew.slug).join(bot_slug)
+        }
     }
 
-    /// The folder the crew works in: the one the owner chose, or `shared`.
+    /// The folder the crew works in: the one the owner chose, or `shared`;
+    /// for an assistant, its own folder (spec 46.2).
     pub fn work_folder(&self, crew: &Crew) -> PathBuf {
         if crew.work_folder_chosen {
             PathBuf::from(&crew.work_folder)
+        } else if crew.is_solo() {
+            self.crew_dir(&crew.slug)
         } else {
             self.shared_dir(&crew.slug)
         }
@@ -163,16 +172,53 @@ pub fn permission_rule_path(path: &Path) -> String {
 mod tests {
     use super::*;
 
+    fn crew(slug: &str, system: Option<&str>) -> Crew {
+        Crew {
+            id: botloft_core::ids::CrewId::generate(),
+            name: slug.to_owned(),
+            slug: slug.to_owned(),
+            work_folder: String::new(),
+            work_folder_chosen: false,
+            lead_bot_id: None,
+            paused: false,
+            auto_mode: false,
+            color: None,
+            logo: None,
+            logo_background: None,
+            icon: None,
+            wear: botloft_core::protocol::Wear::default(),
+            system: system.map(str::to_owned),
+            created_at: 0,
+            archived_at: None,
+        }
+    }
+
     #[test]
     fn layout_follows_the_spec() {
         let paths = Paths::new(PathBuf::from("/data"), PathBuf::from("/ws"));
         assert_eq!(paths.db(), Path::new("/data/botloft.db"));
         assert_eq!(paths.secrets(), Path::new("/data/secrets"));
         assert_eq!(paths.shared_dir("docs"), Path::new("/ws/docs/shared"));
+        let docs = crew("docs", None);
         assert_eq!(
-            paths.bot_workspace("docs", "writer"),
+            paths.bot_workspace(&docs, "writer"),
             Path::new("/ws/docs/writer")
         );
+        assert_eq!(paths.work_folder(&docs), Path::new("/ws/docs/shared"));
+    }
+
+    #[test]
+    fn an_assistant_works_in_its_hidden_crews_folder() {
+        let paths = Paths::new(PathBuf::from("/data"), PathBuf::from("/ws"));
+        let ana = crew("ana", Some(botloft_core::protocol::SOLO_CREW));
+        assert_eq!(paths.bot_workspace(&ana, "ana"), Path::new("/ws/ana"));
+        assert_eq!(paths.work_folder(&ana), Path::new("/ws/ana"));
+        let chosen = Crew {
+            work_folder: "/projects/site".to_owned(),
+            work_folder_chosen: true,
+            ..ana
+        };
+        assert_eq!(paths.work_folder(&chosen), Path::new("/projects/site"));
     }
 
     #[test]

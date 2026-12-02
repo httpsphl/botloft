@@ -8,6 +8,7 @@ pub mod folder;
 mod memory;
 mod owner;
 mod sections;
+mod team;
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -31,9 +32,14 @@ pub struct WorkspaceEnv<'a> {
 }
 
 /// Creates the crew folder, its `shared` folder and the work folder the
-/// owner chose, if it went missing.
+/// owner chose, if it went missing. An assistant's crew has no `shared`:
+/// its folder is the assistant's own (spec 46.2).
 pub fn prepare_crew(paths: &Paths, crew: &Crew) -> io::Result<()> {
-    std::fs::create_dir_all(paths.shared_dir(&crew.slug))?;
+    if crew.is_solo() {
+        std::fs::create_dir_all(paths.crew_dir(&crew.slug))?;
+    } else {
+        std::fs::create_dir_all(paths.shared_dir(&crew.slug))?;
+    }
     std::fs::create_dir_all(paths.work_folder(crew))
 }
 
@@ -77,7 +83,7 @@ pub fn prepare_bot(
     servers: &[McpServer],
 ) -> io::Result<PathBuf> {
     prepare_crew(env.paths, crew)?;
-    let dir = env.paths.bot_workspace(&crew.slug, &bot.slug);
+    let dir = env.paths.bot_workspace(crew, &bot.slug);
     std::fs::create_dir_all(dir.join(".claude").join("rules"))?;
     std::fs::create_dir_all(dir.join(".botloft"))?;
 
@@ -107,7 +113,7 @@ pub fn write_rules(
     bot: &BotRecord,
     servers: &[McpServer],
 ) -> io::Result<()> {
-    let dir = paths.bot_workspace(&crew.slug, &bot.slug);
+    let dir = paths.bot_workspace(crew, &bot.slug);
     let rules_dir = dir.join(".claude").join("rules");
     std::fs::create_dir_all(&rules_dir)?;
     let mut text = files::rules_md(crew, bot, &paths.work_folder(crew));
@@ -195,7 +201,7 @@ mod tests {
         };
         let ws = prepare_bot(env, &crew, &[], &bot, &[]).expect("prepare");
 
-        assert_eq!(ws, paths.bot_workspace("site", "writer"));
+        assert_eq!(ws, paths.crew_dir("site").join("writer"));
         assert!(paths.shared_dir("site").is_dir());
         for file in [
             "CLAUDE.md",

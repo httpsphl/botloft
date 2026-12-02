@@ -79,7 +79,8 @@ async fn a_bots_settings_deny_the_other_crews_and_botloft_data() {
 
     let settings = t
         .paths
-        .bot_workspace("ops", "scout")
+        .crew_dir("ops")
+        .join("scout")
         .join(".claude")
         .join("settings.json");
     let settings: Value =

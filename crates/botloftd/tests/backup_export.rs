@@ -21,7 +21,7 @@ async fn a_backup_holds_the_database_and_the_crews_folders_sealed() {
         .expect("crew");
     let bot = json!({ "crewId": crew["id"], "name": "Scout", "role": "Finds", "instructions": "" });
     app.call("bots.create", bot).await.expect("bot");
-    let memory = t.paths.bot_workspace("ops", "scout").join("CLAUDE.md");
+    let memory = t.paths.crew_dir("ops").join("scout").join("CLAUDE.md");
     fs::write(&memory, "Remember the client likes short reports.").expect("memory");
     fs::write(t.paths.shared_dir("ops").join("report.md"), "# Report").expect("report");
 

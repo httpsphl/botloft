@@ -188,7 +188,7 @@ fn downloads(daemon: &Daemon, bot: &BotId) -> ApiResult<PathBuf> {
     let (crew, record) = bots::active(&store, bot)?;
     Ok(daemon
         .paths
-        .bot_workspace(&crew.slug, &record.slug)
+        .bot_workspace(&crew, &record.slug)
         .join("downloads"))
 }
 

@@ -22,7 +22,7 @@ async fn the_light_copy_carries_memory_and_routines_but_not_chats_or_files() {
         .expect("crew");
     let bot = json!({ "crewId": crew["id"], "name": "Scout", "role": "Finds", "instructions": "" });
     let bot = app.call("bots.create", bot).await.expect("bot");
-    let folder = t.paths.bot_workspace("ops", "scout");
+    let folder = t.paths.crew_dir("ops").join("scout");
     fs::write(folder.join("CLAUDE.md"), "The client likes short reports.").expect("memory");
     fs::create_dir_all(folder.join("attachments").join("2026-10-06")).expect("attachments");
     fs::write(
@@ -134,7 +134,7 @@ async fn the_light_copy_carries_memory_and_routines_but_not_chats_or_files() {
     assert_eq!(bots.len(), 1);
     assert_eq!(store.routines(None, true).expect("routines").len(), 1);
     assert_eq!(
-        fs::read_to_string(paths.bot_workspace("ops", "scout").join("CLAUDE.md")).expect("memory"),
+        fs::read_to_string(paths.crew_dir("ops").join("scout").join("CLAUDE.md")).expect("memory"),
         "The client likes short reports."
     );
 }
