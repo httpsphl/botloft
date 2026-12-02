@@ -29,14 +29,18 @@ export function PairPanel({
   onBack(): void;
 }) {
   const words = useT().links;
-  const a = useApp((state) => state.crews[pair.a]);
-  const b = useApp((state) => state.crews[pair.b]);
-  if (!a || !b) {
+  const crewA = useApp((state) => state.crews[pair.a]);
+  const crewB = useApp((state) => state.crews[pair.b]);
+  if (!crewA || !crewB) {
     return null;
   }
+  // The way that has links first: a crew just linked reads from where it left.
+  const turned = pair.ab.length === 0 && pair.ba.length > 0;
+  const [a, b] = turned ? [crewB, crewA] : [crewA, crewB];
+  const [ab, ba] = turned ? [pair.ba, pair.ab] : [pair.ab, pair.ba];
   const unlink = async () => {
     let done = true;
-    for (const link of [...pair.ab, ...pair.ba]) {
+    for (const link of [...ab, ...ba]) {
       done = (await set(link.from, link.to, NOTHING)) && done;
     }
     if (done) {
@@ -47,8 +51,8 @@ export function PairPanel({
   return (
     <div className="flex flex-col gap-5">
       <PanelHead title={words.line(a.name, b.name)} onBack={onBack} />
-      <Way from={a} to={b} links={pair.ab} back={pair.ba} set={set} />
-      <Way from={b} to={a} links={pair.ba} back={pair.ab} set={set} />
+      <Way from={a} to={b} links={ab} back={ba} set={set} />
+      <Way from={b} to={a} links={ba} back={ab} set={set} />
       <div>
         <Button variant="ghost" icon={Unlink} onClick={() => void unlink()}>
           {words.unlink}

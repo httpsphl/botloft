@@ -76,6 +76,21 @@ export function kindsOf(list: readonly CrewLink[]): Kinds {
   );
 }
 
+export function sameEnd(a: LinkEnd, b: LinkEnd): boolean {
+  return a.kind === "crew"
+    ? b.kind === "crew" && a.crewId === b.crewId
+    : b.kind === "bot" && a.botId === b.botId;
+}
+
+/**
+ * What linking `from` to `to` for talking leaves: talking, and the files
+ * the link already let through.
+ */
+export function withTalk(links: readonly CrewLink[], from: LinkEnd, to: LinkEnd): Kinds {
+  const had = links.find((link) => sameEnd(link.from, from) && sameEnd(link.to, to));
+  return { talk: true, read: had?.read ?? false, edit: had?.edit ?? false };
+}
+
 /** The crew-to-crew link of one way, if there is one. */
 export function wholeOf(list: readonly CrewLink[]): CrewLink | undefined {
   return list.find(isWhole);

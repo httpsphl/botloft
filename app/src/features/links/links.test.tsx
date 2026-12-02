@@ -93,7 +93,8 @@ describe("the Connections page", () => {
     expect(within(page).getAllByText("Nobody yet.")).toHaveLength(2);
 
     fireEvent.click(within(page).getByRole("button", { name: "Link to…" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Ops" }));
+    const dialog = screen.getByRole("dialog", { name: "Link Finance to…" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "The whole Ops crew" }));
     await waitFor(() =>
       expect(fake.links.all()).toMatchObject([
         { from: crew(finance.id), to: crew(ops.id), talk: true, read: false },

@@ -2,7 +2,7 @@
 
 export const links = {
   title: "Connections",
-  intro: "Who talks to whom, and since when. Choose a crew to link it to another.",
+  intro: "Who talks to whom, and since when. Drag from one crew to another to link them.",
   map: "Map of the crews and their links",
   agents: (count: number) => (count === 1 ? "1 agent" : `${count} agents`),
   /** On a line drawn by agents' own links only. */
@@ -29,13 +29,25 @@ export const links = {
   talksTo: "Talks to",
   heardBy: "Reached by",
   nobody: "Nobody yet.",
+  /** The crew's agents, each of which can be linked alone. */
+  members: "Its agents",
   linkTo: "Link to…",
-  linkToLabel: (crew: string) => `Link ${crew} to another crew`,
+  /** The choice of what to link to, and the button that opens it for one agent. */
+  pickTitle: (what: string) => `Link ${what} to…`,
+  search: "Search for a crew or an agent",
+  wholeCrew: (crew: string) => `The whole ${crew} crew`,
+  noMatch: "Nothing by that name.",
   unlink: "Unlink",
   unlinked: (a: string, b: string) => `${a} and ${b} no longer talk`,
   failed: "Could not change the link",
   all: (count: number) => (count > 0 ? `All links (${count})` : "All links"),
-  empty: "No crew talks to another yet. Choose a crew and link it to another.",
+  empty:
+    "No crew talks to another yet. Drag from one crew to another, or choose a crew and use Link to….",
   pick: "Choose a crew or a line to see its links.",
   close: "Back to all links",
+  /** In a crew's menu: the page, with the crew chosen. */
+  open: "Connections…",
+  /** Where an agent's own links are listed, about the crews'. */
+  elsewhere: "Links of whole crews are on the Connections page.",
+  openPage: "Open Connections",
 };

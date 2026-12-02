@@ -2,7 +2,7 @@ import type { Messages } from "../en";
 
 export const links: Messages["links"] = {
   title: "Conexiones",
-  intro: "Quién habla con quién, y desde cuándo. Elige un equipo para conectarlo con otro.",
+  intro: "Quién habla con quién, y desde cuándo. Arrastra de un equipo a otro para conectarlos.",
   map: "Mapa de los equipos y sus conexiones",
   agents: (count: number) => (count === 1 ? "1 agente" : `${count} agentes`),
   agentsOnly: (count: number) => (count === 1 ? "1 agente" : `${count} agentes`),
@@ -29,13 +29,21 @@ export const links: Messages["links"] = {
   talksTo: "Habla con",
   heardBy: "Lo alcanzan",
   nobody: "Nadie todavía.",
+  members: "Sus agentes",
   linkTo: "Conectar con…",
-  linkToLabel: (crew: string) => `Conectar ${crew} con otro equipo`,
+  pickTitle: (what: string) => `Conectar ${what} con…`,
+  search: "Buscar un equipo o un agente",
+  wholeCrew: (crew: string) => `Todo el equipo ${crew}`,
+  noMatch: "Nada con ese nombre.",
   unlink: "Desconectar",
   unlinked: (a: string, b: string) => `${a} y ${b} ya no hablan`,
   failed: "No se pudo cambiar la conexión",
   all: (count: number) => (count > 0 ? `Todas las conexiones (${count})` : "Todas las conexiones"),
-  empty: "Ningún equipo habla con otro todavía. Elige un equipo y conéctalo con otro.",
+  empty:
+    "Ningún equipo habla con otro todavía. Arrastra de un equipo a otro, o elige uno y usa Conectar con….",
   pick: "Elige un equipo o una línea para ver sus conexiones.",
   close: "Volver a todas las conexiones",
+  open: "Conexiones…",
+  elsewhere: "Las conexiones de equipos enteros están en la página Conexiones.",
+  openPage: "Abrir Conexiones",
 };

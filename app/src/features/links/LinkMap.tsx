@@ -2,41 +2,18 @@
 // an ellipse and one line for each pair with a link, with an arrow at each
 // end some link reaches. A line drawn only by agents' own links is dashed.
 // The badge in the middle of a line and every block are buttons: choosing
-// one shows it in the panel beside.
+// one shows it in the panel beside. Dragging from a block to another links
+// them.
 
-import { FileText, MessageCircle } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useRef } from "react";
 import { useT } from "../../i18n";
 import type { Crew, CrewId } from "../../lib/protocol.gen";
 import { CrewMark } from "../crews/CrewMark";
-import { type Chosen, kindsOf, type Pair, wholeOf } from "./graph";
+import { type Chosen, type Pair, wholeOf } from "./graph";
+import { Arrow, LineBadge } from "./LineBadge";
 import { lineEnds, middle, NODE_H, NODE_W, type Point, place } from "./layout";
-
-/** The smallest the map shrinks to before it scrolls instead. */
-const MIN_SCALE = 0.6;
-
-function useFit(width: number, height: number) {
-  const [node, setNode] = useState<HTMLDivElement | null>(null);
-  const [room, setRoom] = useState({ w: 0, h: 0 });
-  useEffect(() => {
-    if (!node) {
-      return;
-    }
-    const measure = () => setRoom({ w: node.clientWidth, h: node.clientHeight });
-    measure();
-    if (typeof ResizeObserver === "undefined") {
-      return;
-    }
-    const observer = new ResizeObserver(measure);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [node]);
-  const fits = room.w === 0 || width === 0;
-  const scale = fits
-    ? 1
-    : Math.max(MIN_SCALE, Math.min(1, (room.w - 32) / width, (room.h - 32) / height));
-  return { ref: setNode, scale };
-}
+import { useDragLink } from "./useDragLink";
+import { useFit } from "./useFit";
 
 export function LinkMap({
   crews,
@@ -44,6 +21,7 @@ export function LinkMap({
   pairs,
   chosen,
   onChoose,
+  onLink,
 }: {
   /** In the owner's order. */
   crews: Crew[];
@@ -52,6 +30,8 @@ export function LinkMap({
   pairs: Pair[];
   chosen: Chosen;
   onChoose(chosen: Chosen): void;
+  /** A block was dragged onto another. */
+  onLink(from: CrewId, to: CrewId): void;
 }) {
   const words = useT().links;
   const placed = place(crews.length);
@@ -64,6 +44,17 @@ export function LinkMap({
   });
   const names = new Map(crews.map((crew) => [crew.id, crew.name]));
   const fit = useFit(placed.width, placed.height);
+  const map = useRef<HTMLElement>(null);
+  const drag = useDragLink({
+    toMap: (x, y) => {
+      const box = map.current?.getBoundingClientRect();
+      return box ? { x: (x - box.left) / fit.scale, y: (y - box.top) / fit.scale } : null;
+    },
+    onLink,
+  });
+  const from = drag.dragging ? at.get(drag.dragging.from) : undefined;
+  const pointer = drag.dragging?.at;
+
   return (
     <div ref={fit.ref} className="flex min-h-0 min-w-0 flex-1 overflow-auto p-4">
       <div
@@ -71,8 +62,9 @@ export function LinkMap({
         style={{ width: placed.width * fit.scale, height: placed.height * fit.scale }}
       >
         <section
+          ref={map}
           aria-label={words.map}
-          className="absolute top-0 left-0 origin-top-left"
+          className={`absolute top-0 left-0 origin-top-left ${drag.dragging ? "select-none" : ""}`}
           style={{ width: placed.width, height: placed.height, transform: `scale(${fit.scale})` }}
         >
           <svg
@@ -110,6 +102,18 @@ export function LinkMap({
                 />
               );
             })}
+            {from && pointer && (
+              <line
+                x1={from.x}
+                y1={from.y}
+                x2={pointer.x}
+                y2={pointer.y}
+                strokeWidth={2}
+                strokeDasharray="4 4"
+                markerEnd="url(#links-arrow-chosen)"
+                className="stroke-accent"
+              />
+            )}
           </svg>
           {pairs.map((pair) => {
             const a = at.get(pair.a);
@@ -131,14 +135,21 @@ export function LinkMap({
           {crews.map((crew) => {
             const center = at.get(crew.id);
             const on = chosen?.kind === "crew" && chosen.crewId === crew.id;
+            const over = drag.dragging?.over === crew.id;
             return center ? (
               <button
                 key={crew.id}
                 type="button"
                 aria-pressed={on}
-                onClick={() => onChoose(on ? null : { kind: "crew", crewId: crew.id })}
-                className={`absolute flex items-center gap-2.5 rounded-xl border bg-panel px-3 text-left transition-colors ${
-                  on
+                {...drag.handlers(crew.id)}
+                onClick={(event) => {
+                  // The end of a drag is not a choice; a key press always is.
+                  if (event.detail === 0 || !drag.wasDrag()) {
+                    onChoose(on ? null : { kind: "crew", crewId: crew.id });
+                  }
+                }}
+                className={`absolute flex touch-none items-center gap-2.5 rounded-xl border bg-panel px-3 text-left transition-colors ${
+                  on || over
                     ? "border-accent ring-2 ring-accent/25"
                     : "border-line hover:border-line-strong"
                 }`}
@@ -162,62 +173,5 @@ export function LinkMap({
         </section>
       </div>
     </div>
-  );
-}
-
-function Arrow({ id, className }: { id: string; className: string }) {
-  return (
-    <marker
-      id={id}
-      viewBox="0 0 10 10"
-      refX="8"
-      refY="5"
-      markerWidth="7"
-      markerHeight="7"
-      orient="auto-start-reverse"
-    >
-      <path d="M0 0L10 5L0 10z" className={className} />
-    </marker>
-  );
-}
-
-/** What a line lets through, in its middle: talking, files, or agents only. */
-function LineBadge({
-  pair,
-  at,
-  label,
-  on,
-  onChoose,
-}: {
-  pair: Pair;
-  at: Point;
-  label: string;
-  on: boolean;
-  onChoose(on: boolean): void;
-}) {
-  const words = useT().links;
-  const kinds = kindsOf([...pair.ab, ...pair.ba]);
-  const whole = wholeOf(pair.ab) ?? wholeOf(pair.ba);
-  const agents = new Set(
-    [...pair.ab, ...pair.ba].flatMap((link) =>
-      [link.from, link.to].flatMap((end) => (end.kind === "bot" ? [end.botId] : [])),
-    ),
-  );
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      aria-pressed={on}
-      title={label}
-      onClick={() => onChoose(!on)}
-      className={`absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border bg-panel px-2 py-0.5 text-xs transition-colors ${
-        on ? "border-accent text-accent" : "border-line text-muted hover:text-ink"
-      }`}
-      style={{ left: at.x, top: at.y }}
-    >
-      {kinds.talk && <MessageCircle aria-hidden size={13} />}
-      {kinds.read && <FileText aria-hidden size={13} />}
-      {!whole && agents.size > 0 && <span>{words.agentsOnly(agents.size)}</span>}
-    </button>
   );
 }
