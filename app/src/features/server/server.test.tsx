@@ -25,7 +25,7 @@ afterEach(() => {
   server.clear();
 });
 
-async function openGeneral(fake: FakeBotloft) {
+async function openServer(fake: FakeBotloft) {
   const ops = fake.addCrew("Ops");
   fake.addBot(ops.id, "Scout");
   renderApp(fake, new FakeHost());
@@ -33,13 +33,13 @@ async function openGeneral(fake: FakeBotloft) {
   fireEvent.click(await screen.findByRole("button", { name: /Ana Lima/ }));
   fireEvent.click(screen.getByRole("menuitem", { name: "Settings" }));
   const dialog = screen.getByRole("region", { name: "Settings" });
-  fireEvent.click(within(dialog).getByRole("tab", { name: "General" }));
+  fireEvent.click(within(dialog).getByRole("tab", { name: "Server and devices" }));
   return dialog;
 }
 
 describe("where the agents run, in Settings", () => {
   test("a key from the server connects to it, with the tunnel to open", async () => {
-    const dialog = await openGeneral(new FakeBotloft());
+    const dialog = await openServer(new FakeBotloft());
     expect(within(dialog).getByText("On this computer")).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Connect to a server" }));
     const form = await screen.findByRole("dialog", { name: "Connect to a server" });
@@ -60,8 +60,9 @@ describe("where the agents run, in Settings", () => {
   test("on a server, what needs this computer's screen or power stays out", async () => {
     const fake = new FakeBotloft();
     fake.system = { ...fake.system, server: true };
-    const dialog = await openGeneral(fake);
-    await within(dialog).findByText("Idle agents sleep after");
+    const dialog = await openServer(fake);
+    fireEvent.click(within(dialog).getByRole("tab", { name: "General" }));
+    await within(dialog).findByRole("switch", { name: /near the clock/ });
     expect(within(dialog).queryByText("Keep the computer awake while agents work")).toBeNull();
     expect(within(dialog).queryByText(/^Start with/)).toBeNull();
     expect(within(dialog).queryByText(/^Keep working after/)).toBeNull();
@@ -71,7 +72,7 @@ describe("where the agents run, in Settings", () => {
     const fake = new FakeBotloft();
     fake.system = { ...fake.system, server: true };
     pairFakeDevice(fake, "Laptop", fake.now - 60_000);
-    const dialog = await openGeneral(fake);
+    const dialog = await openServer(fake);
     const row = (await within(dialog).findByText("Laptop")).closest("li");
     if (!row) {
       throw new Error("no row for Laptop");
@@ -84,7 +85,7 @@ describe("where the agents run, in Settings", () => {
   });
 
   test("a computer that never had a device shows no list", async () => {
-    const dialog = await openGeneral(new FakeBotloft());
+    const dialog = await openServer(new FakeBotloft());
     await within(dialog).findByText("On this computer");
     expect(within(dialog).queryByText("Devices")).toBeNull();
   });

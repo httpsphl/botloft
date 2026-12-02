@@ -38,7 +38,7 @@ async function openSecurity() {
   fireEvent.click(await screen.findByRole("button", { name: /Ana Lima/ }));
   fireEvent.click(screen.getByRole("menuitem", { name: "Settings" }));
   const page = screen.getByRole("region", { name: "Settings" });
-  fireEvent.click(within(page).getByRole("tab", { name: "Security" }));
+  fireEvent.click(within(page).getByRole("tab", { name: "Pasted keys" }));
   return { fake, page, scout, writer };
 }
 

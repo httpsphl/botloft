@@ -9,6 +9,7 @@ import { useApi } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { TextArea } from "../../ui/Field";
 import { attempt, notify, notifyError } from "../../ui/toast";
+import { Section } from "./settingsParts";
 
 export function InstructionsSettings() {
   const words = useT().instructions;
@@ -52,7 +53,7 @@ export function InstructionsSettings() {
   };
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl bg-bubble p-4">
+    <Section title={words.page}>
       <p className="text-ink-soft text-sm">{words.intro}</p>
       <TextArea
         label={words.label}
@@ -74,6 +75,6 @@ export function InstructionsSettings() {
         </summary>
         <p className="mt-1 text-ink-soft leading-relaxed">{words.explain}</p>
       </details>
-    </div>
+    </Section>
   );
 }

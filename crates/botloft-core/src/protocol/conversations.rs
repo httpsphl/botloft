@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{BackgroundTask, BotState, ContextUsage};
+use super::{BackgroundTask, BotState, ContextUsage, TodoItem};
 use crate::ids::{BotId, ConversationId};
 
 text_enum!(
@@ -33,6 +33,9 @@ pub struct Conversation {
     pub context: Option<ContextUsage>,
     /// What it left running in the background (spec 33.4).
     pub background: Vec<BackgroundTask>,
+    /// The agent's list of steps in it (spec 45).
+    #[serde(default)]
+    pub todos: Vec<TodoItem>,
     /// Its newest chat item, or when it was made: Unix milliseconds.
     pub last_activity: i64,
     /// When the agent last replied in it, for the unread mark (spec 40.7).

@@ -115,6 +115,7 @@ pub(crate) fn turn_finished(
             error,
             stopped: stopped != Stopped::No,
             quiet: stopped == Stopped::ByBotloft,
+            todos: crate::todos::turn_ended(daemon, bot),
         }),
     );
 }
@@ -145,12 +146,17 @@ pub(crate) fn message_read(daemon: &Daemon, bot: &Seat, uuid: &str) {
 pub(crate) fn session_started(daemon: &Daemon, bot: &Seat, session: &str) {
     let store = daemon.store();
     let known = store.conversation_session(&bot.conversation).ok().flatten();
-    if known.as_deref() != Some(session)
+    let new = known.as_deref() != Some(session);
+    if new
         && let Err(err) = store.set_conversation_session(&bot.bot, &bot.conversation, Some(session))
     {
         warn!(bot = %bot, "could not save the session id: {err}");
     }
     drop(store);
+    // Claude Code keeps its list of steps with the session (spec 45.3).
+    if new {
+        crate::todos::forget(daemon, bot);
+    }
     daemon
         .supervisor
         .remember_session(&bot.conversation, session);

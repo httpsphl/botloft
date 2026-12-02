@@ -28,6 +28,7 @@ import { seedPlan } from "./seedPlan";
 import { seedQuestions } from "./seedQuestions";
 import { seedRoutines } from "./seedRoutines";
 import { seedScreens } from "./seedScreens";
+import { seedTodos } from "./seedTodos";
 import { seedVersions } from "./seedVersions";
 
 export function previewProps(search: string): { host: Host; connect: Connect } {
@@ -152,6 +153,7 @@ function seed(fake: FakeBotloft): void {
   seedCards(fake, analyst.id);
   seedKeys(fake, analyst.id, scout.id);
   seedPlan(fake, writer.id);
+  seedTodos(fake, writer.id);
   seedBrowser(fake, scout.id);
   // Analyst hit the limit in the middle of a search: its browser rests.
   fake.browser.open(analyst.id, "https://stats.example/flour-prices", "Flour prices · Stats");

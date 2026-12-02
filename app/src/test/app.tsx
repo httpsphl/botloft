@@ -34,7 +34,14 @@ export async function crewOpened(name: string) {
   return screen.findByRole("heading", { level: 1, name });
 }
 
+/**
+ * Opens an agent from the list. Settings takes the whole window, so from
+ * there the owner goes Home on the rail first, which brings the list back.
+ */
 export function openBot(name: string) {
+  if (screen.queryByRole("region", { name: "Settings" })) {
+    fireEvent.click(within(rail()).getByRole("button", { name: "Home" }));
+  }
   fireEvent.click(within(sidebar()).getByRole("button", { name: new RegExp(name) }));
 }
 

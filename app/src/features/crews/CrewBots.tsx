@@ -46,13 +46,13 @@ function BotCards({ crew, bots }: { crew: Crew; bots: Bot[] }) {
   const t = useT();
   const selectBot = useApp((state) => state.selectBot);
   return (
-    <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
+    <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
       {bots.map((bot) => (
         <li key={bot.id}>
           <button
             type="button"
             onClick={() => selectBot(bot.id)}
-            className="flex h-full w-full flex-col gap-3 rounded-2xl bg-bubble p-4 text-left transition-[background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-line/60"
+            className="flex h-full w-full flex-col gap-3 rounded-2xl bg-bubble p-4 text-left card-lift hover:bg-line/60"
           >
             <div className="flex w-full items-center gap-3">
               <ListAvatar bot={bot} crewPaused={crew.paused} size={44} />

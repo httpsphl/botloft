@@ -38,7 +38,7 @@ import { withQuestion } from "./questions";
 import { loadMarked, loadSeen, loadSeenSince, seenActions, seenKey, withReply } from "./seen";
 
 /** Parts of Settings the rest of the app opens them on. */
-export type SettingsPart = "tools" | "skills" | "keys";
+export type SettingsPart = "tools" | "skills" | "keys" | "usage";
 
 /** A panel beside a bot's chat (spec 15.1). */
 export type BotPanel =
@@ -419,6 +419,13 @@ export function applyEvent(state: AppState, event: ServerEvent): Partial<AppStat
         return null;
       }
       return { bots: { ...state.bots, [bot.id]: { ...bot, background: event.params.tasks } } };
+    }
+    case "bot.todos": {
+      const bot = state.bots[event.params.botId];
+      if (!bot) {
+        return null;
+      }
+      return { bots: { ...state.bots, [bot.id]: { ...bot, todos: event.params.todos } } };
     }
     case "chat.item": {
       const { item, activity } = event.params;

@@ -91,6 +91,7 @@ mod tests {
             error: None,
             stopped: false,
             quiet: false,
+            todos: None,
         })
     }
 

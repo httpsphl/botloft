@@ -30,7 +30,7 @@ async function signedIn() {
   await within(dialog).findByText(/We sent a link/);
   act(() => openFakeCloudLink(fake));
   await within(dialog).findByText("Signed in as ana@exemplo.com");
-  fireEvent.click(within(dialog).getByRole("tab", { name: "Backup" }));
+  fireEvent.click(within(dialog).getByRole("tab", { name: "History and copies" }));
   // The block asks the daemon for its status, so it is there a moment later.
   await within(dialog).findByText("Automatic copies");
   return { fake, dialog };
