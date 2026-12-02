@@ -2,10 +2,11 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
 import { crewOpened, renderApp, sidebar } from "../../test/app";
+import { forgetLegacyFolds } from "./collapsed";
 import { forgetLegacyCrewOrder, moveBeside, moveBy } from "./crewOrder";
 
 beforeEach(() => {
-  localStorage.removeItem("botloft.collapsedCrews");
+  forgetLegacyFolds();
   forgetLegacyCrewOrder();
 });
 afterEach(() => {

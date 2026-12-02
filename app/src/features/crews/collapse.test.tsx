@@ -1,12 +1,12 @@
-import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
 import { crewOpened, openBot, renderApp, sidebar } from "../../test/app";
-import { resetCollapsed } from "./collapsed";
+import { forgetLegacyFolds } from "./collapsed";
 
 afterEach(() => {
   cleanup();
-  resetCollapsed();
+  forgetLegacyFolds();
 });
 
 const inSidebar = (name: string) =>
@@ -37,7 +37,9 @@ describe("folding a crew in the sidebar", () => {
     // The open conversation stays in view.
     expect(inSidebar("Writer")).not.toBeNull();
     expect(inSidebar("Editor")).not.toBeNull();
-    expect(localStorage.getItem("botloft.collapsedCrews")).toContain(ops.id);
+    // The daemon keeps it, not the app's own storage.
+    expect((await fake.call("crews.folds")).crewIds).toEqual([ops.id]);
+    expect(localStorage.getItem("botloft.collapsedCrews")).toBeNull();
 
     // A bot waiting for the owner shows on the folded crew.
     act(() => fake.setBotState(scout.id, "needs_approval"));
@@ -63,6 +65,25 @@ describe("folding a crew in the sidebar", () => {
     fireEvent.click(within(sidebar()).getByRole("button", { name: "Unfold all crews" }));
     expect(inSidebar("Scout")).not.toBeNull();
     expect(inSidebar("Editor")).not.toBeNull();
+  });
+});
+
+describe("the folds this computer kept before the daemon did", () => {
+  test("go to the daemon once, and come back from it on the next start", async () => {
+    const { fake, docs } = twoCrews();
+    localStorage.setItem("botloft.collapsedCrews", JSON.stringify([docs.id]));
+    renderApp(fake);
+    await crewOpened("Ops");
+    expect(inSidebar("Editor")).toBeNull();
+    expect((await fake.call("crews.folds")).crewIds).toEqual([docs.id]);
+    expect(localStorage.getItem("botloft.collapsedCrews")).toBeNull();
+
+    // A new start reads them from the daemon, with nothing kept here.
+    cleanup();
+    renderApp(fake);
+    await crewOpened("Ops");
+    await waitFor(() => expect(inSidebar("Editor")).toBeNull());
+    expect(inSidebar("Scout")).not.toBeNull();
   });
 });
 
