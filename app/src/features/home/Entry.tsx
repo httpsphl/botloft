@@ -29,7 +29,7 @@ export function Entry({
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-center gap-2 text-sm">
           <span className="font-semibold">{bot.name}</span>
-          <span className="truncate text-muted text-xs">{t.questions.box.inCrew(crew)}</span>
+          <span className="truncate text-muted text-xs">{t.questions.entry.inCrew(crew)}</span>
           <time className="text-muted text-xs" dateTime={new Date(at).toISOString()}>
             {when(at)}
           </time>

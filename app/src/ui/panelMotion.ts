@@ -15,8 +15,9 @@ import {
   useState,
 } from "react";
 
-export const OPEN_MS = 460;
-export const CLOSE_MS = 360;
+/** `--dur-drawer` and `--dur-slow` in motion-tokens.css. */
+export const OPEN_MS = 400;
+export const CLOSE_MS = 300;
 /** How close in time a panel going and one coming count as a switch. */
 const SWITCH_MS = 120;
 

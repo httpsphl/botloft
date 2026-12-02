@@ -17,8 +17,10 @@
   }
 }
 
+/* The drawer curve (motion-tokens.css): it leaves the edge at once and
+   settles softly. panelMotion.ts keeps the same times for its timers. */
 .panel-opening {
-  animation: panel-open 460ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: panel-open var(--dur-drawer) var(--ease-drawer) both;
 }
 
 /* One panel replacing another (the dock, or a header button while one is
@@ -32,7 +34,7 @@
 }
 
 .panel-swapped > :not([data-steady]):not([role="separator"]) {
-  animation: panel-swap 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: panel-swap var(--dur-base) var(--ease-out) both;
 }
 
 /* Out of the flow, on the right edge of the chat and its panel. */
@@ -42,5 +44,5 @@
   right: 0;
   z-index: 20;
   pointer-events: none;
-  animation: panel-close 360ms cubic-bezier(0.4, 0, 0.6, 1) both;
+  animation: panel-close var(--dur-slow) var(--ease-drawer) both;
 }

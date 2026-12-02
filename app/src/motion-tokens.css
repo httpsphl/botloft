@@ -1,0 +1,31 @@
+/* Motion tokens (spec 15.3): one set of curves and durations for the whole
+   app, so a menu, a panel and a dialog move as parts of one thing.
+   Entering and leaving use the strong ease-out: fast at first, so the owner
+   sees the answer at once, then settling. Something moving on screen uses
+   the ease-in-out; a side panel or the sidebar sliding uses the drawer
+   curve. A color or a hover changes with plain `ease`. */
+
+@theme static {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* A notice landing, a little past its place and back. */
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  /* Tailwind's `transition-*` classes without their own duration or curve:
+     almost all of them are colors on hover. */
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: ease;
+}
+
+:root {
+  /* A button or a card sinking under the click. */
+  --dur-press: 120ms;
+  /* Small things: a menu, a hover, a dialog leaving. */
+  --dur-fast: 150ms;
+  /* A dialog or a menu arriving, content swapping in place. */
+  --dur-base: 200ms;
+  /* Something new in a list, the sidebar sliding. */
+  --dur-slow: 300ms;
+  /* A side panel opening. */
+  --dur-drawer: 400ms;
+}

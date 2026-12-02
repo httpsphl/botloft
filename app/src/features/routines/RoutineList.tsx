@@ -1,5 +1,5 @@
 // The routines of a bot, or of a whole crew (spec 20.9), with a way to
-// create one for a bot.
+// create one: for the bot, or for any agent of the crew.
 
 import { AlarmClock, Plus } from "lucide-react";
 import { useState } from "react";
@@ -10,6 +10,7 @@ import { botsOf, routinesOf } from "../../store/app";
 import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { DailySummary } from "./DailySummary";
+import { NewRoutine } from "./NewRoutine";
 import { RoutineDialog } from "./RoutineDialog";
 import { RoutineRow } from "./RoutineRow";
 
@@ -68,6 +69,9 @@ export function CrewRoutines({ crew }: { crew: Crew }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-5">
       <DailySummary crew={crew} />
+      <div className="mb-3 flex max-w-3xl justify-end">
+        <NewRoutine bots={bots} />
+      </div>
       {byBot.length === 0 ? (
         <p className="rounded-2xl border border-line border-dashed px-6 py-10 text-center text-muted text-sm">
           {r.crewEmpty}

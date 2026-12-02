@@ -84,7 +84,7 @@ interface NoteProps {
 }
 
 const NOTE =
-  "rounded-xl border border-line-strong bg-panel px-3 text-sm outline-none transition-colors placeholder:text-muted focus:border-muted";
+  "rounded-xl border border-field-line bg-panel px-3 text-sm outline-none transition-colors placeholder:text-muted focus:border-accent";
 
 /**
  * One line for the owner's note, in a request card. It opens when the owner

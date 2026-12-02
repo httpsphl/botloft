@@ -1,47 +1,18 @@
-// The inbox (spec 23.6): every question the bots asked and note they left
-// that the owner has not answered or seen, newest first, each with its card
-// to answer right here.
+// A question an agent asked, or a note it left, on the home (spec 23.5):
+// who asked, from which crew and when, with its card to answer right here.
 
-import { MessageCircleQuestion, MessageSquare } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 import { useT } from "../../i18n";
 import { when } from "../../lib/format";
 import type { Question } from "../../lib/protocol.gen";
 import { useApp } from "../../store/context";
-import { openQuestions } from "../../store/questions";
 import { Button } from "../../ui/Button";
-import { EmptyState } from "../../ui/EmptyState";
 import { BotAvatar } from "../bots/BotAvatar";
 import { QuestionCard } from "./QuestionCard";
 
-export function QuestionBox() {
-  const t = useT();
-  const words = t.questions.box;
-  const questions = useApp(openQuestions);
-  return (
-    <section aria-label={words.label} className="flex min-h-0 flex-1 flex-col">
-      <header className="border-line border-b px-5 py-3.5">
-        <h1 className="truncate font-semibold text-xl tracking-tight">{words.title}</h1>
-        <p className="mt-0.5 text-muted text-sm">{words.intro}</p>
-      </header>
-      <div className="min-h-0 flex-1 overflow-y-auto p-5">
-        {questions.length === 0 ? (
-          <Empty />
-        ) : (
-          <ul className="mx-auto flex max-w-3xl flex-col gap-6">
-            {questions.map((question) => (
-              <QuestionEntry key={question.id} question={question} />
-            ))}
-          </ul>
-        )}
-      </div>
-    </section>
-  );
-}
-
-/** A question with who asked, from which crew and when; also on the home. */
 export function QuestionEntry({ question }: { question: Question }) {
   const t = useT();
-  const words = t.questions.box;
+  const words = t.questions.entry;
   const bot = useApp((state) => state.bots[question.botId]);
   const crew = useApp((state) => state.crews[question.crewId]);
   const selectBot = useApp((state) => state.selectBot);
@@ -78,19 +49,5 @@ export function QuestionEntry({ question }: { question: Question }) {
         />
       </div>
     </li>
-  );
-}
-
-function Empty() {
-  const words = useT().questions.box;
-  return (
-    <div className="mt-10">
-      <EmptyState
-        framed
-        icon={MessageCircleQuestion}
-        title={words.emptyTitle}
-        body={words.emptyBody}
-      />
-    </div>
   );
 }

@@ -1,5 +1,6 @@
 // Creating a routine for a bot, or editing one (spec 20.9): its name,
-// what the bot should do, and when. A refusal the daemon explains with a
+// what the bot should do, and when. Opened from a page of several agents,
+// it first asks which one. A refusal the daemon explains with a
 // reason is worded here, in the owner's language.
 
 import { type FormEvent, useState } from "react";
@@ -10,23 +11,31 @@ import { RpcError } from "../../lib/rpc";
 import { useApi, useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
-import { TextArea, TextField } from "../../ui/Field";
+import { SelectField, TextArea, TextField } from "../../ui/Field";
 import { blankForm, formOf, type RoutineForm, scheduleOf } from "./form";
 import { MoreOptions } from "./MoreOptions";
 import { ScheduleFields } from "./ScheduleFields";
 
 type Props = {
+  /** Whose routine it is; with `choices`, the agent picked first. */
   bot: Bot;
+  /** The agents a new routine may be for, where it could be any of them. */
+  choices?: Bot[];
   onClose(): void;
   /** A new routine's name and request, already written (a lesson, spec 21.13). */
   start?: { name: string; prompt: string };
 } & ({ routine?: undefined } | { routine: Routine });
 
-export function RoutineDialog({ bot, routine, start, onClose }: Props) {
+export function RoutineDialog({ bot: first, choices, routine, start, onClose }: Props) {
   const t = useT();
   const d = t.routines.dialog;
   const api = useApi();
   const putRoutine = useApp((state) => state.putRoutine);
+  const crews = useApp((state) => state.crews);
+  const [bot, setBot] = useState(first);
+  const pick = !routine && choices && choices.length > 1 ? choices : null;
+  // Agents of different crews may share a name: the crew tells them apart.
+  const mixed = new Set(pick?.map((choice) => choice.crewId)).size > 1;
   const [form, setForm] = useState<RoutineForm>(() =>
     routine ? formOf(routine) : { ...blankForm(), ...start },
   );
@@ -78,6 +87,19 @@ export function RoutineDialog({ bot, routine, start, onClose }: Props) {
       }
     >
       <form id={formId} onSubmit={submit} className="flex flex-col gap-4">
+        {pick && (
+          <SelectField
+            label={d.agent}
+            value={bot.id}
+            options={pick.map((choice) => ({
+              value: choice.id,
+              label: mixed ? `${choice.name} · ${crews[choice.crewId]?.name ?? ""}` : choice.name,
+            }))}
+            onChange={(event) =>
+              setBot(pick.find((choice) => choice.id === event.target.value) ?? bot)
+            }
+          />
+        )}
         <TextField
           label={d.name}
           value={form.name}

@@ -6,10 +6,10 @@ import { Hand, Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
-import type { Bot } from "../../lib/protocol.gen";
 import { crewList } from "../../store/app";
 import { useApp } from "../../store/context";
 import { openQuestions } from "../../store/questions";
+import { unseenFailures } from "../../store/seen";
 import { Button } from "../../ui/Button";
 import { CrewCard } from "../crews/CrewCard";
 import { CrewDialog } from "../crews/CrewDialog";
@@ -19,26 +19,24 @@ import { actionableDead } from "../messages/FailedDeliveries";
 import { Shortcuts } from "../routines/Shortcuts";
 import { BotLines, useUnread, useWorking } from "./BotLines";
 import { NeedsYou } from "./NeedsYou";
+import { signedOut, usePendingCards, usePendingCount } from "./pending";
 import { Today } from "./Today";
-import { useRequests } from "./useRequests";
-
-const signedOut = (bots: Record<string, Bot>) =>
-  Object.values(bots).filter((bot) => bot.state === "auth_error" && !bot.archivedAt);
 
 export function HomeView() {
   const t = useT();
   const words = t.home;
-  const { requests, keys, drop } = useRequests();
+  const { requests, keys, drop } = usePendingCards();
   // Oldest first, like the requests they sit with.
   const questions = [...useApp(openQuestions)].reverse();
   const dead = useApp(useShallow(actionableDead));
-  const out = useApp(useShallow((state) => signedOut(state.bots)));
+  const out = useApp(useShallow(signedOut));
+  const failures = useApp(useShallow(unseenFailures));
   const working = useWorking();
   const unread = useUnread();
   const crews = orderedCrews(useApp(useShallow(crewList)), useCrewOrder());
   const [creating, setCreating] = useState(false);
-  const waiting =
-    (requests?.length ?? 0) + (keys?.length ?? 0) + questions.length + dead.length + out.length;
+  // The same number the Home button on the rail shows.
+  const waiting = usePendingCount();
 
   return (
     <section aria-label={words.label} className="flex min-h-0 flex-1 flex-col">
@@ -69,6 +67,7 @@ export function HomeView() {
                 keys={keys ?? []}
                 dead={dead}
                 signedOut={out}
+                failures={failures}
                 onAnswered={drop}
               />
             )}

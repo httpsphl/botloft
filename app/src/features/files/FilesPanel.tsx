@@ -140,7 +140,7 @@ function List({
         shown === group ? "bg-ink text-canvas" : "bg-bubble text-ink-soft hover:text-ink"
       }`}
     >
-      {label} <span className="opacity-60">{count}</span>
+      {label} <span className="opacity-75">{count}</span>
     </button>
   );
   return (

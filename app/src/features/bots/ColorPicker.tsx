@@ -127,7 +127,7 @@ export function ColorPicker({ value, onChange }: { value: string; onChange(hex: 
               }
             }}
             onBlur={() => setHexDraft(hex)}
-            className="h-8 w-full rounded-lg border border-line-strong bg-canvas px-2 font-mono text-ink text-sm uppercase outline-none focus:border-accent"
+            className="h-8 w-full rounded-lg border border-field-line bg-canvas px-2 font-mono text-ink text-sm uppercase outline-none focus:border-accent"
           />
         </label>
         {(["r", "g", "b"] as const).map((channel, index) => (
@@ -143,7 +143,7 @@ export function ColorPicker({ value, onChange }: { value: string; onChange(hex: 
                 next[index] = Math.max(0, Math.min(255, Number(event.target.value) || 0));
                 pickRgb(next);
               }}
-              className="h-8 w-full rounded-lg border border-line-strong bg-canvas px-2 font-mono text-ink text-sm outline-none focus:border-accent"
+              className="h-8 w-full rounded-lg border border-field-line bg-canvas px-2 font-mono text-ink text-sm outline-none focus:border-accent"
             />
           </label>
         ))}

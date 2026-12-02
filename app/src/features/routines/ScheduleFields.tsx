@@ -8,7 +8,7 @@ import { weekdayName } from "./describe";
 import type { Frequency, RoutineForm, Unit } from "./form";
 
 const control =
-  "h-8 rounded-lg border border-line-strong bg-canvas px-2.5 text-ink text-sm outline-none focus:border-accent";
+  "h-8 rounded-lg border border-field-line bg-canvas px-2.5 text-ink text-sm outline-none focus:border-accent";
 
 export function ScheduleFields({
   form,

@@ -8,7 +8,7 @@ import type { CardField } from "../../lib/protocol.gen";
 import { Button } from "../../ui/Button";
 
 const INPUT =
-  "w-full rounded-xl border border-line-strong bg-panel px-3 py-2 text-sm outline-none transition-colors placeholder:text-muted focus:border-muted disabled:opacity-60";
+  "w-full rounded-xl border border-field-line bg-panel px-3 py-2 text-sm outline-none transition-colors placeholder:text-muted focus:border-accent disabled:opacity-60";
 
 export function CardForm({
   fields,

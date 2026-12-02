@@ -6,7 +6,7 @@ export const routines = {
   empty: (bot: string) => `${bot} has no routines yet.`,
   emptyHint: (bot: string) =>
     `A routine makes ${bot} work on its own at set times, like "weekdays at 09:00", and the result shows up in the chat.`,
-  crewEmpty: "No agent in this crew has a routine yet. Open an agent to give it one.",
+  crewEmpty: "No agent in this crew has a routine yet.",
   newRoutine: "New routine",
   toggle: (name: string) => `${name} on or off`,
   runNow: "Run now",
@@ -21,6 +21,24 @@ export const routines = {
   today: (time: string) => `today at ${time}`,
   tomorrow: (time: string) => `tomorrow at ${time}`,
   onDay: (day: string, time: string) => `${day} at ${time}`,
+  /** A routine's past runs (spec 20.9), newest first. */
+  runs: {
+    open: "Runs",
+    title: (name: string) => `Runs of ${name}`,
+    empty: "It has not run yet.",
+    failedToLoad: "Could not read the runs",
+    queued: "Running",
+    done: "Went fine",
+    nothingNew: "Found nothing new",
+    failed: "Failed",
+    overlap: "Skipped: the run before hadn't finished",
+    bot_paused: "Skipped: the agent was paused",
+    too_soon: "Skipped: it came less than 5 minutes after the one before",
+    missed: (count: number) =>
+      count === 1
+        ? "Skipped: the computer was off"
+        : `${count} times skipped: the computer was off`,
+  },
   last: {
     queued: "Running now",
     done: "Last run went fine",
@@ -47,7 +65,7 @@ export const routines = {
     of: (bot: string) => `${bot}'s routines`,
     emptyTitle: "No routines yet",
     emptyBody:
-      "A routine makes an agent work on its own at set times. Ask an agent in the chat, or open an agent's Routines tab.",
+      "A routine makes an agent work on its own at set times. Create one here, or ask an agent in the chat.",
   },
   when: {
     everyDay: (time: string) => `Every day at ${time}`,
@@ -56,7 +74,8 @@ export const routines = {
     days: (days: string, time: string) => `${days} at ${time}`,
     everyMinutes: (count: number) => (count === 1 ? "Every minute" : `Every ${count} minutes`),
     everyHours: (count: number) => (count === 1 ? "Every hour" : `Every ${count} hours`),
-    cron: (expr: string) => `Cron: ${expr}`,
+    /** A cron expression; the expression itself is in the routine's options. */
+    cron: "Custom schedule",
     signal: (name: string) => `When an agent signals “${name}”`,
     manual: "When you click it",
     waitFile: (file: string) => `When ${file} appears`,
@@ -90,6 +109,8 @@ export const routines = {
   },
   dialog: {
     newTitle: (bot: string) => `New routine for ${bot}`,
+    /** Which agent a new routine is for, where it could be any of several. */
+    agent: "Agent",
     editTitle: (name: string) => `Edit ${name}`,
     name: "Name",
     namePlaceholder: "Morning summary",

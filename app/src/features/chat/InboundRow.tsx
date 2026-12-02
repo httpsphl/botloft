@@ -27,9 +27,9 @@ function OwnerMessage({ message, bot, last }: { message: Message; bot: Bot; last
       <AttachmentList attachments={message.attachments} workspace={bot.workspace} align="end" />
       {message.body && (
         <div className="group/own relative max-w-full">
-          {/* Its time shows beside it on hover, as the bot's balloons do. */}
+          {/* Its time shows beside it on hover or while a link in it has the focus, as the bot's balloons do. */}
           <time
-            className="absolute top-0 right-full flex h-10 items-center whitespace-nowrap pr-2.5 text-muted text-xs tabular-nums opacity-0 transition-opacity group-hover/own:opacity-100"
+            className="absolute top-0 right-full flex h-10 items-center whitespace-nowrap pr-2.5 text-muted text-xs tabular-nums opacity-0 transition-opacity group-focus-within/own:opacity-100 group-hover/own:opacity-100"
             dateTime={new Date(message.createdAt).toISOString()}
           >
             {clock(message.createdAt)}

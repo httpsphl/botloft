@@ -37,6 +37,16 @@ function leave(node: HTMLElement): void {
       twin.value = field.value;
     }
   });
+  // A mascot is a picture drawn on a canvas, and a copied canvas is blank:
+  // without this, the mascots would vanish while the dialog fades.
+  const pictures = node.querySelectorAll("canvas");
+  const blanks = copy.querySelectorAll("canvas");
+  pictures.forEach((picture, index) => {
+    const blank = blanks[index];
+    if (blank && picture.width > 0 && picture.height > 0) {
+      blank.getContext("2d")?.drawImage(picture, 0, 0);
+    }
+  });
   copy.removeAttribute("id");
   copy.setAttribute("aria-hidden", "true");
   copy.inert = true;

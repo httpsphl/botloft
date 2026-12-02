@@ -102,7 +102,7 @@ function TabButton({ tab, held, onPick }: { tab: BrowserTab; held: boolean; onPi
       className={`flex h-9 min-w-20 max-w-44 flex-1 flex-col justify-center rounded-lg px-2.5 text-left transition-colors ${look} ${held ? "" : "cursor-default"}`}
     >
       <span className="truncate font-medium text-xs leading-4">{title}</span>
-      {site && <span className="truncate text-[11px] text-muted leading-3.5">{site}</span>}
+      {site && <span className="truncate text-muted text-xs leading-3.5">{site}</span>}
     </button>
   );
 }

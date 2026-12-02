@@ -45,6 +45,13 @@ export const home: Messages["home"] = {
       count === 1 ? "1 mensaje no se entregó" : `${count} mensajes no se entregaron`,
     show: "Ver y reintentar",
   },
+  /** After the first five, the rest of what waits (spec 15.1). */
+  showAll: (count: number) => `Ver todo (${count})`,
+  /** A routine whose last run failed (spec 20), until its agent is opened. */
+  routineFailed: {
+    line: (routine: string, bot: string) => `La rutina «${routine}» de ${bot} falló`,
+    open: "Abrir",
+  },
   signedOut: {
     line: (bot: string) => `${bot} se detuvo: su motor no tiene la sesión iniciada`,
     keyLine: (bot: string) => `${bot} se detuvo: una clave guardada en Windows está estorbando`,

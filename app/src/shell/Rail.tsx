@@ -1,14 +1,14 @@
 // The rail at the far left (spec 15.1): the places of the app as icons,
-// home, search, questions and routines, with the owner's account at the
-// foot. It stays while the list of crews and bots is hidden, with the
-// counts that call the owner.
+// home, search and routines, with the owner's account at the foot. It
+// stays while the list of crews and bots is hidden; Home carries the count
+// of what waits for the owner, the same number the home lists.
 
-import { AlarmClock, House, Inbox, type LucideIcon, Search } from "lucide-react";
+import { AlarmClock, House, type LucideIcon, Search } from "lucide-react";
 import { AccountArea } from "../features/account/AccountArea";
+import { usePendingCount } from "../features/home/pending";
 import { useT } from "../i18n";
 import type { Page } from "../store/app";
 import { useApp } from "../store/context";
-import { openQuestions } from "../store/questions";
 import { CountBadge } from "../ui/Badge";
 import { prefs } from "./prefs";
 
@@ -58,7 +58,7 @@ export function Rail() {
   const home = useApp((state) => state.page === null && state.selectedCrewId === null);
   const selectCrew = useApp((state) => state.selectCrew);
   const openPage = useApp((state) => state.openPage);
-  const questions = useApp((state) => openQuestions(state).length);
+  const waiting = usePendingCount();
   const go = (to: Exclude<Page, null>) => () => openPage(to);
   return (
     <nav
@@ -68,7 +68,10 @@ export function Rail() {
       <RailButton
         icon={House}
         label={words.home}
+        hint={waiting > 0 ? words.waiting(waiting) : words.home}
         active={home}
+        count={waiting}
+        countLabel={words.waiting(waiting)}
         onClick={() => {
           // Home brings the list back too, if it was hidden.
           prefs.sidebar.set(true);
@@ -81,15 +84,6 @@ export function Rail() {
         hint={t.search.open}
         active={page === "search"}
         onClick={go("search")}
-      />
-      <RailButton
-        icon={Inbox}
-        label={t.questions.box.label}
-        hint={t.questions.box.open(questions)}
-        active={page === "questions"}
-        count={questions}
-        countLabel={t.questions.box.open(questions)}
-        onClick={go("questions")}
       />
       <RailButton
         icon={AlarmClock}

@@ -54,6 +54,13 @@ export const home = {
       count === 1 ? "1 message was not delivered" : `${count} messages were not delivered`,
     show: "See and retry",
   },
+  /** After the first five, the rest of what waits (spec 15.1). */
+  showAll: (count: number) => `See all (${count})`,
+  /** A routine whose last run failed (spec 20), until its agent is opened. */
+  routineFailed: {
+    line: (routine: string, bot: string) => `${bot}'s routine “${routine}” failed`,
+    open: "Open",
+  },
   signedOut: {
     line: (bot: string) => `${bot} stopped: its engine is not signed in`,
     /** Claude agent in `auth_error` with a key in the environment (spec 7.4). */

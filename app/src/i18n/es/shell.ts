@@ -11,6 +11,8 @@ export const shell: Messages["shell"] = {
   rail: {
     label: "Lugares",
     home: "Inicio",
+    /** On Home, how many things wait: the number "Needs you" lists. */
+    waiting: (count: number) => (count === 1 ? "1 cosa te espera" : `${count} cosas te esperan`),
   },
   sidebar: {
     hide: "Ocultar la lista de agentes",

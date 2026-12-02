@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useLayoutEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useT } from "../i18n";
 import { Button } from "./Button";
 import { exitDialog } from "./dialogExit";
@@ -18,7 +19,10 @@ const WIDTHS = { md: "max-w-md", lg: "max-w-2xl", xl: "max-w-4xl" } as const;
 
 /**
  * A modal panel. Escape and the close button call `onClose`. It pops in,
- * and fades out however its owner closes it (dialogExit.ts).
+ * and fades out however its owner closes it (dialogExit.ts). It sits on the
+ * page itself, not inside its owner: an old chat row that skips its paint
+ * while out of view (offscreen.css), or a pane still sliding in, would hold
+ * a fixed box inside it and cut it.
  */
 export function Dialog({ title, onClose, children, footer, width = "md" }: DialogProps) {
   const t = useT();
@@ -39,7 +43,7 @@ export function Dialog({ title, onClose, children, footer, width = "md" }: Dialo
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  return (
+  return createPortal(
     <div
       ref={backdrop}
       className="fixed inset-0 z-40 grid animate-fade place-items-center bg-scrim p-6"
@@ -64,6 +68,7 @@ export function Dialog({ title, onClose, children, footer, width = "md" }: Dialo
           </footer>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
