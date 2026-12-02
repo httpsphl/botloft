@@ -1,0 +1,48 @@
+import type { Messages } from "../en";
+
+export const links: Messages["links"] = {
+  title: "Conexões",
+  intro: "Quem fala com quem, e desde quando. Arraste de uma equipe a outra para ligá-las.",
+  map: "Mapa das equipes e das ligações",
+  agents: (count: number) => (count === 1 ? "1 agente" : `${count} agentes`),
+  agentsOnly: (count: number) => (count === 1 ? "1 agente" : `${count} agentes`),
+  line: (a: string, b: string) => `Ligações entre ${a} e ${b}`,
+  way: (from: string, to: string) => `${from} → ${to}`,
+  kinds: {
+    talk: "Conversar",
+    read: "Ler os arquivos",
+    edit: "Mudar os arquivos",
+  },
+  hints: {
+    talk: (to: string) => `Ver os agentes de ${to} e mandar mensagens e tarefas`,
+    read: (to: string) => `Ler os arquivos de ${to} e da pasta de trabalho`,
+    edit: (to: string) => `Também mudar e criar arquivos de ${to}`,
+  },
+  since: (date: string) => `desde ${date}`,
+  whole: (crew: string) => `Vale para todo agente de ${crew}, também os que entrarem depois.`,
+  answers: (who: string, whom: string) =>
+    `Mesmo assim, ${who} responde aos agentes de ${whom} que lhe escrevem.`,
+  oneAgent: (agent: string, crew: string) => `${agent}, de ${crew}`,
+  agentLinks: "Agentes ligados um a um",
+  agentLinkRemove: (what: string) => `Tirar a ligação de ${what}`,
+  talksTo: "Fala com",
+  heardBy: "É alcançada por",
+  nobody: "Ninguém ainda.",
+  members: "Os agentes dela",
+  linkTo: "Ligar a…",
+  pickTitle: (what: string) => `Ligar ${what} a…`,
+  search: "Procurar uma equipe ou um agente",
+  wholeCrew: (crew: string) => `A equipe ${crew} inteira`,
+  noMatch: "Nada com esse nome.",
+  unlink: "Desligar",
+  unlinked: (a: string, b: string) => `${a} e ${b} não se falam mais`,
+  failed: "Não deu para mudar a ligação",
+  all: (count: number) => (count > 0 ? `Todas as ligações (${count})` : "Todas as ligações"),
+  empty:
+    "Nenhuma equipe fala com outra ainda. Arraste de uma equipe a outra, ou escolha uma e use Ligar a….",
+  pick: "Escolha uma equipe ou uma linha para ver as ligações.",
+  close: "Voltar para todas as ligações",
+  open: "Conexões…",
+  elsewhere: "As ligações de equipes inteiras ficam na página Conexões.",
+  openPage: "Abrir Conexões",
+};

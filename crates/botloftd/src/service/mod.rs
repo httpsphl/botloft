@@ -35,6 +35,7 @@ pub mod key_scan;
 pub mod keys;
 pub mod lead;
 pub mod limits;
+pub mod links;
 pub mod maker;
 pub mod mascot;
 pub mod mcp;

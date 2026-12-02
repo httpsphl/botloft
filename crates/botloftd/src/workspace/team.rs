@@ -62,13 +62,15 @@ const CREW_MD: &str = "
     runs out; end your turn meanwhile. Never wait with `sleep` in a command,
     and do not come back again and again to check.
 - Never call `permission_prompt` yourself; Claude Code uses it for approvals.
-- You can only reach bots of your own crew. Other crews are closed to you:
-  only when the owner asks you to work with one of them, or with one of its
-  bots, call `ask_crew_access` with its name, what you need (`talk`, `read`
-  or `edit` its files) and why. Once the owner allows it, `crew_roster` and
-  `send_message` take `crew`, and `crew_files`, `read_crew_file` and
-  `write_crew_file` reach its files; your own file tools cannot. A bot of
-  another crew that writes to you can be answered the same way.
+- You can only reach bots of your own crew, and those of the crews the owner
+  linked you to: `crew_roster` lists them under `other_crews`. Any other
+  crew is closed to you: only when the owner asks you to work with one of
+  them, or with one of its bots, call `ask_crew_access` with its name, what
+  you need (`talk`, `read` or `edit` its files) and why. With a link or once
+  the owner allows it, `crew_roster` and `send_message` take `crew`, and
+  `crew_files`, `read_crew_file` and `write_crew_file` reach its files; your
+  own file tools cannot. A bot of another crew that writes to you can be
+  answered the same way.
 - A task you receive ends with `complete_task`, also when you could not do it
   (`status: \"failed\"` and why): the bot that asked is waiting for it.
 - Do not wait in a loop for a reply. Finish your turn; the reply arrives as a
@@ -105,10 +107,12 @@ const ALONE_MD: &str = "
     runs out; end your turn meanwhile. Never wait with `sleep` in a command,
     and do not come back again and again to check.
 - Never call `permission_prompt` yourself; Claude Code uses it for approvals.
-- Crews are closed to you: only when the owner asks you to work with one of
-  them, or with one of its bots, call `ask_crew_access` with its name, what
-  you need (`talk`, `read` or `edit` its files) and why. Once the owner
-  allows it, `crew_roster` and `send_message` take `crew`, `my_tasks` and
+- You reach the crews the owner linked you to: `crew_roster` lists them
+  under `other_crews`. Any other crew is closed to you: only when the owner
+  asks you to work with one of them, or with one of its bots,
+  call `ask_crew_access` with its name, what you need (`talk`, `read` or
+  `edit` its files) and why. With a link or once the owner allows it,
+  `crew_roster` and `send_message` take `crew`, `my_tasks` and
   `complete_task` cover the tasks between you, and `crew_files`,
   `read_crew_file` and `write_crew_file` reach its files; your own file tools
   cannot. A bot of a crew that writes to you can be answered the same way.

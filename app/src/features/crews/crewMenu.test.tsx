@@ -42,6 +42,7 @@ describe("a crew's right-click menu", () => {
       "Move up",
       "Edit crew",
       "Chief…",
+      "Connections…",
       "Open work folder",
       "Change work folder…",
       "Archive crew",
