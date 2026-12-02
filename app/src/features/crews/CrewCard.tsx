@@ -50,9 +50,11 @@ export function CrewCard({ crew }: { crew: Crew }) {
         {bots.length > 0 && (
           <span aria-hidden className="flex items-center gap-1">
             {bots.slice(0, FACES).map((bot) => (
-              // Still: a page of crews would otherwise repaint every flame.
+              // Still: a page of crews would otherwise repaint every toy. The
+              // agent gives each its own shape and wear (spec 44.8).
               <BotAvatar
                 key={bot.id}
+                botId={bot.id}
                 color={bot.color}
                 size={26}
                 mood={moodOf(bot, crew.paused)}
