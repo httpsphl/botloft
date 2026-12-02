@@ -6,7 +6,7 @@
 mod common;
 
 use botloft_core::ids::{BotId, CrewId};
-use botloft_core::protocol::{AllowKind, AllowScope, DesktopLevel};
+use botloft_core::protocol::{AllowKind, AllowScope, DesktopLevel, LinkEnd};
 use botloft_store::AccessKinds;
 use common::TestDaemon;
 use serde_json::{Value, json};
@@ -65,8 +65,14 @@ async fn every_bots_permissions_come_in_one_list_and_a_site_can_be_taken_back() 
             read: false,
             edit: false,
         };
+        let from = LinkEnd::Bot {
+            bot_id: scout.clone(),
+        };
+        let to = LinkEnd::Crew {
+            crew_id: docs_id.clone(),
+        };
         store
-            .grant_crew_access(&scout, &docs_id, None, talk, 50)
+            .grant_crew_access(&from, &to, talk, 50)
             .expect("access");
         store
             .allow_browser_site(&editor, "archived.example", 60)

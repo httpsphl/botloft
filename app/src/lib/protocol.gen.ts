@@ -1946,6 +1946,40 @@ export type CrewAccessListParams = { botId: BotId, };
 export type CrewAccessIdParams = { accessId: CrewAccessId, };
 
 /**
+ * One end of a link: a whole crew, with the agents that join it later, or
+ * one agent, wherever it is.
+ */
+export type LinkEnd = { "kind": "crew", crewId: CrewId, } | { "kind": "bot", botId: BotId, };
+
+/**
+ * A lasting link: what `from` may do with `to`. The other way round is a
+ * link of its own.
+ */
+export type CrewLink = { id: CrewAccessId, from: LinkEnd, to: LinkEnd, 
+/**
+ * Talking with its agents: roster, messages and tasks.
+ */
+talk: boolean, 
+/**
+ * Reading their files; true whenever `edit` is.
+ */
+read: boolean, 
+/**
+ * Changing and adding files.
+ */
+edit: boolean, 
+/**
+ * When the link was made, in Unix ms; changing what it allows keeps it.
+ */
+createdAt: number, };
+
+/**
+ * `links.set`: what `from` may do with `to` from now on. Nothing allowed
+ * takes the link away.
+ */
+export type LinksSetParams = { from: LinkEnd, to: LinkEnd, talk: boolean, read: boolean, edit: boolean, };
+
+/**
  * An agent the owner gave their Chrome to (spec 37.2).
  */
 export type ChromeGrant = { botId: BotId, 
@@ -4199,6 +4233,8 @@ export interface RpcMethods {
   "bot.mcp.set": { params: BotMcpSetParams; result: BotMcp };
   "crewAccess.list": { params: CrewAccessListParams; result: Array<CrewAccess> };
   "crewAccess.revoke": { params: CrewAccessIdParams; result: Array<CrewAccess> };
+  "links.list": { params: undefined; result: Array<CrewLink> };
+  "links.set": { params: LinksSetParams; result: Array<CrewLink> };
   "permissions.list": { params: undefined; result: Permissions };
   "sites.revoke": { params: SitesRevokeParams; result: BotSites };
   "chrome.set": { params: ChromeSetParams; result: BotChrome };
@@ -4314,6 +4350,7 @@ export interface RpcNotifications {
   "reaction.changed": ReactionChanged;
   "version.created": TextVersion;
   "crews.ordered": CrewOrder;
+  "links.changed": Array<CrewLink>;
   "bot.rules": BotRules;
   "bot.desktop": BotDesktop;
   "desktop.changed": DesktopState;

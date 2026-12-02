@@ -78,6 +78,7 @@ const MIGRATIONS: &[(u32, &str)] = &[
     (57, include_str!("../migrations/0057_logo_palette.sql")),
     (58, include_str!("../migrations/0058_logo_shades.sql")),
     (59, include_str!("../migrations/0059_crew_icon.sql")),
+    (60, include_str!("../migrations/0060_crew_links.sql")),
 ];
 
 /// Schema version after every migration has run.
@@ -147,6 +148,42 @@ mod tests {
             .collect::<rusqlite::Result<_>>()
             .expect("ids");
         assert_eq!(found, ["cht_1"]);
+    }
+
+    #[test]
+    fn access_from_before_crew_links_keeps_its_bot_and_what_it_reached() {
+        use botloft_core::ids::CrewAccessId;
+        use botloft_core::protocol::LinkEnd;
+
+        let mut fx = crate::tests::Fixture::new();
+        let (scout, writer) = (fx.bots[0].id.clone(), fx.bots[1].id.clone());
+        let crew = fx.crew.id.clone();
+        let ids: Vec<CrewAccessId> = (0..3).map(|_| CrewAccessId::generate()).collect();
+        // The table as it was before links between crews, with a bot's
+        // access to a crew, to one bot, and of a bot that is gone.
+        let old = format!(
+            "DROP TABLE crew_access; {} {}
+             PRAGMA foreign_keys = OFF;
+             INSERT INTO crew_access
+                 (id, bot_id, crew_id, target_bot_id, talk, read, edit, created_at) VALUES
+                 ('{}', '{scout}', '{crew}', NULL, 1, 0, 0, 10),
+                 ('{}', '{scout}', '{crew}', '{writer}', 0, 1, 1, 20),
+                 ('{}', 'bot_gone', '{crew}', NULL, 1, 0, 0, 30);
+             PRAGMA foreign_keys = ON;
+             PRAGMA user_version = 59;",
+            MIGRATIONS[20].1, MIGRATIONS[21].1, ids[0], ids[1], ids[2],
+        );
+        fx.store.conn.execute_batch(&old).expect("old table");
+        run(&mut fx.store.conn).expect("migrate");
+        let links = fx.store.crew_links().expect("links");
+        assert_eq!(links.len(), 2);
+        assert_eq!(links[0].id, ids[0]);
+        assert_eq!(links[0].from, LinkEnd::Bot { bot_id: scout });
+        assert_eq!(links[0].to, LinkEnd::Crew { crew_id: crew });
+        assert!(links[0].kinds.talk && !links[0].kinds.read);
+        assert_eq!(links[1].to, LinkEnd::Bot { bot_id: writer });
+        assert!(links[1].kinds.edit && links[1].kinds.read && !links[1].kinds.talk);
+        assert_eq!(links[1].created_at, 20);
     }
 
     #[test]

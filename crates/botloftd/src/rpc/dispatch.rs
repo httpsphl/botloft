@@ -10,8 +10,9 @@ use crate::approvals;
 use crate::service::{
     self, ApiError, ApiResult, agents, archive, attachments, autobackup, backup, bots, catalog,
     chat, cloud, conversations, crew_access, crew_logo, crew_order, crews, delete, deliveries,
-    desktop, files, home, keys, lead, mascot, mcp, mcp_claude, messages, mobile, models, modes,
-    permissions, questions, reactions, routines, rules, screens, settings, tasks, usage, versions,
+    desktop, files, home, keys, lead, links, mascot, mcp, mcp_claude, messages, mobile, models,
+    modes, permissions, questions, reactions, routines, rules, screens, settings, tasks, usage,
+    versions,
 };
 use crate::state::Daemon;
 
@@ -159,6 +160,8 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::PERMISSIONS_LIST => reply(permissions::list(daemon)),
         method::SITES_REVOKE => reply(permissions::revoke_site(daemon, parse(params)?)),
         method::CREW_ACCESS_REVOKE => reply(crew_access::revoke(daemon, parse(params)?)),
+        method::LINKS_LIST => reply(links::list(daemon)),
+        method::LINKS_SET => reply(links::set(daemon, parse(params)?)),
         method::MCP_SERVERS => reply(mcp::overview(daemon)),
         method::MCP_SAVE => reply(mcp::save(daemon, parse(params)?)),
         method::MCP_DELETE => reply(mcp::delete(daemon, parse(params)?)),

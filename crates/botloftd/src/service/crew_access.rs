@@ -1,13 +1,13 @@
 //! A bot reaching another crew (spec 10.4). Crews never see each other,
 //! except where the owner allowed it: for good, in the `crew_access`
-//! table, or for the bot's current turn only, kept here in memory until
-//! the turn ends.
+//! table (the bot's own links and its crew's), or for the bot's current
+//! turn only, kept here in memory until the turn ends.
 
 use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
 
 use botloft_core::ids::{BotId, CrewId};
-use botloft_core::protocol::{Crew, CrewAccess, CrewAccessIdParams, CrewAccessListParams};
+use botloft_core::protocol::{Crew, CrewAccess, CrewAccessIdParams, CrewAccessListParams, LinkEnd};
 use botloft_store::{AccessKinds, BotRecord, Store};
 
 use super::{ApiError, ApiResult};
@@ -32,23 +32,23 @@ impl Need {
     }
 }
 
-/// What a bot may reach in another crew: the whole crew, or one bot of it,
-/// and what it may do there.
+/// What a bot may reach in another crew: the whole crew, or one bot of it
+/// wherever it is, and what it may do there.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Reach {
-    pub crew: CrewId,
-    pub target: Option<BotId>,
+    pub to: LinkEnd,
     pub kinds: AccessKinds,
 }
 
 impl Reach {
+    /// Whether it lets in to `bot` of `crew` (with `None`, to the whole
+    /// crew).
     fn covers(&self, crew: &CrewId, bot: Option<&BotId>, need: Need) -> bool {
-        self.crew == *crew
-            && need.met_by(self.kinds)
-            && match (&self.target, bot) {
-                (None, _) => true,
-                (Some(target), Some(bot)) => target == bot,
-                (Some(_), None) => false,
+        need.met_by(self.kinds)
+            && match (&self.to, bot) {
+                (LinkEnd::Crew { crew_id }, _) => crew_id == crew,
+                (LinkEnd::Bot { bot_id }, Some(bot)) => bot_id == bot,
+                (LinkEnd::Bot { .. }, None) => false,
             }
     }
 }
@@ -63,10 +63,7 @@ impl TurnAccess {
     pub fn allow(&self, bot: &BotId, reach: Reach) {
         let mut turns = self.turns.lock().unwrap_or_else(PoisonError::into_inner);
         let list = turns.entry(bot.clone()).or_default();
-        match list
-            .iter_mut()
-            .find(|had| had.crew == reach.crew && had.target == reach.target)
-        {
+        match list.iter_mut().find(|had| had.to == reach.to) {
             Some(had) => had.kinds = had.kinds.with(reach.kinds),
             None => list.push(reach),
         }
@@ -108,30 +105,47 @@ pub fn revoke(daemon: &Daemon, params: CrewAccessIdParams) -> ApiResult<Vec<Crew
     described(&store, &bot)
 }
 
+/// The bot's own links, as its details list them; its crew's are on the
+/// Connections page.
 pub(super) fn described(store: &Store, bot: &BotId) -> ApiResult<Vec<CrewAccess>> {
-    store
-        .crew_access(bot)?
+    let mut described = Vec::new();
+    for access in store.crew_access(bot)? {
+        // One bot is named with the crew it is in now.
+        let (crew_id, target_bot_id, target_name) = match access.to {
+            LinkEnd::Crew { crew_id } => (crew_id, None, None),
+            LinkEnd::Bot { bot_id } => match store.bot(&bot_id)? {
+                Some(target) => (target.crew_id, Some(bot_id), Some(target.name)),
+                None => continue,
+            },
+        };
+        let crew_name = store.crew(&crew_id)?.map(|crew| crew.name);
+        described.push(CrewAccess {
+            id: access.id,
+            bot_id: bot.clone(),
+            crew_id,
+            crew_name: crew_name.unwrap_or_default(),
+            target_bot_id,
+            target_name,
+            talk: access.kinds.talk,
+            read: access.kinds.read || access.kinds.edit,
+            edit: access.kinds.edit,
+            created_at: access.created_at,
+        });
+    }
+    Ok(described)
+}
+
+/// Everything `bot` reaches for good: its own links and its crew's.
+pub(crate) fn lasting(store: &Store, bot: &BotId) -> ApiResult<Vec<Reach>> {
+    let crew = store.bot(bot)?.map(|record| record.crew_id);
+    Ok(store
+        .crew_access_through(bot, crew.as_ref())?
         .into_iter()
-        .map(|access| {
-            let crew_name = store.crew(&access.crew_id)?.map(|crew| crew.name);
-            let target_name = match &access.target_bot_id {
-                Some(target) => store.bot(target)?.map(|bot| bot.name),
-                None => None,
-            };
-            Ok(CrewAccess {
-                id: access.id,
-                bot_id: access.bot_id,
-                crew_id: access.crew_id,
-                crew_name: crew_name.unwrap_or_default(),
-                target_bot_id: access.target_bot_id,
-                target_name,
-                talk: access.kinds.talk,
-                read: access.kinds.read || access.kinds.edit,
-                edit: access.kinds.edit,
-                created_at: access.created_at,
-            })
+        .map(|access| Reach {
+            to: access.to,
+            kinds: access.kinds,
         })
-        .collect()
+        .collect())
 }
 
 /// Whether `bot` may do `need` with `target` of `crew` (with `None`, with
@@ -147,14 +161,25 @@ pub(crate) fn reaches(
     if daemon.crew_access.covers(bot, crew, target, need) {
         return Ok(true);
     }
-    Ok(store.crew_access(bot)?.iter().any(|access| {
-        Reach {
-            crew: access.crew_id.clone(),
-            target: access.target_bot_id.clone(),
-            kinds: access.kinds,
-        }
-        .covers(crew, target, need)
-    }))
+    Ok(lasting(store, bot)?
+        .iter()
+        .any(|reach| reach.covers(crew, target, need)))
+}
+
+/// As [`reaches`] for `target` of `crew`, with the bot's `lasting` links
+/// read once for many checks.
+pub(crate) fn covered(
+    daemon: &Daemon,
+    lasting: &[Reach],
+    bot: &BotId,
+    crew: &CrewId,
+    target: &BotId,
+    need: Need,
+) -> bool {
+    daemon.crew_access.covers(bot, crew, Some(target), need)
+        || lasting
+            .iter()
+            .any(|reach| reach.covers(crew, Some(target), need))
 }
 
 /// How long a bot may answer a bot of another crew that wrote to it.
@@ -221,8 +246,9 @@ mod tests {
             ..AccessKinds::default()
         };
         let whole = Reach {
-            crew: crew.clone(),
-            target: None,
+            to: LinkEnd::Crew {
+                crew_id: crew.clone(),
+            },
             kinds: talk,
         };
         assert!(whole.covers(&crew, Some(&writer), Need::Talk));
@@ -230,8 +256,9 @@ mod tests {
         assert!(!whole.covers(&other, Some(&writer), Need::Talk));
         assert!(!whole.covers(&crew, Some(&writer), Need::Read));
         let one = Reach {
-            crew: crew.clone(),
-            target: Some(writer.clone()),
+            to: LinkEnd::Bot {
+                bot_id: writer.clone(),
+            },
             kinds: AccessKinds {
                 edit: true,
                 ..AccessKinds::default()
@@ -239,6 +266,8 @@ mod tests {
         };
         assert!(one.covers(&crew, Some(&writer), Need::Read));
         assert!(one.covers(&crew, Some(&writer), Need::Edit));
+        // The bot is reached wherever it is.
+        assert!(one.covers(&other, Some(&writer), Need::Edit));
         assert!(!one.covers(&crew, Some(&writer), Need::Talk));
         assert!(!one.covers(&crew, Some(&editor), Need::Read));
         assert!(!one.covers(&crew, None, Need::Read));
@@ -249,8 +278,9 @@ mod tests {
         let access = TurnAccess::default();
         let (bot, crew) = (BotId::generate(), CrewId::generate());
         let reach = |talk, read| Reach {
-            crew: crew.clone(),
-            target: None,
+            to: LinkEnd::Crew {
+                crew_id: crew.clone(),
+            },
             kinds: AccessKinds {
                 talk,
                 read,

@@ -27,7 +27,7 @@ use super::{
 };
 use crate::seat::Seat;
 use crate::service::tasks::{self, BotMessage};
-use crate::service::{ApiError, bots, lead};
+use crate::service::{ApiError, bots, lead, links};
 use crate::state::Daemon;
 
 /// What the bot reads when a tool fails.
@@ -162,11 +162,13 @@ fn roster(daemon: &Daemon, bot: &BotId) -> Outcome {
             })
         })
         .collect();
+    let reached = links::reached(daemon, &daemon.store(), &me).map_err(explain)?;
     Ok(json!({
         "crew": crew.name,
         "you": me.handle,
         "you_lead": lead::is_lead(&crew, &me.id),
         "bots": others,
+        "other_crews": reached,
         "signals": signal::waited_for(daemon, bot)?,
     }))
 }

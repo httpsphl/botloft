@@ -22,6 +22,7 @@ pub(super) fn to_notification(event: &Event) -> Option<String> {
         Event::BotRules(rules) => note(notification::BOT_RULES, rules),
         Event::BotDesktop(desktop) => note(notification::BOT_DESKTOP, desktop),
         Event::BotSites(sites) => note(notification::BOT_SITES, sites),
+        Event::LinksChanged(links) => note(notification::LINKS_CHANGED, links),
         Event::BotChrome(chrome) => note(notification::BOT_CHROME, chrome),
         Event::ChromeTurn(turn) => note(notification::CHROME_TURN, turn),
         Event::McpServers(overview) => note(notification::MCP_SERVERS, overview),

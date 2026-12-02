@@ -52,6 +52,8 @@ pub enum Event {
     BotRules(BotRules),
     BotDesktop(BotDesktop),
     BotSites(BotSites),
+    /// The links between crews and agents changed (spec 10.4).
+    LinksChanged(Vec<botloft_core::protocol::CrewLink>),
     BotChrome(botloft_core::protocol::BotChrome),
     ChromeTurn(botloft_core::protocol::ChromeTurn),
     McpServers(McpOverview),
