@@ -4274,11 +4274,33 @@ A chama do Botloft só mudava de cor de um agente para outro: numa lista longa, 
 
 ### 44.2 Formatos e acabamento
 
-- **Formatos (`BotShape`):** `flame` (a do Botloft), `circle`, `clover`, `flower`, `star`, `ghost`, `square`, `drop`, `cloud`, `pill`, `hexagon`, `triangle`, `blob` e `cat`, nessa ordem no app. Os do pacote com antenas ou orelhas finas (`droid`, `mech`, `alien`) e os parecidos demais com outros (`pebble`, `puddle`) ficaram de fora: não se leem a 28 px, na barra lateral.
-- **Agente novo:** o daemon dá um formato que a equipe usa menos, escolhido pelo id do agente (o mesmo agente na mesma equipe tem sempre o mesmo), para uma equipe ter agentes diferentes; `bots.create {shape}` escolhe outro.
+- **Formatos (`BotShape`):** `flame` (a do Botloft), `circle`, `clover`, `flower`, `star`, `ghost`, `square`, `drop`, `cloud`, `pill`, `hexagon`, `triangle`, `blob`, `cat`, `pebble` e `puddle`, nessa ordem no app. Os do pacote com antenas ou orelhas finas (`droid`, `mech`, `alien`) ficaram de fora: não se leem a 28 px, na barra lateral.
+- **O formato diz o que o agente faz.** Cada tipo de trabalho tem o seu, o mesmo em todas as equipes, e só a cor separa dois agentes do mesmo tipo (`mascot/role.rs`):
+
+  | Trabalho (categoria do catálogo) | Formato |
+  |---|---|
+  | Código (`code`) | `square` |
+  | Design (`design`) | `flower` |
+  | Conteúdo (`content`) | `drop` |
+  | Pesquisa (`research`) | `circle` |
+  | Produto (`product`) | `pill` |
+  | Marketing (`marketing`) | `cloud` |
+  | Negócios e vendas (`business`) | `triangle` |
+  | Finanças (`finance`) | `hexagon` |
+  | Pessoas (`people`) | `blob` |
+  | Aprendizado (`learning`) | `clover` |
+  | Segurança (`security`) | `ghost` |
+  | Saúde (`health`) | `puddle` |
+  | Jogos (`games`) | `cat` |
+  | Jurídico (`legal`) | `pebble` |
+  | Nenhum que se ache | `flame` |
+
+  O chefe da equipe (`leadBotId`) é a estrela (`star`) enquanto lidera, com a coroa (44.3); quem deixa de liderar volta ao formato do seu trabalho (`shapeOf` no app). A estrela não é de nenhum trabalho.
+- **Como o daemon acha o trabalho:** um agente do catálogo (`catalog.add`) tem o da folha dele, sejam quais forem as palavras do dono. Outro agente tem o da folha cujo nome ou papel (em inglês) é igual ao dele; senão, o primeiro tipo de trabalho cujas palavras aparecem no papel, depois no nome, em inglês, português e espanhol, sem acentos ("Desenvolvedora", "Diseñadora", "Analista de dados"). Uma palavra de até três letras conta só inteira ("ad", "ui", "rh"); uma mais longa conta como começo de palavra. Os tipos mais específicos são lidos antes (segurança, jogos, saúde, jurídico, código, design...), os mais gerais por último (produto, negócios).
+- **Dado na criação, e fixo.** O formato é gravado quando o agente nasce (`bots.create {shape}` escolhe outro); mudar o papel depois não o muda. O dono não escolhe o formato na tela: escolhe a cor e os acessórios.
 - **O Criador** (36.3) tem um brinquedo só dele, que nenhum agente tem: uma faísca branca de quatro pontas macias, com uma faísca pequena flutuando acima, que vira junto (`parts`), no veludo com o brilho acetinado e a luz de trás bem mais fortes, para as bordas acenderem (`makerLook.ts`). Nenhum agente é branco, então ele nunca se confunde. Sobre fundo claro, um contorno suave e uma sombra leve (`drop-shadow`, só nele) impedem que o branco suma. O formato gravado para ele (`flame`) não é usado.
 - **Tamanho:** abaixo de 24 px o pelo não aparece, então o brinquedo usa o acabamento liso (`smooth`), que não precisa montar material.
-- **Agentes de antes:** ao ligar, o daemon dá um formato a cada agente que não tem, arquivados também, equipe por equipe e na ordem em que foram criados, pela mesma regra (`mascot::give_shapes`). Um formato que este build não conhece (de um build mais novo) é lido como nenhum, e o daemon dá outro.
+- **Agentes de antes:** a migration 0056 apagou os formatos dados pela regra anterior (o que a equipe usava menos), e ao ligar o daemon dá a cada agente sem formato o do seu trabalho, arquivados também (`mascot::give_shapes`). Um formato que este build não conhece (de um build mais novo) é lido como nenhum, e o daemon dá outro.
 - **Acabamento:** veludo para todos, escolha do dono: pelo curto e denso, com um brilho acetinado (o `fabric` do pacote com pelo de 0,4 de comprimento e `sheen` 0,35). Não há escolha por equipe nem por agente: cada acabamento a mais é outro material que o pacote monta e guarda para cada formato e tamanho. Medido: montar o pelo de um formato num tamanho leva uns 80 ms na primeira vez e ocupa alguns MB; os acabamentos lisos são quase de graça. O laboratório (`?lab`) mostra os outros (a pelúcia do pacote, pelo longo, liso, borda acesa, chapado e plástico).
 - **Cor:** a do agente (`color`), com a saturação um pouco mais alta (+0,1), como o pacote faz com as dele, para a luz e a sombra manterem a cor. O branco fica branco.
 
@@ -4306,7 +4328,7 @@ Uma equipe com logo (43) pode dar aos seus agentes as cores da marca.
 
 ### 44.6 Protocolo e dados
 
-- **Migration 0055:** `bots.shape` (texto; vazio até o daemon dar um), `bots.wear` e `crews.wear` (JSON, como `{"hat":"beret","glasses":"none","headphones":false}`; vazio veste o da equipe, ou nada na equipe).
+- **Migration 0055:** `bots.shape` (texto; vazio até o daemon dar um), `bots.wear` e `crews.wear` (JSON, como `{"hat":"beret","glasses":"none","headphones":false}`; vazio veste o da equipe, ou nada na equipe). A 0056 apaga os formatos, para o daemon dá-los de novo pelo trabalho.
 - **No protocolo:** `Bot.shape`, `Bot.wear` (`null` veste o da equipe), `Crew.wear`, `bots.create {shape?}`, `bots.setMascot {botId, shape, wear}` (devolve o `Bot`) e `crews.setWear {crewId, wear}` (devolve a `Crew`). Os dois recusam a coroa e a equipe do Criador e mandam `bot.changed` e `crew.changed`.
 - **No app:** a lista de formatos (`BOT_SHAPES`, que o TypeScript confere contra `BotShape`) e o que cada agente veste (`wearOf`) ficam em `lib/mascot.ts`; o brinquedo em `features/bots/toy/`.
 
@@ -4315,8 +4337,9 @@ Uma equipe com logo (43) pode dar aos seus agentes as cores da marca.
 | Marco | O quê | Estado |
 |---|---|---|
 | MS1 | O formato e os acessórios no agente e na equipe, o formato dado pelo daemon, a coroa do chefe, o brinquedo e o relógio no laboratório (`?lab`) | feito |
+| MS1b | O formato pelo trabalho do agente (44.2), o chefe na estrela | feito |
 | MS2 | O brinquedo no lugar da chama em todo o app, o Criador na faísca branca, as caras de 44.4, os selos, a chegada, o olhar e a faísca entre agentes | feito |
-| MS2b | O formato e os acessórios no diálogo do agente, e os da equipe no diálogo dela | a fazer |
+| MS2b | A cor e os acessórios no diálogo do agente, e os da equipe no diálogo dela | a fazer |
 | MS2c | O brinquedo e o mouse; o pelo montado antes, com o app parado; a medição no app de verdade | a fazer |
 | MS3 | A paleta da logo (44.5) | a fazer |
 | MS4 | O brinquedo no celular, no site e no README; a marca do app (o dono pensa em trocar a chama da logo) | a fazer |

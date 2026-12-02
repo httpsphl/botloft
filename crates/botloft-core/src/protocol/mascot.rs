@@ -6,8 +6,10 @@ use serde::{Deserialize, Serialize};
 use crate::ids::{BotId, CrewId};
 
 text_enum! {
-    /// The shape of an agent's toy (spec 44.2). `flame` is Botloft's own;
-    /// the rest come from the `bot-avatars` package the app draws with.
+    /// The shape of an agent's toy (spec 44.2): the kind of work it does, the
+    /// star for a crew's chief and the flame for any other. `flame` is
+    /// Botloft's own; the rest come from the `bot-avatars` package the app
+    /// draws with.
     BotShape, "bot shape" {
         Flame => "flame",
         Circle => "circle",
@@ -23,12 +25,14 @@ text_enum! {
         Triangle => "triangle",
         Blob => "blob",
         Cat => "cat",
+        Pebble => "pebble",
+        Puddle => "puddle",
     }
 }
 
 impl BotShape {
     /// Every shape, in the order the app offers them.
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 16] = [
         Self::Flame,
         Self::Circle,
         Self::Clover,
@@ -43,6 +47,8 @@ impl BotShape {
         Self::Triangle,
         Self::Blob,
         Self::Cat,
+        Self::Pebble,
+        Self::Puddle,
     ];
 }
 

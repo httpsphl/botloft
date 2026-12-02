@@ -3,8 +3,6 @@
 
 mod common;
 
-use std::collections::HashSet;
-
 use common::TestDaemon;
 use serde_json::{Value, json};
 
@@ -18,7 +16,7 @@ async fn new_bot(app: &mut common::Client, crew: &Value, name: &str) -> Value {
 }
 
 #[tokio::test]
-async fn new_bots_of_a_crew_get_shapes_it_does_not_use_yet() {
+async fn a_new_bot_gets_the_shape_of_what_it_does() {
     let daemon = TestDaemon::start().await;
     let mut app = daemon.session().await;
     let crew = app
@@ -29,13 +27,32 @@ async fn new_bots_of_a_crew_get_shapes_it_does_not_use_yet() {
         crew["wear"],
         json!({ "hat": "none", "glasses": "none", "headphones": false })
     );
-    let mut shapes = HashSet::new();
-    for name in ["Orders", "Menu", "Stock", "Reviews"] {
-        let bot = new_bot(&mut app, &crew, name).await;
+    for (name, role, shape) in [
+        ("Ana", "Designer de interfaces", "flower"),
+        ("Leo", "Programador backend", "square"),
+        ("Bia", "Redatora do blog", "drop"),
+        ("Bob", "helps with whatever comes", "flame"),
+    ] {
+        let bot = app
+            .call(
+                "bots.create",
+                json!({ "crewId": crew["id"], "name": name, "role": role, "instructions": "" }),
+            )
+            .await
+            .expect("create bot");
+        assert_eq!(bot["shape"], shape, "{role}");
         assert_eq!(bot["wear"], Value::Null, "it wears the crew's");
-        shapes.insert(bot["shape"].as_str().expect("a shape").to_owned());
     }
-    assert_eq!(shapes.len(), 4, "{shapes:?}");
+
+    // From the catalog, the sheet's kind of work counts, whatever the words.
+    let reviewer = app
+        .call(
+            "catalog.add",
+            json!({ "crewId": crew["id"], "templateId": "code-reviewer", "name": "Zé", "role": "Olha tudo" }),
+        )
+        .await
+        .expect("add");
+    assert_eq!(reviewer["shape"], "square");
 
     let chosen = app
         .call(

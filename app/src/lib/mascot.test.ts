@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FakeBotloft } from "./fake";
-import { BOT_SHAPES, leastUsedShape, NO_WEAR, wearOf } from "./mascot";
+import { BOT_SHAPES, leastUsedShape, NO_WEAR, shapeOf, wearOf } from "./mascot";
 import type { Wear } from "./protocol.gen";
 
 const BERET: Wear = { hat: "beret", glasses: "none", headphones: false };
@@ -21,11 +21,20 @@ describe("what an agent's toy wears", () => {
     expect(wearOf({ id: "bot_other", wear: null }, crew).hat).toBe("none");
   });
 
+  it("draws the chief as the star while it leads, else the shape its role gave it", () => {
+    const writer = { id: "bot_writer", shape: "drop" as const };
+    expect(shapeOf(writer, { leadBotId: null })).toBe("drop");
+    expect(shapeOf(writer, { leadBotId: "bot_writer" })).toBe("star");
+    expect(shapeOf(writer, { leadBotId: "bot_other" })).toBe("drop");
+    expect(shapeOf(writer, undefined)).toBe("drop");
+  });
+
   it("gives a crew a shape it does not use yet", () => {
     const taken = [...BOT_SHAPES.slice(0, 5)];
     for (let i = 0; i < 9; i++) {
       const shape = leastUsedShape(`bot_${i}`, taken);
       expect(taken).not.toContain(shape);
+      expect(shape).not.toBe("star");
       taken.push(shape);
     }
   });

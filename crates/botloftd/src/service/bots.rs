@@ -76,7 +76,7 @@ pub(crate) struct NewBot {
     pub role: String,
     pub instructions: String,
     pub color: Option<String>,
-    /// The shape of its toy; one the crew uses least when `None` (spec 44.2).
+    /// The shape of its toy; the one its role says when `None` (spec 44.2).
     pub shape: Option<BotShape>,
     pub agent: AgentKind,
     pub model: BotModel,
@@ -121,10 +121,9 @@ pub(crate) fn insert(
         Some(color) => color,
         None => avatar::palette_color(store.count_bots(&crew.id)?).to_owned(),
     };
-    let shape = match new.shape {
-        Some(shape) => shape,
-        None => crate::mascot::shape_for(store, crew, &id)?,
-    };
+    let shape = new
+        .shape
+        .unwrap_or_else(|| crate::mascot::shape_for(crew, &new.name, &new.role));
     let slug = pick_slug(&handle, |candidate| {
         Ok(candidate == SHARED_DIR
             || store.bot_slug_exists(&crew.id, candidate)?
@@ -366,7 +365,7 @@ pub(crate) fn to_protocol(daemon: &Daemon, store: &Store, crew: &Crew, record: B
     // a bot written since by a build that did not know shapes.
     let shape = record
         .shape
-        .unwrap_or_else(|| crate::mascot::pick_shape(&record.id, &[]));
+        .unwrap_or_else(|| crate::mascot::shape_for_role(&record.name, &record.role));
     Bot {
         id: record.id,
         crew_id: record.crew_id,

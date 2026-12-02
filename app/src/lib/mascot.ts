@@ -1,7 +1,8 @@
 // An agent's toy (spec 44): the shapes there are, what a toy wears when
-// nobody dressed it, and what an agent wears in the end. The crew's wear
-// dresses every agent without its own, and the chief always wears the
-// crown, which is kept for it alone.
+// nobody dressed it, and what an agent looks like in the end. Its shape says
+// what it does, given by the daemon; the chief of a crew is the star while
+// it leads. The crew's wear dresses every agent without its own, and the
+// chief always wears the crown, which is kept for it alone.
 
 import type { Bot, BotShape, Crew, Wear } from "./protocol.gen";
 
@@ -21,6 +22,8 @@ export const BOT_SHAPES = [
   "triangle",
   "blob",
   "cat",
+  "pebble",
+  "puddle",
 ] as const satisfies readonly BotShape[];
 
 // A shape the daemon adds and the list misses fails here.
@@ -30,6 +33,14 @@ void everyShape;
 
 /** A toy with nothing on. */
 export const NO_WEAR: Wear = { hat: "none", glasses: "none", headphones: false };
+
+/** The agent's shape: the star while it leads its crew, else the one its role gave it. */
+export function shapeOf(
+  bot: Pick<Bot, "id" | "shape">,
+  crew: Pick<Crew, "leadBotId"> | undefined,
+): BotShape {
+  return crew?.leadBotId === bot.id ? "star" : bot.shape;
+}
 
 /** What the agent's toy wears: its own, else its crew's, and the crown when it leads. */
 export function wearOf(
@@ -41,13 +52,16 @@ export function wearOf(
 }
 
 /**
- * A shape the crew uses least, picked by the bot's id, as the daemon picks
- * one for a new bot (the fake daemon's; the real one has its own hash).
+ * A shape the crew uses least, picked by the bot's id: what the fake daemon
+ * gives a new bot, so its crews look varied (the daemon gives the shape of
+ * the bot's work, spec 44.2), and the shape of a bot the store has not got.
  */
 export function leastUsedShape(id: string, taken: readonly BotShape[]): BotShape {
+  // The star is the chief's: no bot gets it for what it does.
+  const shapes = BOT_SHAPES.filter((shape) => shape !== "star");
   const uses = (shape: BotShape) => taken.filter((other) => other === shape).length;
-  const least = Math.min(...BOT_SHAPES.map(uses));
-  const free = BOT_SHAPES.filter((shape) => uses(shape) === least);
+  const least = Math.min(...shapes.map(uses));
+  const free = shapes.filter((shape) => uses(shape) === least);
   let hash = 0;
   for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) % 100003;
   return free[hash % free.length] ?? "flame";

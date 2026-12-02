@@ -32,6 +32,8 @@ pub fn add(daemon: &Daemon, params: CatalogAddParams) -> ApiResult<Bot> {
         Some(bots::default_agent(daemon)),
     )?;
     new.effort = template.effort;
+    // The sheet says its kind of work, whatever words the owner's language uses.
+    new.shape = Some(crate::mascot::shape_of(template.category));
     let store = daemon.store();
     let crew = crews::active(&store, &params.crew_id)?;
     super::maker::refuse(&crew, "works alone in its crew")?;
