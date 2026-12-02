@@ -2,7 +2,7 @@
 // right.
 
 import { ChevronRight, LoaderCircle, TriangleAlert } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { SettingsPage } from "../features/account/SettingsPage";
 import { BotAvatar } from "../features/bots/BotAvatar";
 import { BotView } from "../features/bots/BotView";
@@ -156,11 +156,16 @@ function Selection() {
   } else {
     view = <HomeView />;
   }
+  const key = page ?? bot?.id ?? crew?.id ?? "home";
+  // From one agent to another, the most frequent move: a short fade only.
+  // Decided once per move, so a later render of the same pane keeps it.
+  const last = useRef({ key, motion: "pane-rise" });
+  if (last.current.key !== key) {
+    const fromAgent = last.current.key.startsWith("bot_") && key.startsWith("bot_");
+    last.current = { key, motion: fromAgent ? "pane-fade" : "pane-rise" };
+  }
   return (
-    <div
-      key={page ?? bot?.id ?? crew?.id ?? "home"}
-      className="pane-rise flex min-h-0 flex-1 flex-col"
-    >
+    <div key={key} className={`${last.current.motion} flex min-h-0 flex-1 flex-col`}>
       {view}
     </div>
   );

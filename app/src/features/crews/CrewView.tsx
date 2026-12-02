@@ -108,7 +108,7 @@ ${words.openFolderHint}`}
         <div
           role="tabpanel"
           aria-labelledby={tabId("bots")}
-          className="min-h-0 flex-1 overflow-y-auto p-5"
+          className="tab-in min-h-0 flex-1 overflow-y-auto p-5"
         >
           <CrewBots crew={crew} bots={bots} onNewBot={actions.newBot.onSelect} />
         </div>
@@ -117,7 +117,7 @@ ${words.openFolderHint}`}
         <div
           role="tabpanel"
           aria-labelledby={tabId("timeline")}
-          className="flex min-h-0 flex-1 flex-col"
+          className="tab-in flex min-h-0 flex-1 flex-col"
         >
           <Timeline
             filter={{ crewId: crew.id }}
@@ -130,7 +130,7 @@ ${words.openFolderHint}`}
         <div
           role="tabpanel"
           aria-labelledby={tabId("tasks")}
-          className="flex min-h-0 flex-1 flex-col"
+          className="tab-in flex min-h-0 flex-1 flex-col"
         >
           <TaskList crewId={crew.id} />
         </div>
@@ -140,7 +140,7 @@ ${words.openFolderHint}`}
         <div
           role="tabpanel"
           aria-labelledby={tabId("routines")}
-          className="flex min-h-0 flex-1 flex-col"
+          className="tab-in flex min-h-0 flex-1 flex-col"
         >
           <CrewRoutines crew={crew} />
         </div>

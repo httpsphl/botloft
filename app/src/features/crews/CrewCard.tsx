@@ -35,7 +35,7 @@ export function CrewCard({ crew }: { crew: Crew }) {
       <button
         type="button"
         onClick={() => selectCrew(crew.id)}
-        className="flex h-full w-full flex-col gap-3 rounded-2xl bg-bubble p-4 text-left transition-[background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-line/60"
+        className="flex h-full w-full flex-col gap-3 rounded-2xl bg-bubble p-4 text-left card-lift hover:bg-line/60"
       >
         <span className="flex w-full items-center gap-2.5">
           <CrewMark crew={crew} size={32} />
