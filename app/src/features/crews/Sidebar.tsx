@@ -158,7 +158,7 @@ function CrewEntry({
   return (
     <li
       data-crew-id={crew.id}
-      className={`mt-2 ${drag.dragging === crew.id ? "opacity-50" : ""} ${dropEdge}`}
+      className={`mt-2 ${shown.length > 0 ? "pb-2" : ""} ${drag.dragging === crew.id ? "opacity-50" : ""} ${dropEdge}`}
     >
       {/* The crew's mark sits in its agents' mascot column and its name
           lines up with theirs; the arrow that folds it ends the row
@@ -222,7 +222,9 @@ function CrewEntry({
       )}
       {/* Outside the list: a dialog is not part of the navigation. */}
       {actions.dialogs && createPortal(actions.dialogs, document.body)}
-      <ul>
+      {/* A little air under the crew's row, so its highlight and the first
+          agent's do not touch. */}
+      <ul className={shown.length > 0 ? "mt-1" : undefined}>
         {shown.map((bot) => (
           <Conversation key={bot.id} bot={bot} crew={crew} />
         ))}
