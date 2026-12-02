@@ -12,6 +12,7 @@ import { Button } from "../../ui/Button";
 import { SidePanel } from "../../ui/SidePanel";
 import { commandOf, isCommand } from "../chat/command";
 import { useChat } from "../chat/useChat";
+import { useSeat } from "../chat/useSeat";
 import { ComputerFooter } from "./ComputerDock";
 
 function Command({ tool }: { tool: ToolItem }) {
@@ -54,7 +55,9 @@ const lastShown = new WeakMap<object, Map<string, { id: string; tool: ToolItem }
 
 export function TerminalPanel({ bot, onClose }: { bot: Bot; onClose(): void }) {
   const t = useT().terminal;
-  const chat = useChat(bot.id);
+  // The commands of the open conversation, not only the main one's.
+  const { seat } = useSeat(bot);
+  const chat = useChat(bot.id, null, seat);
   const api = useApi();
   const shown = lastShown.get(api) ?? new Map<string, { id: string; tool: ToolItem }[]>();
   lastShown.set(api, shown);

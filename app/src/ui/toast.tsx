@@ -6,20 +6,35 @@ import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
 import { useT } from "../i18n";
 import { errorText } from "../lib/api";
+import { animates, EXIT_MS } from "./presence";
 
 interface Toast {
   id: number;
   text: string;
   /** Something went as asked, not wrong. */
   done?: boolean;
+  /** On its way out (motion-exit.css). */
+  leaving?: boolean;
 }
 
 const toasts = createStore<{ items: Toast[] }>(() => ({ items: [] }));
 let nextId = 1;
 const LIFETIME_MS = 8000;
 
-export function dismiss(id: number): void {
+function remove(id: number): void {
   toasts.setState((state) => ({ items: state.items.filter((toast) => toast.id !== id) }));
+}
+
+/** Closes a notice: it slides back out, then goes (spec 15.3). */
+export function dismiss(id: number): void {
+  if (!animates()) {
+    remove(id);
+    return;
+  }
+  toasts.setState((state) => ({
+    items: state.items.map((toast) => (toast.id === id ? { ...toast, leaving: true } : toast)),
+  }));
+  setTimeout(() => remove(id), EXIT_MS);
 }
 
 export function notifyError(what: string, error: unknown): void {
@@ -56,7 +71,8 @@ export function Toaster() {
         <div
           key={toast.id}
           role={toast.done ? "status" : "alert"}
-          className={`pointer-events-auto flex animate-toast items-start gap-2 rounded-xl border bg-panel py-2.5 pr-2 pl-3.5 text-sm shadow-lift ${
+          data-leaving={toast.leaving || undefined}
+          className={`toast pointer-events-auto flex animate-toast items-start gap-2 rounded-xl border bg-panel py-2.5 pr-2 pl-3.5 text-sm shadow-lift ${
             toast.done ? "border-line-strong" : "border-danger/45"
           }`}
         >

@@ -145,7 +145,12 @@ export const ChatView = memo(function ChatView({
   const list: ReactNode[] = rows.map((row, index) => {
     if (row.kind === "day" || row.kind === "time") {
       return (
-        <li key={row.key} className="flex animate-fade justify-center pt-2">
+        // A line of the day or the time fades in with what it heads, not each
+        // time the chat opens.
+        <li
+          key={row.key}
+          className={`flex justify-center pt-2 ${row.at > openedAt ? "animate-fade" : ""}`}
+        >
           <span className="font-medium text-muted text-xs">
             {row.kind === "day" ? `${day(row.at)} · ${clock(row.at)}` : clock(row.at)}
           </span>

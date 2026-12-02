@@ -8,6 +8,7 @@ import { useT } from "../../i18n";
 import { modelName } from "../../lib/models";
 import type { Bot, BotEffort } from "../../lib/protocol.gen";
 import { useApi, useApp } from "../../store/context";
+import { usePresence } from "../../ui/presence";
 import { POPOVER } from "../../ui/surface";
 import { attempt } from "../../ui/toast";
 import { useDismiss } from "../../ui/useDismiss";
@@ -28,6 +29,7 @@ export function EffortPicker({ bot, onLater }: { bot: Bot; onLater(text: string)
   const putBot = useApp((state) => state.putBot);
   const m = useT().chat.effort;
   const [open, setOpen] = useState(false);
+  const pop = usePresence(open);
   /** Where the owner left the slider, until the bot has it. */
   const [draft, setDraft] = useState<Level | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -92,8 +94,10 @@ export function EffortPicker({ bot, onLater }: { bot: Bot; onLater(text: string)
 
   return (
     <div ref={root} className="shrink-0">
-      {open && (
+      {pop.shown && (
         <div
+          data-leaving={pop.leaving || undefined}
+          inert={pop.leaving || undefined}
           role="dialog"
           aria-label={m.title}
           className={`absolute right-2.5 bottom-full mb-2 w-[22rem] max-w-[calc(100%-1.25rem)] origin-bottom-right ${POPOVER} px-3.5 pt-3 pb-3`}

@@ -27,7 +27,8 @@ const KEEP_FOR_MAIN = "22rem";
  */
 const KEEP_WITHOUT_LIST = `(${KEEP_FOR_MAIN} + var(--sidebar-width, 18rem))`;
 
-function stored(name: string, fallback: number): number {
+/** A panel's width as the owner left it (CSS px), or `fallback`. */
+export function storedWidth(name: string, fallback: number): number {
   try {
     const value = Number(localStorage.getItem(`botloft.panel.${name}`));
     return Number.isFinite(value) && value >= MIN_PX ? Math.min(value, MAX_PX) : fallback;
@@ -65,7 +66,7 @@ export function SidePanel({
   const t = useT();
   const listShown = usePref(prefs.sidebar);
   const keep = listShown ? KEEP_FOR_MAIN : KEEP_WITHOUT_LIST;
-  const [width, setWidth] = useState(() => stored(name, defaultWidth));
+  const [width, setWidth] = useState(() => storedWidth(name, defaultWidth));
   const panel = useRef<HTMLElement>(null);
   const drag = useRef<{ x: number; width: number; scale: number } | null>(null);
   const { motion, from, ended } = usePanelMotion(panel, width);

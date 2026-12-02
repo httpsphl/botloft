@@ -16,3 +16,17 @@ export const SeenSince = createContext<number>(Number.POSITIVE_INFINITY);
 export function useArrival(createdAt: number): string {
   return createdAt > useContext(SeenSince) ? "animate-rise" : "";
 }
+
+/**
+ * Whether the card inside arrived while the owner looked (the chat sets it
+ * per item). Outside the chat, on the home, nothing is fresh.
+ */
+export const Fresh = createContext(false);
+
+/**
+ * A request's ring (spec 15.3): it pulses once when it arrives, not each
+ * time the chat it sits in opens.
+ */
+export function useAttention(): string {
+  return useContext(Fresh) ? "animate-attention" : "";
+}

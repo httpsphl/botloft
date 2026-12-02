@@ -52,6 +52,7 @@ export const overview: Messages["overview"] = {
   changes: {
     title: "Cambios",
     loading: "Leyendo las carpetas…",
+    failed: "No se pudieron leer los cambios. Botloft lo intenta de nuevo en un momento.",
     noRepo: (bot) => `Ninguna carpeta de ${bot} está en un repositorio git.`,
     clean: "Nada cambió desde el último commit.",
     aheadBehind: (ahead, behind) => `↑${ahead} ↓${behind}`,

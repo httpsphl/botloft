@@ -3,12 +3,12 @@
 // opens and, for a crew with only its chief, in the page itself, where
 // `featured` shows just a few and a button to see them all.
 
-import { Search } from "lucide-react";
 import { useState } from "react";
 import { useT } from "../../i18n";
 import { AVATAR_PALETTE, type BotTemplate, type Crew } from "../../lib/protocol.gen";
 import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
+import { SearchField } from "../../ui/SearchField";
 import { AgencyCard } from "./AgencyCard";
 import { RoleDetail } from "./RoleDetail";
 import { roleText } from "./roleText";
@@ -149,21 +149,7 @@ export function AgencyGrid({
     <div className="flex flex-col gap-5">
       {/* Stays on top while the list scrolls under it. */}
       <div className="sticky top-0 z-10 -mx-6 -mt-1 flex flex-col gap-2.5 bg-panel px-6 pt-1 pb-3">
-        <label className="relative block">
-          <Search
-            aria-hidden
-            size={15}
-            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            aria-label={t.catalog.search}
-            placeholder={t.catalog.search}
-            className="h-10 w-full rounded-full border border-transparent bg-sunken pr-4 pl-10 text-ink text-sm outline-none transition-colors placeholder:text-muted focus:border-accent focus:bg-panel"
-          />
-        </label>
+        <SearchField large label={t.catalog.search} value={query} onChange={setQuery} />
         <fieldset
           aria-label={t.catalog.filter}
           className="m-0 flex min-w-0 flex-wrap gap-1.5 border-0 p-0"

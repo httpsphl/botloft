@@ -3,9 +3,10 @@
 // use it; the card opens who may use it. Every skill can go to every agent
 // at once, and a search finds one among many.
 
-import { Search, Sparkles, TriangleAlert } from "lucide-react";
+import { Sparkles, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useT } from "../../i18n";
+import { SearchField } from "../../ui/SearchField";
 import { plain } from "../account/settingsIndex";
 import { AllForEveryone } from "./AllForEveryone";
 import { SkillDialog } from "./SkillDialog";
@@ -53,21 +54,7 @@ export function SkillsPage() {
         />
       )}
       {skills !== null && skills.length > SEARCH_FROM && (
-        <label className="relative">
-          <span className="sr-only">{words.search}</span>
-          <Search
-            aria-hidden
-            size={15}
-            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
-          />
-          <input
-            type="search"
-            value={query}
-            placeholder={words.search}
-            onChange={(event) => setQuery(event.target.value)}
-            className="h-9 w-full rounded-full border border-transparent bg-sunken pr-4 pl-9 text-ink text-sm outline-none transition-colors placeholder:text-muted focus:border-accent focus:bg-panel"
-          />
-        </label>
+        <SearchField label={words.search} value={query} onChange={setQuery} />
       )}
       {skills !== null && skills.length > 0 && shown.length === 0 && (
         <p className="text-muted text-sm">{words.nothingFound(query.trim())}</p>
