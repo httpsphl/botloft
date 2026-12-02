@@ -17,6 +17,7 @@ import {
   type ToyShape,
   type Wear,
 } from "../features/bots/toy/toyLook";
+import { ChiefInPlace } from "./ChiefInPlace";
 import { Pick, Row } from "./labParts";
 import { MakerInPlace } from "./MakerInPlace";
 
@@ -206,6 +207,7 @@ export function ToyLab() {
           </Panel>
         ))}
       </Row>
+      <ChiefInPlace mood={mood} />
       <MakerInPlace mood={mood} face={look.face} />
     </>
   );

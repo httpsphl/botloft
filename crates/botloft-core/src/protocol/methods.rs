@@ -338,7 +338,7 @@ pub struct BotsCreateParams {
     #[serde(default)]
     #[cfg_attr(test, ts(optional))]
     pub color: Option<String>,
-    /// The toy's shape; one the crew uses least when absent (spec 44.2).
+    /// The toy's shape; the one its role says when absent (spec 44.2).
     #[serde(default)]
     #[cfg_attr(test, ts(optional))]
     pub shape: Option<BotShape>,

@@ -1,5 +1,6 @@
-// A bot's mascot (spec 44): its toy, in the shape the daemon gave it or the
-// owner chose, wearing its own wear or its crew's, the chief in the crown;
+// A bot's mascot (spec 44): its toy, in the shape of what it does, given by
+// the daemon, wearing its own wear or its crew's; the chief is the star in
+// the crown;
 // the Maker as its white sparkle; any other mascot as the Botloft flame in
 // toy form. It moves as toyClock.ts lets it, makes the faces of
 // mascotLook.ts, shows what its bot is doing in a badge by its head
@@ -10,7 +11,7 @@
 // Without a mood it stays still, as in the chat history.
 
 import { useRef } from "react";
-import { leastUsedShape, NO_WEAR, wearOf } from "../../lib/mascot";
+import { leastUsedShape, NO_WEAR, shapeOf, wearOf } from "../../lib/mascot";
 import type { BotId } from "../../lib/protocol.gen";
 import { useOptionalApp } from "../../store/context";
 import { FlameAvatar } from "./FlameAvatar";
@@ -106,7 +107,7 @@ export function BotAvatar({
         <ToyAvatar
           {...common}
           color={chosen}
-          shape={bot?.shape ?? (botId ? leastUsedShape(botId, []) : "flame")}
+          shape={bot ? shapeOf(bot, crew) : botId ? leastUsedShape(botId, []) : "flame"}
           wear={bot ? wearOf(bot, crew) : NO_WEAR}
           finish={size < PLUSH_FROM ? "smooth" : DEFAULT_FINISH}
           gaze={gaze}

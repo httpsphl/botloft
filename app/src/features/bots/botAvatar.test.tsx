@@ -32,7 +32,7 @@ afterEach(() => {
 const lastConfig = () => draws.mock.calls.at(-1)?.[3];
 
 describe("a bot's mascot", () => {
-  test("is the toy of its bot's shape, in its crew's wear, and the chief wears the crown", async () => {
+  test("is the toy of its bot's shape, in its crew's wear, and the chief is the star in the crown", async () => {
     const fake = new FakeBotloft();
     const crew = fake.addCrew("Studio");
     const writer = fake.addBot(crew.id, "Writer");
@@ -54,6 +54,8 @@ describe("a bot's mascot", () => {
     await waitFor(() =>
       expect(lastConfig()?.wear).toMatchObject({ hat: "crown", glasses: "round" }),
     );
+    // Leading, it is the star (spec 44.2).
+    expect(lastConfig()?.typeKey).toContain("star");
   });
 
   test("the Maker is its white sparkle, and the app icon keeps the flame", () => {

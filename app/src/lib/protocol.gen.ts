@@ -189,10 +189,12 @@ width: number, height: number, };
 export type FoundLogos = { candidates: Array<LogoCandidate>, };
 
 /**
- * The shape of an agent's toy (spec 44.2). `flame` is Botloft's own;
- * the rest come from the `bot-avatars` package the app draws with.
+ * The shape of an agent's toy (spec 44.2): the kind of work it does, the
+ * star for a crew's chief and the flame for any other. `flame` is
+ * Botloft's own; the rest come from the `bot-avatars` package the app
+ * draws with.
  */
-export type BotShape = "flame" | "circle" | "clover" | "flower" | "star" | "ghost" | "square" | "drop" | "cloud" | "pill" | "hexagon" | "triangle" | "blob" | "cat";
+export type BotShape = "flame" | "circle" | "clover" | "flower" | "star" | "ghost" | "square" | "drop" | "cloud" | "pill" | "hexagon" | "triangle" | "blob" | "cat" | "pebble" | "puddle";
 
 /**
  * A hat on the toy (spec 44.3).
@@ -890,7 +892,7 @@ export type BotsCreateParams = { crewId: CrewId, name: string, role: string, ins
  */
 color?: string, 
 /**
- * The toy's shape; one the crew uses least when absent (spec 44.2).
+ * The toy's shape; the one its role says when absent (spec 44.2).
  */
 shape?: BotShape, 
 /**
