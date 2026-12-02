@@ -30,6 +30,7 @@ import { FakeKeys } from "./fakeKeys";
 import { FakeLesson } from "./fakeLesson";
 import { FakeLogins } from "./fakeLogins";
 import { FakeMaker } from "./fakeMaker";
+import { mascotHandlers } from "./fakeMascot";
 import { FakeMcp } from "./fakeMcp";
 import { mobileHandlers } from "./fakeMobile";
 import { FakeSites } from "./fakePermissions";
@@ -376,6 +377,7 @@ export class FakeBotloft implements BotloftApi {
     }),
     ...crewHandlers(this),
     ...crewLogoHandlers(this),
+    ...mascotHandlers(this),
     ...crewOrderHandlers(this),
     ...botHandlers(this),
     ...catalogHandlers(this),

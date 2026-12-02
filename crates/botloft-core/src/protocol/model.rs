@@ -3,7 +3,8 @@
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Activity, BackgroundTask, BotEffort, ContextUsage, CrewLogo, LogoBackground, ModelEffort,
+    Activity, BackgroundTask, BotEffort, BotShape, ContextUsage, CrewLogo, LogoBackground,
+    ModelEffort, Wear,
 };
 use crate::ids::{BotId, CrewId};
 
@@ -38,6 +39,10 @@ pub struct Crew {
     /// The background the owner chose for the logo; `null` picks it from
     /// the logo's tone.
     pub logo_background: Option<LogoBackground>,
+    /// What every agent of the crew wears on its toy, unless it has its own
+    /// (spec 44.3).
+    #[serde(default)]
+    pub wear: Wear,
     /// [`MAKER_CREW`] for the crew Botloft keeps for the Maker (spec 36.2),
     /// which the app does not list with the owner's crews; `null` for the
     /// owner's own.
@@ -165,6 +170,12 @@ pub struct Bot {
     pub instructions: String,
     /// Avatar color, `#RRGGBB`.
     pub color: String,
+    /// The shape of its toy (spec 44.2).
+    #[serde(default = "flame")]
+    pub shape: BotShape,
+    /// What its toy wears; `null` wears the crew's (spec 44.3).
+    #[serde(default)]
+    pub wear: Option<Wear>,
     pub paused: bool,
     pub permission_mode: PermissionMode,
     /// The agent behind the bot.
@@ -291,4 +302,9 @@ pub struct FolderRecycled {
     pub path: String,
     /// Why the folder is still there; `null` when it is in the bin.
     pub error: Option<String>,
+}
+
+/// The shape of a bot sent without one, by a daemon older than spec 44.
+fn flame() -> BotShape {
+    BotShape::Flame
 }

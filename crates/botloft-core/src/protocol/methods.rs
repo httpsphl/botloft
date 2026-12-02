@@ -4,7 +4,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use super::{AgentKind, BotModel, DeliveryBacklog, PermissionMode};
+use super::{AgentKind, BotModel, BotShape, DeliveryBacklog, PermissionMode};
 use crate::ids::{BotId, CrewId, DeviceId};
 
 /// Identifies the connecting app in `session.hello`.
@@ -338,6 +338,10 @@ pub struct BotsCreateParams {
     #[serde(default)]
     #[cfg_attr(test, ts(optional))]
     pub color: Option<String>,
+    /// The toy's shape; one the crew uses least when absent (spec 44.2).
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub shape: Option<BotShape>,
     /// The account's default when absent.
     #[serde(default)]
     #[cfg_attr(test, ts(optional))]

@@ -149,6 +149,7 @@ mod tests {
             color: None,
             logo: None,
             logo_background: None,
+            wear: botloft_core::protocol::Wear::default(),
             auto_mode: false,
             system: None,
             created_at: 0,

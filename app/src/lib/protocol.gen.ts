@@ -189,6 +189,36 @@ width: number, height: number, };
 export type FoundLogos = { candidates: Array<LogoCandidate>, };
 
 /**
+ * The shape of an agent's toy (spec 44.2). `flame` is Botloft's own;
+ * the rest come from the `bot-avatars` package the app draws with.
+ */
+export type BotShape = "flame" | "circle" | "clover" | "flower" | "star" | "ghost" | "square" | "drop" | "cloud" | "pill" | "hexagon" | "triangle" | "blob" | "cat";
+
+/**
+ * A hat on the toy (spec 44.3).
+ */
+export type Hat = "none" | "beret" | "beanie" | "party" | "crown";
+
+/**
+ * Glasses on the toy (spec 44.3).
+ */
+export type Glasses = "none" | "round" | "square" | "shades";
+
+/**
+ * What a toy wears (spec 44.3). A crew's is what each of its agents
+ * wears, unless the agent has its own.
+ */
+export type Wear = { hat: Hat, glasses: Glasses, headphones: boolean, };
+
+export type BotsSetMascotParams = { botId: BotId, shape: BotShape, 
+/**
+ * The agent's own wear; `null` wears the crew's.
+ */
+wear: Wear | null, };
+
+export type CrewsSetWearParams = { crewId: CrewId, wear: Wear, };
+
+/**
  * A group of bots that can message each other and share a folder.
  */
 export type Crew = { id: CrewId, name: string, 
@@ -228,6 +258,11 @@ logo: CrewLogo | null,
  * the logo's tone.
  */
 logoBackground: LogoBackground | null, 
+/**
+ * What every agent of the crew wears on its toy, unless it has its own
+ * (spec 44.3).
+ */
+wear: Wear, 
 /**
  * [`MAKER_CREW`] for the crew Botloft keeps for the Maker (spec 36.2),
  * which the app does not list with the owner's crews; `null` for the
@@ -458,7 +493,15 @@ slug: string, role: string, instructions: string,
 /**
  * Avatar color, `#RRGGBB`.
  */
-color: string, paused: boolean, permissionMode: PermissionMode, 
+color: string, 
+/**
+ * The shape of its toy (spec 44.2).
+ */
+shape: BotShape, 
+/**
+ * What its toy wears; `null` wears the crew's (spec 44.3).
+ */
+wear: Wear | null, paused: boolean, permissionMode: PermissionMode, 
 /**
  * The agent behind the bot.
  */
@@ -846,6 +889,10 @@ export type BotsCreateParams = { crewId: CrewId, name: string, role: string, ins
  * Avatar color `#RRGGBB`; the next palette color when absent.
  */
 color?: string, 
+/**
+ * The toy's shape; one the crew uses least when absent (spec 44.2).
+ */
+shape?: BotShape, 
 /**
  * The account's default when absent.
  */
@@ -3976,6 +4023,8 @@ export interface RpcMethods {
   "crews.findLogo": { params: CrewsFindLogoParams; result: FoundLogos };
   "crews.order": { params: undefined; result: CrewOrder };
   "crews.setOrder": { params: CrewOrder; result: CrewOrder };
+  "bots.setMascot": { params: BotsSetMascotParams; result: Bot };
+  "crews.setWear": { params: CrewsSetWearParams; result: Crew };
   "crews.setPaused": { params: CrewsSetPausedParams; result: Crew };
   "crews.setAutoMode": { params: CrewsSetAutoModeParams; result: Crew };
   "crews.setWorkFolder": { params: CrewsSetWorkFolderParams; result: Crew };

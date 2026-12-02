@@ -51,6 +51,8 @@ mod imports;
 mod keys;
 #[path = "export_logins.rs"]
 mod logins;
+#[path = "export_mascot.rs"]
+mod mascot;
 #[path = "export_mcp.rs"]
 mod mcp;
 #[path = "export_mobile.rs"]
@@ -165,6 +167,7 @@ fn export_bindings() {
     out.decl::<ConversationId>();
     out.decl::<DeviceId>();
     crew_logo::decls(&mut out);
+    mascot::decls(&mut out);
     out.decl::<Crew>();
     crew_order::decls(&mut out);
     out.decl::<Build>();
@@ -368,6 +371,7 @@ fn export_bindings() {
     );
     crew_logo::methods(&mut out);
     crew_order::methods(&mut out);
+    mascot::methods(&mut out);
     out.method(
         method::CREWS_SET_PAUSED,
         &out.name::<CrewsSetPausedParams>(),

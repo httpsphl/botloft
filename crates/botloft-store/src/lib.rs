@@ -33,6 +33,7 @@ mod history;
 mod imports;
 mod key_scan;
 mod light;
+mod mascot;
 mod mcp_servers;
 mod messages;
 mod migrate;
@@ -223,6 +224,7 @@ pub(crate) mod tests {
                 color: None,
                 logo: None,
                 logo_background: None,
+                wear: botloft_core::protocol::Wear::default(),
                 auto_mode: false,
                 system: None,
                 created_at: 0,
@@ -241,6 +243,8 @@ pub(crate) mod tests {
                         role: String::new(),
                         instructions: String::new(),
                         color: "#FF7A59".to_owned(),
+                        shape: None,
+                        wear: None,
                         paused: false,
                         permission_mode: botloft_core::protocol::PermissionMode::Default,
                         agent: botloft_core::protocol::AgentKind::Claude,

@@ -5,6 +5,7 @@ import type { FakeBotloft, Handlers } from "./fake";
 import { botHandlers } from "./fakeBots";
 import { crewHandlers } from "./fakeCrews";
 import { conflict, notFound } from "./fakeRules";
+import { NO_WEAR } from "./mascot";
 import type { ApprovalId, Bot, Build, BuildId, Crew, CrewId, Schedule } from "./protocol.gen";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -46,6 +47,7 @@ export class FakeMaker {
       color: null,
       logo: null,
       logoBackground: null,
+      wear: NO_WEAR,
       paused: false,
       autoMode: false,
       system: "maker",
@@ -58,6 +60,7 @@ export class FakeMaker {
       crewId: crew.id,
       name: "Maker",
       role: "Builds and tunes your crews",
+      shape: "flame",
       instructions: "",
       color: "#FFFFFF",
       model: "opus",

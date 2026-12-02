@@ -34,6 +34,7 @@ pub mod keys;
 pub mod lead;
 pub mod limits;
 pub mod maker;
+pub mod mascot;
 pub mod mcp;
 pub mod mcp_claude;
 pub mod mcp_state;

@@ -62,6 +62,7 @@ pub fn create(daemon: &Daemon, params: CrewsCreateParams) -> ApiResult<Crew> {
         color: None,
         logo: None,
         logo_background: None,
+        wear: botloft_core::protocol::Wear::default(),
         system: None,
         created_at: now_ms(),
         archived_at: None,

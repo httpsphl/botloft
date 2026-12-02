@@ -49,6 +49,7 @@ async fn agy_bot() -> Agy {
             role: String::new(),
             instructions: "Keep notes.".into(),
             color: None,
+            shape: None,
             model: None,
             agent: Some(AgentKind::Agy),
         },
@@ -438,6 +439,7 @@ async fn an_agy_bot_starts_without_claude_code_and_a_claude_bot_stays_offline() 
                 role: String::new(),
                 instructions: String::new(),
                 color: None,
+                shape: None,
                 model: None,
                 agent,
             },
@@ -537,6 +539,7 @@ async fn new_bots_and_the_chief_follow_the_default_agent() {
         role: String::new(),
         instructions: String::new(),
         color: None,
+        shape: None,
         model: None,
         agent,
     };
