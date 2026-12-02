@@ -197,4 +197,21 @@ export const bots: Messages["bots"] = {
     crewsRemoveFailed: "No se pudo quitar el acceso",
     crewsKinds: { talk: "hablar", read: "leer archivos", edit: "editar archivos" },
   },
+  wear: {
+    title: "Accesorios",
+    sameAsCrew: "Los del equipo",
+    own: "Propios",
+    hat: "Sombrero",
+    hats: { none: "Ninguno", beret: "Boina", beanie: "Gorro", party: "De fiesta" },
+    glasses: "Gafas",
+    glassesKinds: { none: "Ninguna", round: "Redondas", square: "Cuadradas", shades: "De sol" },
+    headphones: "Auriculares",
+    off: "Sin",
+    on: "Con",
+    chiefCrown: "Como jefe del equipo, lleva la corona.",
+    crewTitle: "Accesorios del equipo",
+    crewHint:
+      "Todo agente del equipo los lleva, salvo los que tienen los suyos. El jefe lleva la corona.",
+    shapeNote: "La forma viene de la función: cada tipo de trabajo tiene la suya.",
+  },
 };

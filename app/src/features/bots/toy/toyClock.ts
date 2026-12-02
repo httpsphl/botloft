@@ -9,7 +9,8 @@
 // sleeping one stirs, so a still crew does not look frozen: one at a
 // time, and never more than two at once. A moment ends with the mascot
 // turned back to the front, on the ground and with its eyes open, so a
-// still one never holds a glance to the side or hangs in a jump. Nothing
+// still one never holds a glance to the side or hangs in a jump; one with
+// the cursor resting near it ends on the cursor instead (its gaze). Nothing
 // moves while the window is out of sight or has no focus, or with less
 // motion; a mascot scrolled out of view is not stepped.
 
@@ -41,6 +42,15 @@ export interface Toy {
   /** Draws the rig's pose; `still` when no motion follows. */
   draw(still: boolean): void;
   root: Element;
+  /** What it looks at as it holds still, in place of the front: the cursor near it (toyPointer.ts). */
+  gaze?: Gaze | null;
+}
+
+/** Where the rig's head and eyes turn: -1 to 1 across its head, and how hard. */
+export interface Gaze {
+  x: number;
+  y: number;
+  strength: number;
 }
 
 interface Ticking {
@@ -69,6 +79,8 @@ const AT_ONCE = 2;
 /** Turning back to the front: at least this long, and never longer than that. */
 const SETTLE_MIN_MS = 500;
 const SETTLE_MAX_MS = 3000;
+/** How far, in radians, a mascot holding a gaze may have its head turned (the package's 22°, and a little). */
+const HELD_TURN = 0.45;
 /** How often, in seconds, an awake mascot jumps in its moments, as the package has it. */
 const JUMP_EVERY_S = 8;
 
@@ -92,17 +104,21 @@ function moving(one: Ticking, now: number): boolean {
   return one.seen && (one.always || now < one.until);
 }
 
-/** Facing front, on the ground, unsquashed, its eyes open and on the owner. */
-export function atRest(pose: RestPose): boolean {
+/**
+ * Facing front, on the ground, unsquashed, its eyes open and on the owner.
+ * `held`: on a gaze instead, so its head may be turned as far as the package
+ * turns it to a pointer (22°), and its eyes anywhere.
+ */
+export function atRest(pose: RestPose, held = false): boolean {
   const turned = Math.abs(Math.atan2(Math.sin(pose.yaw), Math.cos(pose.yaw)));
   return (
-    turned < 0.05 &&
+    turned < (held ? HELD_TURN : 0.05) &&
     Math.abs(pose.y) < 4 &&
     Math.abs(pose.sx - 1) < 0.04 &&
     Math.abs(pose.sy - 1) < 0.04 &&
     pose.blinkL < 0.1 &&
     pose.blinkR < 0.1 &&
-    Math.hypot(pose.lookX, pose.lookY) < 1.2
+    (held || Math.hypot(pose.lookX, pose.lookY) < 1.2)
   );
 }
 
@@ -114,11 +130,13 @@ function loosen(one: Ticking): void {
   one.toy.sim.setJump({ every: JUMP_EVERY_S });
 }
 
-/** Turns back to the front: head and eyes on the middle of its face, no new jump. */
+/** Turns back to the front (or to its gaze): head and eyes on the middle of its face, no new jump. */
 function settle(one: Ticking, now: number): void {
   one.settling = now;
   one.toy.sim.setTurn(0);
-  one.toy.sim.setPointer(0, 0, 1);
+  const gaze = one.toy.gaze;
+  if (gaze) one.toy.sim.setPointer(gaze.x, gaze.y, gaze.strength);
+  else one.toy.sim.setPointer(0, 0, 1);
   one.toy.sim.setJump({ every: 0 });
 }
 
@@ -146,7 +164,9 @@ function step(): void {
     if (!one.loose) continue;
     if (one.settling === null) settle(one, now);
     const waited = now - (one.settling ?? now);
-    const done = (waited >= SETTLE_MIN_MS && atRest(one.toy.sim.pose)) || waited >= SETTLE_MAX_MS;
+    const done =
+      (waited >= SETTLE_MIN_MS && atRest(one.toy.sim.pose, Boolean(one.toy.gaze))) ||
+      waited >= SETTLE_MAX_MS;
     if (one.seen && !done) {
       advance(one, now);
       any = true;

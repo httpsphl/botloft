@@ -12,7 +12,7 @@
 
 import { useRef } from "react";
 import { leastUsedShape, NO_WEAR, shapeOf, wearOf } from "../../lib/mascot";
-import type { BotId } from "../../lib/protocol.gen";
+import type { BotId, BotShape, Wear } from "../../lib/protocol.gen";
 import { useOptionalApp } from "../../store/context";
 import { FlameAvatar } from "./FlameAvatar";
 import { useFlame } from "./flame";
@@ -46,6 +46,8 @@ export function BotAvatar({
   face = null,
   maker: asked = false,
   scene: _scene = false,
+  shape: givenShape,
+  wear: givenWear,
 }: {
   color: string;
   size?: number;
@@ -67,6 +69,10 @@ export function BotAvatar({
   maker?: boolean;
   /** The flame's Maker drew its flow behind it here; the sparkle needs none. */
   scene?: boolean;
+  /** A shape in place of its bot's, as a dialog previews. */
+  shape?: BotShape | undefined;
+  /** A wear in place of its bot's, as a dialog previews. */
+  wear?: Wear | undefined;
 }) {
   const bot = useOptionalApp((state) => (botId ? state.bots[botId] : undefined), undefined);
   const crew = useOptionalApp((state) => (bot ? state.crews[bot.crewId] : undefined), undefined);
@@ -107,8 +113,10 @@ export function BotAvatar({
         <ToyAvatar
           {...common}
           color={chosen}
-          shape={bot ? shapeOf(bot, crew) : botId ? leastUsedShape(botId, []) : "flame"}
-          wear={bot ? wearOf(bot, crew) : NO_WEAR}
+          shape={
+            givenShape ?? (bot ? shapeOf(bot, crew) : botId ? leastUsedShape(botId, []) : "flame")
+          }
+          wear={givenWear ?? (bot ? wearOf(bot, crew) : NO_WEAR)}
           finish={size < PLUSH_FROM ? "smooth" : DEFAULT_FINISH}
           gaze={gaze}
         />

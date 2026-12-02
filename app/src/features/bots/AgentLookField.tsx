@@ -1,0 +1,123 @@
+// How an agent looks, in its dialog (spec 44): its toy as it will be, over
+// the colors to pick from, and what it wears: its crew's, or its own. The
+// shape is not picked: it comes from the agent's work (spec 44.2), and a
+// chief is the star in the crown.
+
+import { Check, Pipette } from "lucide-react";
+import { useState } from "react";
+import { useT } from "../../i18n";
+import { NO_WEAR, wearOf } from "../../lib/mascot";
+import { AVATAR_PALETTE, type BotShape, type Crew, type Wear } from "../../lib/protocol.gen";
+import { BotAvatar } from "./BotAvatar";
+import { ColorPicker } from "./ColorPicker";
+import { WearPicker } from "./WearPicker";
+
+/** The preview before a color is picked: the daemon gives one when it is not. */
+export const UNSET_COLOR = "#8a8a84";
+
+export function AgentLookField({
+  color,
+  onColor,
+  editing,
+  botId,
+  shape,
+  crew,
+  wear,
+  onWear,
+}: {
+  color: string | undefined;
+  onColor(color: string): void;
+  editing: boolean;
+  /** The agent being edited, to know whether it leads its crew. */
+  botId: string | undefined;
+  /** Its shape; a new agent's comes from its role once it is made. */
+  shape: BotShape | undefined;
+  crew: Pick<Crew, "leadBotId" | "wear"> | undefined;
+  /** Its own wear; `null` wears its crew's. */
+  wear: Wear | null;
+  onWear(wear: Wear | null): void;
+}) {
+  const t = useT();
+  const words = t.bots.wear;
+  const custom = color !== undefined && !(AVATAR_PALETTE as readonly string[]).includes(color);
+  const [picking, setPicking] = useState(custom);
+  const chief = Boolean(botId) && crew?.leadBotId === botId;
+  const worn = wearOf({ id: botId ?? "", wear }, crew);
+  const look = { shape: chief ? "star" : (shape ?? "flame"), wear: worn } as const;
+  return (
+    <>
+      <fieldset className="flex flex-col items-center gap-3 pt-1">
+        <legend className="sr-only">{t.bots.dialog.color}</legend>
+        <span key={color ?? "unset"} className="animate-pop">
+          <BotAvatar color={color ?? UNSET_COLOR} size={72} mood="awake" {...look} />
+        </span>
+        <div className="flex flex-wrap items-center justify-center gap-1.5">
+          {AVATAR_PALETTE.map((swatch) => (
+            <button
+              key={swatch}
+              type="button"
+              aria-label={t.bots.dialog.swatch(swatch)}
+              aria-pressed={color === swatch}
+              onClick={() => onColor(swatch)}
+              className={`relative rounded-lg p-0.5 ${color === swatch ? "ring-2 ring-accent" : ""}`}
+            >
+              <BotAvatar color={swatch} size={26} shape={look.shape} wear={NO_WEAR} />
+              {color === swatch && (
+                <Check aria-hidden size={12} className="absolute right-0 bottom-0 text-white" />
+              )}
+            </button>
+          ))}
+          <button
+            type="button"
+            aria-label={t.bots.dialog.custom}
+            title={t.bots.dialog.custom}
+            aria-expanded={picking}
+            aria-pressed={custom}
+            onClick={() => setPicking(!picking)}
+            className={`relative flex size-[30px] items-center justify-center rounded-lg ${
+              custom
+                ? "ring-2 ring-accent"
+                : "border border-line-strong border-dashed text-muted hover:text-ink"
+            }`}
+          >
+            {custom && color ? (
+              <BotAvatar color={color} size={26} shape={look.shape} wear={NO_WEAR} />
+            ) : (
+              <Pipette aria-hidden size={14} />
+            )}
+          </button>
+        </div>
+        {picking && <ColorPicker value={color ?? AVATAR_PALETTE[0]} onChange={onColor} />}
+        {!editing && color === undefined && (
+          <p className="text-center text-muted text-xs">{t.bots.dialog.colorUnset}</p>
+        )}
+        <p className="text-center text-muted text-xs">{words.shapeNote}</p>
+      </fieldset>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 font-medium text-sm">{words.title}</legend>
+        <div className="flex gap-1.5">
+          {[
+            { own: false, label: words.sameAsCrew },
+            { own: true, label: words.own },
+          ].map((option) => (
+            <button
+              key={option.label}
+              type="button"
+              aria-pressed={(wear !== null) === option.own}
+              onClick={() => onWear(option.own ? (wear ?? crew?.wear ?? NO_WEAR) : null)}
+              className={`rounded-lg border px-2.5 py-1 text-xs ${
+                (wear !== null) === option.own
+                  ? "border-accent bg-accent text-white"
+                  : "border-line-strong text-ink-soft hover:text-ink"
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        {wear !== null && <WearPicker value={wear} onChange={onWear} />}
+        {chief && <p className="text-muted text-xs">{words.chiefCrown}</p>}
+      </fieldset>
+    </>
+  );
+}

@@ -1,22 +1,21 @@
-import { Check, Pipette } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useT } from "../../i18n";
 import { errorText } from "../../lib/api";
 import {
   type AgentKind,
-  AVATAR_PALETTE,
   type Bot,
   type BotModel,
   type CrewId,
   FIELD_LIMITS,
+  type Wear,
 } from "../../lib/protocol.gen";
 import { useApi, useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { SelectField, TextArea, TextField } from "../../ui/Field";
 import { Toggle } from "../account/settingsParts";
+import { AgentLookField, UNSET_COLOR } from "./AgentLookField";
 import { BotAvatar } from "./BotAvatar";
-import { ColorPicker } from "./ColorPicker";
 import { useIsMaker } from "./useIsMaker";
 
 const MODELS: BotModel[] = ["default", "fable", "opus", "sonnet", "haiku"];
@@ -26,9 +25,6 @@ const CLAUDE_ONLY: AgentKind[] = ["claude"];
 type Props = { onClose(): void } & ({ crewId: CrewId; bot?: undefined } | { bot: Bot });
 
 /** Creates a bot in `crewId`, or edits `bot`. */
-/** The preview before a color is picked: the daemon gives one when it is not. */
-const UNSET_COLOR = "#8a8a84";
-
 export function BotDialog(props: Props) {
   const t = useT();
   const api = useApi();
@@ -42,8 +38,10 @@ export function BotDialog(props: Props) {
   const [role, setRole] = useState(editing?.role ?? "");
   const [instructions, setInstructions] = useState(editing?.instructions ?? "");
   const [color, setColor] = useState<string | undefined>(editing?.color);
-  const custom = color !== undefined && !(AVATAR_PALETTE as readonly string[]).includes(color);
-  const [picking, setPicking] = useState(custom);
+  // Its own wear, or `null` for its crew's (spec 44.3).
+  const [wear, setWear] = useState<Wear | null>(editing?.wear ?? null);
+  const crewId = props.bot ? props.bot.crewId : props.crewId;
+  const crew = useApp((state) => state.crews[crewId]);
   const [model, setModel] = useState<BotModel>(editing?.model ?? "default");
   // One command prefix per line, for a bot whose agent cannot ask (spec 30).
   const [commands, setCommands] = useState((editing?.allowedCommands ?? []).join("\n"));
@@ -83,6 +81,9 @@ export function BotDialog(props: Props) {
           // The bot restarts on it once nothing is in progress.
           bot = await api.call("bots.setModel", { botId: editing.id, model });
         }
+        if (!maker && JSON.stringify(wear) !== JSON.stringify(editing.wear)) {
+          bot = await api.call("bots.setMascot", { botId: bot.id, shape: bot.shape, wear });
+        }
       } else {
         bot = await api.call("bots.create", {
           crewId: props.crewId,
@@ -93,6 +94,9 @@ export function BotDialog(props: Props) {
           ...(runsOn === "claude" && model !== "default" && { model }),
           ...(runsOn !== "claude" && { agent: runsOn }),
         });
+        if (wear !== null) {
+          bot = await api.call("bots.setMascot", { botId: bot.id, shape: bot.shape, wear });
+        }
       }
       putBot(bot);
       selectBot(bot.id);
@@ -124,54 +128,18 @@ export function BotDialog(props: Props) {
             <BotAvatar color={color ?? UNSET_COLOR} size={72} mood="awake" maker />
           </div>
         )}
-        {/* The agent as it will look, over the colors to pick from. */}
+        {/* The agent as it will look, over the colors and what it wears. */}
         {!maker && (
-          <fieldset className="flex flex-col items-center gap-3 pt-1">
-            <legend className="sr-only">{t.bots.dialog.color}</legend>
-            <span key={color ?? "unset"} className="animate-pop">
-              <BotAvatar color={color ?? UNSET_COLOR} size={72} mood="awake" />
-            </span>
-            <div className="flex flex-wrap items-center justify-center gap-1.5">
-              {AVATAR_PALETTE.map((swatch) => (
-                <button
-                  key={swatch}
-                  type="button"
-                  aria-label={t.bots.dialog.swatch(swatch)}
-                  aria-pressed={color === swatch}
-                  onClick={() => setColor(swatch)}
-                  className={`relative rounded-lg p-0.5 ${color === swatch ? "ring-2 ring-accent" : ""}`}
-                >
-                  <BotAvatar color={swatch} size={26} />
-                  {color === swatch && (
-                    <Check aria-hidden size={12} className="absolute right-0 bottom-0 text-white" />
-                  )}
-                </button>
-              ))}
-              <button
-                type="button"
-                aria-label={t.bots.dialog.custom}
-                title={t.bots.dialog.custom}
-                aria-expanded={picking}
-                aria-pressed={custom}
-                onClick={() => setPicking(!picking)}
-                className={`relative flex size-[30px] items-center justify-center rounded-lg ${
-                  custom
-                    ? "ring-2 ring-accent"
-                    : "border border-line-strong border-dashed text-muted hover:text-ink"
-                }`}
-              >
-                {custom && color ? (
-                  <BotAvatar color={color} size={26} />
-                ) : (
-                  <Pipette aria-hidden size={14} />
-                )}
-              </button>
-            </div>
-            {picking && <ColorPicker value={color ?? AVATAR_PALETTE[0]} onChange={setColor} />}
-            {!editing && color === undefined && (
-              <p className="text-center text-muted text-xs">{t.bots.dialog.colorUnset}</p>
-            )}
-          </fieldset>
+          <AgentLookField
+            color={color}
+            onColor={setColor}
+            editing={Boolean(editing)}
+            botId={editing?.id}
+            shape={editing?.shape}
+            crew={crew}
+            wear={wear}
+            onWear={setWear}
+          />
         )}
         {!maker && (
           <div className="grid grid-cols-[1fr_1.4fr] gap-3">

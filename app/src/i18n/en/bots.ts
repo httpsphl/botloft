@@ -202,4 +202,21 @@ export const bots = {
     crewsRemoveFailed: "Could not take it back",
     crewsKinds: { talk: "talk", read: "read files", edit: "edit files" },
   },
+  wear: {
+    title: "Accessories",
+    sameAsCrew: "The crew's",
+    own: "Its own",
+    hat: "Hat",
+    hats: { none: "None", beret: "Beret", beanie: "Beanie", party: "Party hat" },
+    glasses: "Glasses",
+    glassesKinds: { none: "None", round: "Round", square: "Square", shades: "Shades" },
+    headphones: "Headphones",
+    off: "Off",
+    on: "On",
+    chiefCrown: "As the crew's chief, it wears the crown.",
+    crewTitle: "The crew's accessories",
+    crewHint:
+      "Every agent of the crew wears them, unless it has its own. The chief wears the crown.",
+    shapeNote: "The shape comes from the role: each kind of work has its own.",
+  },
 };
