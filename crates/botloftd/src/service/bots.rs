@@ -64,6 +64,9 @@ pub fn create(daemon: &Daemon, params: BotsCreateParams) -> ApiResult<Bot> {
     let store = daemon.store();
     let crew = crews::active(&store, &params.crew_id)?;
     super::maker::refuse(&crew, "works alone in its crew")?;
+    if params.lead == Some(true) {
+        return super::lead::create_new_chief(daemon, store, crew, new);
+    }
     let record = insert(daemon, &store, &crew, BotId::generate(), new)?;
     let bot = changed(daemon, &store, &crew, record);
     daemon.supervisor.wake();

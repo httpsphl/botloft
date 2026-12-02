@@ -52,6 +52,7 @@ async fn agy_bot() -> Agy {
             shape: None,
             model: None,
             agent: Some(AgentKind::Agy),
+            lead: None,
         },
     )
     .expect("agy bot");
@@ -442,6 +443,7 @@ async fn an_agy_bot_starts_without_claude_code_and_a_claude_bot_stays_offline() 
                 shape: None,
                 model: None,
                 agent,
+                lead: None,
             },
         )
         .expect("bot")
@@ -542,6 +544,7 @@ async fn new_bots_and_the_chief_follow_the_default_agent() {
         shape: None,
         model: None,
         agent,
+        lead: None,
     };
     // Nothing chosen: Claude Code, until the owner says otherwise.
     assert_eq!(

@@ -38,6 +38,7 @@ fn bot(parts: &Parts, crew: &Crew) -> botloft_core::protocol::Bot {
             shape: None,
             model: None,
             agent: None,
+            lead: None,
         },
     )
     .expect("bot")

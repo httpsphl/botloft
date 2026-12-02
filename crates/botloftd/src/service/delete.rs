@@ -35,8 +35,11 @@ pub fn bot(daemon: &Daemon, params: BotsDeleteParams) -> ApiResult<BotDeleted> {
     stop(daemon, &record.id);
 
     if lead::is_lead(&crew, &record.id) {
-        // The crew lost its chief with the bot.
-        crews::changed(daemon, crews::find(&store, &crew.id)?);
+        // The crew lost its chief with the bot. Its daily summary went with
+        // it; any other one waits, off, for the next chief.
+        let crew = crews::find(&store, &crew.id)?;
+        super::chief_summary::follow_chief(daemon, &store, &crew);
+        crews::changed(daemon, crew);
     }
     let deleted = BotDeleted {
         bot_id: record.id,

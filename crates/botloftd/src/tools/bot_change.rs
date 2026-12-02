@@ -132,11 +132,10 @@ fn target(daemon: &Daemon, caller: &BotId, handle: Option<&str>) -> ApiResult<Bo
         return Ok(me);
     }
     if !lead::is_lead(&crew, caller) {
-        return Err(ApiError::Conflict(
-            "only the crew's chief can change another bot; ask the chief with send_message, \
-             or leave out `bot` to change yourself"
-                .into(),
-        ));
+        return Err(ApiError::Conflict(format!(
+            "{}, or leave out `bot` to change yourself",
+            lead::not_the_chief(&crew, "change another bot")
+        )));
     }
     let found = match handle.as_str() {
         "" => None,

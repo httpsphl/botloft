@@ -915,7 +915,12 @@ model?: BotModel,
 /**
  * `claude` when absent.
  */
-agent?: AgentKind, };
+agent?: AgentKind, 
+/**
+ * `true` makes it the crew's chief from its first start; the chief
+ * before it, if any, stops leading (spec 10.2).
+ */
+lead?: boolean, };
 
 /**
  * Fields left out stay unchanged.

@@ -85,6 +85,16 @@ impl Store {
         Ok(())
     }
 
+    /// Hands a routine to another bot of its crew, as the daily summary
+    /// follows the crew's chief (spec 29.2).
+    pub fn move_routine(&self, id: &RoutineId, bot: &BotId, at: i64) -> Result<()> {
+        self.conn.execute(
+            "UPDATE routines SET bot_id = ?2, updated_at = ?3 WHERE id = ?1",
+            params![id.as_str(), bot.as_str(), at],
+        )?;
+        Ok(())
+    }
+
     /// The routine with its latest run.
     pub fn routine(&self, id: &RoutineId) -> Result<Option<Routine>> {
         let found = self

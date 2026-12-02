@@ -47,6 +47,7 @@ pub async fn setup() -> Setup {
             shape: None,
             model: None,
             agent: None,
+            lead: None,
         },
     )
     .expect("bot");
