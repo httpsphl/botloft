@@ -18,6 +18,7 @@ pub(super) fn to_notification(event: &Event) -> Option<String> {
         Event::BotState(state) => note(notification::BOT_STATE, state),
         Event::BotContext(context) => note(notification::BOT_CONTEXT, context),
         Event::BotBackground(tasks) => note(notification::BOT_BACKGROUND, tasks),
+        Event::BotTodos(todos) => note(notification::BOT_TODOS, todos),
         Event::BotRules(rules) => note(notification::BOT_RULES, rules),
         Event::BotDesktop(desktop) => note(notification::BOT_DESKTOP, desktop),
         Event::BotSites(sites) => note(notification::BOT_SITES, sites),

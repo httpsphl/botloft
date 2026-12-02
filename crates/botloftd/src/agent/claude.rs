@@ -22,6 +22,9 @@ const ALLOWED_TOOLS: &str = "mcp__botloft";
 const DISALLOWED_TOOLS: &str = "CronCreate,CronDelete,CronList,ScheduleWakeup,RemoteTrigger";
 /// Makes Claude Code load `CLAUDE.md` from `--add-dir` folders (spec 5).
 const ADDITIONAL_MEMORY: &str = "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD";
+/// Gives every model Claude Code's task list (`TaskCreate`, `TaskUpdate`):
+/// without it, the newer ones work without one (spec 45.3).
+const TODO_TOOLS: &str = "CLAUDE_CODE_ENABLE_TODO_TOOLS";
 /// Where permission requests go (spec 10.1).
 const PERMISSION_TOOL: &str = "mcp__botloft__permission_prompt";
 
@@ -126,8 +129,12 @@ impl Agent for ClaudeAgent {
     }
 
     fn extra_env(&self, _workspace: &Path) -> Vec<(OsString, OsString)> {
-        // Loads the work folder's CLAUDE.md with the bot's memory.
-        vec![(OsString::from(ADDITIONAL_MEMORY), OsString::from("1"))]
+        // Loads the work folder's CLAUDE.md with the bot's memory, and keeps
+        // the list of steps the app shows.
+        [ADDITIONAL_MEMORY, TODO_TOOLS]
+            .into_iter()
+            .map(|name| (OsString::from(name), OsString::from("1")))
+            .collect()
     }
 
     fn write_launch_files(&self, _files: &LaunchFiles<'_>) -> io::Result<()> {

@@ -420,6 +420,13 @@ export function applyEvent(state: AppState, event: ServerEvent): Partial<AppStat
       }
       return { bots: { ...state.bots, [bot.id]: { ...bot, background: event.params.tasks } } };
     }
+    case "bot.todos": {
+      const bot = state.bots[event.params.botId];
+      if (!bot) {
+        return null;
+      }
+      return { bots: { ...state.bots, [bot.id]: { ...bot, todos: event.params.todos } } };
+    }
     case "chat.item": {
       const { item, activity } = event.params;
       if (!state.bots[item.botId] || !activity) {

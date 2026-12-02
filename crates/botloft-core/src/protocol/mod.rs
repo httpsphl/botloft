@@ -95,6 +95,7 @@ mod search;
 mod session;
 mod settings;
 mod skills;
+mod todos;
 mod transfer;
 mod usage;
 mod versions;
@@ -143,6 +144,7 @@ pub use search::*;
 pub use session::*;
 pub use settings::*;
 pub use skills::*;
+pub use todos::*;
 pub use transfer::*;
 pub use usage::*;
 pub use versions::*;
@@ -377,6 +379,8 @@ pub mod notification {
     pub const CONVERSATION_CHANGED: &str = "conversation.changed";
     pub const BOT_CONTEXT: &str = "bot.context";
     pub const BOT_BACKGROUND: &str = "bot.background";
+    /// An agent's list of steps changed (spec 45).
+    pub const BOT_TODOS: &str = "bot.todos";
     pub const BOT_RULES: &str = "bot.rules";
     pub const BOT_DESKTOP: &str = "bot.desktop";
     pub const BOT_SITES: &str = "bot.sites";

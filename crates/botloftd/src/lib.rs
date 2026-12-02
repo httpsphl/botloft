@@ -62,6 +62,7 @@ pub mod skills;
 pub mod state;
 pub mod supervisor;
 pub mod titles;
+pub mod todos;
 pub mod tools;
 pub mod trash;
 pub mod tunnel;

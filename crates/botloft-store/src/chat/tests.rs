@@ -141,6 +141,7 @@ fn the_last_activity_skips_turn_ends() {
         error: None,
         stopped: false,
         quiet: false,
+        todos: None,
     });
     fx.store
         .insert_chat_item(&item(bot, turn, 8))
@@ -174,6 +175,7 @@ fn the_last_reply_is_found_behind_newer_items() {
         error: None,
         stopped: false,
         quiet: false,
+        todos: None,
     });
     fx.store
         .insert_chat_item(&item(bot, turn, 12))

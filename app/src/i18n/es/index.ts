@@ -37,6 +37,7 @@ import { setup } from "./setup";
 import { shell } from "./shell";
 import { skills } from "./skills";
 import { terminal } from "./terminal";
+import { todos } from "./todos";
 import { tools } from "./tools";
 import { updates } from "./updates";
 import { versions } from "./versions";
@@ -80,5 +81,6 @@ export const es: Messages = {
   setup,
   skills,
   terminal,
+  todos,
   tools,
 };

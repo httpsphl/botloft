@@ -17,6 +17,9 @@ pub(super) fn decls(out: &mut Out) {
     out.decl::<BackgroundKind>();
     out.decl::<BackgroundTask>();
     out.decl::<BotBackgroundChanged>();
+    out.decl::<TodoState>();
+    out.decl::<TodoItem>();
+    out.decl::<BotTodosChanged>();
     out.decl::<BotsStopTaskParams>();
     out.decl::<BotsSetEffortParams>();
 }
@@ -47,4 +50,6 @@ pub(super) fn notifications(out: &mut Out) {
         "  \"{}\": {background};",
         notification::BOT_BACKGROUND
     );
+    let todos = out.name::<BotTodosChanged>();
+    let _ = writeln!(out.text, "  \"{}\": {todos};", notification::BOT_TODOS);
 }

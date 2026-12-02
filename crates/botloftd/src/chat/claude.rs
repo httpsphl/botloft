@@ -115,13 +115,12 @@ fn assistant(daemon: &Daemon, bot: &Seat, generation: u64, event: &Value) {
     for block in blocks(event) {
         match block["type"].as_str() {
             Some("text") => sink::reply(daemon, bot, block["text"].as_str().unwrap_or_default()),
-            Some("tool_use") => sink::tool_started(
-                daemon,
-                bot,
-                block["id"].as_str().unwrap_or_default(),
-                block["name"].as_str().unwrap_or("tool"),
-                &block["input"],
-            ),
+            Some("tool_use") => {
+                let id = block["id"].as_str().unwrap_or_default();
+                let name = block["name"].as_str().unwrap_or("tool");
+                sink::tool_started(daemon, bot, id, name, &block["input"]);
+                crate::todos::started(daemon, bot, id, name, &block["input"]);
+            }
             _ => {}
         }
     }
@@ -137,16 +136,25 @@ fn replay(daemon: &Daemon, bot: &Seat, event: &Value) {
 }
 
 fn tool_results(daemon: &Daemon, bot: &Seat, event: &Value) {
-    for block in blocks(event) {
-        if block["type"] != "tool_result" {
-            continue;
-        }
+    let results: Vec<&Value> = blocks(event)
+        .iter()
+        .filter(|block| block["type"] == "tool_result")
+        .collect();
+    // Claude Code's own record of a result is the event's: it says which
+    // only when the event has one.
+    let record = match results.len() {
+        1 => &event["tool_use_result"],
+        _ => &Value::Null,
+    };
+    for block in results {
         let Some(id) = block["tool_use_id"].as_str() else {
             continue;
         };
         crate::screens::tool_done(daemon, bot, id);
         let failed = block["is_error"].as_bool() == Some(true);
-        sink::tool_finished(daemon, bot, id, failed, &result_text(&block["content"]));
+        let output = result_text(&block["content"]);
+        sink::tool_finished(daemon, bot, id, failed, &output);
+        crate::todos::finished(daemon, bot, id, failed, &output, record);
     }
 }
 

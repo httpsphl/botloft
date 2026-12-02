@@ -1,0 +1,14 @@
+/* An agent's list of steps (spec 45.2). A step done while the owner looks
+   shows its check with a short pop; steps that were done before stay still.
+   "Fewer animations" and Windows' own setting stop it (motion-less.css). */
+
+.todo-done {
+  animation: todo-done 200ms var(--ease-out) both;
+}
+
+@keyframes todo-done {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}

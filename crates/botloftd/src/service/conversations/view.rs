@@ -1,5 +1,6 @@
 //! What the app is told of a conversation: the stored one with what is
-//! live (its process, context and background), and `conversation.changed`.
+//! live (its process, context, background and list of steps), and
+//! `conversation.changed`.
 
 use std::sync::Arc;
 
@@ -52,6 +53,7 @@ pub(crate) fn view(daemon: &Daemon, store: &Store, record: ConversationRecord) -
     Conversation {
         context: daemon.contexts.get_in(&record.id),
         background: daemon.background.get_in(&record.id),
+        todos: daemon.todos.get_in(&record.id),
         title_by: record.title_by.as_deref().and_then(|by| by.parse().ok()),
         id: record.id,
         bot_id: record.bot_id,
