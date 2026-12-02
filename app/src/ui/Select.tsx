@@ -1,5 +1,6 @@
 import { Check, ChevronDown } from "lucide-react";
 import { type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from "react";
+import { usePresence } from "./presence";
 import { POPOVER, POPOVER_ITEM } from "./surface";
 import { useDismiss } from "./useDismiss";
 
@@ -21,6 +22,7 @@ export function Select<T extends string>({
   onChange(value: T): void;
 }) {
   const [open, setOpen] = useState(false);
+  const pop = usePresence(open);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -91,8 +93,10 @@ export function Select<T extends string>({
           className={`shrink-0 text-muted transition-transform duration-150 ${open ? "rotate-180" : ""}`}
         />
       </button>
-      {open && (
+      {pop.shown && (
         <div
+          data-leaving={pop.leaving || undefined}
+          inert={pop.leaving || undefined}
           ref={list}
           id={`${id}-list`}
           role="listbox"

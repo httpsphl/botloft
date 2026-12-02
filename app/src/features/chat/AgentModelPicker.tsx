@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "../../i18n";
 import type { AgentModel, Bot } from "../../lib/protocol.gen";
 import { useApi, useApp } from "../../store/context";
+import { usePresence } from "../../ui/presence";
 import { POPOVER } from "../../ui/surface";
 import { attempt } from "../../ui/toast";
 import { useDismiss } from "../../ui/useDismiss";
@@ -17,6 +18,7 @@ export function AgentModelPicker({ bot, onLater }: { bot: Bot; onLater(text: str
   const putBot = useApp((state) => state.putBot);
   const m = useT().chat.agentModel;
   const [open, setOpen] = useState(false);
+  const pop = usePresence(open);
   const [models, setModels] = useState<AgentModel[] | null>(null);
   const [failed, setFailed] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -59,8 +61,10 @@ export function AgentModelPicker({ bot, onLater }: { bot: Bot; onLater(text: str
 
   return (
     <div ref={root} className="relative min-w-0">
-      {open && (
+      {pop.shown && (
         <div
+          data-leaving={pop.leaving || undefined}
+          inert={pop.leaving || undefined}
           role="menu"
           aria-label={m.title}
           className={`absolute right-0 bottom-full mb-2 max-h-80 w-[22rem] max-w-[80vw] origin-bottom-right overflow-y-auto ${POPOVER}`}
