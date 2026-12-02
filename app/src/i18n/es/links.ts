@@ -29,6 +29,8 @@ export const links: Messages["links"] = {
   talksTo: "Habla con",
   heardBy: "Lo alcanzan",
   nobody: "Nadie todavía.",
+  /** The band of the map where the assistants are (spec 46). */
+  assistants: "Asistentes",
   members: "Sus agentes",
   linkTo: "Conectar con…",
   pickTitle: (what: string) => `Conectar ${what} con…`,

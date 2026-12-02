@@ -2,11 +2,15 @@
 
 import type { Messages } from "../../i18n";
 import type { Bot, BotId, Crew, CrewId, LinkEnd } from "../../lib/protocol.gen";
+import { isSolo } from "../../store/assistants";
 import type { Kinds } from "./graph";
 
 type Words = Messages["links"];
 
-/** A crew by its name; one agent by its name and its crew's. */
+/**
+ * A crew by its name; one agent by its name and its crew's; an assistant
+ * (spec 46), alone in its hidden crew, by its name.
+ */
 export function endName(
   end: LinkEnd,
   crews: Record<CrewId, Crew>,
@@ -17,7 +21,11 @@ export function endName(
     return crews[end.crewId]?.name ?? "";
   }
   const bot = bots[end.botId];
-  return bot ? words.oneAgent(bot.name, crews[bot.crewId]?.name ?? "") : "";
+  if (!bot) {
+    return "";
+  }
+  const crew = crews[bot.crewId];
+  return isSolo(crew) ? bot.name : words.oneAgent(bot.name, crew?.name ?? "");
 }
 
 /** "Talk · Change the files": changing files says reading too. */

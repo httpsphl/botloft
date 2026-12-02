@@ -48,7 +48,3 @@ export function useLinks(): Links {
   );
   return { links, set };
 }
-
-export function crewEnd(crewId: string): LinkEnd {
-  return { kind: "crew", crewId };
-}

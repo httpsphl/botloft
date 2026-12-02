@@ -1,7 +1,7 @@
 // One line of the map in the panel (spec 10.4): each way between the two
-// crews, what the whole crew may do there (one switch each, the same as
+// places, what the whole place may do there (one switch each, the same as
 // the chat's "always") and since when, the links of single agents, and
-// Unlink for all of it.
+// Unlink for all of it. An assistant (spec 46) is a whole place.
 
 import { Unlink, X } from "lucide-react";
 import { useId } from "react";
@@ -12,19 +12,30 @@ import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Switch } from "../../ui/Switch";
 import { notify } from "../../ui/toast";
-import { agentLinksOf, type Kinds, kindsOf, NOTHING, type Pair, wholeOf } from "./graph";
+import {
+  agentLinksOf,
+  type Kinds,
+  kindsOf,
+  NOTHING,
+  type Pair,
+  type Places,
+  placeEnd,
+  wholeOf,
+} from "./graph";
 import { endName, kindsText } from "./names";
 import { PanelHead } from "./PanelHead";
-import { crewEnd, type Links } from "./useLinks";
+import type { Links } from "./useLinks";
 
 const KINDS = ["talk", "read", "edit"] as const;
 
 export function PairPanel({
   pair,
+  places,
   set,
   onBack,
 }: {
   pair: Pair;
+  places: Places;
   set: Links["set"];
   onBack(): void;
 }) {
@@ -51,8 +62,8 @@ export function PairPanel({
   return (
     <div className="flex flex-col gap-5">
       <PanelHead title={words.line(a.name, b.name)} onBack={onBack} />
-      <Way from={a} to={b} links={ab} back={ba} set={set} />
-      <Way from={b} to={a} links={ba} back={ab} set={set} />
+      <Way from={a} to={b} links={ab} back={ba} places={places} set={set} />
+      <Way from={b} to={a} links={ba} back={ab} places={places} set={set} />
       <div>
         <Button variant="ghost" icon={Unlink} onClick={() => void unlink()}>
           {words.unlink}
@@ -67,6 +78,7 @@ function Way({
   to,
   links,
   back,
+  places,
   set,
 }: {
   from: Crew;
@@ -74,11 +86,12 @@ function Way({
   links: CrewLink[];
   /** The links of the other way. */
   back: CrewLink[];
+  places: Places;
   set: Links["set"];
 }) {
   const words = useT().links;
   const head = useId();
-  const whole = wholeOf(links);
+  const whole = wholeOf(links, places);
   const kinds: Kinds = whole ? { talk: whole.talk, read: whole.read, edit: whole.edit } : NOTHING;
   const change = (kind: keyof Kinds, on: boolean) => {
     const next = { ...kinds, [kind]: on };
@@ -89,8 +102,11 @@ function Way({
     if (kind === "read" && !on) {
       next.edit = false;
     }
-    void set(crewEnd(from.id), crewEnd(to.id), next);
+    // The link there is changed as it is; a new one takes each place's end.
+    void set(whole?.from ?? placeEnd(from.id, places), whole?.to ?? placeEnd(to.id, places), next);
   };
+  // Only a crew has more agents for the link to count for.
+  const crew = !places.assistants.has(from.id);
   return (
     <section aria-labelledby={head} className="flex flex-col gap-2.5">
       <div>
@@ -99,7 +115,8 @@ function Way({
         </h3>
         {whole && (
           <p className="mt-0.5 text-muted text-xs">
-            {words.since(shortDate(whole.createdAt))} · {words.whole(from.name)}
+            {words.since(shortDate(whole.createdAt))}
+            {crew && ` · ${words.whole(from.name)}`}
           </p>
         )}
       </div>
@@ -115,7 +132,7 @@ function Way({
       {!kindsOf(links).talk && kindsOf(back).talk && (
         <p className="text-muted text-xs">{words.answers(from.name, to.name)}</p>
       )}
-      <AgentLinks links={agentLinksOf(links)} set={set} />
+      <AgentLinks links={agentLinksOf(links, places)} set={set} />
     </section>
   );
 }

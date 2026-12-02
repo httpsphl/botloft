@@ -3,7 +3,7 @@
 
 import { FileText, MessageCircle } from "lucide-react";
 import { useT } from "../../i18n";
-import { kindsOf, type Pair, wholeOf } from "./graph";
+import { agentLinksOf, kindsOf, type Pair, type Places, wholeOf } from "./graph";
 import type { Point } from "./layout";
 
 export function Arrow({ id, className }: { id: string; className: string }) {
@@ -25,12 +25,14 @@ export function Arrow({ id, className }: { id: string; className: string }) {
 /** What a line lets through, in its middle: talking, files, or agents only. */
 export function LineBadge({
   pair,
+  places,
   at,
   label,
   on,
   onChoose,
 }: {
   pair: Pair;
+  places: Places;
   at: Point;
   label: string;
   on: boolean;
@@ -38,10 +40,15 @@ export function LineBadge({
 }) {
   const words = useT().links;
   const kinds = kindsOf([...pair.ab, ...pair.ba]);
-  const whole = wholeOf(pair.ab) ?? wholeOf(pair.ba);
+  const whole = wholeOf(pair.ab, places) ?? wholeOf(pair.ba, places);
+  // The agents linked alone: an assistant is a whole place.
   const agents = new Set(
-    [...pair.ab, ...pair.ba].flatMap((link) =>
-      [link.from, link.to].flatMap((end) => (end.kind === "bot" ? [end.botId] : [])),
+    agentLinksOf([...pair.ab, ...pair.ba], places).flatMap((link) =>
+      [link.from, link.to].flatMap((end) =>
+        end.kind === "bot" && !places.assistants.has(places.bots[end.botId]?.crewId ?? "")
+          ? [end.botId]
+          : [],
+      ),
     ),
   );
   return (

@@ -48,6 +48,53 @@ export function place(count: number): Placed {
   return { width, height, centers };
 }
 
+/** Room between two assistants in their row, and above the row for its name. */
+const ROW_GAP = 24;
+export const BAND_LABEL = 28;
+
+export interface Mapped {
+  width: number;
+  height: number;
+  /** The crews' centers, around the ellipse. */
+  crews: Point[];
+  /** The assistants' centers, in rows under the ellipse. */
+  solo: Point[];
+  /** Where the assistants' band starts, its name at the top; `null` without one. */
+  band: number | null;
+}
+
+/** The crews around the ellipse and the assistants (spec 46) in rows under it. */
+export function placeAll(crews: number, solo: number): Mapped {
+  const ring = place(crews);
+  if (solo === 0) {
+    return { ...ring, crews: ring.centers, solo: [], band: null };
+  }
+  const step = NODE_W + ROW_GAP;
+  const fits = Math.floor((ring.width - 2 * MARGIN + ROW_GAP) / step);
+  // As many as the ellipse is wide, and at least four when there are.
+  const perRow = Math.max(Math.min(solo, 4), Math.min(solo, fits));
+  const width = Math.max(ring.width, perRow * step - ROW_GAP + 2 * MARGIN);
+  const shift = (width - ring.width) / 2;
+  const band = crews > 0 ? ring.height : MARGIN;
+  const rows = Math.ceil(solo / perRow);
+  const centers = Array.from({ length: solo }, (_, i) => {
+    const row = Math.floor(i / perRow);
+    const inRow = Math.min(perRow, solo - row * perRow);
+    const start = (width - (inRow * step - ROW_GAP)) / 2 + NODE_W / 2;
+    return {
+      x: Math.round(start + (i % perRow) * step),
+      y: Math.round(band + BAND_LABEL + NODE_H / 2 + row * (NODE_H + ROW_GAP)),
+    };
+  });
+  return {
+    width,
+    height: band + BAND_LABEL + rows * (NODE_H + ROW_GAP) - ROW_GAP + MARGIN,
+    crews: ring.centers.map(({ x, y }) => ({ x: x + shift, y })),
+    solo: centers,
+    band,
+  };
+}
+
 /** Where a line from `from` towards `to` leaves the block around `from`. */
 function border(from: Point, to: Point): Point {
   const dx = to.x - from.x;
