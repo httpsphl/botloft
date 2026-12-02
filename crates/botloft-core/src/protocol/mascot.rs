@@ -48,8 +48,10 @@ impl BotShape {
 
 text_enum! {
     /// A hat on the toy (spec 44.3).
+    #[derive(Default)]
     Hat, "hat" {
         /// No hat.
+        #[default]
         None => "none",
         Beret => "beret",
         Beanie => "beanie",
@@ -58,26 +60,16 @@ text_enum! {
     }
 }
 
-impl Default for Hat {
-    fn default() -> Self {
-        Self::None
-    }
-}
-
 text_enum! {
     /// Glasses on the toy (spec 44.3).
+    #[derive(Default)]
     Glasses, "glasses" {
         /// No glasses.
+        #[default]
         None => "none",
         Round => "round",
         Square => "square",
         Shades => "shades",
-    }
-}
-
-impl Default for Glasses {
-    fn default() -> Self {
-        Self::None
     }
 }
 
@@ -135,6 +127,9 @@ mod tests {
             headphones: true,
         })
         .expect("json");
-        assert_eq!(json, r#"{"hat":"beret","glasses":"none","headphones":true}"#);
+        assert_eq!(
+            json,
+            r#"{"hat":"beret","glasses":"none","headphones":true}"#
+        );
     }
 }

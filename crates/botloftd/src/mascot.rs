@@ -65,7 +65,9 @@ pub fn give_shapes(store: &Store) -> Result<usize> {
     }
     let mut given = 0;
     for bot in bots.iter().filter(|bot| bot.shape.is_none()) {
-        let maker = store.crew(&bot.crew_id)?.is_some_and(|crew| is_maker(&crew));
+        let maker = store
+            .crew(&bot.crew_id)?
+            .is_some_and(|crew| is_maker(&crew));
         let crew_taken = taken.entry(bot.crew_id.clone()).or_default();
         let shape = if maker {
             BotShape::Flame

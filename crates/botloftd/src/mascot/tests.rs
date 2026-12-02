@@ -95,7 +95,11 @@ fn bots_from_before_get_shapes_crew_by_crew_and_the_maker_keeps_the_flame() {
     store.insert_bot(&chosen).expect("bot");
     for (at, handle) in ["draft", "review", "notes"].into_iter().enumerate() {
         store
-            .insert_bot(&bot(&writers.id, handle, i64::try_from(at).unwrap_or(0) + 2))
+            .insert_bot(&bot(
+                &writers.id,
+                handle,
+                i64::try_from(at).unwrap_or(0) + 2,
+            ))
             .expect("bot");
     }
     let builder = bot(&maker.id, "maker", 1);

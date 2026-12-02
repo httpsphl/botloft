@@ -37,8 +37,6 @@ mod conversations;
 mod crew_access;
 #[path = "export_crew_logo.rs"]
 mod crew_logo;
-#[path = "export_mascot.rs"]
-mod mascot;
 #[path = "export_crew_order.rs"]
 mod crew_order;
 #[path = "export_desktop.rs"]
@@ -53,6 +51,8 @@ mod imports;
 mod keys;
 #[path = "export_logins.rs"]
 mod logins;
+#[path = "export_mascot.rs"]
+mod mascot;
 #[path = "export_mcp.rs"]
 mod mcp;
 #[path = "export_mobile.rs"]

@@ -3,9 +3,8 @@
 use botloft_core::ids::{BotId, CrewId};
 use botloft_core::protocol::{
     AgentKind, Bot, BotEffort, BotIdParams, BotModel, BotShape, BotState, BotsCreateParams,
-    BotsListParams,
-    BotsRestartParams, BotsSetPausedParams, BotsUpdateParams, ChatBody, Crew, NoticeCode,
-    NoticeItem, NoticeLevel, PermissionMode, VersionAuthor,
+    BotsListParams, BotsRestartParams, BotsSetPausedParams, BotsUpdateParams, ChatBody, Crew,
+    NoticeCode, NoticeItem, NoticeLevel, PermissionMode, VersionAuthor,
 };
 use botloft_core::{avatar, now_ms, slug, validate};
 use botloft_store::{BotRecord, Store};

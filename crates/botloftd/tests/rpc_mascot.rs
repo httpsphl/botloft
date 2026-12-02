@@ -25,7 +25,10 @@ async fn new_bots_of_a_crew_get_shapes_it_does_not_use_yet() {
         .call("crews.create", json!({ "name": "Bakery" }))
         .await
         .expect("create crew");
-    assert_eq!(crew["wear"], json!({ "hat": "none", "glasses": "none", "headphones": false }));
+    assert_eq!(
+        crew["wear"],
+        json!({ "hat": "none", "glasses": "none", "headphones": false })
+    );
     let mut shapes = HashSet::new();
     for name in ["Orders", "Menu", "Stock", "Reviews"] {
         let bot = new_bot(&mut app, &crew, name).await;
@@ -82,15 +85,15 @@ async fn the_owner_picks_a_bot_s_shape_and_what_it_and_its_crew_wear() {
 
     let phones = json!({ "hat": "none", "glasses": "none", "headphones": true });
     let crew = app
-        .call("crews.setWear", json!({ "crewId": crew["id"], "wear": phones }))
+        .call(
+            "crews.setWear",
+            json!({ "crewId": crew["id"], "wear": phones }),
+        )
         .await
         .expect("set wear");
     assert_eq!(crew["wear"], phones);
     assert_eq!(watcher.notification("crew.changed").await, crew);
-    let listed = app
-        .call("crews.list", json!({}))
-        .await
-        .expect("list");
+    let listed = app.call("crews.list", json!({})).await.expect("list");
     assert!(listed.to_string().contains("\"headphones\":true"));
 }
 
@@ -110,9 +113,12 @@ async fn the_crown_is_kept_for_the_chief() {
     )
     .await
     .expect_err("the chief's");
-    app.call("crews.setWear", json!({ "crewId": crew["id"], "wear": crown }))
-        .await
-        .expect_err("the chief's");
+    app.call(
+        "crews.setWear",
+        json!({ "crewId": crew["id"], "wear": crown }),
+    )
+    .await
+    .expect_err("the chief's");
     app.call(
         "bots.setMascot",
         json!({ "botId": bot["id"], "shape": "dragon", "wear": null }),

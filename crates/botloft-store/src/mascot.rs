@@ -50,11 +50,19 @@ mod tests {
 
     #[test]
     fn a_crew_wears_nothing_until_it_is_given_something() {
-        let Fixture { store, mut crew, .. } = Fixture::new();
-        assert_eq!(store.crew(&crew.id).expect("read").expect("crew").wear, Wear::default());
+        let Fixture {
+            store, mut crew, ..
+        } = Fixture::new();
+        assert_eq!(
+            store.crew(&crew.id).expect("read").expect("crew").wear,
+            Wear::default()
+        );
         crew.wear = BERET;
         store.update_crew(&crew).expect("update");
-        assert_eq!(store.crew(&crew.id).expect("read").expect("crew").wear, BERET);
+        assert_eq!(
+            store.crew(&crew.id).expect("read").expect("crew").wear,
+            BERET
+        );
     }
 
     #[test]
@@ -63,7 +71,9 @@ mod tests {
         let mut scout = bots[0].clone();
         assert_eq!(scout.shape, None);
         assert_eq!(scout.wear, None);
-        store.set_bot_shape(&scout.id, BotShape::Cloud).expect("shape");
+        store
+            .set_bot_shape(&scout.id, BotShape::Cloud)
+            .expect("shape");
         let read = store.bot(&scout.id).expect("read").expect("bot");
         assert_eq!(read.shape, Some(BotShape::Cloud));
         scout.shape = Some(BotShape::Star);
