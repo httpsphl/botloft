@@ -100,6 +100,18 @@ describe("the toy mascots' clock", () => {
     expect(one.draw.mock.calls.length).toBe(draws);
   });
 
+  test("ends a moment on its gaze instead, its head turned to it", () => {
+    const one = joined(toy());
+    one.gaze = { x: 0.8, y: -0.2, strength: 1 };
+    liven(one, 300);
+    vi.advanceTimersByTime(400);
+    expect(one.sim.setPointer).toHaveBeenLastCalledWith(0.8, -0.2, 1);
+    // As the package turns a head to a pointer: off the front, eyes to the side.
+    one.sim.pose = { ...REST, yaw: 0.35, lookX: 3.6, lookY: -0.6 };
+    vi.advanceTimersByTime(600);
+    expect(one.draw).toHaveBeenLastCalledWith(true);
+  });
+
   test("gives up turning back after a few seconds", () => {
     const one = joined(toy());
     one.sim.pose = { ...REST, y: -20 };
