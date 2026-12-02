@@ -30,7 +30,7 @@ async fn a_deleted_bots_folder_goes_to_the_bin_when_asked() {
     let t = TestDaemon::start().await;
     let mut app = t.session().await;
     let (_, scout) = crew_with_scout(&mut app, None).await;
-    let workspace = t.paths.bot_workspace("ops", "scout");
+    let workspace = t.paths.crew_dir("ops").join("scout");
     std::fs::write(workspace.join("CLAUDE.md"), "what the bot learned").expect("memory");
 
     app.call(
@@ -66,7 +66,7 @@ async fn without_asking_the_folder_stays_and_nothing_is_said() {
         .await
         .expect("delete the crew");
     assert_eq!(t.trash.tries(), 0);
-    assert!(t.paths.bot_workspace("ops", "scout").is_dir());
+    assert!(t.paths.crew_dir("ops").join("scout").is_dir());
     assert!(t.paths.shared_dir("ops").is_dir());
 }
 
@@ -86,7 +86,7 @@ async fn a_folder_still_in_use_is_tried_again() {
     let moved = app.notification("folder.recycled").await;
     assert_eq!(moved["error"], Value::Null);
     assert_eq!(t.trash.tries(), 2);
-    assert!(!t.paths.bot_workspace("ops", "scout").exists());
+    assert!(!t.paths.crew_dir("ops").join("scout").exists());
 }
 
 #[tokio::test]
@@ -95,7 +95,7 @@ async fn a_folder_the_bin_cannot_take_stays_and_the_app_is_told() {
     let mut app = t.session().await;
     let (_, scout) = crew_with_scout(&mut app, None).await;
     t.trash.fail_next(&[ErrorKind::Unsupported]);
-    let workspace = t.paths.bot_workspace("ops", "scout");
+    let workspace = t.paths.crew_dir("ops").join("scout");
 
     // The bot is deleted all the same.
     app.call(

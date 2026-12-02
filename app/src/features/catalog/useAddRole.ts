@@ -3,6 +3,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
 import type { Bot, BotTemplate, Crew } from "../../lib/protocol.gen";
 import { botsOf } from "../../store/app";
+import { assistantList } from "../../store/assistants";
 import { useApi, useApp } from "../../store/context";
 import { attempt } from "../../ui/toast";
 import { roleText } from "./roleText";
@@ -18,15 +19,18 @@ export function freeName(name: string, bots: Bot[]): string {
 }
 
 /**
- * Adds a role to `crew` as a bot (`catalog.add`), with the name and role in
- * the owner's language. `added` is the last bot each role made while the
+ * Adds a role to `crew` as a bot (`catalog.add`), or as an assistant with
+ * no crew when it is `null` (spec 46.3), with the name and role in the
+ * owner's language. `added` is the last bot each role made while the
  * screen was open, so its card can say so.
  */
-export function useAddRole(crew: Crew) {
+export function useAddRole(crew: Crew | null) {
   const t = useT();
   const api = useApi();
   const putBot = useApp((state) => state.putBot);
-  const bots = useApp(useShallow((state) => botsOf(state, crew.id)));
+  const bots = useApp(
+    useShallow((state) => (crew ? botsOf(state, crew.id) : assistantList(state))),
+  );
   const [added, setAdded] = useState<Record<string, Bot>>({});
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -35,7 +39,7 @@ export function useAddRole(crew: Crew) {
     setBusy(template.id);
     await attempt(t.catalog.failed.add, async () => {
       const bot = await api.call("catalog.add", {
-        crewId: crew.id,
+        ...(crew && { crewId: crew.id }),
         templateId: template.id,
         name: freeName(text.name, bots),
         role: text.role,

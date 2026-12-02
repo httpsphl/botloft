@@ -111,7 +111,7 @@ pub fn roots(daemon: &Daemon, bot: &BotId) -> Option<(PathBuf, PathBuf)> {
     let crew = crews::find(&store, &record.crew_id).ok()?;
     Some((
         daemon.paths.work_folder(&crew),
-        daemon.paths.bot_workspace(&crew.slug, &record.slug),
+        daemon.paths.bot_workspace(&crew, &record.slug),
     ))
 }
 

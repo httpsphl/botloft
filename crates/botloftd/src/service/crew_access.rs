@@ -213,13 +213,15 @@ pub(crate) fn may_talk(
     )? || store.wrote_to_since(&to.id, &from.id, since)?)
 }
 
-/// Another active crew, by its name or folder name, case aside. The
-/// caller's own crew is not "another", and the Maker's is no one's to reach
-/// (spec 36.8).
+/// Another active crew, by its name or folder name, case aside: an
+/// assistant's is found by the assistant's name (spec 46.4). The caller's
+/// own crew is not "another", and the Maker's is no one's to reach (spec
+/// 36.8).
 pub(crate) fn other_crew(store: &Store, own: &CrewId, name: &str) -> ApiResult<Crew> {
     let wanted = name.trim().to_lowercase();
     let found = store.crews(false)?.into_iter().find(|crew| {
-        crew.system.is_none() && (crew.name.to_lowercase() == wanted || crew.slug == wanted)
+        (crew.system.is_none() || crew.is_solo())
+            && (crew.name.to_lowercase() == wanted || crew.slug == wanted)
     });
     match found {
         Some(crew) if crew.id == *own => Err(ApiError::validation(

@@ -17,6 +17,7 @@ import { type ReactNode, useState } from "react";
 import { useT } from "../../i18n";
 import type { Bot, Crew } from "../../lib/protocol.gen";
 import { doneAlerts, useWantsDone } from "../../shell/prefs";
+import { isSolo } from "../../store/assistants";
 import { useApi, useApp, useHost } from "../../store/context";
 import { isUnread } from "../../store/seen";
 import { Confirm } from "../../ui/Confirm";
@@ -76,16 +77,18 @@ export function useBotActions(
     maker && { label: t.maker.history.open, icon: FileClock, onSelect: () => setOpen("code") },
     maker && { label: t.maker.claudeAi.open, icon: FileArchive, onSelect: () => setOpen("ai") },
     // Stopping asks first: the crew is left without a chief (spec 10.2).
-    !maker && {
-      label: chief ? words.stopChief : words.makeChief,
-      icon: Crown,
-      onSelect: () =>
-        chief
-          ? setOpen("stopChief")
-          : attempt(words.failed.chief, async () =>
-              putCrew(await api.call("crews.setLead", { crewId: crew.id, botId: bot.id })),
-            ),
-    },
+    // An assistant has no crew to lead (spec 46.2).
+    !maker &&
+      !isSolo(crew) && {
+        label: chief ? words.stopChief : words.makeChief,
+        icon: Crown,
+        onSelect: () =>
+          chief
+            ? setOpen("stopChief")
+            : attempt(words.failed.chief, async () =>
+                putCrew(await api.call("crews.setLead", { crewId: crew.id, botId: bot.id })),
+              ),
+      },
     {
       label: words.restart,
       icon: RotateCw,

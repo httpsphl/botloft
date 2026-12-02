@@ -44,7 +44,7 @@ async fn agy_bot() -> Agy {
     let bot = bots::create(
         &parts.daemon,
         BotsCreateParams {
-            crew_id: crew.id,
+            crew_id: Some(crew.id),
             name: "Scout".into(),
             role: String::new(),
             instructions: "Keep notes.".into(),
@@ -435,7 +435,7 @@ async fn an_agy_bot_starts_without_claude_code_and_a_claude_bot_stays_offline() 
         bots::create(
             &parts.daemon,
             BotsCreateParams {
-                crew_id: crew.id.clone(),
+                crew_id: Some(crew.id.clone()),
                 name: name.into(),
                 role: String::new(),
                 instructions: String::new(),
@@ -534,9 +534,11 @@ async fn the_commands_the_owner_allows_reach_the_rules_of_the_next_process() {
 async fn new_bots_and_the_chief_follow_the_default_agent() {
     let agy = agy_bot().await;
     let make = |agent| BotsCreateParams {
-        crew_id: agy.daemon.store().crews(false).expect("crews")[0]
-            .id
-            .clone(),
+        crew_id: Some(
+            agy.daemon.store().crews(false).expect("crews")[0]
+                .id
+                .clone(),
+        ),
         name: "Fresh".into(),
         role: String::new(),
         instructions: String::new(),

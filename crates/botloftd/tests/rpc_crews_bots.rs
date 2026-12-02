@@ -48,7 +48,7 @@ async fn create_a_crew_and_a_bot_and_get_a_ready_workspace() {
     assert_eq!(bot["lastReplyAt"], Value::Null);
     assert_eq!(watcher.notification("bot.changed").await, bot);
 
-    let ws = daemon.paths.bot_workspace("site-da-loja", "revisao");
+    let ws = daemon.paths.crew_dir("site-da-loja").join("revisao");
     assert_eq!(bot["workspace"], ws.to_string_lossy().as_ref());
     let settings: Value =
         serde_json::from_str(&read(ws.join(".claude/settings.json"))).expect("json");
@@ -107,7 +107,7 @@ async fn updates_refresh_the_rules_and_keep_the_bot_memory() {
         .await
         .expect("bot");
     assert_eq!(bot["color"], "#5EC8FF");
-    let ws = daemon.paths.bot_workspace("docs", "writer");
+    let ws = daemon.paths.crew_dir("docs").join("writer");
     std::fs::write(ws.join("CLAUDE.md"), "notes the bot wrote").expect("edit memory");
 
     let updated = app

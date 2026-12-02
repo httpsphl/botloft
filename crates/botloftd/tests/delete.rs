@@ -46,7 +46,7 @@ async fn a_deleted_bot_stops_and_leaves_only_its_folder() {
     .await
     .expect("send");
     process.wait_lines(1).await;
-    let workspace = t.paths.bot_workspace("ops", "scout");
+    let workspace = t.paths.crew_dir("ops").join("scout");
     std::fs::write(workspace.join("CLAUDE.md"), "what the bot learned").expect("memory");
 
     let deleted = app
@@ -197,7 +197,7 @@ async fn a_deleted_crew_takes_its_bots_and_keeps_its_folders() {
         std::fs::read_to_string(shared.join("report.md")).expect("work file"),
         "the work"
     );
-    assert!(c.t.paths.bot_workspace("ops", "lead").is_dir());
+    assert!(c.t.paths.crew_dir("ops").join("lead").is_dir());
 }
 
 #[tokio::test]

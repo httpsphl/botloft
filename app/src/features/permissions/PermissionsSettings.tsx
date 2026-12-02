@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useT } from "../../i18n";
 import type { BotId } from "../../lib/protocol.gen";
 import type { PermissionsTab } from "../../store/app";
+import { placeName } from "../../store/assistants";
 import { useApp } from "../../store/context";
 import { Select } from "../../ui/Select";
 import { Tabs, tabId } from "../../ui/Tabs";
@@ -42,7 +43,7 @@ export function PermissionsSettings() {
     }
   }, [at, clearAt]);
 
-  const crewName = (botId: BotId) => crews[bots[botId]?.crewId ?? ""]?.name ?? "";
+  const crewName = (botId: BotId) => placeName(t, crews[bots[botId]?.crewId ?? ""]);
   const agents = Object.values(bots)
     .filter((bot) => bot.archivedAt === null)
     .sort((a, b) => crewName(a.id).localeCompare(crewName(b.id)) || a.name.localeCompare(b.name));

@@ -1,16 +1,19 @@
 // The home (spec 15.1), where the app opens: what waits for the owner in
 // every crew on top, answered right here; who works and who replied; what
-// the crews did today; then the crews.
+// the crews did today; then the crews and the assistants (spec 46.5).
 
 import { Hand, Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
 import { crewList } from "../../store/app";
+import { assistantList } from "../../store/assistants";
 import { useApp } from "../../store/context";
 import { openQuestions } from "../../store/questions";
 import { unseenFailures } from "../../store/seen";
 import { Button } from "../../ui/Button";
+import { AssistantCard } from "../assistants/AssistantsView";
+import { CARDS } from "../crews/CrewBots";
 import { CrewCard } from "../crews/CrewCard";
 import { CrewDialog } from "../crews/CrewDialog";
 import { orderedCrews } from "../crews/crewOrder";
@@ -34,6 +37,7 @@ export function HomeView() {
   const working = useWorking();
   const unread = useUnread();
   const crews = orderedCrews(useApp(useShallow(crewList)), useCrewOrder());
+  const assistants = useApp(useShallow(assistantList));
   const [creating, setCreating] = useState(false);
   // The same number the Home button on the rail shows.
   const waiting = usePendingCount();
@@ -87,12 +91,21 @@ export function HomeView() {
             <Today />
           </Part>
           <Part id="home-crews" title={words.crews}>
-            <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
+            <ul className={CARDS}>
               {crews.map((crew) => (
                 <CrewCard key={crew.id} crew={crew} />
               ))}
             </ul>
           </Part>
+          {assistants.length > 0 && (
+            <Part id="home-assistants" title={t.assistants.title}>
+              <ul className={CARDS}>
+                {assistants.map((bot) => (
+                  <AssistantCard key={bot.id} bot={bot} />
+                ))}
+              </ul>
+            </Part>
+          )}
         </div>
       </div>
       {creating && <CrewDialog onClose={() => setCreating(false)} />}

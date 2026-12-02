@@ -2,6 +2,7 @@
 // pausing, archiving, unarchiving and deleting, with the notifications each change sends.
 
 import type { FakeBotloft, Handlers } from "./fake";
+import { refuseSolo } from "./fakeAssistants";
 import { botHandlers } from "./fakeBots";
 import type { LogoMethods } from "./fakeCrewLogo";
 import type { OrderMethods } from "./fakeCrewOrder";
@@ -61,6 +62,7 @@ export function crewHandlers(fake: FakeBotloft): Pick<Handlers, CrewMethods> {
     },
     "crews.setLead": ({ crewId, botId }) => {
       const crew = fake.crew(crewId);
+      refuseSolo(crew, "an assistant has no chief");
       if (botId !== null && fake.bot(botId).crewId !== crewId) {
         throw invalid(`bot ${botId} is not in crew ${crewId}`);
       }
@@ -77,6 +79,7 @@ export function crewHandlers(fake: FakeBotloft): Pick<Handlers, CrewMethods> {
     },
     "crews.rename": ({ crewId, name }) => {
       const crew = fake.crew(crewId);
+      refuseSolo(crew, "rename the assistant instead");
       crew.name = checkName(name);
       return fake.changedCrew(crew);
     },

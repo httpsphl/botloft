@@ -2,17 +2,23 @@ import { Check, Plus } from "lucide-react";
 import { useT } from "../../i18n";
 import { SHAPE_OF_CATEGORY } from "../../lib/mascot";
 import type { Bot, BotTemplate } from "../../lib/protocol.gen";
+import { isAssistant } from "../../store/assistants";
+import { useApp } from "../../store/context";
 import { BotAvatar } from "../bots/BotAvatar";
 import type { RoleText } from "./roleText";
 
-/** What a role just did: "<name> joined the crew", and a way to change it. */
+/**
+ * What a role just did: "<name> joined the crew", or became an assistant
+ * (spec 46.3), and a way to change it.
+ */
 export function Joined({ bot, onCustomize }: { bot: Bot; onCustomize(): void }) {
   const t = useT();
+  const assistant = useApp((state) => isAssistant(state, bot));
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
       <span className="flex items-center gap-1 font-medium text-ok">
         <Check aria-hidden size={14} />
-        {t.catalog.joined(bot.name)}
+        {assistant ? t.assistants.joined(bot.name) : t.catalog.joined(bot.name)}
       </span>
       <button
         type="button"
@@ -37,6 +43,7 @@ export function AgencyCard({
   withKind,
   added,
   busy,
+  addLabel,
   onAdd,
   onLearnMore,
   onCustomize,
@@ -48,6 +55,8 @@ export function AgencyCard({
   withKind: boolean;
   added: Bot | undefined;
   busy: boolean;
+  /** What adding does: "Add to crew", or "Add as an assistant" (spec 46.5). */
+  addLabel: string;
   onAdd(): void;
   onLearnMore(): void;
   onCustomize(): void;
@@ -81,7 +90,7 @@ export function AgencyCard({
         <button
           type="button"
           disabled={busy}
-          aria-label={`${t.catalog.add}: ${text.name}`}
+          aria-label={`${addLabel}: ${text.name}`}
           onClick={onAdd}
           className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-sunken px-3 font-medium text-ink text-sm transition-[background-color,transform] duration-150 hover:bg-line active:scale-[0.97] disabled:opacity-45"
         >

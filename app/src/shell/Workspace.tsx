@@ -5,6 +5,8 @@ import { ChevronRight, LoaderCircle, TriangleAlert } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import { SettingsPage } from "../features/account/SettingsPage";
 import { useSettingsKey } from "../features/account/settingsKey";
+import { AssistantsMark } from "../features/assistants/AssistantsEntry";
+import { AssistantsView } from "../features/assistants/AssistantsView";
 import { BotAvatar } from "../features/bots/BotAvatar";
 import { BotView } from "../features/bots/BotView";
 import { CrewMark } from "../features/crews/CrewMark";
@@ -24,6 +26,7 @@ import { useSearchKey } from "../features/search/searchKey";
 import { UpdateButton } from "../features/updates/UpdateButton";
 import { useT } from "../i18n";
 import { crewList, makerBot } from "../store/app";
+import { assistantList, isSolo } from "../store/assistants";
 import { useApp } from "../store/context";
 import { Callout } from "../ui/Callout";
 import { useBotAlerts } from "./alerts";
@@ -43,7 +46,8 @@ export function Workspace() {
   useLocaleToDaemon();
   const loaded = useApp((state) => state.loaded);
   const loadError = useApp((state) => state.loadError);
-  const hasCrews = useApp((state) => crewList(state).length > 0);
+  // An assistant is a place of the owner's too (spec 46.5).
+  const hasCrews = useApp((state) => crewList(state).length > 0 || assistantList(state).length > 0);
   // Before the first crew, the Maker's chat opens in place of the welcome.
   const makerOpen = useApp(
     (state) => state.selectedBotId !== null && makerBot(state)?.id === state.selectedBotId,
@@ -91,7 +95,7 @@ export function Workspace() {
         </p>
       </div>
     );
-  } else if (!hasCrews && !makerOpen) {
+  } else if (!hasCrews && !makerOpen && page !== "assistants") {
     // The sidebar stays, with the account area, before the first crew too.
     main = (
       <div className="flex min-h-0 flex-1">
@@ -167,8 +171,13 @@ function Selection() {
     view = <LinksPage />;
   } else if (page === "settings") {
     view = <SettingsPage />;
+  } else if (page === "assistants") {
+    view = <AssistantsView />;
   } else if (crew && bot) {
     view = <BotView bot={bot} crew={crew} />;
+  } else if (isSolo(crew)) {
+    // An assistant's crew is no page of its own (spec 46.2).
+    view = <AssistantsView />;
   } else if (crew) {
     view = <CrewView crew={crew} />;
   } else {
@@ -193,7 +202,9 @@ function Breadcrumb() {
   const crew = useApp((state) => (state.selectedCrewId ? state.crews[state.selectedCrewId] : null));
   const bot = useApp((state) => (state.selectedBotId ? state.bots[state.selectedBotId] : null));
   const selectCrew = useApp((state) => state.selectCrew);
+  const openPage = useApp((state) => state.openPage);
   const page = useApp((state) => state.page);
+  const t = useT();
   // A rail page or the home says its name in big letters already: no crumb
   // repeats it. The crumb is for where an agent sits, crew > agent.
   if (page || !crew) {
@@ -201,6 +212,20 @@ function Breadcrumb() {
   }
   return (
     <>
+      {/* An assistant sits in the assistants, not in its hidden crew (spec 46.5). */}
+      {isSolo(crew) && (
+        <>
+          <ChevronRight aria-hidden size={14} className="text-muted" />
+          <button
+            type="button"
+            onClick={() => openPage("assistants")}
+            className="flex min-w-0 items-center gap-1.5 text-ink-soft hover:text-ink"
+          >
+            <AssistantsMark size={16} />
+            <span className="truncate">{t.assistants.title}</span>
+          </button>
+        </>
+      )}
       {/* The Maker's crew is no place of the owner's (spec 36.2). */}
       {!crew.system && (
         <>

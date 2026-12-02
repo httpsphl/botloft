@@ -87,10 +87,7 @@ pub fn read(daemon: &Daemon, params: AttachmentIdParams) -> ApiResult<Attachment
             "attachment {id} does not exist"
         )));
     }
-    let path = daemon
-        .paths
-        .bot_workspace(&crew.slug, &bot.slug)
-        .join(relative);
+    let path = daemon.paths.bot_workspace(&crew, &bot.slug).join(relative);
     let gone = || {
         ApiError::NotFound(format!(
             "{} is no longer in the bot's folder",

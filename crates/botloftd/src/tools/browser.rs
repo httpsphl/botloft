@@ -282,7 +282,7 @@ fn switched(moved: bool) -> Option<Vec<String>> {
 fn about(daemon: &Daemon, id: &BotId) -> Result<Bot, String> {
     let store = daemon.store();
     let (crew, record) = bots::active(&store, id).map_err(explain)?;
-    let workspace = daemon.paths.bot_workspace(&crew.slug, &record.slug);
+    let workspace = daemon.paths.bot_workspace(&crew, &record.slug);
     let work = daemon.paths.work_folder(&crew);
     Ok(Bot {
         mode: record.permission_mode,

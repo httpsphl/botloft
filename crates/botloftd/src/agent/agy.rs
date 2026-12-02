@@ -66,8 +66,10 @@ impl Agent for AgyAgent {
             args.push("--conversation".into());
             args.push(plan.session.into());
         }
-        args.push("--add-dir".into());
-        args.push(plan.work_folder.as_os_str().to_owned());
+        if let Some(folder) = plan.work_folder {
+            args.push("--add-dir".into());
+            args.push(folder.as_os_str().to_owned());
+        }
         // The effort is part of the model's id (`gemini-3.8-flash-low`).
         if let Some(model) = plan.agent_model {
             args.push("--model".into());
@@ -424,7 +426,7 @@ mod tests {
             session: "conv-1",
             resumed,
             mcp_config: Path::new("m.json"),
-            work_folder: Path::new("w"),
+            work_folder: Some(Path::new("w")),
             permission_mode: botloft_core::protocol::PermissionMode::Default,
             model: botloft_core::protocol::BotModel::Default,
             effort: botloft_core::protocol::BotEffort::Default,

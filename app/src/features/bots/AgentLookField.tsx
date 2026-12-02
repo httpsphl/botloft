@@ -24,6 +24,7 @@ export function AgentLookField({
   crew,
   wear,
   onWear,
+  alone = false,
   newChief = false,
 }: {
   color: string | undefined;
@@ -37,6 +38,8 @@ export function AgentLookField({
   /** Its own wear; `null` wears its crew's. */
   wear: Wear | null;
   onWear(wear: Wear | null): void;
+  /** An assistant, with no crew to dress like (spec 46.5). */
+  alone?: boolean;
   /** A new agent made as the crew's chief: the star in the crown already. */
   newChief?: boolean;
 }) {
@@ -106,33 +109,38 @@ export function AgentLookField({
         </div>
         {picking && <ColorPicker value={color ?? AVATAR_PALETTE[0]} onChange={onColor} />}
         {!editing && color === undefined && (
-          <p className="text-center text-muted text-xs">{t.bots.dialog.colorUnset}</p>
+          <p className="text-center text-muted text-xs">
+            {alone ? t.assistants.colorUnset : t.bots.dialog.colorUnset}
+          </p>
         )}
         <p className="text-center text-muted text-xs">{words.shapeNote}</p>
       </fieldset>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 font-medium text-sm">{words.title}</legend>
-        <div className="flex gap-1.5">
-          {[
-            { own: false, label: words.sameAsCrew },
-            { own: true, label: words.own },
-          ].map((option) => (
-            <button
-              key={option.label}
-              type="button"
-              aria-pressed={(wear !== null) === option.own}
-              onClick={() => onWear(option.own ? (wear ?? crew?.wear ?? NO_WEAR) : null)}
-              className={`rounded-lg border px-2.5 py-1 text-xs ${
-                (wear !== null) === option.own
-                  ? "border-ink bg-ink text-canvas"
-                  : "border-line-strong text-ink-soft hover:text-ink"
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-        {wear !== null && <WearPicker value={wear} onChange={onWear} />}
+        {/* An assistant has no crew to dress like (spec 46.5): its own only. */}
+        {!alone && (
+          <div className="flex gap-1.5">
+            {[
+              { own: false, label: words.sameAsCrew },
+              { own: true, label: words.own },
+            ].map((option) => (
+              <button
+                key={option.label}
+                type="button"
+                aria-pressed={(wear !== null) === option.own}
+                onClick={() => onWear(option.own ? (wear ?? crew?.wear ?? NO_WEAR) : null)}
+                className={`rounded-lg border px-2.5 py-1 text-xs ${
+                  (wear !== null) === option.own
+                    ? "border-ink bg-ink text-canvas"
+                    : "border-line-strong text-ink-soft hover:text-ink"
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        )}
+        {(alone || wear !== null) && <WearPicker value={wear ?? NO_WEAR} onChange={onWear} />}
         {chief && <p className="text-muted text-xs">{words.chiefCrown}</p>}
       </fieldset>
     </>

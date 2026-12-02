@@ -23,7 +23,7 @@ pub(super) fn file(daemon: &Daemon, bot: &BotId, path: &str) -> Result<WaitOn, S
         return Err("path must not be empty".to_owned());
     }
     let (crew, me) = bots::active(&daemon.store(), bot).map_err(explain)?;
-    let workspace = daemon.paths.bot_workspace(&crew.slug, &me.slug);
+    let workspace = daemon.paths.bot_workspace(&crew, &me.slug);
     let work = daemon.paths.work_folder(&crew);
     let asked = workspace.join(path);
     if asked

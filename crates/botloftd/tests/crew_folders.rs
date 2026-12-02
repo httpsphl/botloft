@@ -30,7 +30,7 @@ fn bot(parts: &Parts, crew: &Crew) -> botloft_core::protocol::Bot {
     bots::create(
         &parts.daemon,
         BotsCreateParams {
-            crew_id: crew.id.clone(),
+            crew_id: Some(crew.id.clone()),
             name: "Writer".into(),
             role: String::new(),
             instructions: String::new(),

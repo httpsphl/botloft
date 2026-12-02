@@ -44,7 +44,7 @@ async fn codex_bot() -> Codex {
     let bot = bots::create(
         &parts.daemon,
         BotsCreateParams {
-            crew_id: crew.id,
+            crew_id: Some(crew.id),
             name: "Scout".into(),
             role: String::new(),
             instructions: "Keep notes.".into(),

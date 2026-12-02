@@ -8,6 +8,7 @@ import { useT } from "../../i18n";
 import { errorText } from "../../lib/api";
 import { type Bot, FIELD_LIMITS, type Routine } from "../../lib/protocol.gen";
 import { RpcError } from "../../lib/rpc";
+import { placeName } from "../../store/assistants";
 import { useApi, useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
@@ -93,7 +94,7 @@ export function RoutineDialog({ bot: first, choices, routine, start, onClose }: 
             value={bot.id}
             options={pick.map((choice) => ({
               value: choice.id,
-              label: mixed ? `${choice.name} · ${crews[choice.crewId]?.name ?? ""}` : choice.name,
+              label: mixed ? `${choice.name} · ${placeName(t, crews[choice.crewId])}` : choice.name,
             }))}
             onChange={(event) =>
               setBot(pick.find((choice) => choice.id === event.target.value) ?? bot)

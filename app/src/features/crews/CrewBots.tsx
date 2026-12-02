@@ -42,40 +42,50 @@ export function CrewBots({ crew, bots, onNewBot }: { crew: Crew; bots: Bot[]; on
   );
 }
 
+/** The grid the cards sit in. */
+export const CARDS = "stagger grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3";
+
 function BotCards({ crew, bots }: { crew: Crew; bots: Bot[] }) {
+  return (
+    <ul className={CARDS}>
+      {bots.map((bot) => (
+        <BotCard key={bot.id} bot={bot} crew={crew} />
+      ))}
+    </ul>
+  );
+}
+
+/** One agent's card: a click opens its chat. */
+export function BotCard({ bot, crew }: { bot: Bot; crew: Crew }) {
   const t = useT();
   const selectBot = useApp((state) => state.selectBot);
   return (
-    <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
-      {bots.map((bot) => (
-        <li key={bot.id}>
-          <button
-            type="button"
-            onClick={() => selectBot(bot.id)}
-            className="flex h-full w-full flex-col gap-3 rounded-2xl bg-bubble p-4 text-left card-lift hover:bg-line/60"
-          >
-            <div className="flex w-full items-center gap-3">
-              <ListAvatar bot={bot} crewPaused={crew.paused} size={44} />
-              <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-1.5">
-                  <span className="break-words font-semibold text-base">{bot.name}</span>
-                  {isChief(bot, crew) && <ChiefBadge crew={crew} compact />}
-                </p>
-                <p className="truncate text-muted text-xs">@{bot.handle}</p>
-              </div>
-            </div>
-            <p className="line-clamp-2 min-h-10 text-ink-soft text-sm">
-              {bot.role || t.crews.bots.noRole}
+    <li>
+      <button
+        type="button"
+        onClick={() => selectBot(bot.id)}
+        className="flex h-full w-full flex-col gap-3 rounded-2xl bg-bubble p-4 text-left card-lift hover:bg-line/60"
+      >
+        <div className="flex w-full items-center gap-3">
+          <ListAvatar bot={bot} crewPaused={crew.paused} size={44} />
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5">
+              <span className="break-words font-semibold text-base">{bot.name}</span>
+              {isChief(bot, crew) && <ChiefBadge crew={crew} compact />}
             </p>
-            {/* At the foot of the card, however long the role above. */}
-            <div className="mt-auto">
-              <BotStateBadge bot={bot} crewPaused={crew.paused} />
-              {!stateView(bot, crew.paused, t).icon && <LastActive bot={bot} />}
-            </div>
-          </button>
-        </li>
-      ))}
-    </ul>
+            <p className="truncate text-muted text-xs">@{bot.handle}</p>
+          </div>
+        </div>
+        <p className="line-clamp-2 min-h-10 text-ink-soft text-sm">
+          {bot.role || t.crews.bots.noRole}
+        </p>
+        {/* At the foot of the card, however long the role above. */}
+        <div className="mt-auto">
+          <BotStateBadge bot={bot} crewPaused={crew.paused} />
+          {!stateView(bot, crew.paused, t).icon && <LastActive bot={bot} />}
+        </div>
+      </button>
+    </li>
   );
 }
 

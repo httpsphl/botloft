@@ -133,6 +133,15 @@ struct RosterArgs {
 
 fn roster(daemon: &Daemon, bot: &BotId) -> Outcome {
     let (crew, me) = bots::active(&daemon.store(), bot).map_err(explain)?;
+    if crew.is_solo() {
+        // An assistant has nobody else (spec 46.4).
+        return Ok(json!({
+            "alone": true,
+            "you": me.handle,
+            "note": "You work alone as the owner's assistant: no crew and no chief.",
+            "signals": signal::waited_for(daemon, bot)?,
+        }));
+    }
     let list = BotsListParams {
         crew_id: Some(crew.id.clone()),
     };

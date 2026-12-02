@@ -100,10 +100,11 @@ pub(super) fn get(daemon: &Daemon, bot: &BotId, args: GetArgs) -> Result<Value, 
     serde_json::to_value(template).map_err(|err| err.to_string())
 }
 
-/// The chief's, and the Maker's, which builds crews from it (spec 36.9).
+/// The chief's, the Maker's, which builds crews from it (spec 36.9), and an
+/// assistant's, which suggests assistants from it (spec 46.4).
 fn chief_only(daemon: &Daemon, bot: &BotId) -> Result<(), String> {
     let (crew, _) = bots::active(&daemon.store(), bot).map_err(explain)?;
-    if lead::is_lead(&crew, bot) || crate::service::maker::is_maker_crew(&crew) {
+    if lead::is_lead(&crew, bot) || crate::service::maker::is_maker_crew(&crew) || crew.is_solo() {
         Ok(())
     } else {
         Err(lead::not_the_chief(&crew, "read the bot catalog"))

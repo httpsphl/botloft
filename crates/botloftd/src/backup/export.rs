@@ -32,27 +32,35 @@ fn regenerated(relative: &Path) -> bool {
 /// The files of a bot's folder that the light copy takes: its memory, with
 /// the topics in `memory/` (spec 8.12), and its rules. `relative` starts
 /// with the crew's slug, and only a bot in `bots` (`crew/bot`, lower case)
-/// can have any.
+/// can have any. An assistant's folder is its crew's (spec 46.2), so its
+/// entry is the crew's slug alone.
 fn light_allows(relative: &Path, is_dir: bool, bots: &HashSet<String>) -> bool {
     let names: Vec<String> = relative
         .components()
         .map(|part| part.as_os_str().to_string_lossy().to_ascii_lowercase())
         .collect();
+    // How many parts lead to the bot's own folder.
+    let depth = if names.len() >= 2 && bots.contains(&format!("{}/{}", names[0], names[1])) {
+        2
+    } else if names.first().is_some_and(|crew| bots.contains(crew)) {
+        1
+    } else {
+        return is_dir && names.len() <= 1;
+    };
     let is = |index: usize, name: &str| names.get(index).is_some_and(|part| part == name);
-    let bot = names.len() >= 2 && bots.contains(&format!("{}/{}", names[0], names[1]));
+    let inside = names.len() - depth;
     if is_dir {
-        return match names.len() {
-            0 | 1 => true,
-            2 => bot,
-            3 => is(2, ".claude") || is(2, "memory"),
-            4 => is(2, ".claude") && is(3, "rules"),
+        return match inside {
+            0 => true,
+            1 => is(depth, ".claude") || is(depth, "memory"),
+            2 => is(depth, ".claude") && is(depth + 1, "rules"),
             _ => true,
         };
     }
-    match names.len() {
-        3 => bot && (is(2, "claude.md") || is(2, "claude.local.md")),
-        4 if is(2, "memory") => bot,
-        len if len >= 5 => bot && is(2, ".claude") && is(3, "rules"),
+    match inside {
+        1 => is(depth, "claude.md") || is(depth, "claude.local.md"),
+        2 if is(depth, "memory") => true,
+        deeper if deeper >= 3 => is(depth, ".claude") && is(depth + 1, "rules"),
         _ => false,
     }
 }
@@ -108,10 +116,13 @@ fn export_to(
             let bots = store
                 .bots(Some(&crew.id), true)
                 .map_err(|err| io::Error::other(err.to_string()))?;
-            light_bots.extend(
-                bots.iter()
-                    .map(|bot| format!("{}/{}", crew.slug, bot.slug).to_ascii_lowercase()),
-            );
+            light_bots.extend(bots.iter().map(|bot| {
+                if crew.is_solo() {
+                    crew.slug.to_ascii_lowercase()
+                } else {
+                    format!("{}/{}", crew.slug, bot.slug).to_ascii_lowercase()
+                }
+            }));
             listed.push(BackupCrew {
                 name: crew.name.clone(),
                 bots: bots
@@ -277,5 +288,18 @@ mod tests {
         assert!(!takes("site/CLAUDE.md", false));
         assert!(!takes("site/scout/memory/old", true));
         assert!(!takes("site/other/memory/clients.md", false));
+    }
+
+    #[test]
+    fn an_assistants_memory_is_in_its_crews_own_folder() {
+        let bots: HashSet<String> = ["ana".to_owned()].into();
+        let takes = |path: &str, dir: bool| light_allows(Path::new(path), dir, &bots);
+        assert!(takes("ana", true));
+        assert!(takes("ana/CLAUDE.md", false));
+        assert!(takes("ana/memory/clients.md", false));
+        assert!(takes("ana/.claude/rules/botloft.md", false));
+        assert!(!takes("ana/attachments", true));
+        assert!(!takes("ana/report.pdf", false));
+        assert!(!takes("other/CLAUDE.md", false));
     }
 }
