@@ -18,6 +18,20 @@ function crew() {
 const messages = () => screen.getByRole("list", { name: "Messages" });
 
 describe("messages", () => {
+  test("the timeline's composer sends with Enter, as the chat's does", async () => {
+    const { fake, writer } = crew();
+    renderApp(fake);
+    await crewOpened("Ops");
+    openTab("Timeline");
+    fireEvent.change(await screen.findByLabelText("Recipient"), { target: { value: writer.id } });
+    const field = screen.getByLabelText("Message to");
+    fireEvent.change(field, { target: { value: "Ship it today" } });
+    fireEvent.keyDown(field, { key: "Enter", shiftKey: true });
+    expect(fake.calls.some((call) => call.method === "messages.send")).toBe(false);
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(await within(messages()).findByText("Ship it today")).toBeDefined();
+  });
+
   test("the crew timeline shows what agents send and what the owner writes", async () => {
     const { fake, lead, writer } = crew();
     const { delivery } = fake.conversation.say({

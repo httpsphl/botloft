@@ -52,6 +52,7 @@ export const overview: Messages["overview"] = {
   changes: {
     title: "Mudanças",
     loading: "Lendo as pastas…",
+    failed: "Não deu para ler as mudanças. O Botloft tenta de novo daqui a pouco.",
     noRepo: (bot) => `Nenhuma pasta de ${bot} está num repositório git.`,
     clean: "Nada mudou desde o último commit.",
     aheadBehind: (ahead, behind) => `↑${ahead} ↓${behind}`,

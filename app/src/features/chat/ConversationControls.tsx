@@ -1,27 +1,38 @@
-// The open conversation's title, and "New conversation" beside it (spec
-// 40.7). Only Claude Code agents have more than their main one (40.1).
+// The open conversation in the agent's header (spec 40.7): its name opens
+// the agent's conversations, to switch, rename, archive or bring back an
+// archived one, with "New conversation" beside it. It works with the list
+// on the left hidden too. Only Claude Code agents have more than their main
+// one (40.1).
 
-import { MessageSquarePlus } from "lucide-react";
+import { Archive, ArchiveRestore, MessageSquarePlus, MessagesSquare, Pencil } from "lucide-react";
 import { useState } from "react";
 import { useT } from "../../i18n";
 import { mainConversationOf } from "../../lib/conversations";
-import type { Bot } from "../../lib/protocol.gen";
+import type { Bot, Conversation } from "../../lib/protocol.gen";
 import { useApp } from "../../store/context";
 import { conversationOf, openConversationOf } from "../../store/conversations";
 import { Button, FitLabel } from "../../ui/Button";
+import { Menu, type MenuItem } from "../../ui/Menu";
 import { attempt } from "../../ui/toast";
+import { ArchiveConfirm, conversationTitle, RenameDialog } from "../crews/SidebarConversations";
+import { ArchivedConversations } from "./ArchivedConversations";
+
+const NONE: Conversation[] = [];
 
 export function ConversationControls({ bot }: { bot: Bot }) {
   const t = useT().conversations;
   const openId = useApp((state) => openConversationOf(state, bot.id));
   const conversation = useApp((state) => conversationOf(state, bot.id));
+  const list = useApp((state) => state.conversations[bot.id] ?? NONE);
+  const openConversation = useApp((state) => state.openConversation);
   const newConversation = useApp((state) => state.newConversation);
   const [busy, setBusy] = useState(false);
+  const [dialog, setDialog] = useState<"rename" | "archive" | "archived" | null>(null);
   if (bot.agent !== "claude") {
     return null;
   }
-  const title =
-    openId === mainConversationOf(bot.id) ? t.main : (conversation?.title ?? t.untitled);
+  const main = openId === mainConversationOf(bot.id);
+  const title = main ? t.main : (conversation?.title ?? t.untitled);
   const start = async () => {
     setBusy(true);
     await attempt(t.newFailed, async () => {
@@ -29,14 +40,31 @@ export function ConversationControls({ bot }: { bot: Bot }) {
     });
     setBusy(false);
   };
+  const items: MenuItem[] = [
+    ...list.map((each) => ({
+      id: each.id,
+      label: each.id === mainConversationOf(bot.id) ? t.main : conversationTitle(each, t),
+      checked: each.id === openId,
+      onSelect: () => openConversation(bot.id, each.id),
+    })),
+    // The main conversation keeps its name and cannot be archived.
+    ...(main || !conversation
+      ? []
+      : [
+          { label: t.renameOpen, icon: Pencil, onSelect: () => setDialog("rename") },
+          { label: t.archiveOpen, icon: Archive, onSelect: () => setDialog("archive") },
+        ]),
+    { label: t.archivedOpen, icon: ArchiveRestore, onSelect: () => setDialog("archived") },
+  ];
   return (
     <div className="flex min-w-0 shrink items-center gap-1">
-      <span
-        className="min-w-0 truncate rounded-full bg-sunken px-2 py-0.5 text-muted text-xs"
-        title={`${t.current}: ${title}`}
-      >
-        {title}
-      </span>
+      <Menu
+        label={t.pick(bot.name)}
+        text={<span className="max-w-40 truncate">{title}</span>}
+        icon={MessagesSquare}
+        quiet
+        items={items}
+      />
       <Button
         size="sm"
         variant="ghost"
@@ -47,6 +75,13 @@ export function ConversationControls({ bot }: { bot: Bot }) {
       >
         <FitLabel>{t.new}</FitLabel>
       </Button>
+      {dialog === "rename" && conversation && (
+        <RenameDialog conversation={conversation} onClose={() => setDialog(null)} />
+      )}
+      {dialog === "archive" && conversation && (
+        <ArchiveConfirm conversation={conversation} title={title} onClose={() => setDialog(null)} />
+      )}
+      {dialog === "archived" && <ArchivedConversations bot={bot} onClose={() => setDialog(null)} />}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { useT } from "../../i18n";
 import { modelFamily, modelName } from "../../lib/models";
 import type { Bot, BotModel } from "../../lib/protocol.gen";
 import { useApi, useApp } from "../../store/context";
+import { usePresence } from "../../ui/presence";
 import { POPOVER } from "../../ui/surface";
 import { attempt } from "../../ui/toast";
 import { useDismiss } from "../../ui/useDismiss";
@@ -19,6 +20,7 @@ export function ModelPicker({ bot, onLater }: { bot: Bot; onLater(text: string):
   const putBot = useApp((state) => state.putBot);
   const m = useT().chat.model;
   const [open, setOpen] = useState(false);
+  const pop = usePresence(open);
   const root = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(open, root, close);
@@ -53,8 +55,10 @@ export function ModelPicker({ bot, onLater }: { bot: Bot; onLater(text: string):
 
   return (
     <div ref={root} className="relative min-w-0">
-      {open && (
+      {pop.shown && (
         <div
+          data-leaving={pop.leaving || undefined}
+          inert={pop.leaving || undefined}
           role="menu"
           aria-label={m.title}
           className={`absolute right-0 bottom-full mb-2 w-[22rem] max-w-[80vw] origin-bottom-right ${POPOVER}`}

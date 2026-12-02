@@ -1,11 +1,14 @@
 import { Check, type LucideIcon } from "lucide-react";
-import { type KeyboardEvent, useCallback, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useCallback, useRef, useState } from "react";
 import { Button } from "./Button";
+import { usePresence } from "./presence";
 import { POPOVER, POPOVER_ITEM } from "./surface";
 import { useDismiss } from "./useDismiss";
 
 export interface MenuItem {
   label: string;
+  /** Tells apart items with the same words (two untitled conversations). */
+  id?: string;
   icon?: LucideIcon;
   danger?: boolean;
   disabled?: boolean;
@@ -44,9 +47,9 @@ export function menuKeys(event: KeyboardEvent<HTMLElement>): void {
 
 /** The rows of a menu. `onPick` runs first: it closes the menu. */
 export function MenuItems({ items, onPick }: { items: MenuItem[]; onPick(): void }) {
-  return items.map(({ label, icon: Icon, danger, disabled, checked, onSelect }) => (
+  return items.map(({ label, id, icon: Icon, danger, disabled, checked, onSelect }) => (
     <button
-      key={label}
+      key={id ?? label}
       type="button"
       {...(checked === undefined
         ? { role: "menuitem" }
@@ -73,14 +76,18 @@ export function Menu({
   icon,
   items,
   text,
+  quiet = false,
 }: {
   label: string;
   icon: LucideIcon;
   items: MenuItem[];
   /** Words beside the icon, on a primary button; without them, the icon alone. */
-  text?: string;
+  text?: ReactNode;
+  /** With `text`, a small quiet button instead (a header's current choice). */
+  quiet?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const pop = usePresence(open);
   const root = useRef<HTMLDivElement>(null);
 
   useDismiss(
@@ -93,7 +100,8 @@ export function Menu({
     <div ref={root} className="relative">
       {text ? (
         <Button
-          variant="primary"
+          variant={quiet ? "ghost" : "primary"}
+          {...(quiet ? { size: "sm" as const, "aria-label": label } : {})}
           icon={icon}
           aria-haspopup="menu"
           aria-expanded={open}
@@ -111,8 +119,10 @@ export function Menu({
           onClick={() => setOpen(!open)}
         />
       )}
-      {open && (
+      {pop.shown && (
         <div
+          data-leaving={pop.leaving || undefined}
+          inert={pop.leaving || undefined}
           role="menu"
           onKeyDown={menuKeys}
           className={`absolute top-full right-0 mt-1 min-w-60 origin-top-right ${POPOVER}`}

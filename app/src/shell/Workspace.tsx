@@ -77,7 +77,19 @@ export function Workspace() {
       </div>
     );
   } else if (!loaded) {
-    main = null;
+    // While the first read arrives: said only after a moment, so a quick
+    // start does not blink.
+    main = (
+      <div className="grid flex-1 place-items-center">
+        <p
+          role="status"
+          className="flex animate-fade items-center gap-2 text-muted text-sm [animation-delay:400ms]"
+        >
+          <LoaderCircle aria-hidden size={16} className="animate-spin" />
+          {t.onboarding.opening}
+        </p>
+      </div>
+    );
   } else if (!hasCrews && !makerOpen) {
     // The sidebar stays, with the account area, before the first crew too.
     main = (
@@ -170,33 +182,14 @@ function Selection() {
 }
 
 function Breadcrumb() {
-  const t = useT();
   const crew = useApp((state) => (state.selectedCrewId ? state.crews[state.selectedCrewId] : null));
   const bot = useApp((state) => (state.selectedBotId ? state.bots[state.selectedBotId] : null));
   const selectCrew = useApp((state) => state.selectCrew);
   const page = useApp((state) => state.page);
-  if (page) {
-    return (
-      <>
-        <ChevronRight aria-hidden size={14} className="text-muted" />
-        <span className="truncate text-ink-soft">
-          {page === "routines"
-            ? t.routines.page.title
-            : page === "settings"
-              ? t.settings.title
-              : t.search.label}
-        </span>
-      </>
-    );
-  }
-  if (!crew) {
-    // Only shown with crews: the home is where "no crew" leads.
-    return (
-      <>
-        <ChevronRight aria-hidden size={14} className="text-muted" />
-        <span className="truncate text-ink-soft">{t.home.title}</span>
-      </>
-    );
+  // A rail page or the home says its name in big letters already: no crumb
+  // repeats it. The crumb is for where an agent sits, crew > agent.
+  if (page || !crew) {
+    return null;
   }
   return (
     <>

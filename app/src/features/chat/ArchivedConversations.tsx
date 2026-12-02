@@ -1,0 +1,67 @@
+// An agent's archived conversations (spec 40.7), from its conversation
+// picker: each with its name and "Restore", which brings it back to the
+// list beside the others.
+
+import { LoaderCircle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useT } from "../../i18n";
+import type { Bot, Conversation } from "../../lib/protocol.gen";
+import { useApi } from "../../store/context";
+import { Button } from "../../ui/Button";
+import { Callout } from "../../ui/Callout";
+import { Dialog } from "../../ui/Dialog";
+import { attempt } from "../../ui/toast";
+import { conversationTitle } from "../crews/SidebarConversations";
+
+export function ArchivedConversations({ bot, onClose }: { bot: Bot; onClose(): void }) {
+  const t = useT().conversations;
+  const api = useApi();
+  const [list, setList] = useState<Conversation[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    api.call("conversations.archived", { botId: bot.id }).then(
+      (found) => alive && setList(found),
+      () => alive && setFailed(true),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [api, bot.id]);
+
+  const restore = (conversation: Conversation) =>
+    attempt(t.restoreFailed, async () => {
+      await api.call("conversations.unarchive", { conversationId: conversation.id });
+      setList((current) => current?.filter((each) => each.id !== conversation.id) ?? null);
+    });
+
+  return (
+    <Dialog title={t.archivedTitle(bot.name)} onClose={onClose}>
+      {failed ? (
+        <Callout tone="danger" title={t.archivedFailed} />
+      ) : list === null ? (
+        <LoaderCircle aria-hidden size={16} className="mx-auto my-6 animate-spin text-muted" />
+      ) : list.length === 0 ? (
+        <p className="py-6 text-center text-muted text-sm">{t.archivedNone}</p>
+      ) : (
+        <ul aria-label={t.archivedTitle(bot.name)} className="flex flex-col gap-1">
+          {list.map((conversation) => {
+            const title = conversationTitle(conversation, t);
+            return (
+              <li
+                key={conversation.id}
+                className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm"
+              >
+                <span className="min-w-0 flex-1 truncate">{title}</span>
+                <Button size="sm" onClick={() => void restore(conversation)}>
+                  {t.restore}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Dialog>
+  );
+}

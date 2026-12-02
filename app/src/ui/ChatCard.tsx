@@ -6,6 +6,7 @@
 
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { type ReactNode, useId } from "react";
+import { useAttention } from "./motion";
 import { TONES, type Tone } from "./tone";
 
 /** The round icon at the head of a card. */
@@ -37,7 +38,7 @@ export function RequestCard({
   return (
     <section
       aria-label={label}
-      className="my-1 max-w-2xl rounded-bubble bg-bubble px-4 py-3.5 animate-attention"
+      className={`my-1 max-w-2xl rounded-bubble bg-bubble px-4 py-3.5 ${useAttention()}`}
     >
       <p className="flex items-center gap-2.5 font-semibold text-sm">
         <IconBadge icon={icon} tone={tone} />
@@ -63,7 +64,7 @@ export function SectionCard({
   return (
     <section
       aria-label={label}
-      className="my-1 overflow-hidden rounded-bubble bg-bubble animate-attention"
+      className={`my-1 overflow-hidden rounded-bubble bg-bubble ${useAttention()}`}
     >
       <p className="flex items-center gap-2.5 px-4 pt-3.5 font-semibold text-sm">
         <IconBadge icon={icon} tone={tone} />

@@ -11,6 +11,7 @@ import { useApi, useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Callout } from "../../ui/Callout";
 import { attempt } from "../../ui/toast";
+import { useSeatParam } from "../chat/seat";
 import {
   fileAndFolder,
   freeTokens,
@@ -174,6 +175,8 @@ function LongMemory({ bot, lines }: { bot: Bot; lines: number }) {
 
 /** The same compaction as the meter under the chat (spec 8.6). */
 function CompactNow({ bot, compacting }: { bot: Bot; compacting: boolean }) {
+  // The open conversation, as the composer's meter does.
+  const seatParam = useSeatParam();
   const api = useApi();
   const putBot = useApp((state) => state.putBot);
   const m = useT().chat.context;
@@ -189,7 +192,9 @@ function CompactNow({ bot, compacting }: { bot: Bot; compacting: boolean }) {
       aria-busy={compacting}
       title={running ? m.compactHint(bot.name) : m.notRunning(bot.name)}
       onClick={() =>
-        attempt(m.failed, async () => putBot(await api.call("bots.compact", { botId: bot.id })))
+        attempt(m.failed, async () =>
+          putBot(await api.call("bots.compact", { botId: bot.id, ...seatParam })),
+        )
       }
     >
       {compacting ? m.compacting : m.compact}

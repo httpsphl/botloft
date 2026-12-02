@@ -23,4 +23,13 @@ export const conversations: Messages["conversations"] = {
   archiveBody:
     "Ela para e sai da lista. O que ainda estava a caminho dela vai para a conversa principal.",
   archiveFailed: "Não foi possível arquivar a conversa",
+  pick: (bot: string) => `Conversas com ${bot}`,
+  renameOpen: "Renomear…",
+  archiveOpen: "Arquivar…",
+  archivedOpen: "Conversas arquivadas",
+  archivedTitle: (bot: string) => `Conversas arquivadas com ${bot}`,
+  archivedNone: "Nenhuma conversa arquivada.",
+  archivedFailed: "Não deu para ler as conversas arquivadas",
+  restore: "Restaurar",
+  restoreFailed: "Não deu para restaurar a conversa",
 };

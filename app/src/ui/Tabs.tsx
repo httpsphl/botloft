@@ -57,8 +57,9 @@ export function Tabs<T extends string>({
       {line && (
         <span
           aria-hidden
-          className="absolute bottom-0 h-0.5 rounded-full bg-accent transition-[left,width] duration-300 ease-[var(--ease-out)]"
-          style={{ left: line.left, width: line.width }}
+          // A transform, not left and width: it moves without laying the row out again.
+          className="absolute bottom-0 left-0 h-0.5 w-px origin-left bg-accent transition-transform duration-(--dur-slow) ease-(--ease-out)"
+          style={{ transform: `translateX(${line.left}px) scaleX(${line.width})` }}
         />
       )}
     </div>

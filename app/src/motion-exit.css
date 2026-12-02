@@ -1,0 +1,28 @@
+/* Leaving (spec 15.3, ui/presence.ts): what closes goes the way it came,
+   faster, with the ease-out, so it is out of the way at once. A menu or a
+   picker shrinks toward where it is attached (its `origin-*`); a notice
+   slides back to the side it came from. Nothing in it can be clicked on
+   the way out. Reduced motion makes it instant (motion.css). */
+
+[data-leaving] {
+  pointer-events: none;
+  animation: pop-out var(--dur-fast) var(--ease-out) both;
+}
+
+.toast[data-leaving] {
+  animation-name: toast-out;
+}
+
+@keyframes pop-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateX(28px) scale(0.98);
+  }
+}

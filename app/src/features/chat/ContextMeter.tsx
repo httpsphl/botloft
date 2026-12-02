@@ -10,6 +10,7 @@ import type { Bot } from "../../lib/protocol.gen";
 import { useApi, useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Confirm } from "../../ui/Confirm";
+import { usePresence } from "../../ui/presence";
 import { POPOVER } from "../../ui/surface";
 import { attempt } from "../../ui/toast";
 import { useDismiss } from "../../ui/useDismiss";
@@ -27,6 +28,7 @@ export function ContextMeter({ bot, onLater }: { bot: Bot; onLater(text: string)
   const putBot = useApp((state) => state.putBot);
   const m = useT().chat.context;
   const [open, setOpen] = useState(false);
+  const pop = usePresence(open);
   const [asking, setAsking] = useState(false);
   const bots = useT().bots.header;
   const root = useRef<HTMLDivElement>(null);
@@ -82,8 +84,10 @@ export function ContextMeter({ bot, onLater }: { bot: Bot; onLater(text: string)
           {bots.fresh.body(bot.name)}
         </Confirm>
       )}
-      {open && (
+      {pop.shown && (
         <div
+          data-leaving={pop.leaving || undefined}
+          inert={pop.leaving || undefined}
           role="dialog"
           aria-label={m.title}
           className={`absolute right-2.5 bottom-full mb-2 w-[21rem] max-w-[calc(100%-1.25rem)] origin-bottom-right ${POPOVER} px-3.5 pt-3 pb-3.5`}

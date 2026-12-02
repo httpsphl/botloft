@@ -9,7 +9,7 @@ import { useT } from "../../i18n";
 import { dollars, duration, tokens, usedTokens } from "../../lib/format";
 import type { Bot, ChatItem, TurnItem } from "../../lib/protocol.gen";
 import { useApp } from "../../store/context";
-import { useArrival } from "../../ui/motion";
+import { Fresh, useArrival } from "../../ui/motion";
 import { BotAvatar, moodOf } from "../bots/BotAvatar";
 import { AgentCard } from "../cards/AgentCard";
 import { QuestionCard } from "../questions/QuestionCard";
@@ -71,7 +71,7 @@ function Arriving({ id, at, children }: { id: string; at: number; children: Reac
   const arrival = useArrival(at);
   return (
     <div data-item={id} className={arrival || undefined}>
-      {children}
+      <Fresh.Provider value={arrival !== ""}>{children}</Fresh.Provider>
     </div>
   );
 }
