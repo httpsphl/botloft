@@ -1,15 +1,16 @@
 // The list of conversations (spec 28.12), arranged and drawn as the
-// computer's sidebar (spec 15.1): the Maker first, then each crew in the
-// owner's order with its mark (its logo, or its initial in its color, spec
-// 43.6) and its agents in the order they were made. Chips at the top narrow
-// it to one crew.
+// computer's sidebar (spec 15.1): the Maker first, the assistants together
+// (spec 46.7), then each crew in the owner's order with its mark (its logo,
+// or its initial in its color, spec 43.6) and its agents in the order they
+// were made. Chips at the top narrow it to one crew, or the assistants.
 
+import { AssistantsMark } from "../features/assistants/AssistantsEntry";
 import { type MarkedCrew, MarkView } from "../features/crews/MarkView";
 import { useT } from "../i18n";
 import type { ChatLine, PhoneCrew } from "../lib/protocol.gen";
 import { CountBadge } from "../ui/Badge";
 import { ChatRow, Dot } from "./ChatRow";
-import { arranged, crewNames } from "./chatOrder";
+import { arranged, crewNames, withAssistants } from "./chatOrder";
 import { failureOf } from "./FailedRuns";
 
 export function isUnread(line: ChatLine, seen: Record<string, number>): boolean {
@@ -46,6 +47,9 @@ function Mark({
   size: number;
 }) {
   const { crew, logo } = marked(name, chats, marks);
+  if (marks[crew.id]?.assistant) {
+    return <AssistantsMark size={size} />;
+  }
   return <MarkView crew={crew} logo={logo} size={size} />;
 }
 
@@ -64,14 +68,16 @@ export function CrewChips({
   crew: string | null;
   pick(crew: string | null): void;
 }) {
-  const t = useT().phone;
-  const crews = crewNames(chats, marks, order);
+  const all = useT();
+  const t = all.phone;
+  const lines = withAssistants(chats, marks, all.assistants.title);
+  const crews = crewNames(lines, marks, order);
   if (crews.length < 2) {
     return null;
   }
   const chip = (name: string | null, label: string) => {
     const on = crew === name;
-    const news = chats.some(
+    const news = lines.some(
       (line) => (name === null || line.crew === name) && isUnread(line, seen),
     );
     return (
@@ -82,7 +88,7 @@ export function CrewChips({
         onClick={() => pick(name)}
         className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 font-medium text-sm ${name === null ? "" : "pl-2"} ${on ? "border-ink bg-ink text-canvas" : "border-transparent bg-bubble text-ink"}`}
       >
-        {name !== null && <Mark name={name} chats={chats} marks={marks} size={24} />}
+        {name !== null && <Mark name={name} chats={lines} marks={marks} size={24} />}
         {label}
         {news && <Dot label={t.tabs.newReply} />}
       </button>
@@ -132,7 +138,8 @@ export function ChatsList({
       </div>
     );
   }
-  const shown = crew === null ? chats : chats.filter((line) => line.crew === crew);
+  const lines = withAssistants(chats, marks, t.assistants.title);
+  const shown = crew === null ? lines : lines.filter((line) => line.crew === crew);
   const { maker, groups } = arranged(shown, marks, order);
   const headings = crew === null && groups.length > 1;
   const row = (line: ChatLine) => (
@@ -155,7 +162,7 @@ export function ChatsList({
           <section key={group.name} aria-label={group.name} className="mt-2 flex flex-col pb-2">
             {headings && (
               <h2 className="flex h-10 items-center gap-5 pr-2.5 pl-[18px] font-semibold text-sm">
-                <Mark name={group.name} chats={chats} marks={marks} size={28} />
+                <Mark name={group.name} chats={lines} marks={marks} size={28} />
                 <span className="min-w-0 flex-1 truncate">{group.name}</span>
                 {unread > 0 && (
                   <CountBadge

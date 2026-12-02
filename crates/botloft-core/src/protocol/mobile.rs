@@ -251,6 +251,11 @@ pub struct PhoneCrew {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(test, ts(as = "Option<bool>", optional))]
     pub maker: bool,
+    /// The hidden crew of an assistant (spec 46.2): its bot goes in the
+    /// assistants' group, as on the computer (46.7).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(test, ts(as = "Option<bool>", optional))]
+    pub assistant: bool,
 }
 
 /// A routine run that failed, as the phone tells it.

@@ -123,6 +123,7 @@ pub fn mark(daemon: &Daemon, crew: &Crew) -> ToPhone {
             background: crew.logo_background,
             icon: crew.icon,
             maker: crew.system.as_deref() == Some(MAKER_CREW),
+            assistant: crew.is_solo(),
         },
     }
 }
