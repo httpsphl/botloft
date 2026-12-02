@@ -347,10 +347,13 @@ function withCrew(state: AppState, crew: Crew): Partial<AppState> {
 
 function withBot(state: AppState, bot: Bot): Partial<AppState> {
   if (bot.archivedAt === null) {
+    // An open agent that moved stays open, in its new place (spec 46.8).
+    const moved = state.selectedBotId === bot.id && state.selectedCrewId !== bot.crewId;
     return {
       bots: { ...state.bots, [bot.id]: bot },
       activity: { ...state.activity, [bot.id]: bot.lastActivity },
       replyAt: withReply(state.replyAt, bot.id, bot.lastReplyAt),
+      ...(moved && { selectedCrewId: bot.crewId }),
     };
   }
   const { [bot.id]: _gone, ...bots } = state.bots;

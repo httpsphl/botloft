@@ -37,6 +37,7 @@ mod mascot;
 mod mcp_servers;
 mod messages;
 mod migrate;
+mod moves;
 #[cfg(test)]
 mod plans;
 mod questions;

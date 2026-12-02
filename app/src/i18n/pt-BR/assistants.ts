@@ -7,6 +7,17 @@ export const assistants: Messages["assistants"] = {
   new: "Novo assistente",
   add: "Adicionar como assistente",
   colorUnset: "Sem escolha, ele ganha a próxima cor dos seus assistentes.",
+  move: {
+    menu: "Mover para…",
+    title: (name) => `Mover ${name}`,
+    toAssistants: "Sozinho, só seu",
+    agents: (count) => (count === 1 ? "1 agente" : `${count} agentes`),
+    body: (name) =>
+      `A pasta de ${name} vai junto, com a memória, e ele começa uma conversa nova: o chat continua aqui, mas ele não lembra do que veio antes. Enquanto trabalha, ele não muda de lugar.`,
+    chief: (crew) => `${crew} fica sem chefe.`,
+    confirm: "Mover",
+    failed: "Não foi possível mover o agente",
+  },
   section: {
     open: "Ver os assistentes",
     collapse: "Recolher os assistentes",

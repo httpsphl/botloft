@@ -46,6 +46,7 @@ describe("an agent's right-click menu", () => {
       "Open folder",
       "Mark as unread",
       "Tell me when Scout finishes",
+      "Move to…",
       "Archive agent",
       "Delete agent",
     ]);

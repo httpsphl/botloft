@@ -1,7 +1,7 @@
 // The fake daemon's assistants (spec 46): an agent with no crew lives alone
 // in a hidden crew of its own, named after it, whose folder is its own.
 
-import type { FakeBotloft } from "./fake";
+import type { FakeBotloft, Handlers } from "./fake";
 import { invalid, slugify } from "./fakeRules";
 import { NO_WEAR } from "./mascot";
 import { AVATAR_PALETTE, type Crew } from "./protocol.gen";
@@ -54,4 +54,50 @@ export function refuseSolo(crew: Crew, why: string): void {
   if (crew.system === SOLO) {
     throw invalid(`${crew.name} is an assistant, alone in its crew: ${why}`);
   }
+}
+
+export type MoveMethods = "bots.move";
+
+/** `bots.move` (spec 46.8): into a crew, or out of it to the assistants. */
+export function moveHandlers(fake: FakeBotloft): Pick<Handlers, MoveMethods> {
+  return {
+    "bots.move": ({ botId, crewId }) => {
+      const bot = fake.bot(botId);
+      const from = fake.crew(bot.crewId);
+      if (from.system === "maker") {
+        throw invalid("The Maker stays in its own crew");
+      }
+      let to: Crew;
+      if (crewId === undefined) {
+        if (from.system === SOLO) {
+          throw invalid(`${bot.name} is an assistant already`);
+        }
+        to = soloCrew(fake, bot.name);
+      } else {
+        to = fake.crew(crewId);
+        refuseSolo(to, "no other agent joins it");
+        if (to.id === from.id) {
+          throw invalid(`${bot.name} is in that crew already`);
+        }
+      }
+      if (from.leadBotId === bot.id) {
+        from.leadBotId = null;
+        fake.changedCrew(from);
+      }
+      bot.crewId = to.id;
+      bot.workspace =
+        to.system === SOLO
+          ? assistantFolder(to.slug)
+          : `C:\\Users\\owner\\Botloft\\${to.slug}\\${bot.handle}`;
+      if (to.autoMode) {
+        bot.permissionMode = "auto";
+      }
+      const moved = fake.changedBot(bot);
+      if (from.system === SOLO) {
+        fake.crews.delete(from.id);
+        fake.emit({ name: "crew.deleted", params: { crewId: from.id } });
+      }
+      return moved;
+    },
+  };
 }

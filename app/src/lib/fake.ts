@@ -4,6 +4,7 @@
 
 import type { BotloftApi } from "./api";
 import { FakeAllow } from "./fakeAllow";
+import { moveHandlers } from "./fakeAssistants";
 import { autoBackupHandlers } from "./fakeAutoBackup";
 import { backupHandlers } from "./fakeBackup";
 import { botHandlers } from "./fakeBots";
@@ -390,6 +391,7 @@ export class FakeBotloft implements BotloftApi {
     ...mascotHandlers(this),
     ...crewOrderHandlers(this),
     ...botHandlers(this),
+    ...moveHandlers(this),
     ...catalogHandlers(this),
     ...this.chat.handlers(),
     ...this.allow.handlers(),
