@@ -39,7 +39,7 @@ pub async fn setup() -> Setup {
     let bot = bots::create(
         &daemon,
         BotsCreateParams {
-            crew_id: crew.id,
+            crew_id: Some(crew.id),
             name: "Scout".into(),
             role: String::new(),
             instructions: String::new(),

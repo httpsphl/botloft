@@ -242,7 +242,7 @@ fn prepare(daemon: &Daemon, store: &Store, delivery: &Delivery) -> Result<Step, 
         .collect();
     Ok(Step::Send(Box::new(Draft {
         agent: bot.agent,
-        workspace: daemon.paths.bot_workspace(&crew.slug, &bot.slug),
+        workspace: daemon.paths.bot_workspace(&crew, &bot.slug),
         message,
         crew_name: crew.name,
         sender_handle: sender,

@@ -52,7 +52,7 @@ pub fn commands(daemon: &Daemon, params: BotIdParams) -> ApiResult<SlashCommandL
     let (agent, workspace) = {
         let store = daemon.store();
         let (crew, record) = active(&store, &bot)?;
-        let workspace = daemon.paths.bot_workspace(&crew.slug, &record.slug);
+        let workspace = daemon.paths.bot_workspace(&crew, &record.slug);
         (record.agent, workspace)
     };
     if agent != AgentKind::Claude {

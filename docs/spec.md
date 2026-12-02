@@ -27,6 +27,7 @@ Princípios:
 | **Crew** | Grupo de bots que podem conversar entre si. Trabalha numa pasta: a `shared/` dela ou uma que o dono escolhe. |
 | **Bot** | Uma sessão Claude Code persistente com nome, papel e instruções. |
 | **Chefe** | O bot que lidera a crew (`Crew.leadBotId`): nasce com ela, planeja o trabalho, distribui tarefas e é o único que sugere bots novos (10.2). O dono pode tirá-lo, trocá-lo ou criar outro; uma crew também funciona sem chefe. |
+| **Assistente** | Um bot sem equipe, que trabalha só para o dono (46). Mora sozinho numa crew escondida. |
 | **Workspace** | Pasta de trabalho do bot, onde o Claude Code roda. |
 | **Message** | Texto enviado a um bot, pelo dono, por outro bot ou pelo daemon. Pode trazer anexos (só do dono). |
 | **Delivery** | Entrega de uma message ao processo do bot. Tem estado, tentativas e prazo. |
@@ -104,6 +105,7 @@ Tipos do protocolo ficam em `botloft-core` e são exportados para TypeScript com
 | Logs | `%LOCALAPPDATA%\Botloft\logs\` (rotação diária, 14 dias) | |
 | Config | `%LOCALAPPDATA%\Botloft\config.toml` | `--config` |
 | Workspaces | `%USERPROFILE%\Botloft\<crew>\<bot>\` | `workspaces_root` na config |
+| Pasta de um assistente (46.2) | `%USERPROFILE%\Botloft\<assistente>\` | `workspaces_root` na config |
 | Perfis do navegador dos bots | `%LOCALAPPDATA%\Botloft\browsers\<bot_id>\` (21.2) | |
 | Pasta de trabalho da crew | `%USERPROFILE%\Botloft\<crew>\shared\` | uma pasta que o dono escolhe (`Crew.workFolder`) |
 | Binário do daemon | `%LOCALAPPDATA%\Botloft\bin\botloftd.exe` (seção 14) | `--home` |
@@ -816,6 +818,7 @@ Toda crew nova nasce com um **chefe**: `crews.create` com `lead` cria a crew e e
 - **Chefe em `bypass_permissions`:** a sugestão cria o bot na hora, sem cartão, como tudo o que esse modo faz sem perguntar (13). O resultado diz ao chefe que foi criado sem pedir.
 - **Catálogo:** antes de escrever instruções do zero, o chefe olha os modelos de bot (`list_bot_templates`, `get_bot_template`) e, se um serve, sugere com `template` (26.4). O cartão e a resposta não mudam: o dono vê, e pode editar, os mesmos campos.
 - Bots criados assim são bots comuns: o dono conversa, muda, pausa e arquiva cada um como qualquer outro.
+- **Num assistente** (46.4), que não tem equipe, `suggest_bot` sugere outro assistente, e `list_bot_templates` e `get_bot_template` valem para ele.
 - **Testes:** `crew_chief.rs` (o chefe com a crew, as sugestões) e `crew_no_chief.rs` (as tools do chefe numa crew sem chefe, um chefe novo por `bots.create`, o resumo que segue o chefe, também arquivado e de volta), com `FakeRuntime`; no app, `chief.test.tsx` e `noChief.test.tsx`, com `FakeBotloft`.
 
 ### 10.3 Bots que se mudam
@@ -829,7 +832,7 @@ Quando o dono pede, um bot pode mudar o próprio nome, papel, instruções, mode
 
 ### 10.4 Bots que alcançam outra crew
 
-Crews não se enxergam (7.5, 10). Quando o dono pede, um bot pode pedir para alcançar outra crew, ou um bot dela, com `ask_crew_access`: o nome da crew como o dono deu (nome ou pasta, sem diferença de maiúsculas; a própria crew dá erro), o handle do bot se for um só, o que quer (`talk`: ver os bots de lá e mandar mensagens e tasks; `read`: listar e ler os arquivos; `edit`: também mudar e criar arquivos, o que inclui ler) e por quê.
+Crews não se enxergam (7.5, 10). Quando o dono pede, um bot pode pedir para alcançar outra crew, ou um bot dela, com `ask_crew_access`: o nome da crew como o dono deu (nome ou pasta, sem diferença de maiúsculas; a própria crew dá erro), o handle do bot se for um só, o que quer (`talk`: ver os bots de lá e mandar mensagens e tasks; `read`: listar e ler os arquivos; `edit`: também mudar e criar arquivos, o que inclui ler) e por quê. Um assistente (46) é achado pelo nome dele, como uma crew de um; a crew do Criador nunca.
 
 - **Pedido:** um pedido no chat de quem pede, `toolName: "mcp__botloft__ask_crew_access"`, com entrada `crew_id`, `crew`, `bot_id`, `bot`, `handle`, `access` e `why`; o resumo é o nome da crew. A chamada espera a resposta. Um pedido do que o bot já alcança volta na hora, sem pedido. Quem está em `bypass_permissions` recebe o acesso só para a vez, sem perguntar.
 - **Resposta:** Negar, ou permitir com `approvals.answer` e `input` `{"scope": ...}`: `once` (só agora, o padrão sem `input`), `bot` (sempre, só o bot pedido; recusado se o pedido era a crew) ou `crew` (sempre, a crew inteira). "Só agora" fica em memória e vale até o fim da vez do bot (o `result` do turno ou o fim do processo). "Sempre" vai para a tabela `crew_access` (bot, crew, bot alvo ou nenhum, `talk`, `read`, `edit`), que guarda o que já tinha e soma o novo; apagar o bot, o alvo ou a crew apaga a linha.
@@ -910,10 +913,10 @@ Endpoint: `ws://127.0.0.1:45710/rpc`. Mensagens seguem JSON-RPC 2.0: requests co
 | `archive.list` | | `{crews, bots}`: o que está arquivado, que `crews.list` e `bots.list` deixam de fora, do arquivado mais recente ao mais antigo. `bots` traz todos os bots arquivados, também os das crews arquivadas (7.6) |
 | `bots.setAgentModel` | `botId, model` (um id de `agents.models`, ou `null` para o padrão do agente) | `Bot`; o bot reinicia quando nada estiver em andamento (30.3) |
 | `agents.models` | `agent` | `{id, name}[]` com o que o agente lista (`agy models`); guardado por 10 minutos |
-| `bots.create` | `crewId, name, role, instructions, color?, shape?, model?, agent?, lead?` | `Bot` (`agent` é `claude`, `codex` ou `agy`; só `claude` roda por enquanto, os outros dão `-32004`: seção 30). Com `lead: true` o bot nasce chefe da crew e o chefe de antes, se havia, deixa de ser (10.2) |
+| `bots.create` | `crewId?, name, role, instructions, color?, shape?, model?, agent?, lead?` | `Bot` (`agent` é `claude`, `codex` ou `agy`; só `claude` roda por enquanto, os outros dão `-32004`: seção 30). Com `lead: true` o bot nasce chefe da crew e o chefe de antes, se havia, deixa de ser (10.2). Sem `crewId`, cria um assistente, com a crew escondida dele (46.3) |
 | `catalog.list` | `category?` | `BotTemplate[]`: os modelos de bot do catálogo, sem as instruções (26.4) |
 | `catalog.get` | `id` | `BotTemplateFull`: o modelo com `instructions`, `model` e `effort` (26.4) |
-| `catalog.add` | `crewId, templateId, name, role` | `Bot`: cria na equipe um bot a partir do modelo (26.4) |
+| `catalog.add` | `crewId?, templateId, name, role` | `Bot`: cria na equipe um bot a partir do modelo (26.4); sem `crewId`, um assistente (46.3) |
 | `bots.update` | `botId, name?, role?, instructions?, color?, allowedCommands?` | `Bot` (`allowedCommands` só para bots que não são Claude, 30.3) |
 | `bots.setMascot` | `botId, shape, wear` (`null` veste o da equipe) | `Bot`; o formato e os acessórios do brinquedo (44); recusa a coroa e o Criador |
 | `bots.setPaused` | `botId, paused` | `Bot` |
@@ -3594,7 +3597,7 @@ O Claude Code guarda o histórico no próprio computador, então nada é exporta
 
 ### 36.8 Coordenar as equipes
 
-- **`crews_overview {crew?}`**, só do Criador, implementado em 2026-11-06 numa forma menor: para cada equipe ativa do dono (a `maker` fica de fora), o nome, se está pausada, o começo da meta do chefe (600 caracteres), os agentes (handle, nome, papel, se é o chefe, modelo, esforço, estado) e as rotinas (nome, agente, ligada, quando, fuso, próxima vez). Com `crew` (o nome de uma equipe), só ela, e por inteiro: as instruções de cada agente e o texto de cada rotina, para o Criador reescrevê-los com `change_agent` e `change_routine`. Nunca mensagens, tasks ou arquivos. O que segue é o desenho completo, com os números, que ainda não entrou: `crews_overview {days?}` (1 a 30, 7 por padrão). Para cada equipe ativa: nome, se está pausada, o chefe, o começo da meta (600 caracteres) e, por agente, handle, nome, papel, motor, modelo, esforço, estado, se dorme, há quanto tempo foi criado e quando trabalhou pela última vez, as tasks na janela (`done`, `failed`, `open`, `expired`), quantos turnos e quantos tokens (8.7); as rotinas (nome, agente, ligada, quando, se é atalho, a última execução e quantas falharam); os fluxos (nome, gatilho, passos com o agente de cada um, a última execução e o passo onde parou); e os avisos que a equipe espera (20.13). Não traz mensagens, conversas, pedidos ou resultados de task, nem arquivos: só números e configuração. É menos do que `crew_activity` (29.2) dá ao chefe, que lê as tasks da própria equipe. É com isso que o Criador monta numa equipe que já existe: um fluxo entre os agentes que ela tem, uma rotina, um agente que falta.
+- **`crews_overview {crew?}`**, só do Criador, implementado em 2026-11-06 numa forma menor: para cada equipe ativa do dono (a `maker` e as dos assistentes, 46, ficam de fora), o nome, se está pausada, o começo da meta do chefe (600 caracteres), os agentes (handle, nome, papel, se é o chefe, modelo, esforço, estado) e as rotinas (nome, agente, ligada, quando, fuso, próxima vez). Com `crew` (o nome de uma equipe), só ela, e por inteiro: as instruções de cada agente e o texto de cada rotina, para o Criador reescrevê-los com `change_agent` e `change_routine`. Nunca mensagens, tasks ou arquivos. O que segue é o desenho completo, com os números, que ainda não entrou: `crews_overview {days?}` (1 a 30, 7 por padrão). Para cada equipe ativa: nome, se está pausada, o chefe, o começo da meta (600 caracteres) e, por agente, handle, nome, papel, motor, modelo, esforço, estado, se dorme, há quanto tempo foi criado e quando trabalhou pela última vez, as tasks na janela (`done`, `failed`, `open`, `expired`), quantos turnos e quantos tokens (8.7); as rotinas (nome, agente, ligada, quando, se é atalho, a última execução e quantas falharam); os fluxos (nome, gatilho, passos com o agente de cada um, a última execução e o passo onde parou); e os avisos que a equipe espera (20.13). Não traz mensagens, conversas, pedidos ou resultados de task, nem arquivos: só números e configuração. É menos do que `crew_activity` (29.2) dá ao chefe, que lê as tasks da própria equipe. É com isso que o Criador monta numa equipe que já existe: um fluxo entre os agentes que ela tem, uma rotina, um agente que falta.
 - **Ajustes:** as mudanças nas equipes que já existem vão pelo mesmo `build` (36.4), com os passos `add_agent`, `change_agent` (instruções inteiras inclusive), `archive_agent`, `add_routine`, `change_routine` (que também desliga e liga) e `delete_routine`, e o mesmo cartão e Desfazer. O dono pediu em 2026-11-06 que o Criador pudesse mudar as instruções de um agente que já existe, pôr e tirar agentes de uma equipe pronta e mudar as rotinas de outra equipe.
 - **Revisão semanal:** no chat vazio e nos detalhes do Criador, um cartão "Revisão semanal das equipes" (segunda-feira às 9:00 por padrão) com "Ligar". Ligar cria para o Criador uma rotina semanal (20), com sobreposição `skip` e horário perdido `run_once`. O pedido manda usar `crews_overview` dos últimos 7 dias e só montar com `build` o que tem um motivo nos números: um agente parado há semanas, um modelo caro para um trabalho simples, uma rotina ou um fluxo que falha sempre no mesmo passo, uma equipe que não tem quem faça o que ela pede, um trabalho que o dono pede à mão toda semana e podia ser um fluxo. Se nada pede mudança, uma linha. O app reconhece essa rotina por o pedido citar `crews_overview`, como em 29.2. Cada revisão é um turno do Criador, com o modelo dele.
 - **O Criador não alcança as equipes:** ele não tem `send_message` para outras crews e não pede `ask_crew_access` nesta etapa. As cercas de 7.5 valem para ele como para qualquer agente. Ele monta pela estrutura (equipes, agentes, rotinas, fluxos, memória das equipes novas), e o trabalho continua com os agentes delas.
@@ -4418,3 +4421,42 @@ Enquanto o agente trabalha num passo, a linha dele na barra lateral e no "Trabal
 ### 45.5 Teste real
 
 Os formatos do Claude Code estão na seção 19. Falta ver a lista num agente de verdade, pelo app, com o teste manual do PR.
+
+## 46. Assistentes
+
+Pedido do dono (2026-12-02): uma aba para assistentes pessoais, separada do resto, e agentes sem equipe, soltos, para quem quer um agente para uma coisa só. Ele tem a sua pasta, não precisa de equipe e não precisa ser chefe. Decidido pelo dono no mesmo dia, entre opções: assistente pessoal e agente sem equipe são a mesma coisa, chamada **Assistente** (en "Assistant", es "Asistente"); os assistentes ficam numa seção da lista, acima das equipes; a pasta de um é `Botloft\<nome>\`; e, sem equipe, um assistente fala com equipes só quando o dono deixa, muda de lugar (de uma equipe para Assistentes e de volta) e sugere assistentes novos.
+
+### 46.1 O que é
+
+Um **assistente** é um agente (7) que não pertence a nenhuma equipe do dono. Conversa com o dono no chat de sempre (8) e tem memória, rotinas, navegador, telas, arquivos, chaves, ferramentas, skills e plugins como qualquer agente, na pasta dele. Não tem colegas nem chefe: trabalha para o dono.
+
+### 46.2 Como o daemon o guarda
+
+- **Uma equipe de um, escondida.** Como o Criador (36.2), cada assistente mora sozinho numa crew que o Botloft mantém para ele: `crews.system = 'solo'` (`SOLO_CREW`), sem chefe e com o nome do assistente. O app não a lista com as equipes do dono (`crews.list` a traz com `system`), e ela fica fora de `crews_overview` e dos planos do Criador (36.8). `Bot.crewId` aponta para ela, e é por ela que o app sabe que um agente é assistente.
+- **Por quê:** `bots.crew_id` é obrigatório no banco, e tudo o que separa as equipes vale para um assistente sem mudar nada: as cercas (7.5) tiram a pasta dele dos outros agentes e as dos outros dele; o `crew_roster` não mostra ninguém; os avisos (20.13) só alcançam as rotinas dele; e as falhas dele não vão a chefe nenhum (10.6).
+- **Pasta** (5): a pasta da crew escondida, `<workspaces_root>\<slug>\`, é a própria pasta do agente (memória, regras, anexos e o que ele faz), sem `shared\`. O slug vem do nome pela regra de 5 (`ana`, ou `ana-2` se uma equipe ou outro assistente já usa). Sem escolha do dono, a pasta de trabalho é essa mesma, e o agente sobe sem `--add-dir` (7.4). O dono escolhe outra com `crews.setWorkFolder` na crew dele, com as regras de sempre (5).
+- **Nome:** renomear o assistente (`bots.update {name}`) renomeia a crew escondida, para o nome com que as equipes o acham (46.4) ser o dele.
+- **Recusado** (`validation`): `bots.create` e `catalog.add` com o `crewId` de uma crew `solo` (um assistente trabalha sozinho: crie outro), `crews.setLead` e `crews.rename` nela.
+
+### 46.3 Criar, arquivar e excluir
+
+- **Criar:** `bots.create` sem `crewId` cria a crew escondida e o agente juntos, com os campos de sempre; `lead: true` dá `validation`, porque não há equipe para liderar. `catalog.add` sem `crewId` faz o mesmo a partir de um papel da Agência (26.4). O app recebe `crew.changed` da crew escondida antes de `bot.changed` do agente.
+- **Arquivar** (7.6) arquiva só o agente: a crew escondida fica, sem ninguém ativo, e a pasta dele continua cercada para os outros agentes. `bots.unarchive` o traz de volta.
+- **Excluir** apaga o agente e a crew escondida, com `bot.deleted` e `crew.deleted`. Com `recycleFolder`, a pasta dele vai para a Lixeira (7.6).
+
+### 46.4 O que ele pode sem equipe
+
+- **Falar com equipes, se o dono deixar.** É o acesso entre crews de sempre (10.4): o assistente pede `ask_crew_access` com o nome de uma equipe, e um agente de equipe pede com o nome do assistente, porque a crew escondida é achada pelo nome (a do Criador continua de fora). O dono responde no cartão: só agora, sempre esse agente ou sempre a equipe.
+- **Sugerir assistentes.** `suggest_bot` num assistente sugere um **assistente novo**, não um colega. O cartão é o da sugestão do chefe (10.2), e permitir cria o outro assistente, com a crew escondida dele; o limite `max_per_crew` é de equipe e não conta aqui. O resultado diz que o novo assistente é do dono, com o chat dele, e que os dois só se falam se o dono deixar. `list_bot_templates` e `get_bot_template` valem para ele, para sugerir um papel da Agência.
+- **O resto do chefe, não.** `crew_activity`, `retry_agent`, `set_crew_logo` e `change_bot` em outro agente respondem que ele trabalha sozinho, sem equipe, e que conte ao dono o que precisa com `tell_owner`.
+- **Regras** (5.1): o `botloft.md` dele diz que ele é um assistente do dono, sem equipe nem chefe; que a pasta dele é onde põe o que faz (ou a pasta de trabalho que o dono escolheu); como pedir para falar com uma equipe; e que, quando o dono precisa de outro especialista, ele olha a Agência e sugere um assistente com `suggest_bot`.
+- **`crew_roster`** responde `alone: true`, sem outros agentes, com os avisos que as rotinas dele esperam.
+
+### 46.5 Marcos
+
+| Marco | O que entra | Teste |
+|---|---|---|
+| **AS1** Daemon | `SOLO_CREW`, `bots.create` e `catalog.add` sem `crewId`, a pasta sem `shared\` e sem `--add-dir`, as regras, o roster, a sugestão de assistente, a Agência, o acesso entre equipes pelo nome do assistente, renomear, arquivar e excluir, os recusados | daemon com `FakeRuntime` (`tests/assistants.rs`): criar (pasta, crew escondida, regras, `crew_roster`), a cerca entre um assistente e uma equipe, o `--add-dir` ausente, a sugestão que vira outro assistente, as tools do chefe recusadas, `ask_crew_access` com o nome dele, renomear, arquivar e voltar, excluir com a crew; os recusados |
+| **AS2** App | a seção "Assistentes" na lista, "Novo assistente" (do zero ou da Agência), o chat de sempre, Início, busca, Arquivados, três idiomas | `FakeBotloft` e `pnpm check` |
+| **AS3** Celular | os assistentes na lista do celular | — |
+| **AS4** Mudar de lugar | mover um agente de uma equipe para Assistentes e de volta | — |

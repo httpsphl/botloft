@@ -103,8 +103,10 @@ impl Agent for ClaudeAgent {
             args.push(arg.into());
         }
         args.push(plan.mcp_config.as_os_str().to_owned());
-        args.push("--add-dir".into());
-        args.push(plan.work_folder.as_os_str().to_owned());
+        if let Some(folder) = plan.work_folder {
+            args.push("--add-dir".into());
+            args.push(folder.as_os_str().to_owned());
+        }
         // The owner's plugins it was given, each a copy in its folder (spec
         // 41.3).
         for dir in plan.plugin_dirs {
@@ -201,7 +203,7 @@ mod tests {
             session: "abc",
             resumed,
             mcp_config: Path::new("w/.botloft/mcp.json"),
-            work_folder: Path::new("w/shared"),
+            work_folder: Some(Path::new("w/shared")),
             permission_mode: PermissionMode::Default,
             model,
             effort,
@@ -253,6 +255,17 @@ mod tests {
             given,
             ["w/.claude/plugins/data", "w/.claude/plugins/vercel"]
         );
+    }
+
+    #[test]
+    fn an_assistant_in_its_own_folder_adds_no_folder() {
+        let args = strings(ClaudeAgent.args(&LaunchPlan {
+            work_folder: None,
+            ..plan(false, BotModel::Default, BotEffort::Default)
+        }));
+        assert!(!args.iter().any(|arg| arg == "--add-dir"));
+        let crew = strings(ClaudeAgent.args(&plan(false, BotModel::Default, BotEffort::Default)));
+        assert!(crew.iter().any(|arg| arg == "--add-dir"));
     }
 
     #[test]

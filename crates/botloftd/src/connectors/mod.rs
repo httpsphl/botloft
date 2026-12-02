@@ -150,7 +150,7 @@ pub fn set_bot(daemon: &Daemon, params: BotsSetConnectorsParams) -> ApiResult<Bo
             ));
         }
         store.set_bot_connectors(&record.id, &chosen)?;
-        let workspace = daemon.paths.bot_workspace(&crew.slug, &record.slug);
+        let workspace = daemon.paths.bot_workspace(&crew, &record.slug);
         if let Err(err) = rules::write_rules(&workspace, &chosen, &others(daemon, &chosen)) {
             warn!(bot = %record.id, "could not write the connectors' rules: {err}");
         }

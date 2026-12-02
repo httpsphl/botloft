@@ -146,6 +146,14 @@ fn recipient(store: &Store, crew: &Crew, from: &BotRecord, to: &str) -> ApiResul
         handle => store.active_bot_by_handle(&crew.id, handle)?,
     };
     let Some(id) = found else {
+        if crew.is_solo() && crew.id == from.crew_id {
+            // An assistant has nobody in its crew (spec 46.4).
+            return Err(ApiError::NotFound(format!(
+                "you work alone as the owner's assistant, with no crew, so nobody answers to \
+                 @{handle} here; to write to a bot of a crew, give `crew` (ask for it with \
+                 ask_crew_access first)"
+            )));
+        }
         return Err(ApiError::NotFound(format!(
             "no bot in your crew answers to @{handle}; call crew_roster to see who does"
         )));

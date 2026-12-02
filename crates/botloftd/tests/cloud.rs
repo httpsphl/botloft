@@ -62,7 +62,7 @@ async fn an_account_signs_in_sends_a_light_copy_and_gets_it_back_elsewhere() {
         .expect("crew");
     let bot = json!({ "crewId": crew["id"], "name": "Scout", "role": "Finds", "instructions": "" });
     app.call("bots.create", bot).await.expect("bot");
-    let folder = t.paths.bot_workspace("ops", "scout");
+    let folder = t.paths.crew_dir("ops").join("scout");
     fs::write(folder.join("CLAUDE.md"), "The client likes short reports.").expect("memory");
     fs::write(t.paths.shared_dir("ops").join("report.md"), "# Report").expect("report");
 
@@ -110,7 +110,7 @@ async fn an_account_signs_in_sends_a_light_copy_and_gets_it_back_elsewhere() {
         .expect("apply")
         .expect("applied");
     assert_eq!(
-        fs::read_to_string(paths.bot_workspace("ops", "scout").join("CLAUDE.md")).expect("memory"),
+        fs::read_to_string(paths.crew_dir("ops").join("scout").join("CLAUDE.md")).expect("memory"),
         "The client likes short reports."
     );
     assert!(!paths.shared_dir("ops").join("report.md").exists());
