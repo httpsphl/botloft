@@ -1,26 +1,30 @@
-import { Globe, ImagePlus, Trash2 } from "lucide-react";
+import { Globe, ImagePlus, Shapes, Trash2 } from "lucide-react";
 import { type ClipboardEvent, type DragEvent, useRef, useState } from "react";
 import { useT } from "../../i18n";
-import type { LogoBackground, LogoImage, LogoTone } from "../../lib/protocol.gen";
+import type { CrewIcon, LogoBackground, LogoImage, LogoTone } from "../../lib/protocol.gen";
 import { Button } from "../../ui/Button";
+import { CrewIconPicker } from "./CrewIconPicker";
 import { CrewMark, type MarkedCrew } from "./CrewMark";
 import { LogoSiteSearch } from "./LogoSiteSearch";
 import { LOGO_ACCEPT, LogoFileError, logoError, logoFromFile, previewTone } from "./logoFile";
 
 /**
- * The logo while the dialog is open: the one the crew has (or none), one
- * removed, or a new picture not saved yet.
+ * The mark while the dialog is open: the logo or icon the crew has (or
+ * none), both removed for the initial, a new picture not saved yet, or an
+ * icon in their place (spec 43.8).
  */
 export type LogoDraft =
   | { kind: "kept" }
   | { kind: "removed" }
-  | { kind: "new"; image: LogoImage; url: string; tone: LogoTone };
+  | { kind: "new"; image: LogoImage; url: string; tone: LogoTone }
+  | { kind: "icon"; icon: CrewIcon };
 
 const BACKGROUNDS: (LogoBackground | null)[] = [null, "light", "dark", "crew"];
 
 /**
- * Picks, pastes or drops the crew's logo, shows it as it will look and
- * lets the owner choose its background (spec 43.3).
+ * Picks, pastes or drops the crew's logo, or one of the app's icons, shows
+ * it as it will look and lets the owner choose the logo's background
+ * (spec 43.3, 43.8).
  */
 export function CrewLogoField({
   crew,
@@ -41,19 +45,20 @@ export function CrewLogoField({
   const [error, setError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
   const [site, setSite] = useState(false);
+  const [icons, setIcons] = useState(false);
 
-  const has = draft.kind === "new" || (draft.kind === "kept" && crew.logo !== null);
+  const kept = draft.kind === "kept";
+  // A picture, new or saved: only it has a background to choose.
+  const pictured = draft.kind === "new" || (kept && crew.logo !== null);
+  const icon = draft.kind === "icon" ? draft.icon : kept ? crew.icon : null;
+  const has = pictured || icon !== null;
   const shown: MarkedCrew = {
     ...crew,
     logoBackground: background,
-    logo:
-      draft.kind === "new"
-        ? { tone: draft.tone, updatedAt: 0 }
-        : draft.kind === "removed"
-          ? null
-          : crew.logo,
+    logo: draft.kind === "new" ? { tone: draft.tone, updatedAt: 0 } : kept ? crew.logo : null,
+    icon,
   };
-  const url = draft.kind === "new" ? draft.url : draft.kind === "removed" ? null : undefined;
+  const url = draft.kind === "new" ? draft.url : kept ? undefined : null;
 
   /** A new picture for the preview, its background guessed until measured. */
   const use = async (picked: { image: LogoImage; url: string }) => {
@@ -120,9 +125,24 @@ export function CrewLogoField({
               variant="ghost"
               icon={Globe}
               aria-expanded={site}
-              onClick={() => setSite(!site)}
+              onClick={() => {
+                setSite(!site);
+                setIcons(false);
+              }}
             >
               {words.site.open}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={Shapes}
+              aria-expanded={icons}
+              onClick={() => {
+                setIcons(!icons);
+                setSite(false);
+              }}
+            >
+              {words.icon}
             </Button>
             {has && (
               <Button
@@ -163,7 +183,16 @@ export function CrewLogoField({
           }}
         />
       )}
-      {has && (
+      {icons && (
+        <CrewIconPicker
+          chosen={icon}
+          onPick={(picked) => {
+            setError(null);
+            onDraft({ kind: "icon", icon: picked });
+          }}
+        />
+      )}
+      {pictured && (
         <fieldset className="m-0 flex flex-wrap items-center gap-1.5 border-0 p-0 pt-1">
           <legend className="float-left mr-1 text-muted text-xs">{words.background}</legend>
           {BACKGROUNDS.map((choice) => {

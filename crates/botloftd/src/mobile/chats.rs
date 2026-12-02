@@ -121,6 +121,7 @@ pub fn mark(daemon: &Daemon, crew: &Crew) -> ToPhone {
             logo,
             tone: crew.logo.as_ref().map(|logo| logo.tone),
             background: crew.logo_background,
+            icon: crew.icon,
             maker: crew.system.as_deref() == Some(MAKER_CREW),
         },
     }

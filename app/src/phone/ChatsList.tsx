@@ -29,6 +29,7 @@ function marked(name: string, chats: ChatLine[], marks: Record<string, PhoneCrew
     color: sent?.color ?? null,
     logo: sent?.tone ? { tone: sent.tone, updatedAt: 0 } : null,
     logoBackground: sent?.background ?? null,
+    icon: sent?.icon ?? null,
   };
   return { crew, logo: sent?.logo ?? null };
 }

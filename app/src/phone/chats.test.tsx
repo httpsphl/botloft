@@ -363,6 +363,34 @@ describe("finding the way around", () => {
     expect(marketing.textContent).toBe("M");
   });
 
+  test("a crew's icon shows in place of its initial (spec 43.8)", () => {
+    const phone = withList(
+      line({ crew: "Ops", crewId: "crw_1" }),
+      line({ botId: "bot_2", name: "Writer", crew: "Marketing", crewId: "crw_2", lastReplyAt: 1 }),
+    );
+    act(() =>
+      phone.receive({
+        t: "crew.mark",
+        crew: {
+          id: "crw_2",
+          name: "Marketing",
+          color: "#FF7A59",
+          logo: null,
+          tone: null,
+          background: null,
+          icon: "megaphone",
+        },
+      }),
+    );
+    const marketing = screen
+      .getAllByRole("region")
+      .find((one) => one.getAttribute("aria-label") === "Marketing") as HTMLElement;
+    const mark = within(marketing).getByTestId("crew-mark");
+    expect(mark.dataset.mark).toBe("icon");
+    expect(mark.dataset.icon).toBe("megaphone");
+    expect(mark.querySelector("svg")).not.toBeNull();
+  });
+
   test("a chip tells when its crew has a reply not seen", () => {
     const phone = withList(...many());
     act(() => phone.set({ seen: { bot_1: 100, bot_2: 0, bot_3: 1 } }));

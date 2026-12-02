@@ -1,5 +1,6 @@
 // The fake daemon's crew logos (spec 43): the picture is kept as sent, and
-// its tone and colors are a guess, since there is no decoder here.
+// its tone and colors are a guess, since there is no decoder here. A logo
+// and an icon (43.8) take each other's place, as in the daemon.
 
 import type { FakeBotloft, Handlers } from "./fake";
 import { invalid } from "./fakeRules";
@@ -8,6 +9,7 @@ import { RpcError } from "./rpc";
 
 export type LogoMethods =
   | "crews.setLogo"
+  | "crews.setIcon"
   | "crews.logo"
   | "crews.setLogoBackground"
   | "crews.findLogo";
@@ -62,11 +64,24 @@ export function crewLogoHandlers(fake: FakeBotloft): Pick<Handlers, LogoMethods>
         throw refused("logo_too_big", "the picture is larger than 5 MiB");
       }
       pictures.set(crewId, image);
+      crew.icon = null;
       crew.logo = {
         tone: image.mediaType === "image/jpeg" ? "opaque" : "dark",
         updatedAt: fake.now,
         palette: paletteOf(image.data),
       };
+      return fake.changedCrew(crew);
+    },
+    "crews.setIcon": ({ crewId, icon }) => {
+      const crew = fake.crew(crewId);
+      if (crew.archivedAt !== null) {
+        throw invalid(`crew ${crewId} is archived`);
+      }
+      if (icon !== null) {
+        pictures.delete(crewId);
+        crew.logo = null;
+      }
+      crew.icon = icon;
       return fake.changedCrew(crew);
     },
     "crews.logo": ({ crewId }) => {

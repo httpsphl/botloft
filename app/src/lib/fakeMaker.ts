@@ -47,6 +47,7 @@ export class FakeMaker {
       color: null,
       logo: null,
       logoBackground: null,
+      icon: null,
       wear: NO_WEAR,
       paused: false,
       autoMode: false,

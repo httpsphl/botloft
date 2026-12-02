@@ -1,6 +1,7 @@
 // What a crew's mark shows (spec 43.3): its logo on the right background,
-// or the first letter of its name in its color. Crews without a color get
-// one of the palette's, the same every time, so every mark has one.
+// or its icon (43.8) or the first letter of its name in its color. Crews
+// without a color get one of the palette's, the same every time, so every
+// mark has one.
 
 import {
   AVATAR_PALETTE,
@@ -10,7 +11,7 @@ import {
 } from "../../lib/protocol.gen";
 
 /** What a crew's mark needs: its logo's tone and time, not the logo's colors. */
-export type MarkedCrew = Pick<Crew, "id" | "name" | "color" | "logoBackground"> & {
+export type MarkedCrew = Pick<Crew, "id" | "name" | "color" | "logoBackground" | "icon"> & {
   logo: Pick<CrewLogo, "tone" | "updatedAt"> | null;
 };
 

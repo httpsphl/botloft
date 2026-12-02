@@ -436,6 +436,20 @@ async fn the_list_comes_with_each_crews_mark_and_a_new_logo_follows() {
     assert!(logo.starts_with("data:image/png;base64,"), "{logo}");
     assert!(logo.len() < SEALED_MAX, "{}", logo.len());
     assert_eq!(marked.tone, Some(botloft_core::protocol::LogoTone::Opaque));
+
+    // An icon takes the logo's place, there too (spec 43.8).
+    app.call(
+        "crews.setIcon",
+        json!({ "crewId": crew_id.as_str(), "icon": "clapperboard" }),
+    )
+    .await
+    .expect("icon");
+    let iconed = mark_of(&mut phone, "Ops").await;
+    assert_eq!(
+        iconed.icon,
+        Some(botloft_core::protocol::CrewIcon::Clapperboard)
+    );
+    assert_eq!((iconed.logo, iconed.tone), (None, None));
 }
 
 #[tokio::test]

@@ -11,6 +11,7 @@ import { chrome } from "./chrome";
 import { common } from "./common";
 import { connections } from "./connections";
 import { conversations } from "./conversations";
+import { crewIcons } from "./crewIcons";
 import { crews } from "./crews";
 import { crewTemplates } from "./crewTemplates";
 import { desktop } from "./desktop";
@@ -56,6 +57,7 @@ export const en = {
   logins,
   maker,
   crews,
+  crewIcons,
   crewTemplates,
   desktop,
   files,

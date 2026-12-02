@@ -16,6 +16,7 @@ fn setup() -> (Store, CrewId) {
         color: None,
         logo: None,
         logo_background: None,
+        icon: None,
         wear: botloft_core::protocol::Wear::default(),
         auto_mode: false,
         system: None,

@@ -11,7 +11,7 @@ use crate::mascot::{wear_json, wear_of};
 use crate::messages::optional_column;
 use crate::{Result, Store, parse_column, unique_as_duplicate};
 
-const COLUMNS: &str = "id, name, slug, paused, created_at, archived_at, work_dir, lead_bot_id, color, auto_mode, system, logo_background, wear";
+const COLUMNS: &str = "id, name, slug, paused, created_at, archived_at, work_dir, lead_bot_id, color, auto_mode, system, logo_background, wear, icon";
 
 /// [`COLUMNS`] and whether the crew has a logo (spec 43), without the
 /// picture itself.
@@ -31,11 +31,11 @@ static SELECT: LazyLock<String> = LazyLock::new(|| {
 /// the daemon fills in the `shared` folder, which depends on its paths.
 fn from_row(row: &Row<'_>) -> rusqlite::Result<Crew> {
     let work_dir: Option<String> = row.get(6)?;
-    let logo = match (optional_column(row, 13)?, row.get::<_, Option<i64>>(14)?) {
+    let logo = match (optional_column(row, 14)?, row.get::<_, Option<i64>>(15)?) {
         (Some(tone), Some(updated_at)) => Some(CrewLogo {
             tone,
             updated_at,
-            palette: palette_of(row.get(15)?),
+            palette: palette_of(row.get(16)?),
         }),
         _ => None,
     };
@@ -53,6 +53,11 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Crew> {
         logo,
         logo_background: optional_column(row, 11)?,
         wear: wear_of(row.get(12)?).unwrap_or_default(),
+        // An icon this daemon does not know, from a newer one, shows the
+        // initial.
+        icon: row
+            .get::<_, Option<String>>(13)?
+            .and_then(|icon| icon.parse().ok()),
         auto_mode: row.get(9)?,
         system: row.get(10)?,
         created_at: row.get(4)?,
@@ -75,7 +80,7 @@ impl Store {
             .execute(
                 &format!(
                     "INSERT INTO crews ({COLUMNS}) \
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)"
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)"
                 ),
                 params![
                     crew.id.as_str(),
@@ -90,7 +95,8 @@ impl Store {
                     crew.auto_mode,
                     crew.system,
                     crew.logo_background.map(|background| background.as_str()),
-                    crew_wear(&crew.wear)
+                    crew_wear(&crew.wear),
+                    crew.icon.map(|icon| icon.as_str())
                 ],
             )
             .map_err(|err| unique_as_duplicate(err, "crew slug"))?;
@@ -129,13 +135,13 @@ impl Store {
 
     /// Saves the mutable fields: name, paused, archived_at, the chosen work
     /// folder, the chief, the color, the automatic mode, the logo's
-    /// background and the mascots' wear. The logo itself changes with
-    /// [`Store::set_crew_logo`].
+    /// background, the mascots' wear and the icon. The logo itself changes
+    /// with [`Store::set_crew_logo`].
     pub fn update_crew(&self, crew: &Crew) -> Result<()> {
         self.conn.execute(
             "UPDATE crews SET name = ?2, paused = ?3, archived_at = ?4, work_dir = ?5, \
-             lead_bot_id = ?6, color = ?7, auto_mode = ?8, logo_background = ?9, wear = ?10 \
-             WHERE id = ?1",
+             lead_bot_id = ?6, color = ?7, auto_mode = ?8, logo_background = ?9, wear = ?10, \
+             icon = ?11 WHERE id = ?1",
             params![
                 crew.id.as_str(),
                 crew.name,
@@ -146,7 +152,8 @@ impl Store {
                 crew.color,
                 crew.auto_mode,
                 crew.logo_background.map(|background| background.as_str()),
-                crew_wear(&crew.wear)
+                crew_wear(&crew.wear),
+                crew.icon.map(|icon| icon.as_str())
             ],
         )?;
         Ok(())
@@ -202,6 +209,7 @@ mod tests {
             logo: None,
             logo_background: None,
             wear: Wear::default(),
+            icon: None,
             auto_mode: false,
             system: None,
             created_at,
@@ -253,5 +261,28 @@ mod tests {
 
         store.unarchive_crew(&docs.id, 5).expect("unarchive");
         assert_eq!(store.crews(false).expect("list"), [docs]);
+    }
+
+    #[test]
+    fn the_icon_is_kept_and_an_unknown_one_reads_as_none() {
+        let store = Store::open_in_memory().expect("store");
+        let mut docs = crew("docs", 1);
+        docs.icon = Some(botloft_core::protocol::CrewIcon::Clapperboard);
+        store.insert_crew(&docs).expect("insert");
+        assert_eq!(store.crew(&docs.id).expect("get"), Some(docs.clone()));
+
+        docs.icon = None;
+        store.update_crew(&docs).expect("update");
+        assert_eq!(store.crew(&docs.id).expect("get"), Some(docs.clone()));
+
+        // One a newer Botloft wrote shows the initial here.
+        store
+            .conn
+            .execute(
+                "UPDATE crews SET icon = 'unicorn' WHERE id = ?1",
+                [docs.id.as_str()],
+            )
+            .expect("write");
+        assert_eq!(store.crew(&docs.id).expect("get").expect("crew").icon, None);
     }
 }

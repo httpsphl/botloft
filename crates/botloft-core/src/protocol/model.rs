@@ -3,8 +3,8 @@
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Activity, BackgroundTask, BotEffort, BotShape, ContextUsage, CrewLogo, LogoBackground,
-    ModelEffort, Wear,
+    Activity, BackgroundTask, BotEffort, BotShape, ContextUsage, CrewIcon, CrewLogo,
+    LogoBackground, ModelEffort, Wear,
 };
 use crate::ids::{BotId, CrewId};
 
@@ -39,6 +39,10 @@ pub struct Crew {
     /// The background the owner chose for the logo; `null` picks it from
     /// the logo's tone.
     pub logo_background: Option<LogoBackground>,
+    /// The icon the mark shows in place of the initial (spec 43.8); `null`
+    /// for none. A crew with a logo has no icon.
+    #[serde(default)]
+    pub icon: Option<CrewIcon>,
     /// What every agent of the crew wears on its toy, unless it has its own
     /// (spec 44.3).
     #[serde(default)]
