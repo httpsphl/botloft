@@ -5,9 +5,14 @@
 //! so the shades and soft edges of a mark do not make colors of their own,
 //! and a color on too little of the logo is a speck, left out. Each color
 //! comes out at a lightness the toys read at on the light and the dark
-//! theme, the band the default palette keeps to.
+//! theme, the band the default palette keeps to. A logo of one or two
+//! colors gets shades of them as well (shades.rs), so a one-color brand
+//! still tells its agents apart.
 
 use image::RgbaImage;
+
+#[path = "shades.rs"]
+mod shades;
 
 /// At most this many colors.
 const MOST: usize = 5;
@@ -50,8 +55,17 @@ impl Group {
     }
 }
 
-/// The logo's colors for its crew's agents, `#RRGGBB`.
+/// The logo's colors for its crew's agents, `#RRGGBB`, with shades of them
+/// when it has few.
 pub fn palette_of(picture: &RgbaImage) -> Vec<String> {
+    shades::with_shades(logo_colors(picture))
+        .into_iter()
+        .map(hex)
+        .collect()
+}
+
+/// The colors the logo itself has, largest area first, in the band.
+fn logo_colors(picture: &RgbaImage) -> Vec<[f64; 3]> {
     // Shades 16 apart share a bucket; the bucket keeps their mean.
     let mut buckets = vec![Group::default(); 4096];
     let (mut counted, mut colored) = (0u64, 0u64);
@@ -88,7 +102,7 @@ pub fn palette_of(picture: &RgbaImage) -> Vec<String> {
             break;
         }
     }
-    palette.into_iter().map(hex).collect()
+    palette
 }
 
 /// The palette of a PNG kept in the store; none when it cannot be read.

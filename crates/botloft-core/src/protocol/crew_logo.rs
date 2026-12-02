@@ -19,6 +19,16 @@ text_enum! {
 }
 
 text_enum! {
+    /// Which colors `crews.paintAgents` gives a crew's agents (spec 44.5).
+    AgentColors, "agent colors" {
+        /// The crew's logo colors, with shades of them when it has few.
+        Logo => "logo",
+        /// The default palette, every agent of a shape in a color of its own.
+        Varied => "varied",
+    }
+}
+
+text_enum! {
     /// The background the owner chose for the crew's logo (spec 43.2).
     LogoBackground, "logo background" {
         Light => "light",
@@ -82,6 +92,14 @@ pub struct CrewsSetLogoBackgroundParams {
     pub crew_id: CrewId,
     /// `null` picks the background from the logo's tone.
     pub background: Option<LogoBackground>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct CrewsPaintAgentsParams {
+    pub crew_id: CrewId,
+    pub colors: AgentColors,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

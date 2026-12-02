@@ -85,11 +85,14 @@ export const crews: Messages["crews"] = {
     },
     failed: "No se pudo guardar el logo",
   },
-  logoColors: {
-    title: "Colores del logo",
+  agentColors: {
+    title: "Colores de los agentes",
     colors: "Colores sacados del logo",
-    paint: "Pintar los agentes con ellos",
-    hint: "Los agentes nuevos de este equipo ya reciben estos colores. Los que ya existen solo cambian desde aquí.",
+    keep: "Como están",
+    logo: "Colores del logo",
+    varied: "Colores variados",
+    hint: "Los agentes nuevos de este equipo reciben los colores del logo. Los que ya existen solo cambian desde aquí.",
+    hintPlain: "Pinta todos los agentes del equipo de una vez.",
     willPaint: "Al guardar, los agentes quedan así.",
     willPaintNew: "Al guardar, los agentes reciben los colores del logo nuevo.",
     none: "Este logo solo tiene blanco, negro o gris: los agentes siguen con los colores de siempre.",

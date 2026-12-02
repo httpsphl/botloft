@@ -92,11 +92,14 @@ export const crews = {
     },
     failed: "Could not save the logo",
   },
-  logoColors: {
-    title: "Logo colors",
+  agentColors: {
+    title: "Agents' colors",
     colors: "Colors from the logo",
-    paint: "Paint the agents with them",
-    hint: "New agents of this crew get these colors. The ones already here change only from here.",
+    keep: "As they are",
+    logo: "Logo colors",
+    varied: "Varied colors",
+    hint: "New agents of this crew get the logo's colors. The ones already here change only from here.",
+    hintPlain: "Paint all of the crew's agents at once.",
     willPaint: "On save, the agents look like this.",
     willPaintNew: "On save, the agents get the new logo's colors.",
     none: "This logo has only white, black or gray: the agents keep the usual colors.",

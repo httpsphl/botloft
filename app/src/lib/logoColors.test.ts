@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { FakeBotloft } from "./fake";
 import { logoColorFor, paintedColors } from "./logoColors";
-import type { BotShape } from "./protocol.gen";
+import { AVATAR_PALETTE, type BotShape } from "./protocol.gen";
 
 const BLUE = "#3B78E7";
 const ORANGE = "#F28C38";
@@ -40,26 +40,37 @@ describe("the agents' colors from their crew's logo", () => {
     expect(painted.get("bot_3")).toBe(BLUE);
   });
 
+  test("an agent whose shape has every logo color takes the default palette's, never a twin's", () => {
+    const bots = [1, 2, 3].map((at) => agent(`bot_${at}`, "triangle", "#111111", at));
+    const painted = paintedColors({ leadBotId: null }, [BLUE], bots);
+    expect([...painted.values()]).toEqual([BLUE, AVATAR_PALETTE[0], AVATAR_PALETTE[1]]);
+  });
+
   test("the fake daemon reads colors in a logo, paints with them and gives them to new agents", async () => {
     const fake = new FakeBotloft();
     const { id: crewId } = fake.addCrew("Shop");
     const ana = fake.addBot(crewId, "Ana");
-    await expect(fake.call("crews.useLogoColors", { crewId })).rejects.toThrow("no colors");
+    await expect(fake.call("crews.paintAgents", { crewId, colors: "logo" })).rejects.toThrow(
+      "no colors",
+    );
     const saved = await fake.call("crews.setLogo", {
       crewId,
       image: { mediaType: "image/png", data: "iVBORw0KGgo" },
     });
     const palette = saved.logo?.palette ?? [];
     expect(palette.length).toBeGreaterThan(1);
-    const painted = await fake.call("crews.useLogoColors", { crewId });
+    const painted = await fake.call("crews.paintAgents", { crewId, colors: "logo" });
     expect(painted.map((bot) => [bot.id, bot.color])).toEqual([[ana.id, palette[0]]]);
-    expect(await fake.call("crews.useLogoColors", { crewId })).toEqual([]);
+    expect(await fake.call("crews.paintAgents", { crewId, colors: "logo" })).toEqual([]);
+    const varied = await fake.call("crews.paintAgents", { crewId, colors: "varied" });
+    expect(varied.map((bot) => bot.color)).toEqual([AVATAR_PALETTE[0]]);
     const leo = await fake.call("bots.create", {
       crewId,
       name: "Leo",
       role: "",
       instructions: "",
     });
-    expect(palette.slice(1)).toContain(leo.color);
+    // Ana went back to varied colors: the logo's first one is free again.
+    expect(leo.color).toBe(palette[0]);
   });
 });
