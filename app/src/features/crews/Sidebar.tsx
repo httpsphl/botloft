@@ -160,21 +160,10 @@ function CrewEntry({
       data-crew-id={crew.id}
       className={`mt-2 ${drag.dragging === crew.id ? "opacity-50" : ""} ${dropEdge}`}
     >
+      {/* The crew's mark sits in its agents' mascot column and its name
+          lines up with theirs; the arrow that folds it ends the row
+          (spec 43.3). */}
       <div className="relative flex items-center">
-        <button
-          type="button"
-          aria-expanded={!collapsed}
-          aria-label={collapsed ? words.expand(crew.name) : words.collapse(crew.name)}
-          title={collapsed ? words.expand(crew.name) : words.collapse(crew.name)}
-          onClick={() => setCollapsed(crew.id, !collapsed)}
-          className="absolute left-1 z-10 grid size-6 place-items-center rounded-lg text-muted hover:bg-line hover:text-ink"
-        >
-          <ChevronDown
-            aria-hidden
-            size={14}
-            className={`transition-transform duration-150 ${collapsed ? "-rotate-90" : ""}`}
-          />
-        </button>
         <button
           type="button"
           aria-current={selected ? "page" : undefined}
@@ -188,9 +177,9 @@ function CrewEntry({
             event.preventDefault();
             setMenuAt(menuPoint(event));
           }}
-          className={`${row} h-9 gap-2 pr-2.5 pl-8 font-semibold text-sm ${selected || menuAt ? "bg-sunken" : ""}`}
+          className={`${row} h-10 gap-4 pr-8 pl-3.5 font-semibold text-sm ${selected || menuAt ? "bg-sunken" : ""}`}
         >
-          <CrewMark crew={crew} size={22} />
+          <CrewMark crew={crew} size={28} />
           <span className="min-w-0 flex-1 truncate">{crew.name}</span>
           {waiting && (
             <span className="flex shrink-0">
@@ -207,6 +196,20 @@ function CrewEntry({
               {t.crews.paused}
             </span>
           )}
+        </button>
+        <button
+          type="button"
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? words.expand(crew.name) : words.collapse(crew.name)}
+          title={collapsed ? words.expand(crew.name) : words.collapse(crew.name)}
+          onClick={() => setCollapsed(crew.id, !collapsed)}
+          className="absolute right-1 z-10 grid size-7 place-items-center rounded-lg text-quiet hover:bg-line hover:text-ink"
+        >
+          <ChevronDown
+            aria-hidden
+            size={14}
+            className={`transition-transform duration-150 ${collapsed ? "-rotate-90" : ""}`}
+          />
         </button>
       </div>
       {menuAt && (
