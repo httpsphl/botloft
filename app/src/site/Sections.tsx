@@ -4,7 +4,7 @@
 
 import type { SiteMessages } from "../i18n/en/site";
 import { CLAUDE_SETUP_URL } from "./locales";
-import { Mascot } from "./Mascot";
+import { CROWNED, Mascot, type MascotProps } from "./Mascot";
 
 export function Facts({ t }: { t: SiteMessages }) {
   return (
@@ -19,10 +19,11 @@ export function Facts({ t }: { t: SiteMessages }) {
 type StepKey = keyof SiteMessages["steps"]["items"];
 
 /** Each step with a mascot of its own, in the crew's colors. */
-const STEPS: readonly { key: StepKey; color: string }[] = [
-  { key: "engine", color: "#5ec8ff" },
-  { key: "app", color: "#ff7a59" },
-  { key: "crew", color: "#4ade5c" },
+/** Each step's mascot: an agent on its engine, Botloft itself, a crew's chief. */
+const STEPS: readonly { key: StepKey; mascot: Omit<MascotProps, "size" | "mood"> }[] = [
+  { key: "engine", mascot: { color: "#5ec8ff", shape: "square" } },
+  { key: "app", mascot: { color: "#ff7a59", brand: true } },
+  { key: "crew", mascot: { color: "#4ade5c", shape: "star", wear: CROWNED } },
 ];
 
 export function Steps({ t }: { t: SiteMessages }) {
@@ -31,11 +32,11 @@ export function Steps({ t }: { t: SiteMessages }) {
       <div className="site-wrap">
         <SectionHead title={t.steps.title} />
         <ol className="site-steps">
-          {STEPS.map(({ key, color }, index) => (
+          {STEPS.map(({ key, mascot }, index) => (
             <li key={key}>
               <div className="flex items-center justify-between">
                 <span className="site-step-number">{index + 1}</span>
-                <Mascot color={color} size={44} mood="awake" />
+                <Mascot {...mascot} size={44} mood="awake" />
               </div>
               <h3 className="site-card-title">{t.steps.items[key].title}</h3>
               <p className="site-card-body">

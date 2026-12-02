@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { BOTLOFT_COLOR } from "../../features/bots/mascotMood";
 import type { SiteMessages } from "../../i18n/en/site";
+import type { BotShape } from "../../lib/protocol.gen";
 import { Mascot } from "../Mascot";
 
 export const AGENT_COLORS = {
@@ -35,6 +36,17 @@ export const AGENT_COLORS = {
   planner: "#ffcf3f",
   revisao: "#8b6bff",
 } as const;
+
+/** Each demo agent's toy, by its work (spec 44.2). */
+export const AGENT_SHAPES = {
+  scout: "circle",
+  writer: "drop",
+  analyst: "hexagon",
+  designer: "flower",
+  clerk: "triangle",
+  planner: "pill",
+  revisao: "square",
+} as const satisfies Record<keyof typeof AGENT_COLORS, BotShape>;
 
 type Demo = SiteMessages["demos"];
 type State = "idle" | "working" | "approval";
@@ -93,6 +105,7 @@ export function HeroDemo({ t }: { t: SiteMessages }) {
               <li className="demo-row" data-selected>
                 <Mascot
                   color={AGENT_COLORS.scout}
+                  shape={AGENT_SHAPES.scout}
                   size={30}
                   mood="awake"
                   moods={`0:awake,${STEP.card}:working,${STEP.handoff}:awake`}
@@ -113,6 +126,7 @@ export function HeroDemo({ t }: { t: SiteMessages }) {
               <li className="demo-row">
                 <Mascot
                   color={AGENT_COLORS.writer}
+                  shape={AGENT_SHAPES.writer}
                   size={30}
                   mood="awake"
                   moods={`0:awake,${STEP.handoff}:working`}
@@ -123,14 +137,24 @@ export function HeroDemo({ t }: { t: SiteMessages }) {
                 </span>
               </li>
               <li className="demo-row">
-                <Mascot color={AGENT_COLORS.analyst} size={30} mood="working" />
+                <Mascot
+                  color={AGENT_COLORS.analyst}
+                  shape={AGENT_SHAPES.analyst}
+                  size={30}
+                  mood="working"
+                />
                 <span className="demo-row-text">
                   <b>Analyst</b>
                   <StateLabel state="working" d={d} />
                 </span>
               </li>
               <li className="demo-row">
-                <Mascot color={AGENT_COLORS.revisao} size={30} mood="waiting" />
+                <Mascot
+                  color={AGENT_COLORS.revisao}
+                  shape={AGENT_SHAPES.revisao}
+                  size={30}
+                  mood="waiting"
+                />
                 <span className="demo-row-text">
                   <b>Revisão</b>
                   <StateLabel state="approval" d={d} />
@@ -143,6 +167,7 @@ export function HeroDemo({ t }: { t: SiteMessages }) {
             <header className="demo-chat-head">
               <Mascot
                 color={AGENT_COLORS.scout}
+                shape={AGENT_SHAPES.scout}
                 size={38}
                 mood="awake"
                 moods={`0:awake,${STEP.card}:working,${STEP.handoff}:awake`}
@@ -214,7 +239,7 @@ export function HeroDemo({ t }: { t: SiteMessages }) {
 export function TitleBar({ crew }: { crew: string }) {
   return (
     <div className="demo-titlebar" aria-hidden>
-      <Mascot color={BOTLOFT_COLOR} size={16} mood="awake" />
+      <Mascot color={BOTLOFT_COLOR} size={16} mood="awake" brand />
       <b>Botloft</b>
       <ChevronRight size={13} />
       <span>{crew}</span>

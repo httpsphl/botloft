@@ -8,6 +8,11 @@
 //                            the android and ios folders it makes go away)
 //   src-tauri/windows/*.bmp  the installer's side picture and header
 //   public-phone/*.png       the phone's and the site's icons (180, 192, 512)
+//   botloft-cloud/assets/mark.png  the mark, 256 px, outlined, for the account
+//                            server's pages and e-mails (light and dark), and
+//                            docs/assets/mark.png, the same, for the README
+//   public-site/og*.png      the site's link preview in each language, from
+//                            the lab's card (dev/OgCard.tsx)
 // Run it with `pnpm dev` serving the app: node scripts/brand-icons.mjs
 
 import { execFileSync, spawn } from "node:child_process";
@@ -38,8 +43,8 @@ async function pageSocket() {
   throw new Error("Edge did not open the page");
 }
 
-/** Evaluates `expression` in the page, awaiting a promise, and returns its value. */
-function evaluator(socket) {
+/** Sends DevTools commands to the page: `send` any, `evaluate` an expression for its value. */
+function devtools(socket) {
   let id = 0;
   const waiting = new Map();
   socket.addEventListener("message", (event) => {
@@ -47,22 +52,24 @@ function evaluator(socket) {
     waiting.get(reply.id)?.(reply);
     waiting.delete(reply.id);
   });
-  return (expression) =>
+  const send = (method, params = {}) =>
     new Promise((resolve, reject) => {
       id += 1;
-      waiting.set(id, (reply) => {
-        const result = reply.result;
-        if (result?.exceptionDetails) reject(new Error(result.exceptionDetails.text));
-        else resolve(result?.result?.value);
-      });
-      socket.send(
-        JSON.stringify({
-          id,
-          method: "Runtime.evaluate",
-          params: { expression, returnByValue: true, awaitPromise: true },
-        }),
+      waiting.set(id, (reply) =>
+        reply.error ? reject(new Error(reply.error.message)) : resolve(reply.result),
       );
+      socket.send(JSON.stringify({ id, method, params }));
     });
+  const evaluate = async (expression) => {
+    const result = await send("Runtime.evaluate", {
+      expression,
+      returnByValue: true,
+      awaitPromise: true,
+    });
+    if (result?.exceptionDetails) throw new Error(result.exceptionDetails.text);
+    return result?.result?.value;
+  };
+  return { send, evaluate };
 }
 
 /** A 24-bit BMP, bottom-up, from RGBA pixels on an opaque picture. */
@@ -105,7 +112,7 @@ const edge = spawn(EDGE, [
 try {
   const socket = new WebSocket(await pageSocket());
   await new Promise((resolve) => socket.addEventListener("open", resolve));
-  const evaluate = evaluator(socket);
+  const { send, evaluate } = devtools(socket);
   for (let tries = 0; !(await evaluate("Boolean(window.botloftBrand)")); tries++) {
     if (tries > 60) throw new Error("the lab's export page did not load");
     await pause(500);
@@ -125,9 +132,32 @@ try {
     const icon = fromDataUrl(await evaluate(`botloftBrand.icon(${px})`));
     writeFileSync(join(app, "public-phone", name), icon);
   }
+  const outlined = fromDataUrl(await evaluate("botloftBrand.mark(256, true)"));
+  writeFileSync(join(app, "..", "crates", "botloft-cloud", "assets", "mark.png"), outlined);
+  writeFileSync(join(app, "..", "docs", "assets", "mark.png"), outlined);
   for (const kind of ["sidebar", "header"]) {
     const picture = await evaluate(`botloftBrand.installer("${kind}")`);
     writeFileSync(join(app, "src-tauri", "windows", `installer-${kind}.bmp`), bmp(picture));
+  }
+  // The site's link preview, a picture of the lab's card in each language.
+  for (const locale of ["en", "pt-BR", "es"]) {
+    await send("Page.navigate", { url: `http://localhost:1420/?lab&og=${locale}` });
+    for (
+      let tries = 0;
+      !(await evaluate("Boolean(document.querySelector('[data-og] canvas'))"));
+      tries++
+    ) {
+      if (tries > 60) throw new Error(`the ${locale} card did not load`);
+      await pause(500);
+    }
+    // The toys' plush is baked when the page is idle.
+    await pause(4000);
+    const shot = await send("Page.captureScreenshot", {
+      format: "png",
+      clip: { x: 0, y: 0, width: 1200, height: 630, scale: 1 },
+    });
+    const name = locale === "en" ? "og.png" : `og-${locale}.png`;
+    writeFileSync(join(app, "public-site", name), Buffer.from(shot.data, "base64"));
   }
   socket.close();
 } finally {

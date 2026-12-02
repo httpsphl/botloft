@@ -5,7 +5,7 @@ import { Ban, Bell, Check, Sparkles } from "lucide-react";
 import { MAKER_COLOR } from "../../features/bots/mascotMood";
 import type { SiteMessages } from "../../i18n/en/site";
 import { Mascot } from "../Mascot";
-import { AGENT_COLORS } from "./HeroDemo";
+import { AGENT_COLORS, AGENT_SHAPES } from "./HeroDemo";
 
 type Demo = SiteMessages["demos"];
 
@@ -108,7 +108,12 @@ export function SleepDemo({ d }: { d: Demo }) {
     >
       <div className="demo-trio">
         <span className="demo-agent">
-          <Mascot color={AGENT_COLORS.analyst} size={50} mood="sleeping" />
+          <Mascot
+            color={AGENT_COLORS.analyst}
+            shape={AGENT_SHAPES.analyst}
+            size={50}
+            mood="sleeping"
+          />
           <small>{d.states.sleeping}</small>
         </span>
         <span className="demo-agent demo-waker">
@@ -117,6 +122,7 @@ export function SleepDemo({ d }: { d: Demo }) {
           </span>
           <Mascot
             color={AGENT_COLORS.designer}
+            shape={AGENT_SHAPES.designer}
             size={64}
             mood="sleeping"
             moods="0:sleeping,2:working"
@@ -127,7 +133,12 @@ export function SleepDemo({ d }: { d: Demo }) {
           </small>
         </span>
         <span className="demo-agent">
-          <Mascot color={AGENT_COLORS.planner} size={50} mood="working" />
+          <Mascot
+            color={AGENT_COLORS.planner}
+            shape={AGENT_SHAPES.planner}
+            size={50}
+            mood="working"
+          />
           <small className="demo-awake">{d.states.working}</small>
         </span>
       </div>

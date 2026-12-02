@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/mascot.svg" width="110" alt="The Botloft mascot: a small orange flame with eyes">
+  <img src="docs/assets/mark.png" width="120" alt="The Botloft mark: a small white sparkle in mid-jump, leaning back and looking up">
 </p>
 
 <h1 align="center">Botloft</h1>
@@ -97,7 +97,7 @@ has the details for each system.
   </tr>
   <tr>
     <td colspan="2" align="center">
-      <img src="docs/assets/demo-maker.gif" width="640" alt="The Maker, a white flame with a wand, is asked for a crew for a bakery's online shop, fills in the plan line by line (a crew with a Chief, a designer, a clerk and a routine) and builds it, with Undo">
+      <img src="docs/assets/demo-maker.gif" width="640" alt="The Maker, a white sparkle, is asked for a crew for a bakery's online shop, fills in the plan line by line (a crew with a Chief, a designer, a clerk and a routine) and builds it, with Undo">
       <br><b>The Maker builds for you.</b> Ask for crews, agents and routines in your own words. You
       see the whole plan before anything is made, and Undo takes it back.
     </td>
@@ -142,7 +142,7 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
 - **Pick ready-made agents.** The Agent agency has dozens of agents ready for a job, like a
   developer, a designer, a writer, a researcher or customer support. Add one to a crew with a click
   and change anything about it afterwards. The Chief uses the same list when it suggests an agent.
-- **Let the Maker build for you.** The Maker, a white flame with a wand, builds crews, agents and
+- **Let the Maker build for you.** The Maker, a white sparkle, builds crews, agents and
   routines from what you ask. It shows the whole plan as a card you change before anything is made,
   and Undo takes it back. Bring your Claude Code history or your claude.ai export so it knows your
   projects: you choose what goes and read the whole summary first, with keys, e-mails and numbers
@@ -626,7 +626,8 @@ Botloft is licensed under the [Functional Source License 1.1, Apache 2.0 future 
 Versions up to 0.9.1 were released under the Apache License 2.0 and stay under it. The
 [LICENSE](LICENSE) file is what counts; this summary is not legal advice.
 
-The mascot's gestures use [GSAP](https://gsap.com), which comes under its own
+The agents' toys are drawn by [bot-avatars](https://libraries.dev/bots) (MIT License, Jakub
+Antalik). The mascot's gestures use [GSAP](https://gsap.com), which comes under its own
 [Standard "no charge" License](https://gsap.com/standard-license), not the license above.
 
 The icons of the tools on the Tools page (`app/src/assets/tools`) are the logos of their

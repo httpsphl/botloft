@@ -203,7 +203,7 @@ fn letter(
         note: words.note,
         device_line: &device_line,
         footer: common.footer,
-        flame_url: &format!("{}/brand/flame.png", brand_base.trim_end_matches('/')),
+        mark_url: &format!("{}/brand/mark.png", brand_base.trim_end_matches('/')),
     });
     Letter {
         subject: words.subject.to_owned(),
@@ -260,7 +260,7 @@ mod tests {
             assert!(
                 letter
                     .html
-                    .contains("https://cloud.example.org/brand/flame.png")
+                    .contains("https://cloud.example.org/brand/mark.png")
             );
             assert!(
                 letter

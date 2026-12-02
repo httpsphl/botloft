@@ -1,4 +1,4 @@
-//! The pages behind the e-mail links (spec 27.3): a card with the flame, in
+//! The pages behind the e-mail links (spec 27.3): a card with Botloft's mark, in
 //! the colors and the type of the app, light or dark as the device is. The
 //! link only shows a button; the sign-in is confirmed by the button, because
 //! mail scanners open links on their own and must not sign anyone in.
@@ -87,7 +87,7 @@ fn words(locale: Locale) -> Words {
 const CHECK: &str = r#"<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>"#;
 const ALERT: &str = r#"<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.6h.01"/></svg>"#;
 
-/// The same card for every page: the flame, the name, then `inner`.
+/// The same card for every page: the mark, the name, then `inner`.
 fn shell(locale: Locale, title: &str, inner: &str) -> String {
     format!(
         r##"<!doctype html>
@@ -102,7 +102,7 @@ fn shell(locale: Locale, title: &str, inner: &str) -> String {
 </head>
 <body>
 <main>
-<img class="flame" src="/brand/flame.png" alt="" width="88" height="88">
+<img class="mark" src="/brand/mark.png" alt="" width="88" height="88">
 <p class="brand">Botloft</p>
 {inner}
 </main>
@@ -120,7 +120,7 @@ const CSS: &str = r#"
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--canvas);color:var(--ink);font:16px/1.55 "IBM Plex Sans","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
 main{width:100%;max-width:420px;padding:36px 32px 32px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 36px rgb(0 0 0/.07)}
-.flame{display:block;width:88px;height:88px;margin:0 auto}
+.mark{display:block;width:88px;height:88px;margin:0 auto}
 .brand{margin:4px 0 24px;color:var(--muted);font-size:14px;font-weight:700;letter-spacing:.04em}
 h1{margin:0 0 10px;font-size:24px;line-height:1.25}
 p{margin:0 0 20px;color:var(--soft)}
@@ -267,7 +267,7 @@ mod tests {
     const ALL: [Locale; 3] = [Locale::En, Locale::PtBr, Locale::Es];
 
     #[test]
-    fn every_page_has_the_flame_its_language_and_no_script() {
+    fn every_page_has_the_mark_its_language_and_no_script() {
         for locale in ALL {
             for html in [
                 confirm_html(locale, "PC", "c"),
@@ -276,7 +276,7 @@ mod tests {
                 delete_html(locale, "a@b.c", "c"),
                 deleted_html(locale),
             ] {
-                assert!(html.contains(r#"<img class="flame" src="/brand/flame.png""#));
+                assert!(html.contains(r#"<img class="mark" src="/brand/mark.png""#));
                 assert!(html.contains(&format!(r#"<html lang="{}">"#, locale.tag())));
                 assert!(!html.contains("<script") && !html.contains("onclick"));
                 assert!(html.contains("prefers-color-scheme:dark"));
@@ -321,10 +321,10 @@ mod tests {
         let dir = std::env::var("BOTLOFT_PREVIEW_DIR").expect("set BOTLOFT_PREVIEW_DIR");
         std::fs::create_dir_all(format!("{dir}/brand")).expect("dir");
         std::fs::copy(
-            concat!(env!("CARGO_MANIFEST_DIR"), "/assets/flame.png"),
-            format!("{dir}/brand/flame.png"),
+            concat!(env!("CARGO_MANIFEST_DIR"), "/assets/mark.png"),
+            format!("{dir}/brand/mark.png"),
         )
-        .expect("flame");
+        .expect("mark");
         for (name, locale) in [("en", Locale::En), ("pt", Locale::PtBr), ("es", Locale::Es)] {
             let pages = [
                 ("confirm", confirm_html(locale, "PC da Ana", "c0de")),

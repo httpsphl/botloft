@@ -10,6 +10,7 @@ import type { Doing, Face } from "../features/bots/mascotLook";
 import type { Mood } from "../features/bots/mascotMood";
 import { BrandLab } from "./BrandLab";
 import { Pick, Row } from "./labParts";
+import { OgCard } from "./OgCard";
 import { ToyLab } from "./ToyLab";
 
 const MOODS: Mood[] = ["working", "idle", "waiting", "awake", "tired"];
@@ -18,8 +19,11 @@ const FACES: Face[] = ["focus", "worried", "sleepy"];
 const FIDGETS: Fidget[] = ["bob", "stretch", "sway"];
 
 export function MascotLab() {
-  // `?lab&brand`: only the candidates for Botloft's own mark.
-  if (new URLSearchParams(window.location.search).has("brand")) return <BrandLab />;
+  const params = new URLSearchParams(window.location.search);
+  // `?lab&brand`: Botloft's own mark; `?lab&og=en`: the site's link preview.
+  if (params.has("brand")) return <BrandLab />;
+  const og = params.get("og");
+  if (og === "en" || og === "pt-BR" || og === "es") return <OgCard locale={og} />;
   return <Lab />;
 }
 

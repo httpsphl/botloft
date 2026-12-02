@@ -10,19 +10,20 @@ import { Cards } from "./Cards";
 import { GetButtons, Languages } from "./Controls";
 import { HeroDemo } from "./demos/HeroDemo";
 import { CLAUDE_SETUP_URL, messagesOf, REPO_URL, SITE_LOCALES, type SiteLocale } from "./locales";
-import { Mascot } from "./Mascot";
+import { CROWNED, Mascot, type MascotProps } from "./Mascot";
 import { Closing, Engines, Faq, Footer, Privacy } from "./More";
 import { Facts, Steps } from "./Sections";
 import { MAIN_DOWNLOAD } from "./systems";
 
 /** The crew on top of the opening window: one at work, the others watching. */
-const CREW = [
-  { color: "#5ec8ff", size: 54, mood: "awake" },
-  { color: "#8b6bff", size: 64, mood: "awake" },
-  { color: BOTLOFT_COLOR, size: 84, mood: "working" },
-  { color: "#4ade5c", size: 64, mood: "awake" },
-  { color: "#ff5fa8", size: 54, mood: "awake" },
-] as const;
+/** The crew over the opening scene: its chief, the crowned star, in the middle. */
+const CREW: readonly MascotProps[] = [
+  { color: "#5ec8ff", size: 54, mood: "awake", shape: "circle" },
+  { color: "#8b6bff", size: 64, mood: "awake", shape: "cloud" },
+  { color: BOTLOFT_COLOR, size: 84, mood: "working", shape: "star", wear: CROWNED },
+  { color: "#4ade5c", size: 64, mood: "awake", shape: "square" },
+  { color: "#ff5fa8", size: 54, mood: "awake", shape: "flower" },
+];
 
 export function Page({ locale }: { locale: SiteLocale }) {
   const t = messagesOf(locale);
@@ -52,7 +53,7 @@ function Header({ locale, t }: { locale: SiteLocale; t: SiteMessages }) {
     <header className="site-header">
       <div className="site-wrap flex h-16 items-center gap-8">
         <a href={home} className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-          <Mascot color={BOTLOFT_COLOR} size={30} mood="awake" />
+          <Mascot color={BOTLOFT_COLOR} size={30} mood="awake" brand />
           Botloft
         </a>
         <nav aria-label={t.nav.label} className="site-nav hidden md:flex">

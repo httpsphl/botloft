@@ -13,7 +13,7 @@
 import { useRef } from "react";
 import { leastUsedShape, NO_WEAR, shapeOf, wearOf } from "../../lib/mascot";
 import type { BotId, BotShape, Wear } from "../../lib/protocol.gen";
-import { useOptionalApp } from "../../store/context";
+import { useOptionalApp } from "../../store/storeContext";
 import { useFlame } from "./flame";
 import { MascotBadge } from "./MascotBadge";
 import { VIEW_BOX } from "./mascotArt";
