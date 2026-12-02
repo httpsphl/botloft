@@ -2,8 +2,10 @@
 //! a logo color no agent of its shape in the crew has, the least used one
 //! first, so two agents of the same work never look alike; when every one
 //! is taken by an agent of its shape, the default palette's next color.
-//! The owner can paint the whole crew at once (`crews.useLogoColors`), by
-//! the same rule, every agent getting one of the logo's colors.
+//! The owner can paint the whole crew at once (`crews.paintAgents`), with
+//! the logo's colors or the default palette's, by the same rule: an agent
+//! whose shape has every logo color already gets one of the default
+//! palette's instead of a twin's.
 
 use botloft_core::avatar;
 use botloft_core::ids::BotId;
@@ -61,9 +63,20 @@ pub fn color_for(store: &Store, crew: &Crew, shape: BotShape) -> Result<String> 
     Ok(avatar::palette_color(store.count_bots(&crew.id)?).to_owned())
 }
 
-/// The logo color each of `bots` gets when the owner paints the crew, in
-/// the order given (oldest first), by the same rule as a new agent's.
+/// The default palette, as the colors a crew can be painted with.
+pub fn default_palette() -> Vec<String> {
+    avatar::PALETTE
+        .iter()
+        .map(|color| (*color).to_owned())
+        .collect()
+}
+
+/// The color each of `bots` gets when the owner paints the crew with
+/// `palette`, in the order given (oldest first), by the same rule as a new
+/// agent's: from the default palette when `palette` has no color its shape
+/// lacks.
 pub fn painted(crew: &Crew, palette: &[String], bots: &[BotRecord]) -> Vec<String> {
+    let general = default_palette();
     let mut given: Vec<(BotShape, String)> = Vec::with_capacity(bots.len());
     for bot in bots {
         let shape = shown_shape(crew, &bot.id, bot.shape);
@@ -71,8 +84,13 @@ pub fn painted(crew: &Crew, palette: &[String], bots: &[BotRecord]) -> Vec<Strin
             .iter()
             .map(|(shape, color)| (*shape, color.as_str()))
             .collect();
-        let color = pick(palette, shape, &others)
-            .map_or_else(|| bot.color.clone(), |(color, _)| color.clone());
+        let color = match pick(palette, shape, &others) {
+            Some((color, 0)) => color.clone(),
+            twin => pick(&general, shape, &others)
+                .filter(|(_, alike)| *alike == 0)
+                .or(twin)
+                .map_or_else(|| bot.color.clone(), |(color, _)| color.clone()),
+        };
         given.push((shape, color));
     }
     given.into_iter().map(|(_, color)| color).collect()

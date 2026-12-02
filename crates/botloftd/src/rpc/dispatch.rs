@@ -42,7 +42,7 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::CREWS_RENAME => reply(crews::rename(daemon, parse(params)?)),
         method::CREWS_SET_COLOR => reply(crews::set_color(daemon, parse(params)?)),
         method::CREWS_SET_WEAR => reply(mascot::set_crew(daemon, parse(params)?)),
-        method::CREWS_USE_LOGO_COLORS => reply(mascot::use_logo_colors(daemon, parse(params)?)),
+        method::CREWS_PAINT_AGENTS => reply(mascot::paint_agents(daemon, parse(params)?)),
         method::CREWS_ORDER => reply(crew_order::order(daemon)),
         method::CREWS_SET_ORDER => reply(crew_order::set_order(daemon, parse(params)?)),
         method::CREWS_SET_LOGO => reply(crew_logo::set_logo(daemon, parse(params)?)),

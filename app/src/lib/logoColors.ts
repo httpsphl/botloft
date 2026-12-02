@@ -3,10 +3,10 @@
 // shape has, the one the fewest agents of its shape have first, then the
 // fewest of all, then the palette's order. The fake daemon gives new
 // agents theirs with it, and the crew's dialog shows what painting the
-// crew with its logo's colors will do.
+// crew with its logo's colors, or varied ones, will do.
 
 import { shapeOf } from "./mascot";
-import type { Bot, BotShape, Crew } from "./protocol.gen";
+import { AVATAR_PALETTE, type Bot, type BotShape, type Crew } from "./protocol.gen";
 
 type Placed = { shape: BotShape; color: string };
 
@@ -45,7 +45,11 @@ export function logoColorFor(
   return found && found.alike === 0 ? found.color : null;
 }
 
-/** The color each agent gets when the crew is painted with `palette`, oldest first. */
+/**
+ * The color each agent gets when the crew is painted with `palette` (the
+ * logo's, or the default one for varied colors), oldest first: from the
+ * default palette when `palette` has no color its shape lacks, never a twin's.
+ */
 export function paintedColors(
   crew: Pick<Crew, "leadBotId">,
   palette: readonly string[],
@@ -55,7 +59,9 @@ export function paintedColors(
   const colors = new Map<string, string>();
   for (const bot of [...bots].sort((a, b) => a.createdAt - b.createdAt)) {
     const shape = shapeOf(bot, crew);
-    const color = pick(palette, shape, given)?.color ?? bot.color;
+    const found = pick(palette, shape, given);
+    const general = found?.alike ? pick(AVATAR_PALETTE, shape, given) : null;
+    const color = (general?.alike === 0 ? general : found)?.color ?? bot.color;
     given.push({ shape, color });
     colors.set(bot.id, color);
   }

@@ -131,6 +131,11 @@ export type LogoTone = "opaque" | "dark" | "light";
 export type LogoBackground = "light" | "dark" | "crew";
 
 /**
+ * Which colors `crews.paintAgents` gives a crew's agents (spec 44.5).
+ */
+export type AgentColors = "logo" | "varied";
+
+/**
  * That the crew has a logo. The picture itself comes from `crews.logo`, so
  * that the crew stays small in every `crew.changed`.
  */
@@ -169,6 +174,8 @@ export type CrewsSetLogoBackgroundParams = { crewId: CrewId,
  * `null` picks the background from the logo's tone.
  */
 background: LogoBackground | null, };
+
+export type CrewsPaintAgentsParams = { crewId: CrewId, colors: AgentColors, };
 
 export type CrewsFindLogoParams = { 
 /**
@@ -4029,7 +4036,7 @@ export interface RpcMethods {
   "crews.logo": { params: CrewIdParams; result: LogoImage | null };
   "crews.setLogoBackground": { params: CrewsSetLogoBackgroundParams; result: Crew };
   "crews.findLogo": { params: CrewsFindLogoParams; result: FoundLogos };
-  "crews.useLogoColors": { params: CrewIdParams; result: Bot[] };
+  "crews.paintAgents": { params: CrewsPaintAgentsParams; result: Bot[] };
   "crews.order": { params: undefined; result: CrewOrder };
   "crews.setOrder": { params: CrewOrder; result: CrewOrder };
   "bots.setMascot": { params: BotsSetMascotParams; result: Bot };

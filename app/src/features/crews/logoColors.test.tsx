@@ -27,8 +27,8 @@ async function editCrew(name: string) {
   return screen.findByRole("dialog", { name: "Edit crew" });
 }
 
-describe("the crew's logo colors (spec 44.5)", () => {
-  test("the crew's dialog shows them and paints the agents on save", async () => {
+describe("the crew's agents' colors (spec 44.5)", () => {
+  test("the crew's dialog shows the logo's and paints the agents on save", async () => {
     const { fake, crew, ana, palette } = await crewWithLogo();
     renderApp(fake);
     await crewOpened("Bakery");
@@ -36,13 +36,32 @@ describe("the crew's logo colors (spec 44.5)", () => {
     const colors = within(dialog).getByRole("list", { name: "Colors from the logo" });
     expect(within(colors).getAllByRole("listitem")).toHaveLength(palette.length);
     expect(fake.bot(ana.id).color).not.toBe(palette[0]);
-    fireEvent.click(within(dialog).getByRole("button", { name: "Paint the agents with them" }));
+    expect(
+      within(dialog).getByRole("button", { name: "As they are" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Logo colors" }));
     expect(within(dialog).getByText("On save, the agents look like this.")).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(fake.bot(ana.id).color).toBe(palette[0]));
     expect(fake.calls).toContainEqual(
-      expect.objectContaining({ method: "crews.useLogoColors", params: { crewId: crew.id } }),
+      expect.objectContaining({
+        method: "crews.paintAgents",
+        params: { crewId: crew.id, colors: "logo" },
+      }),
     );
+  });
+
+  test("varied colors bring the agents back from the logo's", async () => {
+    const { fake, crew, ana, palette } = await crewWithLogo();
+    const before = fake.bot(ana.id).color;
+    await fake.call("crews.paintAgents", { crewId: crew.id, colors: "logo" });
+    expect(fake.bot(ana.id).color).toBe(palette[0]);
+    renderApp(fake);
+    await crewOpened("Bakery");
+    const dialog = await editCrew("Bakery");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Varied colors" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(fake.bot(ana.id).color).toBe(before));
   });
 
   test("saving without the switch leaves the agents' colors alone", async () => {
@@ -54,7 +73,7 @@ describe("the crew's logo colors (spec 44.5)", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(fake.bot(ana.id).color).toBe(before);
-    expect(fake.calls.map((call) => call.method)).not.toContain("crews.useLogoColors");
+    expect(fake.calls.map((call) => call.method)).not.toContain("crews.paintAgents");
   });
 
   test("a logo of only white, black and gray says it has no colors to give", async () => {
@@ -65,7 +84,8 @@ describe("the crew's logo colors (spec 44.5)", () => {
     await crewOpened("Bakery");
     const dialog = await editCrew("Bakery");
     expect(within(dialog).getByText(/This logo has only white, black or gray/)).toBeTruthy();
-    expect(within(dialog).queryByRole("button", { name: "Paint the agents with them" })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Logo colors" })).toBeNull();
+    expect(within(dialog).getByRole("button", { name: "Varied colors" })).toBeTruthy();
   });
 
   test("the agent's dialog offers the crew's logo colors first", async () => {

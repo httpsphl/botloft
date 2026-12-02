@@ -1,11 +1,11 @@
-//! `bots.setMascot`, `crews.setWear` and `crews.useLogoColors`: an agent's
+//! `bots.setMascot`, `crews.setWear` and `crews.paintAgents`: an agent's
 //! toy (spec 44). The owner picks a bot's shape and what it wears, or what
 //! every agent of a crew wears, and can paint a crew's agents with its
-//! logo's colors. The crown is the chief's alone, and the chief wears it by
-//! itself, so nobody else is given one.
+//! logo's colors or varied ones. The crown is the chief's alone, and the
+//! chief wears it by itself, so nobody else is given one.
 
 use botloft_core::protocol::{
-    Bot, BotsSetMascotParams, Crew, CrewIdParams, CrewsSetWearParams, Wear,
+    AgentColors, Bot, BotsSetMascotParams, Crew, CrewsPaintAgentsParams, CrewsSetWearParams, Wear,
 };
 
 use super::{ApiError, ApiResult, bots, crews};
@@ -47,18 +47,21 @@ pub fn set_crew(daemon: &Daemon, params: CrewsSetWearParams) -> ApiResult<Crew> 
     Ok(crews::changed(daemon, crew))
 }
 
-/// Paints the crew's agents with its logo's colors (spec 44.5), oldest
-/// first, so that two agents of the same shape differ while the colors
-/// last; returns the agents whose color changed.
-pub fn use_logo_colors(daemon: &Daemon, params: CrewIdParams) -> ApiResult<Vec<Bot>> {
+/// Paints the crew's agents with its logo's colors or the default
+/// palette's (spec 44.5), oldest first, so that two agents of the same
+/// shape never share a color; returns the agents whose color changed.
+pub fn paint_agents(daemon: &Daemon, params: CrewsPaintAgentsParams) -> ApiResult<Vec<Bot>> {
     let store = daemon.store();
     let crew = crews::active(&store, &params.crew_id)?;
     super::maker::refuse(&crew, "stays the white flame")?;
-    let palette = crew
-        .logo
-        .as_ref()
-        .map(|logo| logo.palette.clone())
-        .unwrap_or_default();
+    let palette = match params.colors {
+        AgentColors::Logo => crew
+            .logo
+            .as_ref()
+            .map(|logo| logo.palette.clone())
+            .unwrap_or_default(),
+        AgentColors::Varied => crate::mascot::default_palette(),
+    };
     if palette.is_empty() {
         return Err(ApiError::Rule {
             reason: "logo_no_colors",

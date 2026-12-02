@@ -6,10 +6,10 @@
 import type { FakeBotloft, Handlers } from "./fake";
 import { invalid } from "./fakeRules";
 import { paintedColors } from "./logoColors";
-import { RpcErrorCode, type Wear } from "./protocol.gen";
+import { AVATAR_PALETTE, RpcErrorCode, type Wear } from "./protocol.gen";
 import { RpcError } from "./rpc";
 
-export type MascotMethods = "bots.setMascot" | "crews.setWear" | "crews.useLogoColors";
+export type MascotMethods = "bots.setMascot" | "crews.setWear" | "crews.paintAgents";
 
 function refuseCrown(wear: Wear | null): void {
   if (wear?.hat === "crown") {
@@ -38,12 +38,12 @@ export function mascotHandlers(fake: FakeBotloft): Pick<Handlers, MascotMethods>
       crew.wear = wear;
       return fake.changedCrew(crew);
     },
-    "crews.useLogoColors": ({ crewId }) => {
+    "crews.paintAgents": ({ crewId, colors: from }) => {
       const crew = fake.crew(crewId);
       if (crew.system === "maker") {
         throw invalid("the Maker stays the white flame");
       }
-      const palette = crew.logo?.palette ?? [];
+      const palette = from === "logo" ? (crew.logo?.palette ?? []) : AVATAR_PALETTE;
       if (palette.length === 0) {
         throw new RpcError(
           RpcErrorCode.validation,

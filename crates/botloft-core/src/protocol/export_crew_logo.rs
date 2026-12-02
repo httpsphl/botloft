@@ -7,10 +7,12 @@ use super::Out;
 pub(super) fn decls(out: &mut Out) {
     out.decl::<LogoTone>();
     out.decl::<LogoBackground>();
+    out.decl::<AgentColors>();
     out.decl::<CrewLogo>();
     out.decl::<LogoImage>();
     out.decl::<CrewsSetLogoParams>();
     out.decl::<CrewsSetLogoBackgroundParams>();
+    out.decl::<CrewsPaintAgentsParams>();
     out.decl::<CrewsFindLogoParams>();
     out.decl::<LogoCandidate>();
     out.decl::<FoundLogos>();
@@ -39,8 +41,8 @@ pub(super) fn methods(out: &mut Out) {
         &out.name::<FoundLogos>(),
     );
     out.method(
-        method::CREWS_USE_LOGO_COLORS,
-        &out.name::<CrewIdParams>(),
+        method::CREWS_PAINT_AGENTS,
+        &out.name::<CrewsPaintAgentsParams>(),
         &format!("{}[]", out.name::<Bot>()),
     );
 }

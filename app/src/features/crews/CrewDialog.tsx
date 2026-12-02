@@ -3,6 +3,7 @@ import { useT } from "../../i18n";
 import { errorText } from "../../lib/api";
 import { NO_WEAR } from "../../lib/mascot";
 import {
+  type AgentColors,
   type BotModel,
   type Crew,
   FIELD_LIMITS,
@@ -17,8 +18,8 @@ import { notifyError } from "../../ui/toast";
 import { useCatalog } from "../catalog/useCatalog";
 import { AutoModeSwitch } from "./AutoModeSwitch";
 import { addTemplateBots } from "./addTemplateBots";
+import { CrewAgentColorsField } from "./CrewAgentColorsField";
 import { CrewColorField } from "./CrewColorField";
-import { CrewLogoColorsField } from "./CrewLogoColorsField";
 import { CrewLogoField, type LogoDraft } from "./CrewLogoField";
 import { CrewWearField } from "./CrewWearField";
 import type { CrewTemplate } from "./crewTemplates";
@@ -53,8 +54,8 @@ export function CrewDialog({
   const [color, setColor] = useState<string | null>(crew?.color ?? null);
   const [logo, setLogo] = useState<LogoDraft>({ kind: "kept" });
   const [background, setBackground] = useState<LogoBackground | null>(crew?.logoBackground ?? null);
-  // Whether saving paints the crew's agents with the logo's colors (spec 44.5).
-  const [paint, setPaint] = useState(false);
+  // The colors saving paints the crew's agents with; `null` keeps theirs (spec 44.5).
+  const [paint, setPaint] = useState<AgentColors | null>(null);
   // What its agents wear, unless they have their own (spec 44.3).
   const [wear, setWear] = useState(crew?.wear ?? NO_WEAR);
   const [folder, setFolder] = useState<string | null>(null);
@@ -107,7 +108,7 @@ export function CrewDialog({
       }
       saved = await saveLogo(saved);
       putCrew(saved);
-      await paintWithLogo(saved);
+      await paintAgents(saved);
       if (!crew) {
         selectCrew(saved.id);
         // Straight to the chief's chat, to say what the crew should do.
@@ -162,22 +163,24 @@ export function CrewDialog({
   };
 
   /**
-   * The logo's colors on the crew's agents (spec 44.5): when the owner asks,
-   * and on a new crew's chief, which is made before its logo.
+   * The colors the owner picked for the crew's agents (spec 44.5), and the
+   * logo's on a new crew's chief, which is made before its logo.
    */
-  const paintWithLogo = async (saved: Crew) => {
-    if ((!paint && crew) || !saved.logo?.palette.length) {
+  const paintAgents = async (saved: Crew) => {
+    const colors = crew ? paint : "logo";
+    const hasColors = Boolean(saved.logo?.palette.length);
+    if (!colors || (colors === "logo" && !hasColors)) {
       return;
     }
     try {
-      for (const bot of await api.call("crews.useLogoColors", { crewId: saved.id })) {
+      for (const bot of await api.call("crews.paintAgents", { crewId: saved.id, colors })) {
         putBot(bot);
       }
     } catch (failure) {
       if (crew) {
         throw failure;
       }
-      notifyError(t.crews.logoColors.title, failure);
+      notifyError(t.crews.agentColors.title, failure);
     }
   };
 
@@ -239,7 +242,7 @@ export function CrewDialog({
           background={background}
           onBackground={setBackground}
         />
-        {crew && <CrewLogoColorsField crew={crew} draft={logo} paint={paint} onPaint={setPaint} />}
+        {crew && <CrewAgentColorsField crew={crew} draft={logo} paint={paint} onPaint={setPaint} />}
         <CrewWearField value={wear} onChange={setWear} />
         {!crew && (
           <>
