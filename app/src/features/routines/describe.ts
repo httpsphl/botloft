@@ -50,7 +50,7 @@ export function describeSchedule(schedule: Schedule, words: Words["when"]): stri
         ? words.everyHours(schedule.minutes / 60)
         : words.everyMinutes(schedule.minutes);
     case "cron":
-      return words.cron(schedule.expr);
+      return words.cron;
     case "signal":
       return words.signal(schedule.name);
     case "manual":

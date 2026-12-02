@@ -59,4 +59,22 @@ describe.each([
     const ratio = contrast(theme["bubble-own-ink"] as string, theme["bubble-own"] as string);
     expect(ratio).toBeGreaterThanOrEqual(4.5);
   });
+
+  test("each part of a conversation shows on the overview's panel", () => {
+    const parts = Object.keys(theme).filter((name) => name.startsWith("part-"));
+    expect(parts).toHaveLength(7);
+    for (const part of parts) {
+      const ratio = contrast(theme[part] as string, theme.panel as string);
+      expect(ratio, `${part} on panel`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  // WCAG 1.4.11: the edge that shows where a control is, and the accent
+  // edge of a focused one, at 3:1 or more where controls sit.
+  test.each(["field-line", "accent"])("%s marks a control on its backgrounds", (edge) => {
+    for (const background of ["canvas", "panel", "bubble"]) {
+      const ratio = contrast(theme[edge] as string, theme[background] as string);
+      expect(ratio, `${edge} on ${background}`).toBeGreaterThanOrEqual(3);
+    }
+  });
 });

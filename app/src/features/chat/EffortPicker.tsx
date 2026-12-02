@@ -140,7 +140,7 @@ export function EffortPicker({ bot, onLater }: { bot: Bot; onLater(text: string)
                       left: `${(at(recommended) / LAST) * 100}%`,
                       transform: `translateX(${EDGE[at(recommended)] ?? "-50%"})`,
                     }}
-                    className="absolute top-2.5 whitespace-nowrap text-[0.6875rem] text-accent-text"
+                    className="absolute top-2.5 whitespace-nowrap text-accent-text text-xs"
                   >
                     {m.recommended}
                   </span>

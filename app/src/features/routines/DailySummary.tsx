@@ -91,7 +91,7 @@ export function DailySummary({ crew }: { crew: Crew }) {
               type="time"
               value={time}
               onChange={(event) => setTime(event.target.value)}
-              className="h-8 rounded-lg border border-line-strong bg-panel px-2 text-ink outline-none focus:border-accent"
+              className="h-8 rounded-lg border border-field-line bg-panel px-2 text-ink outline-none focus:border-accent"
             />
           </label>
           <Button size="sm" variant="primary" disabled={busy || !time} onClick={create}>

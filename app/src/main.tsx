@@ -2,8 +2,6 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import packageJson from "../package.json";
 import { App } from "./App";
-import { startEyeMoments } from "./features/bots/eyeMoments";
-import { startFidgets } from "./features/bots/fidgets";
 import type { Connect } from "./features/onboarding/link";
 import { currentLocale } from "./i18n";
 import { connect, rpcUrl } from "./lib/client";
@@ -64,9 +62,6 @@ if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("reel
       document.documentElement.dataset.motion = "less";
     }
     watchVisibility();
-    // The mascots blink, look around and fidget in moments, not forever.
-    startEyeMoments();
-    startFidgets();
     // Opened at sign-in, the window stays hidden until the owner opens it.
     host.launchedAtSignIn().then(
       (hidden) => hidden && !document.hasFocus() && markHidden(true),

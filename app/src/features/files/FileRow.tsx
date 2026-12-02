@@ -96,7 +96,7 @@ export function FileCard({
         </span>
         <span className="min-w-0 px-0.5">
           <span className="block truncate font-medium text-xs">{file.name}</span>
-          <span className="block truncate text-[11px] text-muted">
+          <span className="block truncate text-muted text-xs">
             {fileSize(file.size)} · {fromNow(file.modifiedAt)}
           </span>
         </span>

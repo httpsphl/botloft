@@ -114,7 +114,7 @@ export function SearchPage() {
         <label htmlFor={fieldId} className="sr-only">
           {words.field}
         </label>
-        <div className="flex min-w-60 flex-1 items-center gap-2 rounded-full border border-transparent bg-sunken px-4 transition-colors focus-within:border-line-strong focus-within:bg-panel">
+        <div className="flex min-w-60 flex-1 items-center gap-2 rounded-full border border-transparent bg-sunken px-4 transition-colors focus-within:border-accent focus-within:bg-panel">
           <Search aria-hidden size={16} className="shrink-0 text-muted" />
           <input
             id={fieldId}
