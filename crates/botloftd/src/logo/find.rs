@@ -1,6 +1,8 @@
 //! Finding a crew's logo on its company's website (spec 43.4): the icons the
 //! page names, the icons of its web app manifest and `/favicon.ico`, each
 //! read with limits and kept only when it is a picture. The owner picks one.
+//! Of the page only the start is read: site builders put a lot in it, and its
+//! icons come first, in its head.
 
 use std::io::Cursor;
 use std::time::Duration;
@@ -14,6 +16,7 @@ use super::{FORMATS, INPUT_MAX_BYTES, looks_like_svg};
 
 const TIMEOUT: Duration = Duration::from_secs(10);
 const REDIRECTS_MAX: usize = 3;
+/// How much of the page is read.
 const PAGE_MAX_BYTES: usize = 1024 * 1024;
 const MANIFEST_MAX_BYTES: usize = 256 * 1024;
 /// Icons tried, and kept, at most.
@@ -44,6 +47,16 @@ pub enum FindError {
     Nothing,
 }
 
+/// How much of an answer is read.
+#[derive(Debug, Clone, Copy)]
+enum Limit {
+    /// Its first bytes, up to this many; the rest is left unread.
+    Start(usize),
+    /// All of it, or nothing when it is longer: a cut picture or manifest
+    /// is no use.
+    Whole(usize),
+}
+
 /// An icon the page or its manifest names, with the size it says it has.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Named {
@@ -60,13 +73,14 @@ pub async fn find(address: &str) -> Result<Vec<Found>, FindError> {
         .user_agent(concat!("botloftd/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|_| FindError::Unreachable)?;
-    let (page, html) = fetch(&client, page, PAGE_MAX_BYTES)
+    let (page, html) = fetch(&client, page, Limit::Start(PAGE_MAX_BYTES))
         .await
         .ok_or(FindError::Unreachable)?;
     let html = String::from_utf8_lossy(&html);
     let mut named = icons_of(&html, &page);
     if let Some(manifest) = manifest_of(&html, &page)
-        && let Some((manifest, text)) = fetch(&client, manifest, MANIFEST_MAX_BYTES).await
+        && let Some((manifest, text)) =
+            fetch(&client, manifest, Limit::Whole(MANIFEST_MAX_BYTES)).await
     {
         named.extend(manifest_icons(&String::from_utf8_lossy(&text), &manifest));
     }
@@ -89,7 +103,7 @@ pub async fn find(address: &str) -> Result<Vec<Found>, FindError> {
         if found.len() == FOUND_MAX {
             break;
         }
-        let Some((_, bytes)) = fetch(&client, icon.url, INPUT_MAX_BYTES).await else {
+        let Some((_, bytes)) = fetch(&client, icon.url, Limit::Whole(INPUT_MAX_BYTES)).await else {
             continue;
         };
         if let Some(picture) = probe(bytes)
@@ -120,9 +134,9 @@ fn address_url(address: &str) -> Result<Url, FindError> {
     Ok(url)
 }
 
-/// One GET with limits: where it ended, after redirects, and its bytes,
-/// or `None` when it failed or passed `max`.
-async fn fetch(client: &Client, url: Url, max: usize) -> Option<(Url, Vec<u8>)> {
+/// One GET with `limit`: where it ended, after redirects, and its bytes,
+/// or `None` when it failed or was longer than a `Whole` limit.
+async fn fetch(client: &Client, url: Url, limit: Limit) -> Option<(Url, Vec<u8>)> {
     let mut response = client.get(url).send().await.ok()?;
     if !response.status().is_success() {
         return None;
@@ -131,8 +145,13 @@ async fn fetch(client: &Client, url: Url, max: usize) -> Option<(Url, Vec<u8>)> 
     let mut bytes = Vec::new();
     while let Some(chunk) = response.chunk().await.ok()? {
         bytes.extend_from_slice(&chunk);
-        if bytes.len() > max {
-            return None;
+        match limit {
+            Limit::Start(max) if bytes.len() >= max => {
+                bytes.truncate(max);
+                break;
+            }
+            Limit::Whole(max) if bytes.len() > max => return None,
+            _ => {}
         }
     }
     Some((at, bytes))
