@@ -6,10 +6,15 @@ import { botHandlers } from "./fakeBots";
 import type { LogoMethods } from "./fakeCrewLogo";
 import type { OrderMethods } from "./fakeCrewOrder";
 import { purgeBot } from "./fakeDelete";
+import type { MascotMethods } from "./fakeMascot";
 import { checkName, invalid, slugify } from "./fakeRules";
+import { NO_WEAR } from "./mascot";
 import type { Crew } from "./protocol.gen";
 
-type CrewMethods = Exclude<Extract<keyof Handlers, `crews.${string}`>, LogoMethods | OrderMethods>;
+type CrewMethods = Exclude<
+  Extract<keyof Handlers, `crews.${string}`>,
+  LogoMethods | OrderMethods | MascotMethods
+>;
 
 /** The crew's `shared` folder, where it works unless the owner chose another. */
 const sharedFolder = (slug: string) => `C:\\Users\\owner\\Botloft\\${slug}\\shared`;
@@ -37,6 +42,7 @@ export function crewHandlers(fake: FakeBotloft): Pick<Handlers, CrewMethods> {
         color: null,
         logo: null,
         logoBackground: null,
+        wear: NO_WEAR,
         paused: false,
         autoMode: autoMode === true,
         system: null,

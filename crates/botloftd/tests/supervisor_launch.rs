@@ -34,6 +34,7 @@ fn add_bot(daemon: &Daemon) -> BotId {
             role: String::new(),
             instructions: String::new(),
             color: None,
+            shape: None,
             model: None,
             agent: None,
         },

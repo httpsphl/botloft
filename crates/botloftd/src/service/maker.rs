@@ -139,6 +139,7 @@ fn create_crew(daemon: &Daemon, store: &Store) -> ApiResult<Crew> {
         color: None,
         logo: None,
         logo_background: None,
+        wear: botloft_core::protocol::Wear::default(),
         system: Some(MAKER_CREW.to_owned()),
         created_at: now_ms(),
         archived_at: None,

@@ -10,7 +10,7 @@ use crate::approvals;
 use crate::service::{
     self, ApiError, ApiResult, agents, archive, attachments, autobackup, backup, bots, catalog,
     chat, cloud, conversations, crew_access, crew_logo, crew_order, crews, delete, deliveries,
-    desktop, files, home, keys, lead, mcp, mcp_claude, messages, mobile, models, modes,
+    desktop, files, home, keys, lead, mascot, mcp, mcp_claude, messages, mobile, models, modes,
     permissions, questions, reactions, routines, rules, screens, settings, tasks, usage, versions,
 };
 use crate::state::Daemon;
@@ -41,6 +41,7 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::CREWS_CREATE => reply(crews::create(daemon, parse(params)?)),
         method::CREWS_RENAME => reply(crews::rename(daemon, parse(params)?)),
         method::CREWS_SET_COLOR => reply(crews::set_color(daemon, parse(params)?)),
+        method::CREWS_SET_WEAR => reply(mascot::set_crew(daemon, parse(params)?)),
         method::CREWS_ORDER => reply(crew_order::order(daemon)),
         method::CREWS_SET_ORDER => reply(crew_order::set_order(daemon, parse(params)?)),
         method::CREWS_SET_LOGO => reply(crew_logo::set_logo(daemon, parse(params)?)),
@@ -71,6 +72,7 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::IMPORTS_FORGET => reply(crate::service::imports::forget(daemon, parse(params)?)),
         method::IMPORTS_LIST => reply(crate::service::imports::list(daemon)),
         method::BOTS_UPDATE => reply(bots::update(daemon, parse(params)?)),
+        method::BOTS_SET_MASCOT => reply(mascot::set_bot(daemon, parse(params)?)),
         method::BOTS_SET_PAUSED => reply(bots::set_paused(daemon, parse(params)?)),
         method::BOTS_SET_PERMISSION_MODE => {
             reply(modes::set_permission_mode(daemon, parse(params)?))

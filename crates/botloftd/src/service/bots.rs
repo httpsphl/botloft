@@ -2,7 +2,8 @@
 
 use botloft_core::ids::{BotId, CrewId};
 use botloft_core::protocol::{
-    AgentKind, Bot, BotEffort, BotIdParams, BotModel, BotState, BotsCreateParams, BotsListParams,
+    AgentKind, Bot, BotEffort, BotIdParams, BotModel, BotShape, BotState, BotsCreateParams,
+    BotsListParams,
     BotsRestartParams, BotsSetPausedParams, BotsUpdateParams, ChatBody, Crew, NoticeCode,
     NoticeItem, NoticeLevel, PermissionMode, VersionAuthor,
 };
@@ -45,7 +46,7 @@ pub(crate) fn default_agent(daemon: &Daemon) -> AgentKind {
 }
 
 pub fn create(daemon: &Daemon, params: BotsCreateParams) -> ApiResult<Bot> {
-    let new = NewBot::check(
+    let mut new = NewBot::check(
         &params.name,
         &params.role,
         &params.instructions,
@@ -53,6 +54,7 @@ pub fn create(daemon: &Daemon, params: BotsCreateParams) -> ApiResult<Bot> {
         params.model,
         Some(params.agent.unwrap_or_else(|| default_agent(daemon))),
     )?;
+    new.shape = params.shape;
     not_white(new.color.as_deref())?;
     if !daemon.supervisor.agent_enabled(new.agent) {
         return Err(ApiError::validation(format!(
@@ -75,6 +77,8 @@ pub(crate) struct NewBot {
     pub role: String,
     pub instructions: String,
     pub color: Option<String>,
+    /// The shape of its toy; one the crew uses least when `None` (spec 44.2).
+    pub shape: Option<BotShape>,
     pub agent: AgentKind,
     pub model: BotModel,
     pub effort: BotEffort,
@@ -94,6 +98,7 @@ impl NewBot {
             role: validate::role(role)?,
             instructions: validate::instructions(instructions)?,
             color: color.as_deref().map(parse_color).transpose()?,
+            shape: None,
             agent: agent.unwrap_or(AgentKind::Claude),
             model: model.unwrap_or(BotModel::Default),
             effort: BotEffort::Default,
@@ -117,6 +122,10 @@ pub(crate) fn insert(
         Some(color) => color,
         None => avatar::palette_color(store.count_bots(&crew.id)?).to_owned(),
     };
+    let shape = match new.shape {
+        Some(shape) => shape,
+        None => crate::mascot::shape_for(store, crew, &id)?,
+    };
     let slug = pick_slug(&handle, |candidate| {
         Ok(candidate == SHARED_DIR
             || store.bot_slug_exists(&crew.id, candidate)?
@@ -132,6 +141,8 @@ pub(crate) fn insert(
         role: new.role,
         instructions: new.instructions,
         color,
+        shape: Some(shape),
+        wear: None,
         paused: false,
         permission_mode: if crew.auto_mode {
             PermissionMode::Auto
@@ -352,6 +363,11 @@ pub(crate) fn to_protocol(daemon: &Daemon, store: &Store, crew: &Crew, record: B
     let context = daemon.contexts.get(&record.id);
     let background = daemon.background.get(&record.id);
     let connectors = store.bot_connectors(&record.id).unwrap_or_default();
+    // Given at start to every bot without one (spec 44.2); this only covers
+    // a bot written since by a build that did not know shapes.
+    let shape = record
+        .shape
+        .unwrap_or_else(|| crate::mascot::pick_shape(&record.id, &[]));
     Bot {
         id: record.id,
         crew_id: record.crew_id,
@@ -361,6 +377,8 @@ pub(crate) fn to_protocol(daemon: &Daemon, store: &Store, crew: &Crew, record: B
         role: record.role,
         instructions: record.instructions,
         color: record.color,
+        shape,
+        wear: record.wear,
         paused: record.paused,
         permission_mode: record.permission_mode,
         agent: record.agent,

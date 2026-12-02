@@ -3,13 +3,14 @@
 use std::sync::LazyLock;
 
 use botloft_core::ids::CrewId;
-use botloft_core::protocol::{Crew, CrewLogo};
+use botloft_core::protocol::{Crew, CrewLogo, Wear};
 use rusqlite::{OptionalExtension, Row, params};
 
+use crate::mascot::{wear_json, wear_of};
 use crate::messages::optional_column;
 use crate::{Result, Store, parse_column, unique_as_duplicate};
 
-const COLUMNS: &str = "id, name, slug, paused, created_at, archived_at, work_dir, lead_bot_id, color, auto_mode, system, logo_background";
+const COLUMNS: &str = "id, name, slug, paused, created_at, archived_at, work_dir, lead_bot_id, color, auto_mode, system, logo_background, wear";
 
 /// [`COLUMNS`] and whether the crew has a logo (spec 43), without the
 /// picture itself.
@@ -29,7 +30,7 @@ static SELECT: LazyLock<String> = LazyLock::new(|| {
 /// the daemon fills in the `shared` folder, which depends on its paths.
 fn from_row(row: &Row<'_>) -> rusqlite::Result<Crew> {
     let work_dir: Option<String> = row.get(6)?;
-    let logo = match (optional_column(row, 12)?, row.get::<_, Option<i64>>(13)?) {
+    let logo = match (optional_column(row, 13)?, row.get::<_, Option<i64>>(14)?) {
         (Some(tone), Some(updated_at)) => Some(CrewLogo { tone, updated_at }),
         _ => None,
     };
@@ -46,11 +47,17 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Crew> {
         color: row.get(8)?,
         logo,
         logo_background: optional_column(row, 11)?,
+        wear: wear_of(row.get(12)?).unwrap_or_default(),
         auto_mode: row.get(9)?,
         system: row.get(10)?,
         created_at: row.get(4)?,
         archived_at: row.get(5)?,
     })
+}
+
+/// A crew that wears nothing keeps its column empty.
+fn crew_wear(wear: &Wear) -> Option<String> {
+    (*wear != Wear::default()).then(|| wear_json(wear))
 }
 
 fn work_dir(crew: &Crew) -> Option<&str> {
@@ -63,7 +70,7 @@ impl Store {
             .execute(
                 &format!(
                     "INSERT INTO crews ({COLUMNS}) \
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)"
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)"
                 ),
                 params![
                     crew.id.as_str(),
@@ -77,7 +84,8 @@ impl Store {
                     crew.color,
                     crew.auto_mode,
                     crew.system,
-                    crew.logo_background.map(|background| background.as_str())
+                    crew.logo_background.map(|background| background.as_str()),
+                    crew_wear(&crew.wear)
                 ],
             )
             .map_err(|err| unique_as_duplicate(err, "crew slug"))?;
@@ -115,12 +123,14 @@ impl Store {
     }
 
     /// Saves the mutable fields: name, paused, archived_at, the chosen work
-    /// folder, the chief, the color, the automatic mode and the logo's
-    /// background. The logo itself changes with [`Store::set_crew_logo`].
+    /// folder, the chief, the color, the automatic mode, the logo's
+    /// background and the mascots' wear. The logo itself changes with
+    /// [`Store::set_crew_logo`].
     pub fn update_crew(&self, crew: &Crew) -> Result<()> {
         self.conn.execute(
             "UPDATE crews SET name = ?2, paused = ?3, archived_at = ?4, work_dir = ?5, \
-             lead_bot_id = ?6, color = ?7, auto_mode = ?8, logo_background = ?9 WHERE id = ?1",
+             lead_bot_id = ?6, color = ?7, auto_mode = ?8, logo_background = ?9, wear = ?10 \
+             WHERE id = ?1",
             params![
                 crew.id.as_str(),
                 crew.name,
@@ -130,7 +140,8 @@ impl Store {
                 crew.lead_bot_id.as_ref().map(|id| id.as_str()),
                 crew.color,
                 crew.auto_mode,
-                crew.logo_background.map(|background| background.as_str())
+                crew.logo_background.map(|background| background.as_str()),
+                crew_wear(&crew.wear)
             ],
         )?;
         Ok(())
@@ -185,6 +196,7 @@ mod tests {
             color: None,
             logo: None,
             logo_background: None,
+            wear: Wear::default(),
             auto_mode: false,
             system: None,
             created_at,

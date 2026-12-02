@@ -75,6 +75,7 @@ mod keys;
 mod lesson;
 mod limits;
 mod logins;
+mod mascot;
 mod mcp;
 mod mcp_claude;
 mod messaging;
@@ -122,6 +123,7 @@ pub use keys::*;
 pub use lesson::*;
 pub use limits::*;
 pub use logins::*;
+pub use mascot::*;
 pub use mcp::*;
 pub use mcp_claude::*;
 pub use messaging::*;
@@ -165,6 +167,8 @@ pub mod method {
     pub const CREWS_CREATE: &str = "crews.create";
     pub const CREWS_RENAME: &str = "crews.rename";
     pub const CREWS_SET_COLOR: &str = "crews.setColor";
+    /// What every agent of the crew wears, unless it has its own (spec 44.3).
+    pub const CREWS_SET_WEAR: &str = "crews.setWear";
     /// The crew's logo (spec 43).
     pub const CREWS_SET_LOGO: &str = "crews.setLogo";
     pub const CREWS_LOGO: &str = "crews.logo";
@@ -195,6 +199,8 @@ pub mod method {
     pub const IMPORTS_FORGET: &str = "imports.forget";
     pub const IMPORTS_LIST: &str = "imports.list";
     pub const BOTS_UPDATE: &str = "bots.update";
+    /// The agent's toy: its shape and its own wear (spec 44).
+    pub const BOTS_SET_MASCOT: &str = "bots.setMascot";
     pub const BOTS_SET_PAUSED: &str = "bots.setPaused";
     pub const BOTS_SET_PERMISSION_MODE: &str = "bots.setPermissionMode";
     pub const BOTS_SET_MODEL: &str = "bots.setModel";

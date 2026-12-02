@@ -5,11 +5,16 @@
 import { mainConversationOf } from "./conversations";
 import type { FakeBotloft, Handlers } from "./fake";
 import { purgeBot } from "./fakeDelete";
+import type { MascotMethods } from "./fakeMascot";
 import { checkName, conflict, invalid, notFound } from "./fakeRules";
+import { leastUsedShape } from "./mascot";
 import { AVATAR_PALETTE, type Bot } from "./protocol.gen";
 
 // The menu of "/" (`bots.commands`) is the skills' fake's.
-type BotMethods = Exclude<Extract<keyof Handlers, `bots.${string}`>, "bots.commands">;
+type BotMethods = Exclude<
+  Extract<keyof Handlers, `bots.${string}`>,
+  "bots.commands" | MascotMethods
+>;
 
 export function botHandlers(fake: FakeBotloft): Pick<Handlers, BotMethods> {
   return {
@@ -19,13 +24,15 @@ export function botHandlers(fake: FakeBotloft): Pick<Handlers, BotMethods> {
       }
       return fake.activeBots(crewId);
     },
-    "bots.create": ({ crewId, name, role, instructions, color, model, agent }) => {
+    "bots.create": ({ crewId, name, role, instructions, color, shape, model, agent }) => {
       const crew = fake.crew(crewId);
       const checked = checkName(name);
       const handle = fake.handle(checked, crewId);
       const index = [...fake.bots.values()].filter((bot) => bot.crewId === crewId).length;
+      const id = fake.id("bot");
+      const taken = fake.activeBots(crewId).map((other) => other.shape);
       const bot: Bot = {
-        id: fake.id("bot"),
+        id,
         crewId,
         name: checked,
         handle,
@@ -33,6 +40,8 @@ export function botHandlers(fake: FakeBotloft): Pick<Handlers, BotMethods> {
         role: role.trim(),
         instructions,
         color: color ?? AVATAR_PALETTE[index % AVATAR_PALETTE.length] ?? "#FF7A59",
+        shape: shape ?? leastUsedShape(id, taken),
+        wear: null,
         paused: false,
         permissionMode: crew.autoMode ? "auto" : "default",
         agent: agent ?? "claude",

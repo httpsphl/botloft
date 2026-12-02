@@ -213,6 +213,7 @@ async fn a_failed_spawn_backs_off_and_retries() {
         role: String::new(),
         instructions: String::new(),
         color: None,
+        shape: None,
         model: None,
         agent: None,
     };

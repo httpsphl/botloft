@@ -37,6 +37,8 @@ mod conversations;
 mod crew_access;
 #[path = "export_crew_logo.rs"]
 mod crew_logo;
+#[path = "export_mascot.rs"]
+mod mascot;
 #[path = "export_crew_order.rs"]
 mod crew_order;
 #[path = "export_desktop.rs"]
@@ -165,6 +167,7 @@ fn export_bindings() {
     out.decl::<ConversationId>();
     out.decl::<DeviceId>();
     crew_logo::decls(&mut out);
+    mascot::decls(&mut out);
     out.decl::<Crew>();
     crew_order::decls(&mut out);
     out.decl::<Build>();
@@ -368,6 +371,7 @@ fn export_bindings() {
     );
     crew_logo::methods(&mut out);
     crew_order::methods(&mut out);
+    mascot::methods(&mut out);
     out.method(
         method::CREWS_SET_PAUSED,
         &out.name::<CrewsSetPausedParams>(),

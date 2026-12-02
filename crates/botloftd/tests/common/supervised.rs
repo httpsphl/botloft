@@ -44,6 +44,7 @@ pub async fn setup() -> Setup {
             role: String::new(),
             instructions: String::new(),
             color: None,
+            shape: None,
             model: None,
             agent: None,
         },

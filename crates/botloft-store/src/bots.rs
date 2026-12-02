@@ -1,9 +1,12 @@
 //! `bots` table.
 
 use botloft_core::ids::{BotId, CrewId};
-use botloft_core::protocol::{AgentKind, BotEffort, BotModel, ModelEffort, PermissionMode};
+use botloft_core::protocol::{
+    AgentKind, BotEffort, BotModel, BotShape, ModelEffort, PermissionMode, Wear,
+};
 use rusqlite::{OptionalExtension, Row, params};
 
+use crate::mascot::{shape_of, wear_json, wear_of};
 use crate::{Result, Store, parse_column, unique_as_duplicate};
 
 /// A bot as stored. The protocol `Bot` adds runtime state and the workspace
@@ -18,6 +21,10 @@ pub struct BotRecord {
     pub role: String,
     pub instructions: String,
     pub color: String,
+    /// The shape of its toy; `None` until the daemon picks one (spec 44.2).
+    pub shape: Option<BotShape>,
+    /// What its toy wears; `None` wears the crew's (spec 44.3).
+    pub wear: Option<Wear>,
     pub paused: bool,
     pub permission_mode: PermissionMode,
     pub agent: AgentKind,
@@ -40,7 +47,8 @@ pub struct BotRecord {
 }
 
 const COLUMNS: &str = "id, crew_id, name, handle, slug, role, instructions, color, paused, created_at, archived_at, \
-     permission_mode, model, model_in_use, effort, effort_default, agent, agent_model, allowed_commands, plan_first";
+     permission_mode, model, model_in_use, effort, effort_default, agent, agent_model, allowed_commands, plan_first, \
+     shape, wear";
 
 fn from_row(row: &Row<'_>) -> rusqlite::Result<BotRecord> {
     Ok(BotRecord {
@@ -52,6 +60,8 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<BotRecord> {
         role: row.get(5)?,
         instructions: row.get(6)?,
         color: row.get(7)?,
+        shape: shape_of(row.get(20)?),
+        wear: wear_of(row.get(21)?),
         paused: row.get(8)?,
         created_at: row.get(9)?,
         archived_at: row.get(10)?,
@@ -80,7 +90,7 @@ impl Store {
             .execute(
                 &format!(
                     "INSERT INTO bots ({COLUMNS}) \
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)"
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)"
                 ),
                 params![
                     bot.id.as_str(),
@@ -102,7 +112,9 @@ impl Store {
                     bot.agent.as_str(),
                     bot.agent_model,
                     commands_json(&bot.allowed_commands),
-                    bot.plan_first
+                    bot.plan_first,
+                    bot.shape.map(BotShape::as_str),
+                    bot.wear.as_ref().map(wear_json)
                 ],
             )
             .map_err(|err| unique_as_duplicate(err, "bot handle or slug"))?;
@@ -173,7 +185,7 @@ impl Store {
             .execute(
                 "UPDATE bots SET name = ?2, handle = ?3, role = ?4, instructions = ?5, \
                  color = ?6, paused = ?7, archived_at = ?8, permission_mode = ?9, model = ?10, \
-                 effort = ?11, agent_model = ?12, allowed_commands = ?13, \n                 plan_first = ?14 WHERE id = ?1",
+                 effort = ?11, agent_model = ?12, allowed_commands = ?13, \n                 plan_first = ?14, shape = ?15, wear = ?16 WHERE id = ?1",
                 params![
                     bot.id.as_str(),
                     bot.name,
@@ -188,7 +200,9 @@ impl Store {
                     bot.effort.as_str(),
                     bot.agent_model,
                     commands_json(&bot.allowed_commands),
-                    bot.plan_first
+                    bot.plan_first,
+                    bot.shape.map(BotShape::as_str),
+                    bot.wear.as_ref().map(wear_json)
                 ],
             )
             .map_err(|err| unique_as_duplicate(err, "bot handle"))?;

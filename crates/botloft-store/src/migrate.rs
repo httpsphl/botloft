@@ -73,6 +73,7 @@ const MIGRATIONS: &[(u32, &str)] = &[
     (52, include_str!("../migrations/0052_devices.sql")),
     (53, include_str!("../migrations/0053_device_ssh_key.sql")),
     (54, include_str!("../migrations/0054_crew_logo.sql")),
+    (55, include_str!("../migrations/0055_mascot.sql")),
 ];
 
 /// Schema version after every migration has run.

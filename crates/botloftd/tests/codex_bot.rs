@@ -49,6 +49,7 @@ async fn codex_bot() -> Codex {
             role: String::new(),
             instructions: "Keep notes.".into(),
             color: None,
+            shape: None,
             model: None,
             agent: Some(AgentKind::Codex),
         },
