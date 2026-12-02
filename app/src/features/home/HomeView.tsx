@@ -55,9 +55,10 @@ export function HomeView() {
           <section aria-labelledby="home-needs-you">
             <h2
               id="home-needs-you"
-              className="mb-3 flex items-center gap-1.5 font-semibold text-base text-warn"
+              className="mb-3 flex items-center gap-1.5 font-semibold text-base"
             >
-              <Hand aria-hidden size={14} />
+              {/* The title reads like the others; only its hand is colored. */}
+              <Hand aria-hidden size={14} className="text-warn" />
               {words.needsYou}
             </h2>
             {requests && (

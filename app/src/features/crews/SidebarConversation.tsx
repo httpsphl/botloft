@@ -67,7 +67,11 @@ export const Conversation = memo(function Conversation({ bot, crew }: { bot: Bot
             <span className={`min-w-0 flex-1 truncate ${unread ? "text-ink" : "text-muted"}`}>
               {activity ? activityText(activity, t) : bot.role || t.crews.sidebar.noMessages}
             </span>
-            {unread && <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-accent" />}
+            {/* One strong signal per row: an agent that needs the owner already
+                says so in its badge, so it gets no unread dot beside it. */}
+            {unread && !needsOwner(bot) && (
+              <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-accent" />
+            )}
           </span>
         </span>
       </button>
@@ -119,4 +123,9 @@ export function activityText(activity: Activity, t: Messages): string {
     default:
       return plainText(text);
   }
+}
+
+/** Waiting for the owner's answer or sign-in: its badge already calls them. */
+function needsOwner(bot: Bot): boolean {
+  return bot.state === "needs_approval" || bot.state === "auth_error";
 }
