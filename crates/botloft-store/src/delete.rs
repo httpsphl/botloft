@@ -86,9 +86,12 @@ impl Store {
             delete_bot_in(&tx, bot)?;
         }
         // Every message and task of a crew is to or for one of its bots, so
-        // nothing of the crew is left to hold it. Other bots' access to it
-        // goes too.
-        tx.execute("DELETE FROM crew_access WHERE crew_id = ?1", [id.as_str()])?;
+        // nothing of the crew is left to hold it. Its links, to it and from
+        // it, go too.
+        tx.execute(
+            "DELETE FROM crew_access WHERE crew_id = ?1 OR from_crew_id = ?1",
+            [id.as_str()],
+        )?;
         tx.execute("DELETE FROM crew_logos WHERE crew_id = ?1", [id.as_str()])?;
         let deleted = tx.execute("DELETE FROM crews WHERE id = ?1", [id.as_str()])? > 0;
         tx.commit()?;

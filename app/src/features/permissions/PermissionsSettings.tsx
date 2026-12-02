@@ -11,6 +11,7 @@ import { useApp } from "../../store/context";
 import { Select } from "../../ui/Select";
 import { Tabs, tabId } from "../../ui/Tabs";
 import { ChromeTab } from "../chrome/ChromeTab";
+import { LinksElsewhere } from "../links/LinksElsewhere";
 import { AgentGroups, counted, groupByAgent } from "./AgentGroups";
 import { DesktopTab } from "./DesktopTab";
 import { CrewAccessRow, RuleRow, SiteRow } from "./rows";
@@ -109,12 +110,15 @@ export function PermissionsSettings() {
           <ChromeTab groups={chrome} grants={all.chrome} agents={agents} only={only} />
         )}
         {all !== null && tab === "crews" && (
-          <AgentGroups
-            groups={access}
-            empty={words.empty.crews}
-            keyOf={(each) => each.id}
-            row={(_, each) => <CrewAccessRow access={each} />}
-          />
+          <>
+            <AgentGroups
+              groups={access}
+              empty={words.empty.crews}
+              keyOf={(each) => each.id}
+              row={(_, each) => <CrewAccessRow access={each} />}
+            />
+            <LinksElsewhere />
+          </>
         )}
       </div>
     </div>

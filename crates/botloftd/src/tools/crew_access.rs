@@ -7,7 +7,7 @@
 
 use botloft_core::chat::CREW_ACCESS_TOOL;
 use botloft_core::ids::BotId;
-use botloft_core::protocol::PermissionMode;
+use botloft_core::protocol::{LinkEnd, PermissionMode};
 use botloft_core::slug;
 use botloft_store::AccessKinds;
 use serde::Deserialize;
@@ -17,7 +17,7 @@ use super::calls::{explain, parse, tool_result};
 use super::suggest::REASON_MAX;
 use crate::approvals::{self, Answer};
 use crate::service::crew_access::{self, Need, Reach};
-use crate::service::{ApiError, ApiResult, bots};
+use crate::service::{ApiError, ApiResult, bots, links};
 use crate::state::Daemon;
 
 pub const ASK_CREW_ACCESS: &str = "ask_crew_access";
@@ -152,9 +152,16 @@ async fn run(daemon: &Daemon, me: &BotId, generation: u64, args: Value) -> Resul
         }
         (crew, target, record.permission_mode)
     };
+    let whole_crew = LinkEnd::Crew {
+        crew_id: crew.id.clone(),
+    };
     let reach = Reach {
-        crew: crew.id.clone(),
-        target: target.as_ref().map(|t| t.id.clone()),
+        to: target.as_ref().map_or_else(
+            || whole_crew.clone(),
+            |t| LinkEnd::Bot {
+                bot_id: t.id.clone(),
+            },
+        ),
         kinds,
     };
     let handle = target.as_ref().map(|t| t.handle.as_str());
@@ -193,15 +200,17 @@ async fn run(daemon: &Daemon, me: &BotId, generation: u64, args: Value) -> Resul
                     "The owner allowed it for this turn only."
                 }
                 Scope::Bot | Scope::Crew => {
-                    let target = if scope == Scope::Bot {
-                        reach.target.as_ref()
+                    let to = if scope == Scope::Bot {
+                        &reach.to
                     } else {
-                        None
+                        &whole_crew
                     };
+                    let from = LinkEnd::Bot { bot_id: me.clone() };
                     daemon
                         .store()
-                        .grant_crew_access(me, &crew.id, target, kinds, now)
+                        .grant_crew_access(&from, to, kinds, now)
                         .map_err(|err| explain(err.into()))?;
+                    links::changed(daemon);
                     "The owner allowed it for good."
                 }
             };

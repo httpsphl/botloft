@@ -9,6 +9,7 @@ import {
   Play,
   Plus,
   Trash2,
+  Waypoints,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
@@ -22,6 +23,7 @@ import { attempt } from "../../ui/toast";
 import { BotDialog } from "../bots/BotDialog";
 import { BotAgencyDialog } from "../catalog/BotAgencyDialog";
 import { useFoldersHere } from "../files/fileActions";
+import { useOpenLinks } from "../links/focus";
 import { ChiefDialog } from "./ChiefDialog";
 import { CrewDialog } from "./CrewDialog";
 import { DeleteCrew } from "./DeleteCrew";
@@ -61,6 +63,7 @@ export function useCrewActions(crew: Crew): CrewActions {
   const api = useApi();
   const host = useHost();
   const putCrew = useApp((state) => state.putCrew);
+  const openLinks = useOpenLinks();
   const bots = useApp(useShallow((state) => botsOf(state, crew.id)));
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
@@ -144,6 +147,8 @@ export function useCrewActions(crew: Crew): CrewActions {
       { label: t.crews.edit, icon: Pencil, onSelect: () => setOpen("rename") },
       // Who leads it, nobody or a new agent (spec 10.2).
       { label: t.crews.chief.open, icon: Crown, onSelect: () => setOpen("chief") },
+      // Which crews and agents it talks to, on the map (spec 10.4).
+      { label: t.links.open, icon: Waypoints, onSelect: () => openLinks(crew.id) },
       // A server's folders are not this computer's to open or pick.
       ...(openFolder
         ? [

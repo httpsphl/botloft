@@ -7,6 +7,7 @@ import { useT } from "../../i18n";
 import type { Bot, CrewAccess } from "../../lib/protocol.gen";
 import { useApi } from "../../store/context";
 import { CREW_ACCESS_TOOL } from "../chat/CrewAccessCard";
+import { LinksElsewhere } from "../links/LinksElsewhere";
 import { CrewAccessRow } from "../permissions/rows";
 
 function useCrewAccess(botId: Bot["id"]) {
@@ -55,6 +56,11 @@ export function CrewAccessList({ bot }: { bot: Bot }) {
               <CrewAccessRow key={access.id} access={access} onRevoked={setList} />
             ))}
           </ul>
+        )}
+        {list !== null && (
+          <div className="mt-1.5">
+            <LinksElsewhere crewId={bot.crewId} />
+          </div>
         )}
       </dd>
     </div>

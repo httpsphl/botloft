@@ -582,6 +582,7 @@ fn export_bindings() {
     reactions::notifications(&mut out);
     versions::notifications(&mut out);
     crew_order::notifications(&mut out);
+    crew_access::notifications(&mut out);
     rules::notifications(&mut out);
     desktop::notifications(&mut out);
     permissions::notifications(&mut out);

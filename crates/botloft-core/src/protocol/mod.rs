@@ -295,6 +295,9 @@ pub mod method {
     pub const DEVICES_REVOKE: &str = "devices.revoke";
     pub const CREW_ACCESS_LIST: &str = "crewAccess.list";
     pub const CREW_ACCESS_REVOKE: &str = "crewAccess.revoke";
+    /// Every lasting link between crews and agents (spec 10.4).
+    pub const LINKS_LIST: &str = "links.list";
+    pub const LINKS_SET: &str = "links.set";
     pub const PERMISSIONS_LIST: &str = "permissions.list";
     pub const SITES_REVOKE: &str = "sites.revoke";
     pub const MCP_SERVERS: &str = "mcp.servers";
@@ -396,6 +399,8 @@ pub mod notification {
     pub const BOT_RULES: &str = "bot.rules";
     pub const BOT_DESKTOP: &str = "bot.desktop";
     pub const BOT_SITES: &str = "bot.sites";
+    /// The links between crews and agents changed (spec 10.4).
+    pub const LINKS_CHANGED: &str = "links.changed";
     /// The owner gave their Chrome to an agent or took it back (spec 37).
     pub const BOT_CHROME: &str = "bot.chrome";
     /// Another agent, or none, acts in the owner's Chrome (spec 37.4).

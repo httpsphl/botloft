@@ -164,3 +164,52 @@ async fn what_cannot_move() {
     // Nothing moved.
     assert!(folder_of(&writer).is_dir());
 }
+
+fn end(kind: &str, id: &Value) -> Value {
+    match kind {
+        "crew" => json!({ "kind": "crew", "crewId": id }),
+        _ => json!({ "kind": "bot", "botId": id }),
+    }
+}
+
+#[tokio::test]
+async fn its_links_go_with_it() {
+    let t = TestDaemon::start_supervised().await;
+    let mut app = t.session().await;
+    let (site, _) = site(&t, &mut app).await;
+    let blog = app
+        .call("crews.create", json!({ "name": "Blog" }))
+        .await
+        .expect("crew");
+    let ana = json!({ "name": "Ana", "role": "", "instructions": "" });
+    let ana = app.call("bots.create", ana).await.expect("assistant");
+    t.until_state(&ana, BotState::Idle).await;
+    // The chat's "always the crew" for an assistant names its hidden crew.
+    let link = |from: Value, to: Value| json!({ "from": from, "to": to, "talk": true, "read": false, "edit": false });
+    app.call(
+        "links.set",
+        link(end("crew", &site["id"]), end("crew", &ana["crewId"])),
+    )
+    .await
+    .expect("the crew reaches the assistant");
+    app.call(
+        "links.set",
+        link(end("bot", &ana["id"]), end("crew", &blog["id"])),
+    )
+    .await
+    .expect("the assistant reaches the blog");
+
+    app.call(
+        "bots.move",
+        json!({ "botId": ana["id"], "crewId": blog["id"] }),
+    )
+    .await
+    .expect("into the blog");
+    let links = app.call("links.list", json!(null)).await.expect("links");
+    let links = links.as_array().expect("list");
+    // The crew still reaches it, now as the agent; reaching its own crew
+    // means nothing any more.
+    assert_eq!(links.len(), 1, "{links:?}");
+    assert_eq!(links[0]["from"], end("crew", &site["id"]));
+    assert_eq!(links[0]["to"], end("bot", &ana["id"]));
+}

@@ -128,7 +128,6 @@ fn place(daemon: &Daemon, params: &BotsMoveParams) -> ApiResult<Bot> {
     }
     let emptied = from.is_solo().then_some(&from.id);
     store.move_bot(&record.id, &crew.id, &slug, emptied)?;
-    store.forget_access_to(&record.id)?;
     // A crew in automatic mode has every agent in it (spec 7.4).
     if crew.auto_mode && record.permission_mode != PermissionMode::Auto {
         record.permission_mode = PermissionMode::Auto;
