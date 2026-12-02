@@ -75,7 +75,13 @@ export function HomeTab({
                   onClick={() => open(line.botId)}
                   className="flex min-h-14 w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left active:bg-line/60"
                 >
-                  <BotDot name={line.name} color={line.color} state={line.state} size={30} />
+                  <BotDot
+                    botId={line.botId}
+                    name={line.name}
+                    color={line.color}
+                    state={line.state}
+                    size={30}
+                  />
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate font-medium">{line.name}</span>
                     <span className="truncate text-ink-soft text-sm">
@@ -155,7 +161,15 @@ function Shortcuts({ api, state }: { api: PhoneApi; state: PhoneState }) {
                 onClick={() => void api.runShortcut(shortcut.routineId)}
                 className="inline-flex h-12 max-w-full items-center gap-2 rounded-full bg-bubble pr-4 pl-3 font-medium text-base active:scale-[0.99] active:bg-line/60 disabled:opacity-60"
               >
-                {bot && <BotDot name={bot.name} color={bot.color} state={bot.state} size={24} />}
+                {bot && (
+                  <BotDot
+                    botId={bot.botId}
+                    name={bot.name}
+                    color={bot.color}
+                    state={bot.state}
+                    size={24}
+                  />
+                )}
                 <span className="truncate">{shortcut.name}</span>
               </button>
             </li>

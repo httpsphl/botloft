@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::ids::{ApprovalId, BotId, ChatItemId, CrewId, QuestionId, RoutineId};
 use crate::protocol::{
-    Activity, ApprovalStatus, BotState, DayActivity, LogoBackground, LogoTone, NoticeLevel,
-    PhoneFile, PhoneShortcut, QuestionKind, QuestionStatus,
+    Activity, ApprovalStatus, BotShape, BotState, DayActivity, LogoBackground, LogoTone,
+    NoticeLevel, PhoneFile, PhoneShortcut, QuestionKind, QuestionStatus, Wear,
 };
 
 /// Whether the computer's connection to the relay is up.
@@ -190,6 +190,16 @@ pub struct ChatLine {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(test, ts(as = "Option<bool>", optional))]
     pub chief: bool,
+    /// The shape of the bot's toy as it shows (spec 44.2): the star for a
+    /// chief. Left out by a daemon older than the toys.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub shape: Option<BotShape>,
+    /// What the toy wears, its own or its crew's, the crown for a chief
+    /// (spec 44.3); left out when it wears nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub wear: Option<Wear>,
     /// When the bot was made, in Unix milliseconds: the phone lists a crew's
     /// bots in this order, as the computer does (spec 15.1).
     #[serde(default, skip_serializing_if = "Option::is_none")]

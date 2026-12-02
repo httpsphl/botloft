@@ -36,7 +36,13 @@ export function FailedRuns({
           className="flex flex-col gap-3 rounded-bubble bg-bubble p-4"
         >
           <div className="flex items-center gap-3">
-            <BotDot name={line.name} color={line.color} state={line.state} size={34} />
+            <BotDot
+              botId={line.botId}
+              name={line.name}
+              color={line.color}
+              state={line.state}
+              size={34}
+            />
             <p className="min-w-0 flex-1 font-medium">
               <CircleAlert aria-hidden size={15} className="mr-1.5 inline text-danger" />
               {t.label(failure.routine, line.name)}

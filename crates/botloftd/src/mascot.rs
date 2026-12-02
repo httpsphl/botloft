@@ -50,6 +50,16 @@ pub fn give_shapes(store: &Store) -> Result<usize> {
     Ok(given)
 }
 
+/// What a bot's toy wears as it shows (spec 44.3): its own, else its
+/// crew's, with the crown when it leads.
+pub fn worn(own: Option<&Wear>, crew: &Crew, chief: bool) -> Wear {
+    let mut wear = *own.unwrap_or(&crew.wear);
+    if chief {
+        wear.hat = Hat::Crown;
+    }
+    wear
+}
+
 /// Whether `wear` keeps to the rule that the crown is the chief's alone
 /// (spec 44.3): the owner puts any other hat on anyone.
 pub fn crown_free(wear: &Wear) -> bool {

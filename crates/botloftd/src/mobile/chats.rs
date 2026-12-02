@@ -6,8 +6,8 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use botloft_core::ids::{BotId, ChatItemId};
 use botloft_core::protocol::{
-    ChatBody, ChatItem, ChatLine, Crew, ITEM_TEXT_MAX, MAKER_CREW, PhoneCrew, PhoneItem,
-    QuestionKind, RunFailure, SEALED_MAX, SenderKind, ToPhone,
+    BotShape, ChatBody, ChatItem, ChatLine, Crew, ITEM_TEXT_MAX, MAKER_CREW, PhoneCrew, PhoneItem,
+    QuestionKind, RunFailure, SEALED_MAX, SenderKind, ToPhone, Wear,
 };
 use botloft_store::Store;
 use serde::Serialize;
@@ -56,6 +56,9 @@ pub fn line(daemon: &Daemon, bot: &BotId) -> Option<ChatLine> {
     let crew_id = crew.id.clone();
     let chief = lead::is_lead(&crew, &record.id);
     let bot = bots::to_protocol(daemon, &store, &crew, record);
+    // The toy as the computer shows it (spec 44): the chief is the crowned star.
+    let shape = if chief { BotShape::Star } else { bot.shape };
+    let wear = crate::mascot::worn(bot.wear.as_ref(), &crew, chief);
     let read_at = daemon.mobile.read_at(&bot.id);
     let failed = store
         .last_failed_run(&bot.id)
@@ -69,6 +72,8 @@ pub fn line(daemon: &Daemon, bot: &BotId) -> Option<ChatLine> {
         crew: crew_name,
         crew_id: Some(crew_id),
         chief,
+        shape: Some(shape),
+        wear: (wear != Wear::default()).then_some(wear),
         created_at: Some(bot.created_at),
         state: bot.state,
         last_reply_at: bot.last_reply_at,

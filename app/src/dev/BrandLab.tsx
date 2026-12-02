@@ -48,6 +48,8 @@ function surface(width: number, height: number, background: string | null) {
   out.height = height;
   const ctx = out.getContext("2d");
   if (!ctx) throw new Error("no 2d context");
+  // The mark is drawn large and scaled down: smoothly, for the small icons.
+  ctx.imageSmoothingQuality = "high";
   if (background) {
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, width, height);

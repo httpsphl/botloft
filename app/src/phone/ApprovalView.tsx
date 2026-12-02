@@ -37,7 +37,7 @@ export function ApprovalView({
   return (
     <article className="flex flex-col gap-3 rounded-bubble bg-bubble p-4">
       <header className="flex items-center gap-3">
-        <BotDot name={card.bot.name} color={card.bot.color} />
+        <BotDot botId={card.bot.id} name={card.bot.name} color={card.bot.color} />
         <div className="min-w-0">
           <p className="truncate font-semibold">{card.bot.name}</p>
           <p className="truncate text-muted text-xs">

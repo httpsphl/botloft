@@ -38,7 +38,7 @@ export function ChatRow({
       onClick={open}
       className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left active:bg-line/60"
     >
-      <BotDot name={line.name} color={line.color} state={line.state} size={34} />
+      <BotDot botId={line.botId} name={line.name} color={line.color} state={line.state} size={34} />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
           <span className="flex min-w-0 flex-1 items-center gap-1">
