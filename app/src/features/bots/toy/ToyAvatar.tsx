@@ -16,6 +16,7 @@ import { lessMotion } from "../eyeMoments";
 import type { Face } from "../mascotLook";
 import { MOMENT_MS, useMoment } from "../mascotMoments";
 import { GLANCE_MS } from "../useGlance";
+import { finishLater, forgetFinish } from "./toyBake";
 import { join, keepMoving, liven, type Toy } from "./toyClock";
 import { type ToyFace, withFace } from "./toyFace";
 import {
@@ -28,6 +29,7 @@ import {
   toyState,
   type Wear,
 } from "./toyLook";
+import { followMouse } from "./toyPointer";
 import "./toy.css";
 
 /** How long a change of mood takes to ease into the new pose. */
@@ -35,6 +37,8 @@ const SETTLE_MS = 1400;
 /** How long it looks surprised as it wakes, and worried after a failure. */
 const SURPRISE_MS = 700;
 const WORRY_MS = 5000;
+/** How long a hop and turn on a click takes. */
+const POKE_MS = 1300;
 
 /** A number from 0 to 1 that stays the same for the same mascot. */
 function seedOf(key: string): number {
@@ -105,6 +109,9 @@ export function ToyAvatar({
   const look = useRef<(Omit<Look, "theme"> & { theme: Look["theme"] | null }) | null>(null);
   const toy = useRef<Toy | null>(null);
   const working = state === "working" && !still;
+  // Read by the mouse's listener, which outlives a render.
+  const holdStill = useRef(still);
+  holdStill.current = still;
   const surprisedUntil = useRef(0);
   const expression = useRef<{ face: ToyFace | null; tired: boolean }>({ face, tired: false });
   expression.current = { face, tired: mood === "tired" };
@@ -147,10 +154,16 @@ export function ToyAvatar({
     };
     const mine: Toy = { sim, draw, root: holder };
     toy.current = mine;
-    draw(true);
+    // At once with the stand-in of a moving toy, then with its plush when the
+    // browser is idle (toyBake.ts), so a page of new toys never freezes.
+    draw(false);
+    finishLater(mine);
     const leave = join(mine, false);
+    const unfollow = followMouse(mine, () => holdStill.current);
     return () => {
       toy.current = null;
+      forgetFinish(mine);
+      unfollow();
       leave();
     };
   }, [sim, size]);
@@ -173,7 +186,10 @@ export function ToyAvatar({
   useLayoutEffect(() => {
     if (drawnKey.current === lookKey) return;
     drawnKey.current = lookKey;
-    toy.current?.draw(true);
+    const mine = toy.current;
+    if (!mine) return;
+    mine.draw(false);
+    finishLater(mine);
   }, [lookKey]);
 
   useEffect(() => {
@@ -187,7 +203,7 @@ export function ToyAvatar({
     sim.setState(state, still || lessMotion());
     const mine = toy.current;
     if (!mine) return;
-    if (still || lessMotion()) mine.draw(true);
+    if (still || lessMotion()) finishLater(mine);
     else liven(mine, SETTLE_MS);
   }, [sim, state, still]);
 
@@ -214,6 +230,14 @@ export function ToyAvatar({
     }
   }, [sim, gazeX, gazeY, still]);
 
+  /** A click makes it hop and turn right round, whatever it is doing. */
+  const poke = () => {
+    const mine = toy.current;
+    if (!mine || still || lessMotion()) return;
+    liven(mine, POKE_MS);
+    sim.poke();
+  };
+
   // A worried look darts its eyes from side to side for as long as it lasts.
   useEffect(() => {
     const mine = toy.current;
@@ -226,6 +250,7 @@ export function ToyAvatar({
     <span
       ref={root}
       aria-hidden
+      onClick={poke}
       className="toy"
       data-mood={mood}
       data-shape={shape}

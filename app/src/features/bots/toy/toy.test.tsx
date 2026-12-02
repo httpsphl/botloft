@@ -1,4 +1,4 @@
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { BotAvatarSim, drawBotAvatarFrame } from "bot-avatars";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { MakerToy } from "./MakerToy";
@@ -45,10 +45,15 @@ describe("the toy mascot", () => {
     expect(container.querySelector("canvas")?.style.width).toBe("60px");
   });
 
-  test("is drawn once while awake, and on and on while it works", () => {
+  test("is drawn at once, then with its plush when idle, and on and on while it works", () => {
     const { rerender } = render(<ToyAvatar color="#5ec8ff" mood="awake" />);
-    act(() => vi.advanceTimersByTime(1000));
+    // At once as a moving toy, so nothing is baked yet (toyBake.ts)...
     expect(draws).toHaveBeenCalledTimes(1);
+    expect(draws.mock.calls[0]?.[3].still).toBe(false);
+    act(() => vi.advanceTimersByTime(1000));
+    // ...then once more, still, with its material, and no more.
+    expect(draws).toHaveBeenCalledTimes(2);
+    expect(draws.mock.calls[1]?.[3].still).toBe(true);
     rerender(<ToyAvatar color="#5ec8ff" mood="working" />);
     act(() => vi.advanceTimersByTime(1000));
     expect(draws.mock.calls.length).toBeGreaterThan(20);
@@ -64,7 +69,8 @@ describe("the toy mascot", () => {
   test("holds a still mascot in its mood without moving", () => {
     render(<ToyAvatar color="#5ec8ff" mood="working" still />);
     act(() => vi.advanceTimersByTime(1000));
-    expect(draws).toHaveBeenCalledTimes(1);
+    // The stand-in, then its plush: no motion.
+    expect(draws).toHaveBeenCalledTimes(2);
   });
 
   test("is velvet unless it is given another finish", () => {
@@ -106,5 +112,40 @@ describe("the toy mascot", () => {
     expect(config?.color).toBe("#ffffff");
     expect(config?.typeKey).toContain("maker-sparkle");
     expect(config?.sheen).toBeGreaterThan(0.5);
+  });
+
+  test("turns to a cursor near it, lets go when it leaves, and hops when clicked", () => {
+    const poke = vi.spyOn(BotAvatarSim.prototype, "poke");
+    const pointer = vi.spyOn(BotAvatarSim.prototype, "setPointer");
+    const { container } = render(<ToyAvatar color="#5ec8ff" mood="awake" size={40} />);
+    const toy = container.querySelector(".toy") as HTMLElement;
+    vi.spyOn(toy, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 100, 40, 40));
+    act(() => vi.advanceTimersByTime(100));
+    fireEvent.pointerMove(document, { clientX: 150, clientY: 124 });
+    expect(pointer).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), 1);
+    act(() => vi.advanceTimersByTime(100));
+    fireEvent.pointerMove(document, { clientX: 900, clientY: 900 });
+    expect(pointer).toHaveBeenLastCalledWith(0, 0, 0);
+    fireEvent.click(toy);
+    expect(poke).toHaveBeenCalledTimes(1);
+  });
+
+  test("holds still looking at a cursor that rests near it, and faces front once it leaves", () => {
+    const pointer = vi.spyOn(BotAvatarSim.prototype, "setPointer");
+    const { container } = render(<ToyAvatar color="#5ec8ff" mood="awake" size={40} />);
+    const toy = container.querySelector(".toy") as HTMLElement;
+    vi.spyOn(toy, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 100, 40, 40));
+    act(() => vi.advanceTimersByTime(100));
+    fireEvent.pointerMove(document, { clientX: 150, clientY: 124 });
+    // The cursor rests: its moment ends on the cursor, and it is drawn still.
+    act(() => vi.advanceTimersByTime(4000));
+    const [x, , strength] = pointer.mock.calls.at(-1) ?? [];
+    expect(x).toBeGreaterThan(0);
+    expect(strength).toBe(1);
+    expect(draws.mock.calls.at(-1)?.[3].still).toBe(true);
+    fireEvent.pointerMove(document, { clientX: 900, clientY: 900 });
+    act(() => vi.advanceTimersByTime(4000));
+    expect(pointer).toHaveBeenLastCalledWith(0, 0, 1);
+    expect(draws.mock.calls.at(-1)?.[3].still).toBe(true);
   });
 });
