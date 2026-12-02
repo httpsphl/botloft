@@ -13,6 +13,9 @@ export const shell = {
   rail: {
     label: "Places",
     home: "Home",
+    /** On Home, how many things wait: the number "Needs you" lists. */
+    waiting: (count: number) =>
+      count === 1 ? "1 thing waits for you" : `${count} things wait for you`,
   },
   sidebar: {
     hide: "Hide the agents list",

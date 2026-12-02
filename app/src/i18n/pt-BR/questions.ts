@@ -27,20 +27,8 @@ export const questions: Messages["questions"] = {
     wasSeen: "Visto",
     seenFailed: "Não foi possível fechar o recado",
   },
-  box: {
-    label: "Caixa de entrada",
-    open: (count: number) =>
-      count === 0
-        ? "Perguntas e recados dos seus agentes"
-        : count === 1
-          ? "1 pergunta ou recado espera você"
-          : `${count} perguntas e recados esperam você`,
-    title: "Caixa de entrada",
-    intro:
-      "Quando um agente precisa de uma decisão sua, ou tem algo que você deve saber, ele deixa aqui e segue o trabalho. Sua resposta chega a ele como mensagem.",
-    emptyTitle: "Nada esperando você",
-    emptyBody:
-      "Os agentes perguntam e avisam aqui, até de madrugada, numa rotina. Responda quando puder.",
+  /** Who asked and from which crew, on the home (spec 23.5). */
+  entry: {
     openChat: (bot: string) => `Abrir a conversa com ${bot}`,
     inCrew: (crew: string) => `em ${crew}`,
   },

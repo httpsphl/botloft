@@ -64,7 +64,7 @@ function Line({ bot, time }: { bot: Bot; time: "since" | "reply" }) {
         />
         <span className="shrink-0 font-semibold">{bot.name}</span>
         {crew && (
-          <span className="shrink-0 text-muted text-xs">{t.questions.box.inCrew(crew.name)}</span>
+          <span className="shrink-0 text-muted text-xs">{t.questions.entry.inCrew(crew.name)}</span>
         )}
         <span className="min-w-0 flex-1 truncate text-ink-soft">
           {activity ? activityText(activity, t) : bot.role}

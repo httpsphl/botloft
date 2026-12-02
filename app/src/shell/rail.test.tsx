@@ -29,9 +29,11 @@ describe("the rail", () => {
     fireEvent.click(place("Home"));
     expect(place("Home").getAttribute("aria-current")).toBe("page");
     expect(place("Search").getAttribute("aria-current")).toBeNull();
+    // What waits lives on the home (spec 23.5): there is no inbox of its own.
+    expect(within(rail()).queryByRole("button", { name: "Inbox" })).toBeNull();
   });
 
-  test("stays while the list is hidden, with the count of questions, and Home brings the list back", async () => {
+  test("stays while the list is hidden, Home counts what waits and brings the list back", async () => {
     const fake = new FakeBotloft();
     const scout = fake.addBot(fake.addCrew("Ops").id, "Scout");
     renderApp(fake);
@@ -41,7 +43,8 @@ describe("the rail", () => {
     act(() => {
       fake.questions.ask(scout.id, "Which client first?");
     });
-    expect(place("Inbox").textContent).toContain("1 question or note waits for you");
+    expect(place("Home").getAttribute("title")).toBe("1 thing waits for you");
+    expect(place("Home").textContent).toContain("1 thing waits for you");
 
     fireEvent.click(place("Home"));
     expect(slot().dataset.open).toBe("true");

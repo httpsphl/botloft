@@ -28,20 +28,8 @@ export const questions: Messages["questions"] = {
     wasSeen: "Vista",
     seenFailed: "No se pudo cerrar la nota",
   },
-  box: {
-    label: "Bandeja de entrada",
-    open: (count: number) =>
-      count === 0
-        ? "Preguntas y notas de tus agentes"
-        : count === 1
-          ? "1 pregunta o nota te espera"
-          : `${count} preguntas y notas te esperan`,
-    title: "Bandeja de entrada",
-    intro:
-      "Cuando un agente necesita una decisión tuya, o tiene algo que debes saber, lo deja aquí y sigue trabajando. Tu respuesta le llega como mensaje.",
-    emptyTitle: "Nada te espera",
-    emptyBody:
-      "Los agentes preguntan y avisan aquí, incluso de madrugada, en una rutina. Responde cuando puedas.",
+  /** Who asked and from which crew, on the home (spec 23.5). */
+  entry: {
     openChat: (bot: string) => `Abrir el chat con ${bot}`,
     inCrew: (crew: string) => `en ${crew}`,
   },

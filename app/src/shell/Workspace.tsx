@@ -12,10 +12,10 @@ import { Sidebar } from "../features/crews/Sidebar";
 import { AwayNotice } from "../features/desktop/AwayNotice";
 import { useLocaleToDaemon } from "../features/desktop/useLocaleToDaemon";
 import { HomeView } from "../features/home/HomeView";
+import { PendingProvider } from "../features/home/pending";
 import { FailedDeliveries } from "../features/messages/FailedDeliveries";
 import { ClaudeCodeHelp } from "../features/onboarding/ClaudeCodeHelp";
 import { Welcome } from "../features/onboarding/Welcome";
-import { QuestionBox } from "../features/questions/QuestionBox";
 import { RoutinesPage } from "../features/routines/RoutinesPage";
 import { SearchPage } from "../features/search/SearchPage";
 import { useSearchKey } from "../features/search/searchKey";
@@ -115,22 +115,25 @@ export function Workspace() {
     );
   }
 
+  // What waits for the owner is read once here, for the home and the rail.
   return (
-    <div className="flex h-full flex-col">
-      <TitleBar
-        status={
-          <>
-            <UpdateButton />
-            <FailedDeliveries />
-            <ConnectionStatus />
-          </>
-        }
-      >
-        {hasCrews && <SidebarToggle />}
-        {hasCrews && <Breadcrumb />}
-      </TitleBar>
-      {main}
-    </div>
+    <PendingProvider>
+      <div className="flex h-full flex-col">
+        <TitleBar
+          status={
+            <>
+              <UpdateButton />
+              <FailedDeliveries />
+              <ConnectionStatus />
+            </>
+          }
+        >
+          {hasCrews && <SidebarToggle />}
+          {hasCrews && <Breadcrumb />}
+        </TitleBar>
+        {main}
+      </div>
+    </PendingProvider>
   );
 }
 
@@ -140,9 +143,7 @@ function Selection() {
   const crew = useApp((state) => (state.selectedCrewId ? state.crews[state.selectedCrewId] : null));
   const bot = useApp((state) => (state.selectedBotId ? state.bots[state.selectedBotId] : null));
   let view: ReactNode;
-  if (page === "questions") {
-    view = <QuestionBox />;
-  } else if (page === "search") {
+  if (page === "search") {
     view = <SearchPage />;
   } else if (page === "routines") {
     view = <RoutinesPage />;
@@ -176,13 +177,11 @@ function Breadcrumb() {
       <>
         <ChevronRight aria-hidden size={14} className="text-muted" />
         <span className="truncate text-ink-soft">
-          {page === "questions"
-            ? t.questions.box.label
-            : page === "routines"
-              ? t.routines.page.title
-              : page === "settings"
-                ? t.account.settings.title
-                : t.search.label}
+          {page === "routines"
+            ? t.routines.page.title
+            : page === "settings"
+              ? t.account.settings.title
+              : t.search.label}
         </span>
       </>
     );

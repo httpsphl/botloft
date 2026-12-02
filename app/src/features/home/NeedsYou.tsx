@@ -1,19 +1,30 @@
-// "Needs you" on the home (spec 15.1): the requests and questions of every
-// crew, oldest first, each answered right here, and the requests for a key,
-// answered in the chat; then messages that were not delivered and agents
-// whose engine is signed out.
+// "Needs you" on the home (spec 15.1, 23.5): the requests, questions and
+// notes of every crew, oldest first, each answered right here, and the
+// requests for a key, answered in the chat; the first five, then the rest
+// on a click. Below, messages that were not delivered, agents whose engine
+// is signed out and routines that failed.
 
-import { CircleX, KeyRound } from "lucide-react";
+import { AlarmClock, CircleX, KeyRound } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useT } from "../../i18n";
-import type { ApprovalCard, Bot, Delivery, KeyCard, Question } from "../../lib/protocol.gen";
+import type {
+  ApprovalCard,
+  Bot,
+  Delivery,
+  KeyCard,
+  Question,
+  Routine,
+} from "../../lib/protocol.gen";
 import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { EmptyState } from "../../ui/EmptyState";
 import { FailedDialog } from "../messages/FailedDeliveries";
-import { QuestionEntry } from "../questions/QuestionBox";
+import { QuestionEntry } from "../questions/QuestionEntry";
 import { KeyEntry } from "./KeyEntry";
 import { RequestEntry } from "./RequestEntry";
+
+/** How many requests and questions show before "See all". */
+const FIRST = 5;
 
 type Entry =
   | { kind: "request"; at: number; card: ApprovalCard }
@@ -26,6 +37,7 @@ export function NeedsYou({
   keys,
   dead,
   signedOut,
+  failures,
   onAnswered,
 }: {
   requests: ApprovalCard[];
@@ -33,11 +45,15 @@ export function NeedsYou({
   keys: KeyCard[];
   dead: Delivery[];
   signedOut: Bot[];
+  /** Routines whose last run failed since their agent was last opened. */
+  failures: Routine[];
   onAnswered(approvalId: string): void;
 }) {
   const t = useT().home;
   const [failedOpen, setFailedOpen] = useState(false);
+  const [all, setAll] = useState(false);
   const selectBot = useApp((state) => state.selectBot);
+  const bots = useApp((state) => state.bots);
   // Signing in does not help a Claude agent while a key in the environment is used (spec 7.4).
   const keyInEnv = useApp((state) => state.system?.apiKeyInEnv === true);
   const entries: Entry[] = [
@@ -50,13 +66,15 @@ export function NeedsYou({
     ...keys.map((card) => ({ kind: "key" as const, at: card.createdAt, card })),
   ].sort((a, b) => a.at - b.at);
 
-  if (entries.length === 0 && dead.length === 0 && signedOut.length === 0) {
+  const lines = dead.length + signedOut.length + failures.length;
+  if (entries.length === 0 && lines === 0) {
     return <EmptyState framed title={t.empty.title} body={t.empty.body} />;
   }
+  const shown = all ? entries : entries.slice(0, FIRST);
   return (
     <>
       <ul className="flex flex-col gap-6">
-        {entries.map((entry) =>
+        {shown.map((entry) =>
           entry.kind === "request" ? (
             <RequestEntry
               key={entry.card.approvalId}
@@ -70,7 +88,12 @@ export function NeedsYou({
           ),
         )}
       </ul>
-      {(dead.length > 0 || signedOut.length > 0) && (
+      {shown.length < entries.length && (
+        <Button className="mt-4" onClick={() => setAll(true)}>
+          {t.showAll(entries.length)}
+        </Button>
+      )}
+      {lines > 0 && (
         <ul className="mt-4 flex flex-col overflow-hidden rounded-xl border border-line bg-panel">
           {dead.length > 0 && (
             <Line
@@ -94,6 +117,18 @@ export function NeedsYou({
             >
               <Button size="sm" onClick={() => selectBot(bot.id)}>
                 {t.signedOut.open}
+              </Button>
+            </Line>
+          ))}
+          {failures.map((routine) => (
+            <Line
+              key={routine.id}
+              icon={<AlarmClock aria-hidden size={15} className="text-danger" />}
+              text={t.routineFailed.line(routine.name, bots[routine.botId]?.name ?? "")}
+            >
+              {/* Opening the agent marks the run as seen, and it leaves. */}
+              <Button size="sm" onClick={() => selectBot(routine.botId)}>
+                {t.routineFailed.open}
               </Button>
             </Line>
           ))}
