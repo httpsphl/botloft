@@ -22,7 +22,7 @@ import {
   Square,
   X,
 } from "lucide-react";
-import { BOTLOFT_COLOR } from "../../features/bots/BotAvatar";
+import { BOTLOFT_COLOR } from "../../features/bots/mascotMood";
 import type { SiteMessages } from "../../i18n/en/site";
 import { Mascot } from "../Mascot";
 

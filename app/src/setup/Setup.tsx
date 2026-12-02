@@ -3,7 +3,8 @@
 
 import { X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
-import { BOTLOFT_COLOR, BotAvatar, type Mood } from "../features/bots/BotAvatar";
+import { FlameAvatar } from "../features/bots/FlameAvatar";
+import { BOTLOFT_COLOR, type Mood } from "../features/bots/mascotMood";
 import { useT } from "../i18n";
 import { useThemeRoot } from "../shell/theme";
 import { Button } from "../ui/Button";
@@ -209,7 +210,7 @@ function Frame({
   return (
     <>
       <span className="inline-block animate-float">
-        <BotAvatar color={BOTLOFT_COLOR} size={72} mood={mood} />
+        <FlameAvatar color={BOTLOFT_COLOR} size={72} mood={mood} />
       </span>
       <h1 className="mt-3 font-semibold text-2xl tracking-tight">{title}</h1>
       <p className="mt-1 max-w-80 text-ink-soft text-sm leading-relaxed">{line}</p>

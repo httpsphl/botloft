@@ -2,7 +2,7 @@
 // last call to download and the foot (spec 39.1).
 
 import { Code, EyeOff, KeyRound, LockKeyhole, type LucideIcon } from "lucide-react";
-import { BOTLOFT_COLOR } from "../features/bots/BotAvatar";
+import { BOTLOFT_COLOR } from "../features/bots/mascotMood";
 import type { SiteMessages } from "../i18n/en/site";
 import { GetButtons, Languages } from "./Controls";
 import { REPO_URL, type SiteLocale } from "./locales";

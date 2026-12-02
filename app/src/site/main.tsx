@@ -4,7 +4,8 @@
 // asks for less motion.
 
 import { createRoot, type Root } from "react-dom/client";
-import { BotAvatar, type Mood } from "../features/bots/BotAvatar";
+import { FlameAvatar } from "../features/bots/FlameAvatar";
+import type { Mood } from "../features/bots/mascotMood";
 import { LOCALE_KEY, localeOfPath } from "./locales";
 import { type MascotProps, readMascot } from "./Mascot";
 import { playScenes } from "./player";
@@ -60,7 +61,7 @@ function rememberLanguage(): void {
 }
 
 function draw(root: Root, mascot: MascotProps): void {
-  root.render(<BotAvatar color={mascot.color} size={mascot.size} mood={mascot.mood} />);
+  root.render(<FlameAvatar color={mascot.color} size={mascot.size} mood={mascot.mood} />);
 }
 
 /**

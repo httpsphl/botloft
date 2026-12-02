@@ -6,9 +6,10 @@
 // flame blinks and fidgets in its moments as in the app.
 
 import { useEffect } from "react";
-import { BotAvatar, type Mood } from "../features/bots/BotAvatar";
 import { startEyeMoments } from "../features/bots/eyeMoments";
+import { FlameAvatar } from "../features/bots/FlameAvatar";
 import { startFidgets } from "../features/bots/fidgets";
+import type { Mood } from "../features/bots/mascotMood";
 import { ToyAvatar } from "../features/bots/toy/ToyAvatar";
 import { TOY_SHAPES } from "../features/bots/toy/toyLook";
 
@@ -31,7 +32,7 @@ function Mascot({ color, size, index }: { color: string; size: number; index: nu
       />
     );
   }
-  return <BotAvatar color={color} size={size} mood={index < moving ? "working" : rest} />;
+  return <FlameAvatar color={color} size={size} mood={index < moving ? "working" : rest} />;
 }
 
 export function FlameBench() {

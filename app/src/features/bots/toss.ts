@@ -17,20 +17,34 @@ const tossed: MessageId[] = [];
 const REMEMBER = 50;
 
 interface Spot {
-  svg: SVGSVGElement;
+  /** A flame's svg, or a toy's span (spec 44). */
+  svg: HTMLElement | SVGElement;
   x: number;
   y: number;
   size: number;
 }
 
 function spotsOf(botId: BotId): Spot[] {
-  return [...document.querySelectorAll<SVGSVGElement>(`svg[data-bot="${botId}"]`)].flatMap(
+  return [...document.querySelectorAll<HTMLElement | SVGElement>(`[data-bot="${botId}"]`)].flatMap(
     (svg) => {
       const box = svg.getBoundingClientRect();
       if (box.width === 0 || box.height === 0) return [];
       return [{ svg, x: box.left + box.width / 2, y: box.top + box.height / 2, size: box.width }];
     },
   );
+}
+
+/** How long a toy bounces as it catches the ember (toy.css). */
+const CATCH_MS = 450;
+
+/** The mascot that catches the ember hops: a flame on its own, a toy with toy.css. */
+function catchIt(mascot: HTMLElement | SVGElement): void {
+  if (mascot instanceof SVGSVGElement) {
+    hop(mascot, 0.5);
+    return;
+  }
+  mascot.setAttribute("data-catch", "");
+  setTimeout(() => mascot.removeAttribute("data-catch"), CATCH_MS);
 }
 
 /** The two mascots of `from` and `to` that sit nearest each other on screen. */
@@ -100,7 +114,7 @@ export function toss(id: MessageId, from: BotId, to: BotId): void {
     onUpdate: place,
     onComplete: () => {
       ember.remove();
-      hop(b.svg, 0.5);
+      catchIt(b.svg);
     },
   });
 }

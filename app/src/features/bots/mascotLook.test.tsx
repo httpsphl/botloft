@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
 import type { Activity, BotId, ChatItem } from "../../lib/protocol.gen";
 import { ApiProvider } from "../../store/context";
-import { BotAvatar } from "./BotAvatar";
+import { FlameAvatar } from "./FlameAvatar";
 import { doingNow, doingOf, faceNow, useMascotLook, WORRIED_MS } from "./mascotLook";
 
 afterEach(() => {
@@ -45,11 +45,11 @@ describe("what a mascot shows", () => {
 
   test("a badge shows only from 24 px, and its face on the mascot", () => {
     const { container, rerender } = render(
-      <BotAvatar color="#5ec8ff" size={32} mood="working" doing="write" face="focus" />,
+      <FlameAvatar color="#5ec8ff" size={32} mood="working" doing="write" face="focus" />,
     );
     expect(container.querySelector(".avatar-badge")?.getAttribute("data-doing")).toBe("write");
     expect(container.querySelector("svg")?.dataset.face).toBe("focus");
-    rerender(<BotAvatar color="#5ec8ff" size={20} mood="working" doing="write" />);
+    rerender(<FlameAvatar color="#5ec8ff" size={20} mood="working" doing="write" />);
     expect(container.querySelector(".avatar-badge")).toBeNull();
   });
 

@@ -8,7 +8,7 @@
 // takes over again.
 
 import { useEffect, useState } from "react";
-import type { Mood } from "./BotAvatar";
+import type { Mood } from "./mascotMood";
 
 export type Moment = "cheer" | "wake" | "sleep";
 

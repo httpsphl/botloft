@@ -2,7 +2,7 @@
 // reaching the phone, the Maker's plan and idle agents waking for work.
 
 import { Ban, Bell, Check, Sparkles } from "lucide-react";
-import { MAKER_COLOR } from "../../features/bots/BotAvatar";
+import { MAKER_COLOR } from "../../features/bots/mascotMood";
 import type { SiteMessages } from "../../i18n/en/site";
 import { Mascot } from "../Mascot";
 import { AGENT_COLORS } from "./HeroDemo";
