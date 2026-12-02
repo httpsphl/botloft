@@ -45,8 +45,15 @@ export function SidebarToggle() {
 }
 
 /** Holds the list, sliding it out to the left when hidden. */
-export function SidebarSlot({ children }: { children: ReactNode }) {
-  const open = usePref(prefs.sidebar);
+export function SidebarSlot({
+  children,
+  away = false,
+}: {
+  children: ReactNode;
+  /** Slid away for a page that takes the whole window (Settings), whatever the pref. */
+  away?: boolean;
+}) {
+  const open = usePref(prefs.sidebar) && !away;
   useSidebarKey();
   return (
     <div inert={!open} aria-hidden={!open} data-open={open} className="sidebar-slot shrink-0">

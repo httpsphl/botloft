@@ -63,6 +63,7 @@ export function botHandlers(fake: FakeBotloft): Pick<Handlers, BotMethods> {
         effortDefault: null,
         context: null,
         background: [],
+        todos: [],
         connectors: [],
         state: crew.paused ? "offline" : "launching",
         generation: crew.paused ? null : 1,

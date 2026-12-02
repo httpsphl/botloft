@@ -28,7 +28,7 @@ export function AgentPrograms() {
 
 function Program({ check }: { check: AgentCheck }) {
   const t = useT();
-  const s = t.account.settings;
+  const s = t.settings;
   const api = useApi();
   const system = useApp((state) => state.system);
   const putSystem = useApp((state) => state.putSystem);

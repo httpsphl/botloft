@@ -10,7 +10,7 @@ import { activityOf } from "../../store/app";
 import { useApp } from "../../store/context";
 import { isUnread } from "../../store/seen";
 import { BotAvatar, moodOf } from "../bots/BotAvatar";
-import { activityText } from "../crews/SidebarConversation";
+import { activityText, stepLine } from "../crews/SidebarConversation";
 
 const working = (bot: Bot) => bot.state === "busy" || bot.state === "launching";
 
@@ -67,7 +67,7 @@ function Line({ bot, time }: { bot: Bot; time: "since" | "reply" }) {
           <span className="shrink-0 text-muted text-xs">{t.questions.entry.inCrew(crew.name)}</span>
         )}
         <span className="min-w-0 flex-1 truncate text-ink-soft">
-          {activity ? activityText(activity, t) : bot.role}
+          {stepLine(bot, t) ?? (activity ? activityText(activity, t) : bot.role)}
         </span>
         {at !== undefined && (
           <time className="shrink-0 text-muted text-xs" dateTime={new Date(at).toISOString()}>

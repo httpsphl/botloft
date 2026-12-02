@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
 import { RpcError } from "../../lib/rpc";
-import { crewOpened, renderApp } from "../../test/app";
+import { crewOpened, rail, renderApp, sidebar } from "../../test/app";
 
 afterEach(cleanup);
 
@@ -83,7 +83,9 @@ describe("settings, archived", () => {
     expect(fake.bots.get(editor.id)?.archivedAt).toBeNull();
     // Scout, archived on its own, is still there.
     expect(within(dialog).getByText("Scout")).toBeDefined();
-    expect(await screen.findByRole("button", { name: /^Docs/ })).toBeDefined();
+    // Settings takes the whole window; Home brings the list back, with Docs.
+    fireEvent.click(within(rail()).getByRole("button", { name: "Home" }));
+    expect(await within(sidebar()).findByRole("button", { name: /^Docs/ })).toBeDefined();
   });
 
   test("says why an agent cannot be restored", async () => {

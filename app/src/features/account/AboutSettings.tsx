@@ -19,7 +19,7 @@ type Check =
   | { stage: "failed" };
 
 export function AboutSettings() {
-  const s = useT().account.settings;
+  const s = useT().settings;
   const host = useHost();
   const system = useApp((state) => state.system);
   const [check, setCheck] = useState<Check>({ stage: "idle" });

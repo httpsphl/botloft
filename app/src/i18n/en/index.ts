@@ -31,10 +31,12 @@ import { routines } from "./routines";
 import { screens } from "./screens";
 import { search } from "./search";
 import { server } from "./server";
+import { settings } from "./settings";
 import { setup } from "./setup";
 import { shell } from "./shell";
 import { skills } from "./skills";
 import { terminal } from "./terminal";
+import { todos } from "./todos";
 import { tools } from "./tools";
 import { updates } from "./updates";
 import { versions } from "./versions";
@@ -74,9 +76,11 @@ export const en = {
   screens,
   search,
   server,
+  settings,
   setup,
   skills,
   terminal,
+  todos,
   tools,
 };
 

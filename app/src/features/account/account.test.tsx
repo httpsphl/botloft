@@ -76,7 +76,7 @@ describe("account area", () => {
     renderApp(fake);
     await openAccount();
     fireEvent.click(screen.getByRole("menuitem", { name: "Usage" }));
-    const dialog = screen.getByRole("dialog", { name: "Usage" });
+    const dialog = screen.getByRole("tabpanel", { name: "Usage and costs" });
     expect(within(dialog).getByRole("progressbar", { name: "5-hour window" })).toBeDefined();
     expect(dialog.textContent).toContain("34% used");
     expect(dialog.textContent).toContain("Resets in 2 hr.");
@@ -104,7 +104,7 @@ describe("account area", () => {
     renderApp(fake);
     await openAccount();
     fireEvent.click(screen.getByRole("menuitem", { name: "Usage" }));
-    const dialog = screen.getByRole("dialog", { name: "Usage" });
+    const dialog = screen.getByRole("tabpanel", { name: "Usage and costs" });
     expect(within(dialog).getByRole("progressbar", { name: "This week" })).toBeDefined();
     expect(within(dialog).getByRole("progressbar", { name: "This week, Fable" })).toBeDefined();
     expect(dialog.textContent).toContain("30% used");
@@ -128,7 +128,7 @@ describe("account area", () => {
     renderApp(fake);
     await openAccount();
     fireEvent.click(screen.getByRole("menuitem", { name: "Usage" }));
-    const dialog = screen.getByRole("dialog", { name: "Usage" });
+    const dialog = screen.getByRole("tabpanel", { name: "Usage and costs" });
     expect(dialog.textContent).toContain("Your agents keep working on the account's extra usage.");
     expect(dialog.textContent).not.toContain("Your agents wait until it resets.");
   });
@@ -164,7 +164,7 @@ describe("account area", () => {
     renderApp(fake);
     await openAccount();
     fireEvent.click(screen.getByRole("menuitem", { name: "Usage" }));
-    const dialog = screen.getByRole("dialog", { name: "Usage" });
+    const dialog = screen.getByRole("tabpanel", { name: "Usage and costs" });
     expect(within(dialog).getByRole("heading", { name: /^Claude Code/ })).toBeDefined();
     expect(within(dialog).getByRole("heading", { name: /^Codex/ })).toBeDefined();
     expect(dialog.textContent).toContain("Plan: free");

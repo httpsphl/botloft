@@ -34,7 +34,7 @@ const sends = (fake: FakeBotloft) => fake.calls.filter((call) => call.method ===
 describe("the app's own choices", () => {
   test("Ctrl+Enter sends and Enter starts a line, when chosen", async () => {
     const { fake } = await scout();
-    const dialog = await openSettings("Chat");
+    const dialog = await openSettings("General");
     fireEvent.click(within(dialog).getByRole("switch", { name: "Enter sends the message" }));
     expect(dialog.textContent).toContain("Enter starts a new line, and Ctrl+Enter sends.");
     openBot("Scout");
@@ -80,7 +80,7 @@ describe("requests for permission", () => {
     const fake = new FakeBotloft();
     fake.settings = { ...fake.settings, approvalWaitMinutes: 45 };
     renderApp(fake);
-    const dialog = await openSettings("Chat");
+    const dialog = await openSettings("Permissions");
     const waits = await within(dialog).findByRole("radiogroup", {
       name: "How long a request for permission waits for you",
     });

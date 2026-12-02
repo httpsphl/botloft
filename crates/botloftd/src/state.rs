@@ -7,11 +7,11 @@ use std::time::Instant;
 
 use botloft_core::protocol::{
     AccountUsage, AgentUsage, AutoBackupStatus, Bot, BotBackgroundChanged, BotContextChanged,
-    BotDeleted, BotDesktop, BotMcp, BotRules, BotSites, BotStateChanged, BrowserAction,
-    BrowserState, ChatDelta, ChatItemChanged, CloudProgress, CloudSignedIn, Crew, CrewDeleted,
-    CrewOrder, Delivery, DesktopAwayUse, DesktopState, DeviceList, FolderRecycled, McpOverview,
-    Message, MobilePairRequest, MobileStatus, Question, ReactionChanged, Routine, RoutineRun,
-    ScreenDraft, Task, TextVersion,
+    BotDeleted, BotDesktop, BotMcp, BotRules, BotSites, BotStateChanged, BotTodosChanged,
+    BrowserAction, BrowserState, ChatDelta, ChatItemChanged, CloudProgress, CloudSignedIn, Crew,
+    CrewDeleted, CrewOrder, Delivery, DesktopAwayUse, DesktopState, DeviceList, FolderRecycled,
+    McpOverview, Message, MobilePairRequest, MobileStatus, Question, ReactionChanged, Routine,
+    RoutineRun, ScreenDraft, Task, TextVersion,
 };
 use botloft_store::Store;
 use tokio::runtime::{Handle, RuntimeFlavor};
@@ -47,6 +47,8 @@ pub enum Event {
     BotState(BotStateChanged),
     BotContext(BotContextChanged),
     BotBackground(BotBackgroundChanged),
+    /// An agent's list of steps changed (spec 45).
+    BotTodos(BotTodosChanged),
     BotRules(BotRules),
     BotDesktop(BotDesktop),
     BotSites(BotSites),
@@ -177,6 +179,8 @@ pub struct Daemon {
     pub trash: Arc<dyn Trash>,
     pub contexts: Contexts,
     pub background: crate::background::Backgrounds,
+    /// Each conversation's list of steps (spec 45).
+    pub todos: crate::todos::Todos,
     pub connectors: crate::connectors::Connectors,
     /// Titles made by AI for conversations (spec 40.6).
     pub titles: crate::titles::Titles,
@@ -249,6 +253,7 @@ impl Daemon {
             trash: options.trash,
             contexts: Contexts::default(),
             background: Default::default(),
+            todos: Default::default(),
             connectors: Default::default(),
             titles: Default::default(),
             chrome: Default::default(),

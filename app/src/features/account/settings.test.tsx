@@ -73,6 +73,7 @@ describe("settings", () => {
   test("the chats stay for good unless the owner picks a time, which asks first", async () => {
     const { fake } = renderApp();
     const dialog = await openSettings();
+    fireEvent.click(within(dialog).getByRole("tab", { name: "History and copies" }));
     expect(dialog.textContent).toContain("Keep the chats for");
     const question = { name: "Delete the older chats now?" };
 
@@ -99,6 +100,7 @@ describe("settings", () => {
   test("the experimental agents are switched on here, with what that means", async () => {
     const { fake } = renderApp();
     const dialog = await openSettings();
+    fireEvent.click(within(dialog).getByRole("tab", { name: "Agents" }));
     const show = within(dialog).getByRole("switch", {
       name: "Let me choose Antigravity and Codex",
     });
@@ -126,8 +128,10 @@ describe("settings", () => {
     };
     renderApp(fake);
     const dialog = await openSettings();
+    fireEvent.click(within(dialog).getByRole("tab", { name: "Agents" }));
     expect(await within(dialog).findByText(/Codex was not found on this computer/)).toBeDefined();
-    const save = within(dialog).getByRole("button", { name: "Save" });
+    // The instructions for all have their own Save above.
+    const save = within(dialog).getAllByRole("button", { name: "Save" }).at(-1) as HTMLElement;
     expect(save.hasAttribute("disabled")).toBe(true);
 
     fireEvent.change(within(dialog).getByLabelText("Where Codex is"), {
@@ -258,68 +262,5 @@ describe("closing the window", () => {
         "Running in the background, so your agents keep working after you close this window.",
       ),
     ).toBeDefined();
-  });
-});
-
-describe("the page of settings", () => {
-  test("has its parts in groups, and the account is not in Backup", async () => {
-    renderApp();
-    const page = await openSettings();
-    for (const group of ["Every day", "Account and connections", "Your data", "Botloft"]) {
-      expect(within(page).getByText(group)).toBeDefined();
-    }
-    const tabs = within(page)
-      .getAllByRole("tab")
-      .map((tab) => tab.textContent);
-    expect(tabs).toEqual([
-      "General",
-      "Appearance",
-      "Chat",
-      "Instructions for all",
-      "Notifications",
-      "Account and phone",
-      "Tools",
-      "Logins",
-      "Skills",
-      "Plugins",
-      "Agents' keys",
-      "Permissions",
-      "Backup",
-      "Security",
-      "Archived",
-      "About",
-    ]);
-
-    fireEvent.click(within(page).getByRole("tab", { name: "Backup" }));
-    expect(within(page).queryByLabelText("Your e-mail")).toBeNull();
-    expect(await within(page).findByText("Copies in the cloud need your account.")).toBeDefined();
-    fireEvent.click(within(page).getByRole("button", { name: "Go to Account and phone" }));
-    expect(await within(page).findByLabelText("Your e-mail")).toBeDefined();
-    expect(
-      within(page).getByRole("tab", { name: "Account and phone" }).getAttribute("aria-selected"),
-    ).toBe("true");
-  });
-
-  test("a search finds a setting by its name and takes the owner to its page", async () => {
-    renderApp();
-    const page = await openSettings();
-    const box = within(page).getByRole("searchbox", { name: "Search settings" });
-    fireEvent.change(box, { target: { value: "THEME" } });
-    const results = within(page).getByRole("list", { name: "Search settings" });
-    expect(results.textContent).toContain("In Appearance");
-    fireEvent.click(within(results).getByRole("button", { name: /Theme/ }));
-    expect(
-      within(page).getByRole("tab", { name: "Appearance" }).getAttribute("aria-selected"),
-    ).toBe("true");
-    expect((box as HTMLInputElement).value).toBe("");
-
-    fireEvent.change(box, { target: { value: "zzzz" } });
-    expect(within(page).getByText('Nothing in Settings matches "zzzz".')).toBeDefined();
-  });
-
-  test("opens before the first crew too, where a copy can be brought back", async () => {
-    renderApp(new FakeBotloft());
-    const page = await openSettings();
-    expect(within(page).getByRole("tab", { name: "Backup" })).toBeDefined();
   });
 });

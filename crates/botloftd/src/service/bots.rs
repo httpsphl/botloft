@@ -366,6 +366,7 @@ pub(crate) fn to_protocol(daemon: &Daemon, store: &Store, crew: &Crew, record: B
     });
     let context = daemon.contexts.get(&record.id);
     let background = daemon.background.get(&record.id);
+    let todos = daemon.todos.get(&record.id);
     let connectors = store.bot_connectors(&record.id).unwrap_or_default();
     // Given at start to every bot without one (spec 44.2); this only covers
     // a bot written since by a build that did not know shapes.
@@ -395,6 +396,7 @@ pub(crate) fn to_protocol(daemon: &Daemon, store: &Store, crew: &Crew, record: B
         effort_default: record.effort_default,
         context,
         background,
+        todos,
         connectors,
         state,
         generation,

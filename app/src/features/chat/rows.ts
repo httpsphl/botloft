@@ -4,6 +4,7 @@
 
 import type { ChatItem, Message, NoticeItem } from "../../lib/protocol.gen";
 import { isSharedFiles } from "./shared";
+import { isTodoCall } from "./todos";
 
 export type Row =
   | { kind: "day"; key: string; at: number }
@@ -48,7 +49,8 @@ export function chatRows(items: ChatItem[]): Row[] {
   let run: ChatItem[] | null = null;
   let last = 0;
   for (const item of items) {
-    if (isAskLine(item)) {
+    // The list of steps stands for the calls that keep it (spec 45.2).
+    if (isAskLine(item) || isTodoCall(item)) {
       continue;
     }
     const today = dayOf(item.createdAt);
