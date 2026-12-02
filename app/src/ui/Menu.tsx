@@ -1,6 +1,7 @@
 import { Check, type LucideIcon } from "lucide-react";
 import { type KeyboardEvent, useCallback, useRef, useState } from "react";
 import { Button } from "./Button";
+import { usePresence } from "./presence";
 import { POPOVER, POPOVER_ITEM } from "./surface";
 import { useDismiss } from "./useDismiss";
 
@@ -81,6 +82,7 @@ export function Menu({
   text?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const pop = usePresence(open);
   const root = useRef<HTMLDivElement>(null);
 
   useDismiss(
@@ -111,8 +113,10 @@ export function Menu({
           onClick={() => setOpen(!open)}
         />
       )}
-      {open && (
+      {pop.shown && (
         <div
+          data-leaving={pop.leaving || undefined}
+          inert={pop.leaving || undefined}
           role="menu"
           onKeyDown={menuKeys}
           className={`absolute top-full right-0 mt-1 min-w-60 origin-top-right ${POPOVER}`}
