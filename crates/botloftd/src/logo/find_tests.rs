@@ -142,6 +142,21 @@ async fn the_sites_pictures_come_biggest_first_and_dots_are_left_out() {
 }
 
 #[tokio::test]
+async fn a_page_past_the_limit_is_read_from_its_start() {
+    // Site builders put a lot in the page (one seen at 1.4 MiB); its icons
+    // come first, in its head.
+    let page = format!(
+        r#"<head><link rel="apple-touch-icon" href="/touch.png">{}"#,
+        "<script>x</script>".repeat(PAGE_MAX_BYTES / 16)
+    );
+    assert!(page.len() > PAGE_MAX_BYTES);
+    let address = site(Box::leak(page.into_boxed_str())).await;
+    let found = find(&address).await.expect("found");
+    let sides: Vec<u32> = found.iter().map(|picture| picture.width).collect();
+    assert_eq!(sides, vec![180, 16]);
+}
+
+#[tokio::test]
 async fn a_site_without_pictures_or_a_server_is_told_apart() {
     let bare = Router::new().route("/", get(|| async { "<p>No icons here</p>" }));
     let address = serve(bare).await;
