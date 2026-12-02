@@ -5,6 +5,7 @@ import {
   CircleAlert,
   CircleCheck,
   Ellipsis,
+  History,
   LoaderCircle,
   Pencil,
   Play,
@@ -23,6 +24,7 @@ import { attempt } from "../../ui/toast";
 import { BotAvatar } from "../bots/BotAvatar";
 import { describeSchedule, nextText } from "./describe";
 import { RoutineDialog } from "./RoutineDialog";
+import { RoutineRuns } from "./RoutineRuns";
 
 export function RoutineRow({
   routine,
@@ -36,7 +38,7 @@ export function RoutineRow({
   const r = useT().routines;
   const api = useApi();
   const putRoutine = useApp((state) => state.putRoutine);
-  const [open, setOpen] = useState<"edit" | "remove" | null>(null);
+  const [open, setOpen] = useState<"edit" | "runs" | "remove" | null>(null);
   const close = () => setOpen(null);
 
   const toggle = () =>
@@ -54,6 +56,7 @@ export function RoutineRow({
   // when what it waits for happens.
   const wait = routine.schedule.kind === "wait" ? routine.schedule : null;
   const edit = { label: r.edit, icon: Pencil, onSelect: () => setOpen("edit") };
+  const runs = { label: r.runs.open, icon: History, onSelect: () => setOpen("runs") };
   const remove = { label: r.remove, icon: Trash2, danger: true, onSelect: () => setOpen("remove") };
 
   return (
@@ -100,8 +103,13 @@ export function RoutineRow({
           {r.runNow}
         </Button>
       )}
-      <Menu label={r.more(routine.name)} icon={Ellipsis} items={wait ? [remove] : [edit, remove]} />
+      <Menu
+        label={r.more(routine.name)}
+        icon={Ellipsis}
+        items={wait ? [runs, remove] : [edit, runs, remove]}
+      />
       {open === "edit" && <RoutineDialog bot={bot} routine={routine} onClose={close} />}
+      {open === "runs" && <RoutineRuns routine={routine} onClose={close} />}
       {open === "remove" && (
         <Confirm
           title={r.removeTitle(routine.name)}

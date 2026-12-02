@@ -59,7 +59,7 @@ describe("the schedule in words", () => {
     expect(weekly([4, 1])).toMatch(/^Monday and Thursday at/);
     expect(describeSchedule({ kind: "interval", minutes: 120 }, words)).toBe("Every 2 hours");
     expect(describeSchedule({ kind: "interval", minutes: 30 }, words)).toBe("Every 30 minutes");
-    expect(describeSchedule({ kind: "cron", expr: "0 9 * * 1" }, words)).toBe("Cron: 0 9 * * 1");
+    expect(describeSchedule({ kind: "cron", expr: "0 9 * * 1" }, words)).toBe("Custom schedule");
   });
 });
 

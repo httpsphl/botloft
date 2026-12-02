@@ -1,6 +1,7 @@
 // Every routine in one place (spec 20.9): what runs next across all crews,
 // in the order it will run, and below, each bot's routines under its
-// mascot, folded by the owner if they like.
+// mascot, folded by the owner if they like. "New routine" at the top asks
+// which agent it is for.
 
 import { AlarmClock, ChevronDown, LoaderCircle, Plus, Radar } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -14,6 +15,7 @@ import { EmptyState } from "../../ui/EmptyState";
 import { BotAvatar } from "../bots/BotAvatar";
 import { CrewMark } from "../crews/CrewMark";
 import { describeSchedule, nextText } from "./describe";
+import { NewRoutine } from "./NewRoutine";
 import { RoutineDialog } from "./RoutineDialog";
 import { RoutineRow } from "./RoutineRow";
 
@@ -48,6 +50,16 @@ function useGroups(): { bot: Bot; crew: Crew; routines: Routine[] }[] {
           }),
       ),
     [crews, bots, routines],
+  );
+}
+
+/** Every agent, crew by crew: who a new routine may be for. */
+function useAgents(): Bot[] {
+  const crews = useApp(useShallow(crewList));
+  const bots = useApp(useShallow((state) => Object.values(state.bots)));
+  return useMemo(
+    () => crews.flatMap((crew) => bots.filter((bot) => bot.crewId === crew.id).sort(byCreation)),
+    [crews, bots],
   );
 }
 
@@ -158,15 +170,19 @@ function BotGroup({ bot, crew, routines }: { bot: Bot; crew: Crew; routines: Rou
 export function RoutinesPage() {
   const r = useT().routines;
   const groups = useGroups();
+  const agents = useAgents();
   const next = upcoming(groups);
   const [all, setAll] = useState(false);
   const shown = all ? next : next.slice(0, FIRST);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto flex max-w-3xl flex-col gap-8 px-5 py-6">
-        <header>
-          <h1 className="font-semibold text-xl">{r.page.title}</h1>
-          <p className="text-muted text-sm">{r.page.lead}</p>
+        <header className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <h1 className="font-semibold text-xl">{r.page.title}</h1>
+            <p className="text-muted text-sm">{r.page.lead}</p>
+          </div>
+          <NewRoutine bots={agents} />
         </header>
         {groups.length === 0 ? (
           <EmptyState icon={AlarmClock} title={r.page.emptyTitle} body={r.page.emptyBody} />
