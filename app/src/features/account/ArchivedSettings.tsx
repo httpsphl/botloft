@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { useT } from "../../i18n";
 import { errorText } from "../../lib/api";
 import { fromNow } from "../../lib/format";
+import { shapeOf, wearOf } from "../../lib/mascot";
 import type { Archive, Bot, Crew } from "../../lib/protocol.gen";
 import { isSolo } from "../../store/assistants";
 import { useApi, useApp } from "../../store/context";
@@ -110,7 +111,15 @@ export function ArchivedSettings() {
           {bots.map((bot) => (
             <Row
               key={bot.id}
-              icon={<BotAvatar color={bot.color} size={28} />}
+              // Not in the app's store: its own shape and wear, from the list (spec 44.8).
+              icon={
+                <BotAvatar
+                  color={bot.color}
+                  size={28}
+                  shape={shapeOf(bot, active[bot.crewId])}
+                  wear={wearOf(bot, active[bot.crewId])}
+                />
+              }
               name={bot.name}
               line={
                 isSolo(active[bot.crewId])
