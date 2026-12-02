@@ -46,6 +46,7 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::CREWS_ORDER => reply(crew_order::order(daemon)),
         method::CREWS_SET_ORDER => reply(crew_order::set_order(daemon, parse(params)?)),
         method::CREWS_SET_LOGO => reply(crew_logo::set_logo(daemon, parse(params)?)),
+        method::CREWS_SET_ICON => reply(crew_logo::set_icon(daemon, parse(params)?)),
         method::CREWS_LOGO => reply(crew_logo::logo(daemon, parse(params)?)),
         method::CREWS_FIND_LOGO => reply(crew_logo::find_logo(parse(params)?)),
         method::CREWS_SET_LOGO_BACKGROUND => {

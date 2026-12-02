@@ -49,9 +49,11 @@ export const crews: Messages["crews"] = {
   /** The crew's logo (spec 43), in the crew dialog. */
   logo: {
     label: "Logo",
-    hint: "A marca da empresa ou do projeto, para achar esta equipe de relance.",
+    hint: "A marca da empresa ou do projeto, ou um ícone, para achar esta equipe de relance.",
     choose: "Escolher imagem…",
     remove: "Remover",
+    icon: "Ícone",
+    icons: "Ícones",
     drop: "Arraste ou cole uma imagem",
     background: "Fundo",
     backgrounds: {

@@ -4,9 +4,10 @@ import { type MarkedCrew, MarkView } from "./MarkView";
 export type { MarkedCrew } from "./MarkView";
 
 /**
- * A crew's mark (spec 43.3): its logo in a rounded square, or the first
- * letter of its name in the crew's color. It sits beside the name, so it
- * says nothing to a screen reader. `url` shows a logo not saved yet.
+ * A crew's mark (spec 43.3): its logo in a rounded square, or its icon
+ * (43.8) or the first letter of its name in the crew's color. It sits
+ * beside the name, so it says nothing to a screen reader. `url` shows a
+ * logo not saved yet.
  */
 export function CrewMark({
   crew,

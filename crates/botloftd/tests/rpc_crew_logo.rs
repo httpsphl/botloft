@@ -1,4 +1,5 @@
-//! A crew's logo over RPC (spec 43): set, read, background, removed.
+//! A crew's logo over RPC (spec 43): set, read, background, removed; and
+//! its icon, which takes the logo's place (43.8).
 
 mod common;
 
@@ -100,4 +101,66 @@ async fn a_crew_gets_a_logo_and_a_background_and_loses_them() {
         .await
         .expect("read nothing");
     assert_eq!(read, Value::Null);
+}
+
+#[tokio::test]
+async fn an_icon_takes_the_logos_place_and_the_logo_the_icons() {
+    let daemon = TestDaemon::start().await;
+    let mut app = daemon.session().await;
+    let mut watcher = daemon.session().await;
+    let crew = app
+        .call("crews.create", json!({ "name": "Channel" }))
+        .await
+        .expect("create crew");
+    watcher.notification("crew.changed").await;
+    assert_eq!(crew["icon"], Value::Null);
+    let id = &crew["id"];
+
+    let iconed = app
+        .call(
+            "crews.setIcon",
+            json!({ "crewId": id, "icon": "clapperboard" }),
+        )
+        .await
+        .expect("set icon");
+    assert_eq!(iconed["icon"], "clapperboard");
+    assert_eq!(watcher.notification("crew.changed").await, iconed);
+    app.call("crews.setIcon", json!({ "crewId": id, "icon": "unicorn" }))
+        .await
+        .expect_err("not one of the icons");
+
+    // A logo takes the icon's place...
+    let logo = json!({ "mediaType": "image/jpeg", "data": jpeg() });
+    let logoed = app
+        .call("crews.setLogo", json!({ "crewId": id, "image": logo }))
+        .await
+        .expect("set logo");
+    assert_eq!(logoed["icon"], Value::Null);
+    assert_eq!(logoed["logo"]["tone"], "opaque");
+
+    // ...and an icon the logo's.
+    let iconed = app
+        .call("crews.setIcon", json!({ "crewId": id, "icon": "rocket" }))
+        .await
+        .expect("icon again");
+    assert_eq!(iconed["icon"], "rocket");
+    assert_eq!(iconed["logo"], Value::Null);
+    let read = app
+        .call("crews.logo", json!({ "crewId": id }))
+        .await
+        .expect("read logo");
+    assert_eq!(read, Value::Null);
+
+    let initial = app
+        .call("crews.setIcon", json!({ "crewId": id, "icon": null }))
+        .await
+        .expect("back to the initial");
+    assert_eq!(initial["icon"], Value::Null);
+
+    app.call("crews.archive", json!({ "crewId": id }))
+        .await
+        .expect("archive");
+    app.call("crews.setIcon", json!({ "crewId": id, "icon": "rocket" }))
+        .await
+        .expect_err("an archived crew keeps its mark");
 }

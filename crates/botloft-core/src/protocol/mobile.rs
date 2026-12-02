@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::ids::{ApprovalId, BotId, ChatItemId, CrewId, QuestionId, RoutineId};
 use crate::protocol::{
-    Activity, ApprovalStatus, BotShape, BotState, DayActivity, LogoBackground, LogoTone,
+    Activity, ApprovalStatus, BotShape, BotState, CrewIcon, DayActivity, LogoBackground, LogoTone,
     NoticeLevel, PhoneFile, PhoneShortcut, QuestionKind, QuestionStatus, Wear,
 };
 
@@ -227,7 +227,7 @@ pub struct ChatLine {
 }
 
 /// A crew as the phone draws it beside its name (spec 43.6): its logo's
-/// small copy, or its initial in its color.
+/// small copy, its icon (43.8) or its initial in its color.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -241,6 +241,11 @@ pub struct PhoneCrew {
     pub logo: Option<String>,
     pub tone: Option<LogoTone>,
     pub background: Option<LogoBackground>,
+    /// The icon in place of the initial (spec 43.8); a phone from before
+    /// icons shows the initial.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub icon: Option<CrewIcon>,
     /// The crew Botloft keeps for the Maker (spec 36.2): its bot goes first,
     /// on its own, as on the computer.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

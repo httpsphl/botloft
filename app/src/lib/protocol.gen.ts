@@ -162,6 +162,20 @@ export type LogoImage = { mediaType: string,
  */
 data: string, };
 
+/**
+ * The icons a crew's mark can show in place of its initial (spec 43.8),
+ * in the order the app offers them: work, technology, content, sales,
+ * people and life.
+ */
+export type CrewIcon = "briefcase" | "building" | "chart" | "calendar" | "clipboard" | "target" | "rocket" | "lightbulb" | "code" | "bot" | "sparkles" | "database" | "globe" | "smartphone" | "shield" | "search" | "flask" | "video" | "clapperboard" | "mic" | "camera" | "music" | "pen" | "palette" | "megaphone" | "book" | "cart" | "store" | "wallet" | "coins" | "package" | "truck" | "message" | "mail" | "users" | "headphones" | "handshake" | "heart" | "stethoscope" | "dumbbell" | "house" | "utensils" | "plane" | "graduation" | "leaf" | "paw" | "gamepad" | "scale";
+
+export type CrewsSetIconParams = { crewId: CrewId, 
+/**
+ * `null` goes back to the initial. An icon takes the logo's place: a
+ * crew shows one or the other.
+ */
+icon: CrewIcon | null, };
+
 export type CrewsSetLogoParams = { crewId: CrewId, 
 /**
  * PNG, JPEG, WebP, GIF, BMP or ICO, up to 5 MiB; `null` removes the
@@ -273,6 +287,11 @@ logo: CrewLogo | null,
  * the logo's tone.
  */
 logoBackground: LogoBackground | null, 
+/**
+ * The icon the mark shows in place of the initial (spec 43.8); `null`
+ * for none. A crew with a logo has no icon.
+ */
+icon: CrewIcon | null, 
 /**
  * What every agent of the crew wears on its toy, unless it has its own
  * (spec 44.3).
@@ -2677,7 +2696,7 @@ failed?: RunFailure, };
 
 /**
  * A crew as the phone draws it beside its name (spec 43.6): its logo's
- * small copy, or its initial in its color.
+ * small copy, its icon (43.8) or its initial in its color.
  */
 export type PhoneCrew = { id: CrewId, name: string, 
 /**
@@ -2689,6 +2708,11 @@ color: string | null,
  * without a logo or when it would not fit a sealed message.
  */
 logo: string | null, tone: LogoTone | null, background: LogoBackground | null, 
+/**
+ * The icon in place of the initial (spec 43.8); a phone from before
+ * icons shows the initial.
+ */
+icon?: CrewIcon, 
 /**
  * The crew Botloft keeps for the Maker (spec 36.2): its bot goes first,
  * on its own, as on the computer.
@@ -4085,6 +4109,7 @@ export interface RpcMethods {
   "crews.rename": { params: CrewsRenameParams; result: Crew };
   "crews.setColor": { params: CrewsSetColorParams; result: Crew };
   "crews.setLogo": { params: CrewsSetLogoParams; result: Crew };
+  "crews.setIcon": { params: CrewsSetIconParams; result: Crew };
   "crews.logo": { params: CrewIdParams; result: LogoImage | null };
   "crews.setLogoBackground": { params: CrewsSetLogoBackgroundParams; result: Crew };
   "crews.findLogo": { params: CrewsFindLogoParams; result: FoundLogos };

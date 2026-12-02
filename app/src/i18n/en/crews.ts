@@ -57,9 +57,12 @@ export const crews = {
   /** The crew's logo (spec 43), in the crew dialog. */
   logo: {
     label: "Logo",
-    hint: "Your company's or project's mark, to find this crew at a glance.",
+    hint: "Your company's or project's mark, or an icon, to find this crew at a glance.",
     choose: "Choose image…",
     remove: "Remove",
+    /** Opens the icons a crew can show in place of its initial (spec 43.8). */
+    icon: "Icon",
+    icons: "Icons",
     drop: "Drop or paste an image",
     background: "Background",
     backgrounds: {

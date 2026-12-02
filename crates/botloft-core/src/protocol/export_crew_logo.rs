@@ -10,6 +10,8 @@ pub(super) fn decls(out: &mut Out) {
     out.decl::<AgentColors>();
     out.decl::<CrewLogo>();
     out.decl::<LogoImage>();
+    out.decl::<CrewIcon>();
+    out.decl::<CrewsSetIconParams>();
     out.decl::<CrewsSetLogoParams>();
     out.decl::<CrewsSetLogoBackgroundParams>();
     out.decl::<CrewsPaintAgentsParams>();
@@ -23,6 +25,11 @@ pub(super) fn methods(out: &mut Out) {
     out.method(
         method::CREWS_SET_LOGO,
         &out.name::<CrewsSetLogoParams>(),
+        &crew,
+    );
+    out.method(
+        method::CREWS_SET_ICON,
+        &out.name::<CrewsSetIconParams>(),
         &crew,
     );
     out.method(

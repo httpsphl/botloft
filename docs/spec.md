@@ -886,8 +886,9 @@ Endpoint: `ws://127.0.0.1:45710/rpc`. Mensagens seguem JSON-RPC 2.0: requests co
 | `crews.list` | | `Crew[]` |
 | `crews.create` | `name, workFolder?, lead?` (`{name, role, instructions, model?}`: o chefe, 10.2) | `Crew` |
 | `crews.rename` | `crewId, name` | `Crew` |
-| `crews.setColor` | `crewId, color` (`#RRGGBB`, ou `null` para tirar) | `Crew`; a cor pinta a inicial da equipe quando ela não tem logo (43.3) |
-| `crews.setLogo` | `crewId, image` (`{mediaType, data}` em base64, ou `null` para tirar) | `Crew`, com `logo: {tone, updatedAt}`; a imagem não vai no `Crew` (43.5) |
+| `crews.setColor` | `crewId, color` (`#RRGGBB`, ou `null` para tirar) | `Crew`; a cor pinta a inicial ou o ícone da equipe quando ela não tem logo (43.3) |
+| `crews.setLogo` | `crewId, image` (`{mediaType, data}` em base64, ou `null` para tirar) | `Crew`, com `logo: {tone, updatedAt}`; a imagem não vai no `Crew` (43.5). Um logo tira o ícone (43.8) |
+| `crews.setIcon` | `crewId, icon` (um dos nomes de 43.8, ou `null` para a inicial) | `Crew`; um ícone tira o logo (43.8) |
 | `crews.logo` | `crewId` | `{mediaType, data}` (PNG em base64) ou `null`; corre por fora da fila (11.1) |
 | `crews.setLogoBackground` | `crewId, background` (`light`, `dark`, `crew`, ou `null` para o automático) | `Crew` |
 | `crews.setWear` | `crewId, wear` (`{hat, glasses, headphones}`) | `Crew`; o que os agentes da equipe vestem no brinquedo, menos os que têm o seu (44.3); recusa a coroa |
@@ -990,7 +991,7 @@ Pragmas: `journal_mode=WAL`, `synchronous=NORMAL`, `foreign_keys=ON`, `busy_time
 
 | Tabela | Colunas principais |
 |---|---|
-| `crews` | `id, name, slug, paused, work_dir, lead_bot_id, color, created_at, archived_at` (`work_dir` é a pasta escolhida; `NULL` usa a `shared`. `lead_bot_id` é o chefe, sem chave estrangeira: ele é gravado junto com a crew. `color` é o `#RRGGBB` que o dono escolheu, `NULL` sem cor. `logo_background` é o fundo do logo que o dono escolheu, `NULL` no automático, 43) |
+| `crews` | `id, name, slug, paused, work_dir, lead_bot_id, color, created_at, archived_at` (`work_dir` é a pasta escolhida; `NULL` usa a `shared`. `lead_bot_id` é o chefe, sem chave estrangeira: ele é gravado junto com a crew. `color` é o `#RRGGBB` que o dono escolheu, `NULL` sem cor. `logo_background` é o fundo do logo que o dono escolheu, `NULL` no automático, 43. `icon` é o nome do ícone no lugar da inicial, `NULL` sem ícone, 43.8) |
 | `crew_logos` | `crew_id, image, thumb, tone, updated_at` (o logo da equipe, 43: `image` é um PNG de até 256 px no lado maior, `thumb` a cópia pequena do celular, `tone` é `opaque`, `dark` ou `light`; sai junto com a equipe) |
 | `bots` | `id, crew_id, name, handle, slug, role, instructions, color, paused, permission_mode, agent, agent_model, model, model_in_use, effort, effort_default, token_hash, session_id, created_at, archived_at` (`effort_default` é o nível do próprio modelo, como o Claude Code disse: `low` a `max`, `none` ou `NULL`, 7.4) |
 | `conversations` | `id (cnv_), bot_id, main, title, title_by, session_id, created_at, archived_at`: as conversas de cada bot, a principal com o ULID do bot (40.3) |
@@ -2908,7 +2909,7 @@ Status: **CH1 a CH3 feitos**, no 0.14.0; o CH4 foi visto no Android e falta o iP
 | Sentido | Mensagem |
 |---|---|
 | celular → computador | `chats`: pede a lista de conversas. `history {req, botId, before?}`: uma página do histórico, as 20 mais novas ou as 20 antes do item `before`. `send {clientId, botId, text, files?}` (`files` em 28.14). `watch {botId}` (ou `{botId: null}`): qual conversa está aberta |
-| computador → celular | `chats {bots: [ChatLine], first}`: a lista (`first` é verdadeiro na primeira parte). `history {req, botId, items: [PhoneItem], more, done}`: as partes de uma página, do mais antigo ao mais novo (`done` na última; `more` diz se há páginas antes). `sent {clientId, ok, reason?}` (`reason`: `invalid`, `not_found`, `rate_limited` ou `failed`). `item {botId, item}` e `live {botId, text}` e `state {botId, state}` (só da conversa aberta). `line {bot: ChatLine}` (a linha de qualquer bot mudou). `crew.mark {crew: PhoneCrew}` (a marca de uma equipe, uma por mensagem, depois da lista e quando a equipe muda, 43.6; `maker` marca a crew do Criador). `crews.order {crewIds}` (a ordem do dono, 15.1, depois das marcas e quando ele arruma de novo) |
+| computador → celular | `chats {bots: [ChatLine], first}`: a lista (`first` é verdadeiro na primeira parte). `history {req, botId, items: [PhoneItem], more, done}`: as partes de uma página, do mais antigo ao mais novo (`done` na última; `more` diz se há páginas antes). `sent {clientId, ok, reason?}` (`reason`: `invalid`, `not_found`, `rate_limited` ou `failed`). `item {botId, item}` e `live {botId, text}` e `state {botId, state}` (só da conversa aberta). `line {bot: ChatLine}` (a linha de qualquer bot mudou). `crew.mark {crew: PhoneCrew}` (a marca de uma equipe, uma por mensagem, depois da lista e quando a equipe muda, 43.6; `icon` é o ícone de 43.8; `maker` marca a crew do Criador). `crews.order {crewIds}` (a ordem do dono, 15.1, depois das marcas e quando ele arruma de novo) |
 
 - **`ChatLine`**: `botId`, `name`, `color`, `crew`, `crewId?` (para achar a marca da equipe, 43.6; um daemon de antes dos logos não manda), `chief?` (lidera a crew: a coroa ao lado do nome), `shape?` e `wear?` (o brinquedo do bot como o computador mostra, 44: o formato, a estrela para o chefe, e o que veste, o seu ou o da equipe, com a coroa do chefe; `wear` fica de fora quando não veste nada, e um daemon de antes dos brinquedos não manda nenhum dos dois), `createdAt?` (quando o bot foi feito: a ordem dele na crew), `state` (o `BotState`, de 7.1, que a tela mostra como "trabalhando" ou "parado"), `lastReplyAt?` e `last?: {kind, text, at}` (a última atividade, em uma linha, como 11.2) e `failed?: {routine, at}`, a rotina do bot que falhou por último (`routine_runs`). Só bots e equipes ativos.
 - **Rotina que falhou:** quando uma execução vira `failed` (20.3), o daemon manda a `ChatLine` do bot, com `failed`, aos celulares ligados, e o `{t: "wake"}` de 28.8 aos outros, vazio como sempre. O celular mostra a falha que o dono ainda não leu, isto é, com `at` depois da última vez que ele abriu aquela conversa no celular ou a leu no computador (`readAt`): em Pedidos, um cartão "A rotina “<rotina>” de <bot> falhou" com "Abrir a conversa", que leva à conversa, e que conta como algo esperando; e, na lista de conversas, a linha do bot em vermelho, "“<rotina>” falhou". Ler a conversa, lá ou no computador, tira os dois.
@@ -4219,7 +4220,7 @@ SV10, feito em 2026-11-22.
 
 ## 43. Logo da equipe
 
-Com muitas equipes na lista, achar a de um projeto pelo nome cansa. Cada equipe pode ter a marca da empresa ou do projeto, e a que não tem mostra a inicial do nome na cor dela, para toda linha da lista ter um sinal que o olho acha de relance.
+Com muitas equipes na lista, achar a de um projeto pelo nome cansa. Cada equipe pode ter a marca da empresa ou do projeto, ou um dos ícones do app (43.8), e a que não tem nenhum dos dois mostra a inicial do nome na cor dela, para toda linha da lista ter um sinal que o olho acha de relance.
 
 ### 43.1 Princípios
 
@@ -4236,7 +4237,7 @@ Com muitas equipes na lista, achar a de um projeto pelo nome cansa. Cada equipe 
 
 ### 43.3 A marca na tela
 
-- **`CrewMark`:** um quadrado de cantos arredondados (24% do lado). Com logo, a imagem com o fundo de 43.2; sem logo, a primeira letra do nome (um grafema, para emoji e acento) na cor da equipe, com tinta preta ou branca pelo contraste. Uma equipe sem cor usa uma cor da paleta (`AVATAR_PALETTE`) tirada do id, sempre a mesma, só na tela. A marca fica ao lado do nome, então é `aria-hidden`.
+- **`CrewMark`:** um quadrado de cantos arredondados (24% do lado). Com logo, a imagem com o fundo de 43.2; sem logo, o ícone da equipe (43.8) ou, sem ícone, a primeira letra do nome (um grafema, para emoji e acento), na cor da equipe, com tinta preta ou branca pelo contraste. Uma equipe sem cor usa uma cor da paleta (`AVATAR_PALETTE`) tirada do id, sempre a mesma, só na tela. A marca fica ao lado do nome, então é `aria-hidden`.
 - **Onde:** a barra lateral (28 px, no lugar do antigo ponto de cor, na mesma coluna dos mascotes dos agentes, com o nome da crew alinhado ao deles e a seta de recolher no fim da linha), o cabeçalho da equipe (40 px; um clique abre a edição), a barra de título (16 px), os cartões da tela inicial (32 px) e, nas Configurações, as listas por equipe de Ferramentas, Rotinas e Permissões (14 px) e as equipes arquivadas (28 px).
 
 ### 43.4 Como o logo entra
@@ -4250,14 +4251,15 @@ Com muitas equipes na lista, achar a de um projeto pelo nome cansa. Cada equipe 
 - `crews.setLogo {crewId, image | null}` normaliza antes de tocar no banco (decodificar leva um momento, e o banco fica livre), grava em `crew_logos` (migration 0054) e manda `crew.changed`. Só equipe ativa.
 - `crews.logo {crewId}` devolve o PNG (equipes arquivadas também, para as Configurações) e corre por fora da fila (11.1).
 - `crews.setLogoBackground {crewId, background | null}` grava `crews.logo_background`.
-- O `Crew` ganha `logo: {tone, updatedAt, palette} | null` (de um `LEFT JOIN`, sem o BLOB; `palette` são as cores para os agentes, 44.5) e `logoBackground`.
+- `crews.setIcon {crewId, icon | null}` grava `crews.icon` (migration 0059) e manda `crew.changed`. Só equipe ativa; um nome fora da lista de 43.8 é recusado (`-32602`).
+- O `Crew` ganha `logo: {tone, updatedAt, palette} | null` (de um `LEFT JOIN`, sem o BLOB; `palette` são as cores para os agentes, 44.5), `logoBackground` e `icon`.
 - Apagar a equipe apaga o logo (7.6). A cópia leve leva `crew_logos` (14.2), e a impressão digital do envio automático (27.10) muda quando o logo muda.
 
 ### 43.6 Celular
 
-- **O que vai:** a `ChatLine` leva `crewId`, e cada equipe ativa ganha uma mensagem `crew.mark {crew: PhoneCrew}` com `id`, `name`, `color`, `logo` (a cópia pequena de 43.2 como endereço `data:image/png;base64,`), `tone` e `background`. É uma mensagem por equipe porque a cópia ocupa boa parte dos 16 KiB selados (28.3); se não couber, vai sem `logo`, e o celular mostra a inicial. As marcas vão logo depois das partes de `chats`, e de novo a cada `crew.changed` aos celulares ligados. Tudo vai selado, como o resto: o servidor não vê nome nem logo.
+- **O que vai:** a `ChatLine` leva `crewId`, e cada equipe ativa ganha uma mensagem `crew.mark {crew: PhoneCrew}` com `id`, `name`, `color`, `logo` (a cópia pequena de 43.2 como endereço `data:image/png;base64,`), `tone`, `background` e `icon` (43.8, só quando há). É uma mensagem por equipe porque a cópia ocupa boa parte dos 16 KiB selados (28.3); se não couber, vai sem `logo`, e o celular mostra a inicial. As marcas vão logo depois das partes de `chats`, e de novo a cada `crew.changed` aos celulares ligados. Tudo vai selado, como o resto: o servidor não vê nome nem logo.
 - **Onde aparece:** nos títulos das equipes da lista de conversas (26 px) e nos chips de equipe (24 px), com o mesmo desenho do computador (`MarkView`), o fundo vindo do `tone` e do `background`. O PWA aceita imagens `data:` (28.7).
-- **Celular e computador de versões diferentes:** sem `crewId` ou sem `crew.mark` (um daemon de antes dos logos), o celular mostra a inicial do nome numa cor tirada dele; um celular antigo ignora `crew.mark`.
+- **Celular e computador de versões diferentes:** sem `crewId` ou sem `crew.mark` (um daemon de antes dos logos), o celular mostra a inicial do nome numa cor tirada dele; um celular antigo ignora `crew.mark`, e um de antes dos ícones ignora `icon` e mostra a inicial.
 
 ### 43.7 Marcos
 
@@ -4267,6 +4269,16 @@ Com muitas equipes na lista, achar a de um projeto pelo nome cansa. Cada equipe 
 | LG2 | Buscar o logo pelo site da empresa | feito |
 | LG3 | O chefe troca o logo (`set_crew_logo`) | feito |
 | LG4 | O logo no celular | feito |
+| LG5 | Ícones no lugar da inicial (43.8): `crews.setIcon`, a grade no diálogo, a marca no app e no celular | feito |
+
+### 43.8 Ícone
+
+Nem toda equipe tem uma marca de empresa, e às vezes um desenho diz mais que a letra (um canal de vídeo, um grupo de assistentes). A equipe pode mostrar um dos ícones do app no lugar da inicial.
+
+- **Quais:** 48 ícones de linha, os mesmos do resto do app (`lucide-react`), por tema: trabalho (`briefcase`, `building`, `chart`, `calendar`, `clipboard`, `target`, `rocket`, `lightbulb`), tecnologia (`code`, `bot`, `sparkles`, `database`, `globe`, `smartphone`, `shield`, `search`, `flask`), conteúdo (`video`, `clapperboard`, `mic`, `camera`, `music`, `pen`, `palette`, `megaphone`, `book`), vendas (`cart`, `store`, `wallet`, `coins`, `package`, `truck`), pessoas (`message`, `mail`, `users`, `headphones`, `handshake`) e vida (`heart`, `stethoscope`, `dumbbell`, `house`, `utensils`, `plane`, `graduation`, `leaf`, `paw`, `gamepad`, `scale`). O daemon guarda só o nome (`CrewIcon` no protocolo); o app e o celular desenham. Um nome que o app não conhece, vindo de um Botloft mais novo, mostra a inicial; o banco lê um nome desconhecido como nenhum.
+- **Como aparece:** no quadrado da cor da equipe, como a inicial, com a mesma tinta preta ou branca pelo contraste; o traço engrossa numa marca pequena (até 20 px), para o ícone se ler a 14 px. Muda de cor junto com a equipe e vale nos dois temas.
+- **Logo ou ícone:** a marca é uma coisa só. Escolher um ícone tira o logo (a imagem sai do banco), e um logo novo, do dono ou do chefe (`set_crew_logo`), tira o ícone. "Remover" volta à inicial. O fundo do logo e as cores dos agentes tiradas do logo (44.5) não valem para o ícone, que não tem imagem.
+- **No app:** no campo do logo do diálogo da equipe (43.4), ao criar e ao editar, o botão "Ícone" abre uma grade com os 48, o escolhido marcado; cada um tem o nome nos três idiomas, para o leitor de tela e a dica. A prévia mostra a marca como vai ficar, e nada é gravado antes de Salvar.
 
 ## 44. O mascote em brinquedo
 

@@ -19,6 +19,7 @@ fn crew(slug: &str, system: Option<&str>) -> Crew {
         color: None,
         logo: None,
         logo_background: None,
+        icon: None,
         wear: Wear::default(),
         system: system.map(str::to_owned),
         created_at: 0,

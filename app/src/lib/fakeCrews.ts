@@ -42,6 +42,7 @@ export function crewHandlers(fake: FakeBotloft): Pick<Handlers, CrewMethods> {
         color: null,
         logo: null,
         logoBackground: null,
+        icon: null,
         wear: NO_WEAR,
         paused: false,
         autoMode: autoMode === true,

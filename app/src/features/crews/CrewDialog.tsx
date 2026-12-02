@@ -137,16 +137,24 @@ export function CrewDialog({
   };
 
   /**
-   * The logo and its background, after the crew exists. A new crew is made
-   * even if its logo is refused: the owner hears why and can set it later.
+   * The logo or icon and the logo's background, after the crew exists. A
+   * new crew is made even if its logo is refused: the owner hears why and
+   * can set it later. A logo and an icon take each other's place (spec 43.8).
    */
   const saveLogo = async (saved: Crew): Promise<Crew> => {
     const words = t.crews.logo;
     try {
       if (logo.kind === "new") {
         saved = await api.call("crews.setLogo", { crewId: saved.id, image: logo.image });
-      } else if (logo.kind === "removed" && saved.logo) {
-        saved = await api.call("crews.setLogo", { crewId: saved.id, image: null });
+      } else if (logo.kind === "icon" && logo.icon !== saved.icon) {
+        saved = await api.call("crews.setIcon", { crewId: saved.id, icon: logo.icon });
+      } else if (logo.kind === "removed") {
+        if (saved.logo) {
+          saved = await api.call("crews.setLogo", { crewId: saved.id, image: null });
+        }
+        if (saved.icon) {
+          saved = await api.call("crews.setIcon", { crewId: saved.id, icon: null });
+        }
       }
       if (background !== saved.logoBackground) {
         saved = await api.call("crews.setLogoBackground", { crewId: saved.id, background });
@@ -236,6 +244,7 @@ export function CrewDialog({
             color,
             logo: crew?.logo ?? null,
             logoBackground: background,
+            icon: crew?.icon ?? null,
           }}
           draft={logo}
           onDraft={setLogo}

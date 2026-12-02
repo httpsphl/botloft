@@ -2,6 +2,7 @@
 // the app's `CrewMark` reads the logo, the phone gets it with the crew.
 
 import { useState } from "react";
+import { drawingOf } from "./crewIcons";
 import { crewColor, initialOf, inkOn, logoBackdrop, type MarkedCrew } from "./markStyle";
 
 export type { MarkedCrew } from "./markStyle";
@@ -56,15 +57,28 @@ export function MarkView({
   }
 
   const color = crewColor(crew);
+  // An icon a newer computer sent, which this app cannot draw, shows the
+  // initial.
+  const Drawing = crew.icon ? drawingOf(crew.icon) : null;
   return (
     <span
       aria-hidden
       data-testid="crew-mark"
-      data-mark="initial"
+      data-mark={Drawing ? "icon" : "initial"}
+      data-icon={Drawing ? crew.icon : undefined}
       className={`inline-grid shrink-0 select-none place-items-center font-semibold leading-none ${className}`}
       style={{ ...box, background: color, color: inkOn(color), fontSize: Math.round(size * 0.55) }}
     >
-      {initialOf(crew.name)}
+      {Drawing ? (
+        // Thicker lines on a small mark, so the icon still reads at 14 px.
+        <Drawing
+          aria-hidden
+          size={Math.round(size * 0.6)}
+          strokeWidth={size <= 20 ? 2.75 : size >= 48 ? 2 : 2.25}
+        />
+      ) : (
+        initialOf(crew.name)
+      )}
     </span>
   );
 }

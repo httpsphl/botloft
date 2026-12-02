@@ -1,13 +1,13 @@
-//! `crews.setLogo`, `crews.logo`, `crews.setLogoBackground` and `crews.findLogo`
-//! (spec 43).
+//! `crews.setLogo`, `crews.logo`, `crews.setLogoBackground`, `crews.findLogo`
+//! and `crews.setIcon` (spec 43).
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use botloft_core::ids::CrewId;
 use botloft_core::now_ms;
 use botloft_core::protocol::{
-    Crew, CrewIdParams, CrewsFindLogoParams, CrewsSetLogoBackgroundParams, CrewsSetLogoParams,
-    FoundLogos, LogoCandidate, LogoImage,
+    Crew, CrewIdParams, CrewsFindLogoParams, CrewsSetIconParams, CrewsSetLogoBackgroundParams,
+    CrewsSetLogoParams, FoundLogos, LogoCandidate, LogoImage,
 };
 
 use super::crews::{active, changed, find};
@@ -26,16 +26,34 @@ pub fn set_logo(daemon: &Daemon, params: CrewsSetLogoParams) -> ApiResult<Crew> 
 }
 
 /// Saves `pictures` as the crew's logo: from the owner, or from an agent
-/// (spec 43.4).
+/// (spec 43.4). A logo takes the icon's place (43.8).
 pub(crate) fn set(
     daemon: &Daemon,
     crew: &CrewId,
     pictures: Option<&botloft_store::LogoPictures>,
 ) -> ApiResult<Crew> {
     let store = daemon.store();
-    active(&store, crew)?;
+    let mut found = active(&store, crew)?;
+    if pictures.is_some() && found.icon.take().is_some() {
+        store.update_crew(&found)?;
+    }
     store.set_crew_logo(crew, pictures, now_ms())?;
     let crew = find(&store, crew)?;
+    Ok(changed(daemon, crew))
+}
+
+/// Gives the crew an icon in place of its initial, or back to the initial
+/// (spec 43.8). An icon takes the logo's place: the crew shows one or the
+/// other.
+pub fn set_icon(daemon: &Daemon, params: CrewsSetIconParams) -> ApiResult<Crew> {
+    let store = daemon.store();
+    let mut crew = active(&store, &params.crew_id)?;
+    if params.icon.is_some() && crew.logo.is_some() {
+        store.set_crew_logo(&crew.id, None, now_ms())?;
+    }
+    crew.icon = params.icon;
+    store.update_crew(&crew)?;
+    let crew = find(&store, &crew.id)?;
     Ok(changed(daemon, crew))
 }
 

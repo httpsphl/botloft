@@ -62,6 +62,7 @@ mod cloud;
 mod connectors;
 mod conversations;
 mod crew_access;
+mod crew_icon;
 mod crew_logo;
 mod crew_order;
 mod desktop;
@@ -113,6 +114,7 @@ pub use cloud::*;
 pub use connectors::*;
 pub use conversations::*;
 pub use crew_access::*;
+pub use crew_icon::*;
 pub use crew_logo::*;
 pub use crew_order::*;
 pub use desktop::*;
@@ -173,6 +175,7 @@ pub mod method {
     pub const CREWS_SET_WEAR: &str = "crews.setWear";
     /// The crew's logo (spec 43).
     pub const CREWS_SET_LOGO: &str = "crews.setLogo";
+    pub const CREWS_SET_ICON: &str = "crews.setIcon";
     pub const CREWS_LOGO: &str = "crews.logo";
     pub const CREWS_SET_LOGO_BACKGROUND: &str = "crews.setLogoBackground";
     /// Looks for the logo on a website; waits for the network (spec 43.4).
