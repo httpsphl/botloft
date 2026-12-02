@@ -9,6 +9,7 @@ import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { useDaemonSettings } from "../account/useDaemonSettings";
 import { BotAvatar } from "../bots/BotAvatar";
+import { BrandMark } from "../bots/BrandMark";
 import { CrewDialog } from "../crews/CrewDialog";
 import { CREW_TEMPLATES, type CrewTemplate } from "../crews/crewTemplates";
 import { ClaudeCodeHelp } from "./ClaudeCodeHelp";
@@ -102,7 +103,7 @@ export function Welcome() {
     <main className="min-h-0 flex-1 overflow-y-auto bg-panel p-8">
       <div className="mx-auto max-w-xl">
         <span className="mb-3 inline-block animate-float">
-          <BotAvatar color="#ff7a59" size={56} mood="awake" />
+          <BrandMark size={56} />
         </span>
         <h1 className="font-semibold text-2xl tracking-tight">{w.title}</h1>
         <p className="mt-1 text-ink-soft leading-relaxed">{w.intro}</p>

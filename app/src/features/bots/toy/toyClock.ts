@@ -44,6 +44,8 @@ export interface Toy {
   root: Element;
   /** What it looks at as it holds still, in place of the front: the cursor near it (toyPointer.ts). */
   gaze?: Gaze | null;
+  /** Whether it is a still picture now, which no moment of its own wakes. */
+  held?(): boolean;
 }
 
 /** Where the rig's head and eyes turn: -1 to 1 across its head, and how hard. */
@@ -192,7 +194,7 @@ function pick(): void {
   const all = [...ticking.values()];
   if (all.filter((one) => !one.always && one.loose).length >= AT_ONCE) return;
   for (const one of all) {
-    if (!one.seen || one.loose) continue;
+    if (!one.seen || one.loose || one.toy.held?.()) continue;
     const asleep = one.toy.sim.state === "sleeping";
     const every = asleep ? ASLEEP_EVERY_MS : AWAKE_EVERY_MS;
     if (random() < PICK_MS / every) {

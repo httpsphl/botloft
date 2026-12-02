@@ -209,7 +209,7 @@ export function BrowserPanel({
               <p aria-live="polite" className="mt-2 flex h-5 justify-center text-ink-soft text-sm">
                 {caption && (
                   <span key={action?.at} className="flex animate-rise items-center gap-2">
-                    <BotAvatar color={bot.color} size={18} mood="working" />
+                    <BotAvatar color={bot.color} botId={bot.id} size={18} mood="working" />
                     <span className="truncate">{caption}</span>
                   </span>
                 )}
@@ -282,7 +282,5 @@ function OpenForMe({ bot, hands }: { bot: Bot; hands: Hands }) {
 
 function Empty({ bot }: { bot: Bot }) {
   const t = useT().browser;
-  return (
-    <EmptyState color={bot.color} icon={Globe} title={t.emptyTitle(bot.name)} body={t.emptyBody} />
-  );
+  return <EmptyState bot={bot} icon={Globe} title={t.emptyTitle(bot.name)} body={t.emptyBody} />;
 }

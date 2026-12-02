@@ -145,7 +145,7 @@ function Board({
     return (
       <EmptyState
         framed
-        color={bot.color}
+        bot={bot}
         icon={LayoutTemplate}
         title={t.emptyTitle(bot.name)}
         body={t.emptyBody}
@@ -213,7 +213,7 @@ function Artboard({
             className="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px font-medium"
             style={{ color: bot.color, background: `${bot.color}1f` }}
           >
-            <BotAvatar color={bot.color} size={12} mood="working" />
+            <BotAvatar color={bot.color} botId={bot.id} size={12} mood="working" />
             {t.writing}
             {bytes !== undefined && bytes > 0 && (
               <span className="font-mono tabular-nums opacity-80">{fileSize(bytes)}</span>

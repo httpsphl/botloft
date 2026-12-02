@@ -6,14 +6,7 @@
 import { CircleX, KeyRound } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useT } from "../../i18n";
-import {
-  type ApprovalCard,
-  AVATAR_PALETTE,
-  type Bot,
-  type Delivery,
-  type KeyCard,
-  type Question,
-} from "../../lib/protocol.gen";
+import type { ApprovalCard, Bot, Delivery, KeyCard, Question } from "../../lib/protocol.gen";
 import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { EmptyState } from "../../ui/EmptyState";
@@ -58,9 +51,7 @@ export function NeedsYou({
   ].sort((a, b) => a.at - b.at);
 
   if (entries.length === 0 && dead.length === 0 && signedOut.length === 0) {
-    return (
-      <EmptyState framed color={AVATAR_PALETTE[0]} title={t.empty.title} body={t.empty.body} />
-    );
+    return <EmptyState framed title={t.empty.title} body={t.empty.body} />;
   }
   return (
     <>

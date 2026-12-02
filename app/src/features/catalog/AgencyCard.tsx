@@ -1,5 +1,6 @@
 import { Check, Plus } from "lucide-react";
 import { useT } from "../../i18n";
+import { SHAPE_OF_CATEGORY } from "../../lib/mascot";
 import type { Bot, BotTemplate } from "../../lib/protocol.gen";
 import { BotAvatar } from "../bots/BotAvatar";
 import type { RoleText } from "./roleText";
@@ -62,7 +63,7 @@ export function AgencyCard({
           onClick={onLearnMore}
           className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left"
         >
-          <BotAvatar color={color} size={44} />
+          <BotAvatar color={color} size={44} shape={SHAPE_OF_CATEGORY[template.category]} />
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-baseline gap-x-2">
               <span className="break-words font-semibold">{text.name}</span>

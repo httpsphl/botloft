@@ -45,7 +45,7 @@ export function ScreenFocus({
         </span>
         {screen.writing && (
           <span className="inline-flex items-center gap-1 text-xs" style={{ color: bot.color }}>
-            <BotAvatar color={bot.color} size={14} mood="working" />
+            <BotAvatar color={bot.color} botId={bot.id} size={14} mood="working" />
             {t.writing}
           </span>
         )}

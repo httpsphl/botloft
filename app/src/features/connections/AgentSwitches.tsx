@@ -45,7 +45,7 @@ export function AgentSwitches({
         <ul aria-label={crew.name} className="flex flex-col gap-0.5 rounded-xl bg-bubble p-1.5">
           {mine.map((bot) => (
             <li key={bot.id} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5">
-              <BotAvatar color={bot.color} size={24} still />
+              <BotAvatar color={bot.color} botId={bot.id} size={24} still />
               <span className="min-w-0 flex-1 break-words text-sm">{bot.name}</span>
               <Switch
                 checked={uses(bot)}

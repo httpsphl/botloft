@@ -30,6 +30,7 @@ import {
   type Wear,
 } from "./toyLook";
 import { followMouse } from "./toyPointer";
+import { posed } from "./toyPose";
 import "./toy.css";
 
 /** How long a change of mood takes to ease into the new pose. */
@@ -68,6 +69,7 @@ export function ToyAvatar({
   glow,
   maker = false,
   gaze = null,
+  pose,
   theme,
 }: {
   color: string;
@@ -94,6 +96,8 @@ export function ToyAvatar({
   maker?: boolean;
   /** Where it glances for a moment, toward another mascot (useGlance.ts): -1 to 1 across its head. */
   gaze?: { x: number; y: number } | null;
+  /** Held looking there, for a still toy in a picture such as Botloft's mark (toyPose.ts). */
+  pose?: { x: number; y: number } | undefined;
   /** The surface it sits on; by default the app's theme. */
   theme?: "dark" | "light";
 }) {
@@ -103,6 +107,7 @@ export function ToyAvatar({
   const [sim] = useState(() => {
     const rig = new BotAvatarSim(seedOf(`${shape}${color}`), state);
     rig.update(0);
+    if (pose) posed(rig, pose.x, pose.y);
     return rig;
   });
   const moment = useMoment(mood, starting);
@@ -152,7 +157,7 @@ export function ToyAvatar({
         drawConfig({ ...look.current, theme: surface }, stillNow, dpr),
       );
     };
-    const mine: Toy = { sim, draw, root: holder };
+    const mine: Toy = { sim, draw, root: holder, held: () => holdStill.current };
     toy.current = mine;
     // At once with the stand-in of a moving toy, then with its plush when the
     // browser is idle (toyBake.ts), so a page of new toys never freezes.

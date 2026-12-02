@@ -8,6 +8,7 @@ import { FlameAvatar } from "../features/bots/FlameAvatar";
 import { type Fidget, fidget } from "../features/bots/fidgets";
 import type { Doing, Face } from "../features/bots/mascotLook";
 import type { Mood } from "../features/bots/mascotMood";
+import { BrandLab } from "./BrandLab";
 import { Pick, Row } from "./labParts";
 import { ToyLab } from "./ToyLab";
 
@@ -17,6 +18,12 @@ const FACES: Face[] = ["focus", "worried", "sleepy"];
 const FIDGETS: Fidget[] = ["bob", "stretch", "sway"];
 
 export function MascotLab() {
+  // `?lab&brand`: only the candidates for Botloft's own mark.
+  if (new URLSearchParams(window.location.search).has("brand")) return <BrandLab />;
+  return <Lab />;
+}
+
+function Lab() {
   const [mood, setMood] = useState<Mood>("working");
   const fidgeting = useRef<HTMLDivElement>(null);
   /** From working to idle: the mascot cheers. */

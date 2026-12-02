@@ -131,7 +131,7 @@ export function FailedDialog({ dead, onClose }: { dead: Delivery[]; onClose(): v
           return (
             <li key={delivery.id} className="border-line border-b p-3 last:border-b-0">
               <div className="flex items-center gap-2 text-sm">
-                {bot && <BotAvatar color={bot.color} size={14} />}
+                {bot && <BotAvatar color={bot.color} botId={bot.id} size={14} />}
                 <span className="font-medium">{text.to(bot?.name ?? "")}</span>
                 <span className="text-muted text-xs">
                   {when(delivery.updatedAt)} · {text.tries(delivery.attempts)}

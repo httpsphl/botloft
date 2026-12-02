@@ -6,7 +6,7 @@ import { AlarmClock, ChevronDown, LoaderCircle, Plus, Radar } from "lucide-react
 import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
-import { AVATAR_PALETTE, type Bot, type Crew, type Routine } from "../../lib/protocol.gen";
+import type { Bot, Crew, Routine } from "../../lib/protocol.gen";
 import { crewList } from "../../store/app";
 import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
@@ -79,7 +79,12 @@ function Upcoming({ bot, routine }: Owned) {
         onClick={() => setEditing(true)}
         className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-line/60"
       >
-        <BotAvatar color={bot.color} size={32} mood={running ? "working" : undefined} />
+        <BotAvatar
+          color={bot.color}
+          botId={bot.id}
+          size={32}
+          mood={running ? "working" : undefined}
+        />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{routine.name}</span>
           <span className="flex items-center gap-1.5 truncate text-muted text-sm">
@@ -118,7 +123,7 @@ function BotGroup({ bot, crew, routines }: { bot: Bot; crew: Crew; routines: Rou
           onClick={() => setOpen(!open)}
           className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-sunken"
         >
-          <BotAvatar color={bot.color} size={24} />
+          <BotAvatar color={bot.color} botId={bot.id} size={24} />
           <span className="truncate font-semibold text-base">{bot.name}</span>
           <span className="flex min-w-0 items-center gap-1 text-muted text-xs">
             <CrewMark crew={crew} size={14} />
@@ -164,12 +169,7 @@ export function RoutinesPage() {
           <p className="text-muted text-sm">{r.page.lead}</p>
         </header>
         {groups.length === 0 ? (
-          <EmptyState
-            color={AVATAR_PALETTE[0]}
-            icon={AlarmClock}
-            title={r.page.emptyTitle}
-            body={r.page.emptyBody}
-          />
+          <EmptyState icon={AlarmClock} title={r.page.emptyTitle} body={r.page.emptyBody} />
         ) : (
           <>
             {next.length > 0 && (

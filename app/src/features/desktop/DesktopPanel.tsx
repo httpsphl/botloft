@@ -105,12 +105,7 @@ export function DesktopPanel({ bot, onClose }: { bot: Bot; onClose(): void }) {
           </Callout>
         )}
         {state && !window && (
-          <EmptyState
-            color={bot.color}
-            icon={Monitor}
-            title={t.emptyTitle(bot.name)}
-            body={t.emptyBody}
-          />
+          <EmptyState bot={bot} icon={Monitor} title={t.emptyTitle(bot.name)} body={t.emptyBody} />
         )}
         {window && (
           <>
@@ -145,7 +140,12 @@ export function DesktopPanel({ bot, onClose }: { bot: Bot; onClose(): void }) {
               </div>
             </div>
             <p aria-live="polite" className="flex items-center gap-2 text-ink-soft text-sm">
-              <BotAvatar color={bot.color} size={18} mood={stopped ? "sleeping" : "working"} />
+              <BotAvatar
+                color={bot.color}
+                botId={bot.id}
+                size={18}
+                mood={stopped ? "sleeping" : "working"}
+              />
               <span className="truncate">{actionText(state?.action ?? null, t)}</span>
             </p>
             <AppOptions bot={bot} app={window.app} />

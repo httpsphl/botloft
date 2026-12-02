@@ -1,20 +1,19 @@
 // A bot's mascot (spec 44): its toy, in the shape of what it does, given by
 // the daemon, wearing its own wear or its crew's; the chief is the star in
 // the crown;
-// the Maker as its white sparkle; any other mascot as the Botloft flame in
-// toy form. It moves as toyClock.ts lets it, makes the faces of
+// the Maker as its white sparkle; a mascot of no agent as the Botloft flame
+// in toy form. Botloft's own mark is BrandMark.tsx. It moves as toyClock.ts
+// lets it, makes the faces of
 // mascotLook.ts, shows what its bot is doing in a badge by its head
 // (MascotBadge.tsx), pops in when its bot was just created, glances at the
 // bot it talks to and tosses it an ember (useGlance.ts, toss.ts), and
-// bounces as it catches one. `framed`, the mascot on the app icon's square,
-// is still the flame (FlameAvatar.tsx) until Botloft's own mark changes.
-// Without a mood it stays still, as in the chat history.
+// bounces as it catches one. Without a mood it stays still, as in the chat
+// history.
 
 import { useRef } from "react";
 import { leastUsedShape, NO_WEAR, shapeOf, wearOf } from "../../lib/mascot";
 import type { BotId, BotShape, Wear } from "../../lib/protocol.gen";
 import { useOptionalApp } from "../../store/context";
-import { FlameAvatar } from "./FlameAvatar";
 import { useFlame } from "./flame";
 import { MascotBadge } from "./MascotBadge";
 import { VIEW_BOX } from "./mascotArt";
@@ -36,7 +35,6 @@ const PLUSH_FROM = 24;
 export function BotAvatar({
   color: chosen,
   size = 28,
-  framed = false,
   mood,
   still = false,
   botId,
@@ -51,7 +49,6 @@ export function BotAvatar({
 }: {
   color: string;
   size?: number;
-  framed?: boolean;
   mood?: Mood | undefined;
   /** Shows the mood without moving. */
   still?: boolean;
@@ -85,9 +82,6 @@ export function BotAvatar({
   useFlame(badge, mood === "working" && !still && Boolean(doing), 0);
   // The Maker's bot is white in the daemon (spec 36.3), so every place shows it as the Maker.
   const maker = asked || chosen.toUpperCase() === MAKER_COLOR;
-  if (framed) {
-    return <FlameAvatar color={chosen} size={size} framed maker={maker} mood={mood} still />;
-  }
   const gaze = glance ? { x: glance.x / REACH.x, y: glance.y / REACH.y } : null;
   const common = { size, mood, still, starting, face };
   return (

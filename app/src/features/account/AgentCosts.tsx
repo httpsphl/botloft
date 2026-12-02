@@ -128,7 +128,7 @@ function Row({ row, total, faces }: { row: CostRow; total: number; faces: boolea
         (row.color === null ? (
           <span aria-hidden className="size-6 shrink-0" />
         ) : (
-          <BotAvatar color={row.color} size={24} />
+          <BotAvatar color={row.color} botId={row.botId} size={24} />
         ))}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-baseline justify-between gap-3">
