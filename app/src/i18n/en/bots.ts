@@ -106,6 +106,13 @@ export const bots = {
     instructionsPlaceholder: "How this agent works, what it may do on its own and when to ask.",
     instructionsHint:
       "Saved to the agent's rules now; the agent reads them the next time it starts.",
+    /** The crew's new chief, made from its menu (spec 10.2). */
+    newChief: {
+      title: "New chief",
+      instructionsPlaceholder:
+        "What the crew is for: the chief reads this, plans the work and hands it out.",
+      replaces: (name: string) => `${name} stops being the chief and stays in the crew.`,
+    },
     planFirst: {
       title: "Show the plan before long tasks",
       hint: (bot: string) =>

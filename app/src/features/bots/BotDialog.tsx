@@ -22,26 +22,37 @@ const MODELS: BotModel[] = ["default", "fable", "opus", "sonnet", "haiku"];
 /** Stable, for a selector: a new array each time would render in a loop. */
 const CLAUDE_ONLY: AgentKind[] = ["claude"];
 
-type Props = { onClose(): void } & ({ crewId: CrewId; bot?: undefined } | { bot: Bot });
+type Props = { onClose(): void } & (
+  | { crewId: CrewId; bot?: undefined; chief?: boolean }
+  | { bot: Bot; chief?: undefined }
+);
 
-/** Creates a bot in `crewId`, or edits `bot`. */
+/**
+ * Creates a bot in `crewId`, or edits `bot`. With `chief`, the new bot is
+ * made the crew's chief, named and described as one (spec 10.2).
+ */
 export function BotDialog(props: Props) {
   const t = useT();
   const api = useApi();
   const putBot = useApp((state) => state.putBot);
   const selectBot = useApp((state) => state.selectBot);
   const editing = props.bot;
+  const chief = props.chief === true;
   // The Maker keeps its white, and its name and role follow the app's
   // language (spec 36.2, 36.3): only what it can change is offered.
   const maker = useIsMaker(editing?.id);
-  const [name, setName] = useState(editing?.name ?? "");
-  const [role, setRole] = useState(editing?.role ?? "");
+  const [name, setName] = useState(editing?.name ?? (chief ? t.crews.dialog.chiefName : ""));
+  const [role, setRole] = useState(editing?.role ?? (chief ? t.crews.dialog.chiefRole : ""));
   const [instructions, setInstructions] = useState(editing?.instructions ?? "");
   const [color, setColor] = useState<string | undefined>(editing?.color);
   // Its own wear, or `null` for its crew's (spec 44.3).
   const [wear, setWear] = useState<Wear | null>(editing?.wear ?? null);
   const crewId = props.bot ? props.bot.crewId : props.crewId;
   const crew = useApp((state) => state.crews[crewId]);
+  // The chief a new chief takes over from, who stays in the crew.
+  const before = useApp((state) =>
+    chief && crew?.leadBotId ? state.bots[crew.leadBotId]?.name : undefined,
+  );
   const [model, setModel] = useState<BotModel>(editing?.model ?? "default");
   // One command prefix per line, for a bot whose agent cannot ask (spec 30).
   const [commands, setCommands] = useState((editing?.allowedCommands ?? []).join("\n"));
@@ -93,6 +104,7 @@ export function BotDialog(props: Props) {
           ...(color !== undefined && { color }),
           ...(runsOn === "claude" && model !== "default" && { model }),
           ...(runsOn !== "claude" && { agent: runsOn }),
+          ...(chief && { lead: true }),
         });
         if (wear !== null) {
           bot = await api.call("bots.setMascot", { botId: bot.id, shape: bot.shape, wear });
@@ -110,7 +122,13 @@ export function BotDialog(props: Props) {
   const formId = "bot-form";
   return (
     <Dialog
-      title={editing ? t.bots.dialog.editTitle(editing.name) : t.bots.dialog.newTitle}
+      title={
+        editing
+          ? t.bots.dialog.editTitle(editing.name)
+          : chief
+            ? t.bots.dialog.newChief.title
+            : t.bots.dialog.newTitle
+      }
       onClose={props.onClose}
       width="lg"
       footer={
@@ -123,6 +141,11 @@ export function BotDialog(props: Props) {
       }
     >
       <form id={formId} onSubmit={submit} className="flex flex-col gap-4">
+        {before !== undefined && (
+          <p role="note" className="rounded-lg bg-sunken p-2.5 text-ink-soft text-sm">
+            {t.bots.dialog.newChief.replaces(before)}
+          </p>
+        )}
         {maker && (
           <div className="flex justify-center pt-1">
             <BotAvatar color={color ?? UNSET_COLOR} size={72} mood="awake" maker />
@@ -139,6 +162,7 @@ export function BotDialog(props: Props) {
             crew={crew}
             wear={wear}
             onWear={setWear}
+            newChief={chief}
           />
         )}
         {!maker && (
@@ -168,7 +192,11 @@ export function BotDialog(props: Props) {
           max={FIELD_LIMITS.instructions}
           rows={8}
           onChange={(event) => setInstructions(event.target.value)}
-          placeholder={t.bots.dialog.instructionsPlaceholder}
+          placeholder={
+            chief
+              ? t.bots.dialog.newChief.instructionsPlaceholder
+              : t.bots.dialog.instructionsPlaceholder
+          }
           hint={editing ? t.bots.dialog.instructionsHint : undefined}
         />
         {!editing && agents.length > 1 && (

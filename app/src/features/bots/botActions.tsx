@@ -22,6 +22,7 @@ import { isUnread } from "../../store/seen";
 import { Confirm } from "../../ui/Confirm";
 import type { MenuItem } from "../../ui/Menu";
 import { attempt } from "../../ui/toast";
+import { LoseChief } from "../crews/LoseChief";
 import { useFoldersHere } from "../files/fileActions";
 import { ClaudeAiImport } from "../maker/ClaudeAiImport";
 import { HistoryImport } from "../maker/HistoryImport";
@@ -30,7 +31,16 @@ import { isChief } from "./ChiefBadge";
 import { DeleteBot } from "./DeleteBot";
 import { useIsMaker } from "./useIsMaker";
 
-type Open = "edit" | "archive" | "delete" | "fresh" | "code" | "ai" | null;
+type Open =
+  | "edit"
+  | "archive"
+  | "archiveChief"
+  | "stopChief"
+  | "delete"
+  | "fresh"
+  | "code"
+  | "ai"
+  | null;
 
 /**
  * What the owner can do with a bot from a menu, and the dialogs those
@@ -65,15 +75,16 @@ export function useBotActions(
     // empty (spec 36.7).
     maker && { label: t.maker.history.open, icon: FileClock, onSelect: () => setOpen("code") },
     maker && { label: t.maker.claudeAi.open, icon: FileArchive, onSelect: () => setOpen("ai") },
+    // Stopping asks first: the crew is left without a chief (spec 10.2).
     !maker && {
       label: chief ? words.stopChief : words.makeChief,
       icon: Crown,
       onSelect: () =>
-        attempt(words.failed.chief, async () =>
-          putCrew(
-            await api.call("crews.setLead", { crewId: crew.id, botId: chief ? null : bot.id }),
-          ),
-        ),
+        chief
+          ? setOpen("stopChief")
+          : attempt(words.failed.chief, async () =>
+              putCrew(await api.call("crews.setLead", { crewId: crew.id, botId: bot.id })),
+            ),
     },
     {
       label: words.restart,
@@ -125,6 +136,11 @@ export function useBotActions(
     },
   ];
   const items = offered.filter((item): item is MenuItem => item !== false);
+  const archive = () =>
+    attempt(words.failed.archive, async () =>
+      putBot(await api.call("bots.archive", { botId: bot.id })),
+    );
+  const lose = t.crews.chief.lose;
 
   const dialogs =
     open === "edit" ? (
@@ -146,21 +162,31 @@ export function useBotActions(
       <Confirm
         title={words.archiveConfirm.title(bot.name)}
         confirmLabel={words.archiveConfirm.confirm}
-        onClose={close}
-        onConfirm={() =>
-          attempt(words.failed.archive, async () =>
-            putBot(await api.call("bots.archive", { botId: bot.id })),
-          )
-        }
+        // Once the chief's archive is confirmed, one more question follows.
+        onClose={() => setOpen((now) => (now === "archive" ? null : now))}
+        onConfirm={async () => (chief ? setOpen("archiveChief") : archive())}
       >
         {words.archiveConfirm.body}
       </Confirm>
+    ) : open === "archiveChief" ? (
+      <LoseChief crew={crew} confirmLabel={lose.archive} onConfirm={archive} onClose={close} />
+    ) : open === "stopChief" ? (
+      <LoseChief
+        crew={crew}
+        confirmLabel={lose.confirm}
+        onClose={close}
+        onConfirm={() =>
+          attempt(words.failed.chief, async () =>
+            putCrew(await api.call("crews.setLead", { crewId: crew.id, botId: null })),
+          )
+        }
+      />
     ) : open === "code" ? (
       <HistoryImport onClose={close} />
     ) : open === "ai" ? (
       <ClaudeAiImport onClose={close} />
     ) : open === "delete" ? (
-      <DeleteBot bot={bot} chiefOf={chief ? crew.name : undefined} onClose={close} />
+      <DeleteBot bot={bot} chiefOf={chief ? crew : undefined} onClose={close} />
     ) : null;
 
   return { items, dialogs };

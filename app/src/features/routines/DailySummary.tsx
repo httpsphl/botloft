@@ -7,6 +7,7 @@ import { Newspaper } from "lucide-react";
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
+import { isDailySummary } from "../../lib/dailySummary";
 import type { Crew } from "../../lib/protocol.gen";
 import { routinesOf } from "../../store/app";
 import { useApi, useApp } from "../../store/context";
@@ -15,7 +16,6 @@ import { attempt } from "../../ui/toast";
 import { describeSchedule, systemZone } from "./describe";
 import { RoutineDialog } from "./RoutineDialog";
 
-const TOOL = "crew_activity";
 const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7];
 
 export function DailySummary({ crew }: { crew: Crew }) {
@@ -25,7 +25,7 @@ export function DailySummary({ crew }: { crew: Crew }) {
   const putRoutine = useApp((state) => state.putRoutine);
   const chief = useApp((state) => (crew.leadBotId ? state.bots[crew.leadBotId] : undefined));
   const mine = useApp(useShallow((state) => (chief ? routinesOf(state, chief.id) : [])));
-  const existing = mine.find((routine) => routine.prompt.includes(TOOL));
+  const existing = mine.find(isDailySummary);
   const [time, setTime] = useState("18:00");
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);

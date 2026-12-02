@@ -101,6 +101,12 @@ export const bots: Messages["bots"] = {
     instructionsPlaceholder:
       "Como este agente trabalha, o que ele pode fazer sozinho e quando deve perguntar.",
     instructionsHint: "Salvas agora nas regras do agente; ele as lê na próxima vez que iniciar.",
+    newChief: {
+      title: "Chefe novo",
+      instructionsPlaceholder:
+        "Para que é a equipe: o chefe lê isto, planeja o trabalho e distribui as tarefas.",
+      replaces: (name: string) => `${name} deixa de ser o chefe e continua na equipe.`,
+    },
     planFirst: {
       title: "Mostrar o plano antes de tarefas longas",
       hint: (bot: string) =>

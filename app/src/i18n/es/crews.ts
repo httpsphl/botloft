@@ -85,6 +85,33 @@ export const crews: Messages["crews"] = {
     },
     failed: "No se pudo guardar el logo",
   },
+  chief: {
+    open: "Jefe…",
+    title: "Jefe del equipo",
+    field: "Jefe",
+    hint: "El jefe planea el trabajo, reparte las tareas y sugiere agentes nuevos.",
+    none: "Sin jefe",
+    noneHint: "El equipo sigue trabajando, y lo que hacía el jefe pasa a ti.",
+    createNew: "Un agente nuevo como jefe…",
+    newHint: "Después de guardar, escribes quién es el jefe nuevo.",
+    failed: "No se pudo cambiar el jefe",
+    lose: {
+      title: (crew: string) => `${crew} se quedará sin jefe`,
+      intro: "El equipo sigue trabajando, pero sin jefe:",
+      plan: "Nadie planea ni reparte el trabajo: cada agente hace lo que tú u otro agente le pida.",
+      failures:
+        "Cuando un agente falle, solo tú te enterarás, en su chat y en los avisos. Nadie le hará intentarlo de nuevo.",
+      newAgents:
+        "Ningún agente sugiere agentes nuevos ni cambia a otro agente o el logo del equipo: eso queda en tus manos.",
+      summary: "El resumen diario se detiene hasta que el equipo vuelva a tener jefe.",
+      autoMode:
+        "El modo automático sigue: los agentes trabajan sin pedir permiso, pero nadie los coordina.",
+      back: "Puedes darle un jefe al equipo de nuevo cuando quieras, desde su menú.",
+      confirm: "Dejar sin jefe",
+      delete: "Eliminar de todos modos",
+      archive: "Archivar de todos modos",
+    },
+  },
   agentColors: {
     title: "Colores de los agentes",
     colors: "Colores sacados del logo",

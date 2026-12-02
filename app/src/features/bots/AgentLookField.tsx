@@ -24,6 +24,7 @@ export function AgentLookField({
   crew,
   wear,
   onWear,
+  newChief = false,
 }: {
   color: string | undefined;
   onColor(color: string): void;
@@ -36,6 +37,8 @@ export function AgentLookField({
   /** Its own wear; `null` wears its crew's. */
   wear: Wear | null;
   onWear(wear: Wear | null): void;
+  /** A new agent made as the crew's chief: the star in the crown already. */
+  newChief?: boolean;
 }) {
   const t = useT();
   const words = t.bots.wear;
@@ -47,8 +50,9 @@ export function AgentLookField({
     !(AVATAR_PALETTE as readonly string[]).includes(color) &&
     !logoColors.includes(color);
   const [picking, setPicking] = useState(custom);
-  const chief = Boolean(botId) && crew?.leadBotId === botId;
-  const worn = wearOf({ id: botId ?? "", wear }, crew);
+  const chief = newChief || (Boolean(botId) && crew?.leadBotId === botId);
+  const own = wearOf({ id: botId ?? "", wear }, crew);
+  const worn: Wear = chief ? { ...own, hat: "crown" } : own;
   const look = { shape: chief ? "star" : (shape ?? "flame"), wear: worn } as const;
   const swatch = (option: string) => (
     <button
