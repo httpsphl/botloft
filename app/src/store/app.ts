@@ -160,7 +160,7 @@ export interface AppState {
 export type AppStore = StoreApi<AppState>;
 
 /** The question box (spec 23.6), the search (spec 8.8), every routine (spec 20.9) or Settings (spec 15.1). */
-export type Page = "search" | "routines" | "settings" | null;
+export type Page = "search" | "routines" | "settings" | "assistants" | null;
 
 /** A tab of the Permissions page in Settings (spec 15.1). */
 export type PermissionsTab = "desktop" | "sites" | "rules" | "crews" | "chrome";

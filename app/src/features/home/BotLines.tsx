@@ -7,6 +7,7 @@ import { useT } from "../../i18n";
 import { fromNow, when } from "../../lib/format";
 import type { Bot } from "../../lib/protocol.gen";
 import { activityOf } from "../../store/app";
+import { isSolo } from "../../store/assistants";
 import { useApp } from "../../store/context";
 import { isUnread } from "../../store/seen";
 import { BotAvatar, moodOf } from "../bots/BotAvatar";
@@ -64,7 +65,9 @@ function Line({ bot, time }: { bot: Bot; time: "since" | "reply" }) {
         />
         <span className="shrink-0 font-semibold">{bot.name}</span>
         {crew && (
-          <span className="shrink-0 text-muted text-xs">{t.questions.entry.inCrew(crew.name)}</span>
+          <span className="shrink-0 text-muted text-xs">
+            {isSolo(crew) ? t.assistants.place : t.questions.entry.inCrew(crew.name)}
+          </span>
         )}
         <span className="min-w-0 flex-1 truncate text-ink-soft">
           {stepLine(bot, t) ?? (activity ? activityText(activity, t) : bot.role)}

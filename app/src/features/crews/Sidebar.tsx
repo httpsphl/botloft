@@ -14,11 +14,13 @@ import { useT } from "../../i18n";
 import type { Crew, CrewId } from "../../lib/protocol.gen";
 import { prefs, usePref } from "../../shell/prefs";
 import { crewList, makerBot } from "../../store/app";
+import { assistantList } from "../../store/assistants";
 import { useApp } from "../../store/context";
 import { unreadIn } from "../../store/seen";
 import { CountBadge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { ContextMenu, menuPoint, type Point } from "../../ui/ContextMenu";
+import { ASSISTANTS_FOLD, AssistantsEntry } from "../assistants/AssistantsEntry";
 import { CrewDialog } from "./CrewDialog";
 import { CrewMark } from "./CrewMark";
 import { setAllCollapsed, setCollapsed, useCollapsed, useCollapsedSet } from "./collapsed";
@@ -45,6 +47,7 @@ export function Sidebar() {
   const selectCrew = useApp((state) => state.selectCrew);
   const collapsed = useCollapsedSet();
   const allFolded = crews.length > 0 && crews.every((crew) => collapsed.has(crew.id));
+  const assistants = useApp((state) => assistantList(state).length > 0);
   const [creating, setCreating] = useState(false);
   return (
     <div className="relative flex w-[var(--sidebar-width)] shrink-0 flex-col border-line border-r bg-canvas">
@@ -67,7 +70,9 @@ export function Sidebar() {
             size="sm"
             icon={allFolded ? ChevronsUpDown : ChevronsDownUp}
             label={allFolded ? words.expandAll : words.collapseAll}
-            onClick={() => setAllCollapsed(allFolded ? [] : crews.map((crew) => crew.id))}
+            onClick={() =>
+              setAllCollapsed(allFolded ? [] : [ASSISTANTS_FOLD, ...crews.map((crew) => crew.id)])
+            }
           />
           <Button
             variant="ghost"
@@ -77,9 +82,10 @@ export function Sidebar() {
             onClick={() => setCreating(true)}
           />
         </div>
-        {crews.length > 0 && <StateFilters />}
+        {(crews.length > 0 || assistants) && <StateFilters />}
         <ul ref={list} className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
           <MakerEntry />
+          <AssistantsEntry />
           {crews.map((crew) => (
             <CrewEntry key={crew.id} crew={crew} ids={ids} drag={drag} />
           ))}

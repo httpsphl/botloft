@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import type { Bot } from "../../lib/protocol.gen";
 import type { AppState } from "../../store/app";
 import { botsOf, crewList } from "../../store/app";
+import { soloCrews } from "../../store/assistants";
 import { isUnread } from "../../store/seen";
 
 export const STATE_FILTERS = ["all", "needs", "working", "unread"] as const;
@@ -60,10 +61,10 @@ export function filteredBots(state: AppState, crewId: string, filter: StateFilte
     : bots.filter((bot) => matchesFilter(filter, bot, isUnread(state, bot.id)));
 }
 
-/** How many bots each filter would show, across every crew. */
+/** How many bots each filter would show, across every crew and the assistants. */
 export function filterCounts(state: AppState): Record<StateFilter, number> {
   const counts: Record<StateFilter, number> = { all: 0, needs: 0, working: 0, unread: 0 };
-  for (const crew of crewList(state)) {
+  for (const crew of [...crewList(state), ...soloCrews(state)]) {
     for (const bot of botsOf(state, crew.id)) {
       const unread = isUnread(state, bot.id);
       for (const filter of STATE_FILTERS) {

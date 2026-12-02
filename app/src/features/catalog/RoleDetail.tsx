@@ -20,6 +20,7 @@ export function RoleDetail({
   color,
   added,
   busy,
+  addLabel,
   onAdd,
   onBack,
   onCustomize,
@@ -30,6 +31,8 @@ export function RoleDetail({
   color: string;
   added: Bot | undefined;
   busy: boolean;
+  /** What adding does: "Add to crew", or "Add as an assistant" (spec 46.5). */
+  addLabel: string;
   onAdd(): void;
   onBack(): void;
   onCustomize(): void;
@@ -77,7 +80,7 @@ export function RoleDetail({
           <p className="mt-0.5 text-ink-soft text-sm">{text.summary}</p>
         </div>
         <Button variant="primary" icon={Plus} disabled={busy} onClick={onAdd}>
-          {t.catalog.add}
+          {addLabel}
         </Button>
       </header>
       {added && <Joined bot={added} onCustomize={onCustomize} />}

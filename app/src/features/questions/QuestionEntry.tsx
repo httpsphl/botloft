@@ -5,6 +5,7 @@ import { MessageSquare } from "lucide-react";
 import { useT } from "../../i18n";
 import { when } from "../../lib/format";
 import type { Question } from "../../lib/protocol.gen";
+import { isSolo } from "../../store/assistants";
 import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { BotAvatar } from "../bots/BotAvatar";
@@ -25,7 +26,11 @@ export function QuestionEntry({ question }: { question: Question }) {
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-center gap-2 text-sm">
           <span className="font-semibold">{bot.name}</span>
-          {crew && <span className="truncate text-muted text-xs">{words.inCrew(crew.name)}</span>}
+          {crew && (
+            <span className="truncate text-muted text-xs">
+              {isSolo(crew) ? t.assistants.place : words.inCrew(crew.name)}
+            </span>
+          )}
           <time
             className="text-muted text-xs"
             dateTime={new Date(question.createdAt).toISOString()}

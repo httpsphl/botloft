@@ -44,7 +44,8 @@ export function AgencyGrid({
   featured,
   onSeeAll,
 }: {
-  crew: Crew;
+  /** `null` makes each role an assistant, with no crew (spec 46.3). */
+  crew: Crew | null;
   onLeave?: () => void;
   /** Role ids to show alone, in this order, without filters or search. */
   featured?: readonly string[];
@@ -58,6 +59,8 @@ export function AgencyGrid({
   const [category, setCategory] = useState<Category>("all");
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  // With no crew, each role becomes an assistant (spec 46.5).
+  const addLabel = crew ? t.catalog.add : t.assistants.add;
 
   if (failed) {
     return null;
@@ -82,6 +85,7 @@ export function AgencyGrid({
         color={colorOf(roles.indexOf(opened))}
         added={bot}
         busy={busy === opened.id}
+        addLabel={addLabel}
         onAdd={() => add(opened)}
         onBack={() => setOpen(null)}
         onCustomize={() => bot && customize(bot.id)}
@@ -117,6 +121,7 @@ export function AgencyGrid({
         withKind={withKind}
         added={bot}
         busy={busy === role.id}
+        addLabel={addLabel}
         onAdd={() => add(role)}
         onLearnMore={() => setOpen(role.id)}
         onCustomize={() => bot && customize(bot.id)}
