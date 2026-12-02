@@ -4,7 +4,7 @@
 
 import type { BotId } from "../../lib/protocol.gen";
 import { makerBot } from "../../store/app";
-import { useOptionalApp } from "../../store/context";
+import { useOptionalApp } from "../../store/storeContext";
 
 export function useIsMaker(botId: BotId | undefined): boolean {
   return useOptionalApp((state) => botId !== undefined && makerBot(state)?.id === botId, false);

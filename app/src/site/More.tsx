@@ -6,28 +6,28 @@ import { BOTLOFT_COLOR } from "../features/bots/mascotMood";
 import type { SiteMessages } from "../i18n/en/site";
 import { GetButtons, Languages } from "./Controls";
 import { REPO_URL, type SiteLocale } from "./locales";
-import { Mascot } from "./Mascot";
+import { CROWNED, Mascot, type MascotProps } from "./Mascot";
 import { SectionHead } from "./Sections";
 import { DOWNLOADS } from "./systems";
 
 export function Engines({ t }: { t: SiteMessages }) {
   const engines = [
-    { key: "claude", color: BOTLOFT_COLOR, main: true },
-    { key: "others", color: "#8b6bff", main: false },
+    { key: "claude", color: BOTLOFT_COLOR, main: true, shape: "square" },
+    { key: "others", color: "#8b6bff", main: false, shape: "cloud" },
   ] as const;
   return (
     <section className="site-section site-band">
       <div className="site-wrap">
         <SectionHead title={t.engines.title} lead={t.engines.lead} />
         <div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-2">
-          {engines.map(({ key, color, main }) => (
+          {engines.map(({ key, color, main, shape }) => (
             <div key={key} className="site-card" data-main={main || undefined}>
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <span className="site-tag">{t.engines[key].tag}</span>
                   <h3 className="site-card-title mt-3 text-xl">{t.engines[key].title}</h3>
                 </div>
-                <Mascot color={color} size={48} mood={main ? "working" : "awake"} />
+                <Mascot color={color} size={48} mood={main ? "working" : "awake"} shape={shape} />
               </div>
               <p className="site-card-body">{t.engines[key].body}</p>
             </div>
@@ -89,12 +89,13 @@ export function Faq({ t }: { t: SiteMessages }) {
   );
 }
 
-const CLOSING_CREW = [
-  { color: "#3fe0c5", mood: "awake" },
-  { color: "#ffcf3f", mood: "awake" },
-  { color: BOTLOFT_COLOR, mood: "working" },
-  { color: "#5ec8ff", mood: "awake" },
-] as const;
+/** The crew by the downloads, its chief the crowned star. */
+const CLOSING_CREW: readonly Omit<MascotProps, "size">[] = [
+  { color: "#3fe0c5", mood: "awake", shape: "blob" },
+  { color: "#ffcf3f", mood: "awake", shape: "pill" },
+  { color: BOTLOFT_COLOR, mood: "working", shape: "star", wear: CROWNED },
+  { color: "#5ec8ff", mood: "awake", shape: "drop" },
+];
 
 export function Closing({ t }: { t: SiteMessages }) {
   const files = [
@@ -144,7 +145,7 @@ export function Footer({ locale, t }: { locale: SiteLocale; t: SiteMessages }) {
       <div className="site-wrap flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
         <div className="max-w-sm">
           <p className="flex items-center gap-2 text-lg font-semibold">
-            <Mascot color={BOTLOFT_COLOR} size={26} mood="awake" />
+            <Mascot color={BOTLOFT_COLOR} size={26} mood="awake" brand />
             Botloft
           </p>
           <p className="mt-2 text-muted">{t.footer.tagline}</p>

@@ -11,7 +11,8 @@
 @source "./";
 /* The mascot's own drawing, from the app: without its classes (overflow-visible
    above all) the drawing stops at its square and a hop loses its top. */
-@source "../features/bots/{BotAvatar,MascotEye,MascotBadge,MakerGear}.tsx";
+@source "../features/bots/{BotAvatar,BrandMark,MascotEye,MascotBadge,MakerGear}.tsx";
+@source "../features/bots/toy/{ToyAvatar,MakerToy}.tsx";
 
 @layer base {
   :root {

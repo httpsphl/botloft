@@ -2,16 +2,16 @@
 
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { useStore } from "zustand";
-import { createStore, type StoreApi } from "zustand/vanilla";
 import type { BotloftApi } from "../lib/api";
 import type { Host } from "../lib/host";
 import { ApiContext, ApiProvider } from "./apiContext";
 import { type AppState, type AppStore, createAppStore } from "./app";
+import { StoreContext } from "./storeContext";
 import { syncStore } from "./sync";
 
 export { ApiProvider, useOptionalApi } from "./apiContext";
+export { useOptionalApp } from "./storeContext";
 
-const StoreContext = createContext<AppStore | null>(null);
 const HostContext = createContext<Host | null>(null);
 
 export function HostProvider({ host, children }: { host: Host; children: ReactNode }) {
@@ -46,14 +46,6 @@ export function useApi(): BotloftApi {
 
 export function useApp<T>(selector: (state: AppState) => T): T {
   return useStore(required(useContext(StoreContext), "AppStore"), selector);
-}
-
-const NO_STORE: StoreApi<AppState | null> = createStore<AppState | null>()(() => null);
-
-/** From the store where there is one, else `fallback`: a mascot also shows outside the app. */
-export function useOptionalApp<T>(selector: (state: AppState) => T, fallback: T): T {
-  const store = useContext(StoreContext) as StoreApi<AppState | null> | null;
-  return useStore(store ?? NO_STORE, (state) => (state ? selector(state) : fallback));
 }
 
 /** The store itself, for actions that set state outside the store's own. */

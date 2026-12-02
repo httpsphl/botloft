@@ -34,7 +34,8 @@ pub fn router(state: AppState) -> Router {
         .route("/", get(site::index))
         .route("/download/{system}", get(download::installer))
         .route("/health", get(|| async { "ok" }))
-        .route("/brand/flame.png", get(crate::html::flame))
+        .route("/brand/mark.png", get(crate::html::mark))
+        .route("/brand/flame.png", get(crate::html::mark))
         .route("/v1/login", post(login::ask))
         .route(
             "/v1/login/confirm",

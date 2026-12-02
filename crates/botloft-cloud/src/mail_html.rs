@@ -1,4 +1,4 @@
-//! The HTML of the e-mails (spec 27.2): one card, the flame, a title, a few
+//! The HTML of the e-mails (spec 27.2): one card, Botloft's mark, a title, a few
 //! words, a big button and the link as text for whoever cannot press it.
 //!
 //! E-mail clients draw HTML their own way, so it is a table with inline
@@ -22,8 +22,8 @@ pub struct Card<'a> {
     pub note: &'a str,
     pub device_line: &'a str,
     pub footer: &'a str,
-    /// The address of the flame, whole, because a mail client has no site.
-    pub flame_url: &'a str,
+    /// The address of the mark, whole, because a mail client has no site.
+    pub mark_url: &'a str,
 }
 
 pub fn render(card: &Card<'_>) -> String {
@@ -64,7 +64,7 @@ pub fn render(card: &Card<'_>) -> String {
   <table role="presentation" class="card" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #d8d8d2;border-radius:16px;padding:32px;">
     <tr><td style="padding:0 0 22px 0;">
       <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-        <td style="padding:0 12px 0 0;"><img src="{flame}" width="48" height="48" alt="" style="display:block;border:0;"></td>
+        <td style="padding:0 12px 0 0;"><img src="{mark}" width="48" height="48" alt="" style="display:block;border:0;"></td>
         <td class="ink" style="font:700 20px/1 'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif;color:#121212;">Botloft</td>
       </tr></table>
     </td></tr>
@@ -95,7 +95,7 @@ pub fn render(card: &Card<'_>) -> String {
         lang = escape(card.lang),
         title = escape(card.title),
         preheader = escape(card.preheader),
-        flame = escape(card.flame_url),
+        mark = escape(card.mark_url),
         intro = escape(card.intro),
         button = button,
         button_dark = button_dark,
@@ -126,16 +126,16 @@ mod tests {
             note: "Vale por 10 minutos.",
             device_line: "Pedido do computador: PC <da> Ana",
             footer: "Botloft",
-            flame_url: "https://x.example/brand/flame.png",
+            mark_url: "https://x.example/brand/mark.png",
         }
     }
 
     #[test]
-    fn the_button_the_link_and_the_flame_are_there() {
+    fn the_button_the_link_and_the_mark_are_there() {
         let html = render(&card());
         assert!(html.contains(r#"<a href="https://x.example/v1/login/confirm?code=abc&amp;n=1""#));
         assert!(html.contains(">Entrar no Botloft</a>"));
-        assert!(html.contains(r#"src="https://x.example/brand/flame.png""#));
+        assert!(html.contains(r#"src="https://x.example/brand/mark.png""#));
         assert!(html.contains(r#"<html lang="pt-BR">"#));
         // The link also sits as text, for a client that does not draw the button.
         assert!(html.contains(">https://x.example/v1/login/confirm?code=abc&amp;n=1</a></div>"));

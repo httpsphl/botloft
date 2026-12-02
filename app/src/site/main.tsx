@@ -4,8 +4,10 @@
 // asks for less motion.
 
 import { createRoot, type Root } from "react-dom/client";
-import { FlameAvatar } from "../features/bots/FlameAvatar";
+import { BotAvatar } from "../features/bots/BotAvatar";
+import { BrandMark } from "../features/bots/BrandMark";
 import type { Mood } from "../features/bots/mascotMood";
+import { NO_WEAR } from "../lib/mascot";
 import { LOCALE_KEY, localeOfPath } from "./locales";
 import { type MascotProps, readMascot } from "./Mascot";
 import { playScenes } from "./player";
@@ -61,7 +63,19 @@ function rememberLanguage(): void {
 }
 
 function draw(root: Root, mascot: MascotProps): void {
-  root.render(<FlameAvatar color={mascot.color} size={mascot.size} mood={mascot.mood} />);
+  root.render(
+    mascot.brand ? (
+      <BrandMark size={mascot.size} />
+    ) : (
+      <BotAvatar
+        color={mascot.color}
+        size={mascot.size}
+        mood={mascot.mood}
+        shape={mascot.shape ?? "flame"}
+        wear={mascot.wear ?? NO_WEAR}
+      />
+    ),
+  );
 }
 
 /**

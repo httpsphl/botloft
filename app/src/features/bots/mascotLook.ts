@@ -10,8 +10,9 @@
 
 import { useEffect, useState } from "react";
 import type { Activity, BotId } from "../../lib/protocol.gen";
+import { useOptionalApi } from "../../store/apiContext";
 import { activityOf } from "../../store/app";
-import { useOptionalApi, useOptionalApp } from "../../store/context";
+import { useOptionalApp } from "../../store/storeContext";
 import { toolKey } from "../chat/toolNames";
 import type { Mood } from "./mascotMood";
 

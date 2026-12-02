@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import type { SiteMessages } from "../../i18n/en/site";
 import { Mascot } from "../Mascot";
-import { AGENT_COLORS } from "./HeroDemo";
+import { AGENT_COLORS, AGENT_SHAPES } from "./HeroDemo";
 
 type Demo = SiteMessages["demos"];
 
@@ -64,7 +64,7 @@ export function BrowserDemo({ d }: { d: Demo }) {
         </span>
       </div>
       <div className="demo-control">
-        <Mascot color={AGENT_COLORS.scout} size={20} mood="working" />
+        <Mascot color={AGENT_COLORS.scout} shape={AGENT_SHAPES.scout} size={20} mood="working" />
         {d.browser.control}
         <span className="demo-btn">
           <Hand size={12} />
@@ -126,7 +126,13 @@ export function HandoffDemo({ d }: { d: Demo }) {
     >
       <div className="demo-pair">
         <span className="demo-agent">
-          <Mascot color={AGENT_COLORS.scout} size={58} mood="awake" moods="0:working,2:awake" />
+          <Mascot
+            color={AGENT_COLORS.scout}
+            shape={AGENT_SHAPES.scout}
+            size={58}
+            mood="awake"
+            moods="0:working,2:awake"
+          />
           <b>Scout</b>
         </span>
         <span className="demo-path">
@@ -135,7 +141,13 @@ export function HandoffDemo({ d }: { d: Demo }) {
           </span>
         </span>
         <span className="demo-agent">
-          <Mascot color={AGENT_COLORS.writer} size={58} mood="awake" moods="0:awake,2:working" />
+          <Mascot
+            color={AGENT_COLORS.writer}
+            shape={AGENT_SHAPES.writer}
+            size={58}
+            mood="awake"
+            moods="0:awake,2:working"
+          />
           <b>Writer</b>
         </span>
       </div>

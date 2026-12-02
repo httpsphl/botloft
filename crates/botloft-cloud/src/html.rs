@@ -1,11 +1,12 @@
 //! What a page or an e-mail needs of HTML: escaping what a person or the app
-//! typed, and the flame.
+//! typed, and Botloft's mark.
 
 use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
 use axum::response::IntoResponse;
 
-/// The Botloft mascot, the flame of the app's icon.
-const FLAME: &[u8] = include_bytes!("../assets/flame.png");
+/// Botloft's mark (spec 44.8): the Maker's white sparkle with its soft
+/// outline, which reads on the light card and on the dark one.
+const MARK: &[u8] = include_bytes!("../assets/mark.png");
 
 /// `text` as it can sit in HTML, in a text or in an attribute.
 pub fn escape(text: &str) -> String {
@@ -23,14 +24,15 @@ pub fn escape(text: &str) -> String {
     out
 }
 
-/// `GET /brand/flame.png`: the same image for the pages and the e-mails.
-pub async fn flame() -> impl IntoResponse {
+/// `GET /brand/mark.png`: the same image for the pages and the e-mails. It
+/// also answers the flame's old address, which e-mails sent before ask for.
+pub async fn mark() -> impl IntoResponse {
     (
         [
             (CONTENT_TYPE, "image/png"),
             (CACHE_CONTROL, "public, max-age=86400"),
         ],
-        FLAME,
+        MARK,
     )
 }
 
@@ -48,7 +50,7 @@ mod tests {
     }
 
     #[test]
-    fn the_flame_is_a_png() {
-        assert_eq!(&FLAME[..8], b"\x89PNG\r\n\x1a\n");
+    fn the_mark_is_a_png() {
+        assert_eq!(&MARK[..8], b"\x89PNG\r\n\x1a\n");
     }
 }
