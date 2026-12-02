@@ -185,6 +185,9 @@ pub mod method {
     /// The order of the crews, the same for every app and the phone (spec 15.1).
     pub const CREWS_ORDER: &str = "crews.order";
     pub const CREWS_SET_ORDER: &str = "crews.setOrder";
+    /// The crews the owner folded in the sidebar (spec 15.1).
+    pub const CREWS_FOLDS: &str = "crews.folds";
+    pub const CREWS_SET_FOLDS: &str = "crews.setFolds";
     pub const CREWS_SET_PAUSED: &str = "crews.setPaused";
     pub const CREWS_SET_AUTO_MODE: &str = "crews.setAutoMode";
     pub const CREWS_SET_WORK_FOLDER: &str = "crews.setWorkFolder";
@@ -377,6 +380,8 @@ pub mod notification {
     pub const CREW_DELETED: &str = "crew.deleted";
     /// The owner arranged the crews again (spec 15.1).
     pub const CREWS_ORDERED: &str = "crews.ordered";
+    /// The owner folded or opened crews in the sidebar (spec 15.1).
+    pub const CREWS_FOLDED: &str = "crews.folded";
     pub const BOT_CHANGED: &str = "bot.changed";
     pub const BOT_DELETED: &str = "bot.deleted";
     pub const FOLDER_RECYCLED: &str = "folder.recycled";

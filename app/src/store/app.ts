@@ -3,6 +3,7 @@
 // are not here: each open chat keeps its own page (spec 15.1).
 
 import { createStore, type StoreApi } from "zustand/vanilla";
+import { legacyFolds } from "../features/crews/collapsed";
 import { legacyCrewOrder } from "../features/crews/crewOrder";
 import type { BotloftApi, ConnectionState, ServerEvent } from "../lib/api";
 import type {
@@ -115,6 +116,10 @@ export interface AppState {
   crewOrder: CrewId[];
   /** Arranges the crews here at once, then on the daemon for everyone. */
   arrangeCrews(ids: CrewId[]): void;
+  /** The crews folded in the sidebar, kept by the daemon (spec 15.1). */
+  foldedCrews: CrewId[];
+  /** Folds exactly these crews here at once, then on the daemon. */
+  foldCrews(ids: CrewId[]): void;
   selectedCrewId: CrewId | null;
   selectedBotId: BotId | null;
   selectCrew(crewId: CrewId | null): void;
@@ -267,6 +272,12 @@ export function createAppStore(api: BotloftApi): AppStore {
         // An older daemon keeps no order: this one lasts until the app closes.
         api.call("crews.setOrder", { crewIds: ids }).catch(() => {});
       },
+      foldedCrews: legacyFolds(),
+      foldCrews: (ids) => {
+        set({ foldedCrews: ids });
+        // An older daemon keeps no folds: these last until the app closes.
+        api.call("crews.setFolds", { crewIds: ids }).catch(() => {});
+      },
       selectedCrewId: null,
       selectedBotId: null,
       selectCrew: (crewId) => {
@@ -397,6 +408,8 @@ export function applyEvent(state: AppState, event: ServerEvent): Partial<AppStat
       return withoutCrew(state, event.params.crewId);
     case "crews.ordered":
       return { crewOrder: event.params.crewIds };
+    case "crews.folded":
+      return { foldedCrews: event.params.crewIds };
     case "bot.changed":
       return withBot(state, event.params);
     case "bot.deleted":

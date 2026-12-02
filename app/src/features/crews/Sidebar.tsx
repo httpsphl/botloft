@@ -21,7 +21,6 @@ import { Button } from "../../ui/Button";
 import { ContextMenu, menuPoint, type Point } from "../../ui/ContextMenu";
 import { CrewDialog } from "./CrewDialog";
 import { CrewMark } from "./CrewMark";
-import { setAllCollapsed, setCollapsed, useCollapsed, useCollapsedSet } from "./collapsed";
 import { useCrewActions } from "./crewActions";
 import { moveBy, orderedCrews } from "./crewOrder";
 import { Conversation } from "./SidebarConversation";
@@ -29,6 +28,7 @@ import { row } from "./SidebarPages";
 import { SidebarResizer } from "./SidebarResizer";
 import { StateFilters } from "./StateFilters";
 import { filteredBots, useStateFilter } from "./stateFilter";
+import { useCollapsed, useCollapsedSet, useSetAllCollapsed, useSetCollapsed } from "./useCollapsed";
 import { useCrewDrag } from "./useCrewDrag";
 import { useArrangeCrews, useCrewOrder } from "./useCrewOrder";
 
@@ -44,6 +44,7 @@ export function Sidebar() {
   const overview = useApp((state) => state.selectedCrewId === null && !state.page);
   const selectCrew = useApp((state) => state.selectCrew);
   const collapsed = useCollapsedSet();
+  const setAllCollapsed = useSetAllCollapsed();
   const allFolded = crews.length > 0 && crews.every((crew) => collapsed.has(crew.id));
   const [creating, setCreating] = useState(false);
   return (
@@ -124,6 +125,7 @@ function CrewEntry({
   const selectCrew = useApp((state) => state.selectCrew);
   const openBotId = useApp((state) => state.selectedBotId);
   const collapsed = useCollapsed(crew.id);
+  const setCollapsed = useSetCollapsed();
   const arrange = useArrangeCrews();
   // A right-click opens the crew's menu, the same as on its page.
   const actions = useCrewActions(crew);

@@ -1,67 +1,28 @@
 // Crews folded in the sidebar (spec 15.1): only the name shows, so many
-// crews stay readable. Remembered across restarts in localStorage.
+// crews stay readable. The daemon keeps which ones, like the crews' order:
+// the app's own storage could lose the last fold when the app or the
+// computer stopped at once, and every crew came back open. The folds this
+// computer kept by itself before go to the daemon once (`sync.ts`).
 
-import { useSyncExternalStore } from "react";
 import type { CrewId } from "../../lib/protocol.gen";
 
-const KEY = "botloft.collapsedCrews";
+const LEGACY_KEY = "botloft.collapsedCrews";
 
-const listeners = new Set<() => void>();
-let current = load();
-
-function load(): ReadonlySet<CrewId> {
+/** The crews this computer kept folded before the daemon did; empty when none. */
+export function legacyFolds(): CrewId[] {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    return new Set(Array.isArray(parsed) ? parsed.filter((id) => typeof id === "string") : []);
+    const parsed: unknown = JSON.parse(localStorage.getItem(LEGACY_KEY) ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter((id) => typeof id === "string") : [];
   } catch {
-    return new Set();
+    return [];
   }
 }
 
-function save(next: ReadonlySet<CrewId>): void {
-  current = next;
+/** Once the daemon has the folds, this computer's old ones are not needed. */
+export function forgetLegacyFolds(): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify([...next]));
+    localStorage.removeItem(LEGACY_KEY);
   } catch {
-    // Storage off: the choice lasts for this window.
+    // Storage off: nothing was kept.
   }
-  for (const listener of listeners) {
-    listener();
-  }
-}
-
-export function setCollapsed(crewId: CrewId, collapsed: boolean): void {
-  if (current.has(crewId) === collapsed) {
-    return;
-  }
-  const next = new Set(current);
-  if (collapsed) {
-    next.add(crewId);
-  } else {
-    next.delete(crewId);
-  }
-  save(next);
-}
-
-/** Folds every crew, or opens every one with an empty list. */
-export function setAllCollapsed(crewIds: CrewId[]): void {
-  save(new Set(crewIds));
-}
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
-
-export function useCollapsed(crewId: CrewId): boolean {
-  return useSyncExternalStore(subscribe, () => current.has(crewId));
-}
-
-export function useCollapsedSet(): ReadonlySet<CrewId> {
-  return useSyncExternalStore(subscribe, () => current);
-}
-
-/** Back to every crew open, for tests. */
-export function resetCollapsed(): void {
-  save(new Set());
 }

@@ -9,9 +9,9 @@ use botloft_core::protocol::{
     AccountUsage, AgentUsage, AutoBackupStatus, Bot, BotBackgroundChanged, BotContextChanged,
     BotDeleted, BotDesktop, BotMcp, BotRules, BotSites, BotStateChanged, BotTodosChanged,
     BrowserAction, BrowserState, ChatDelta, ChatItemChanged, CloudProgress, CloudSignedIn, Crew,
-    CrewDeleted, CrewOrder, Delivery, DesktopAwayUse, DesktopState, DeviceList, FolderRecycled,
-    McpOverview, Message, MobilePairRequest, MobileStatus, Question, ReactionChanged, Routine,
-    RoutineRun, ScreenDraft, Task, TextVersion,
+    CrewDeleted, CrewFolds, CrewOrder, Delivery, DesktopAwayUse, DesktopState, DeviceList,
+    FolderRecycled, McpOverview, Message, MobilePairRequest, MobileStatus, Question,
+    ReactionChanged, Routine, RoutineRun, ScreenDraft, Task, TextVersion,
 };
 use botloft_store::Store;
 use tokio::runtime::{Handle, RuntimeFlavor};
@@ -41,6 +41,8 @@ pub enum Event {
     CrewDeleted(CrewDeleted),
     /// The owner arranged the crews again (spec 15.1).
     CrewOrder(CrewOrder),
+    /// The owner folded or opened crews in the sidebar (spec 15.1).
+    CrewFolds(CrewFolds),
     BotChanged(Bot),
     BotDeleted(BotDeleted),
     FolderRecycled(FolderRecycled),

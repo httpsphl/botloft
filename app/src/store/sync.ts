@@ -1,5 +1,6 @@
 // Loading the app store from the daemon and following its notifications.
 
+import { forgetLegacyFolds, legacyFolds } from "../features/crews/collapsed";
 import { forgetLegacyCrewOrder, legacyCrewOrder } from "../features/crews/crewOrder";
 import { type BotloftApi, type ConnectionState, errorText } from "../lib/api";
 import type { Delivery } from "../lib/protocol.gen";
@@ -54,6 +55,23 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
         forgetLegacyCrewOrder();
       },
       // An older daemon keeps no order: this computer's stays.
+      () => {},
+    );
+    // So are the folded crews, the same way.
+    api.call("crews.folds").then(
+      (folds) => {
+        if (!alive) {
+          return;
+        }
+        const legacy = legacyFolds();
+        if (folds.crewIds.length === 0 && legacy.length > 0) {
+          store.getState().foldCrews(legacy);
+        } else {
+          store.setState({ foldedCrews: folds.crewIds });
+        }
+        forgetLegacyFolds();
+      },
+      // An older daemon keeps no folds: this computer's stay.
       () => {},
     );
     const crews = api.call("crews.list").then((list) => {
