@@ -900,7 +900,7 @@ Endpoint: `ws://127.0.0.1:45710/rpc`. Mensagens seguem JSON-RPC 2.0: requests co
 | `crews.findLogo` | `url` (o site da empresa, com ou sem `https://`) | `{candidates: [{mediaType, data, width, height}]}`, as imagens que o site mostra como ícone, a maior primeiro (43.4); corre por fora da fila |
 | `crews.setPaused` | `crewId, paused` | `Crew` |
 | `crews.setAutoMode` | `crewId, enabled` | `Crew`; ligado, todo bot da crew passa ao modo `auto` (cada um reinicia quando nada estiver em andamento, 7.4) e todo bot que entrar depois já nasce nele (`bots.create`, `catalog.add`, o chefe, sugestões aprovadas); desligado, os bots ficam como estão e os novos voltam ao Manual |
-| `crews.setLead` | `crewId, botId` (ou `null`, sem chefe) | `Crew`; o chefe antigo e o novo reiniciam quando nada estiver em andamento (10.2) |
+| `crews.setLead` | `crewId, botId` (ou `null`, sem chefe) | `Crew`; o chefe antigo e o novo reiniciam quando nada estiver em andamento (10.2), e o resumo diário segue o chefe (29.2) |
 | `crews.setWorkFolder` | `crewId, workFolder` (caminho, ou `null` para voltar à `shared\`) | `Crew`; os bots reiniciam na pasta nova quando nada estiver em andamento (5) |
 | `crews.archive` | `crewId` | `Crew` |
 | `crews.unarchive` | `crewId` | `Crew`: volta com os bots e as rotinas arquivados com ela (7.6) |
