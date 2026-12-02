@@ -2,10 +2,9 @@
 // the app's `CrewMark` reads the logo, the phone gets it with the crew.
 
 import { useState } from "react";
-import type { Crew } from "../../lib/protocol.gen";
-import { crewColor, initialOf, inkOn, logoBackdrop } from "./markStyle";
+import { crewColor, initialOf, inkOn, logoBackdrop, type MarkedCrew } from "./markStyle";
 
-export type MarkedCrew = Pick<Crew, "id" | "name" | "color" | "logo" | "logoBackground">;
+export type { MarkedCrew } from "./markStyle";
 
 /** The mark itself, for a logo the caller has: the phone's comes with the crew. */
 export function MarkView({

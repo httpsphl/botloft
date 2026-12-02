@@ -891,6 +891,7 @@ Endpoint: `ws://127.0.0.1:45710/rpc`. Mensagens seguem JSON-RPC 2.0: requests co
 | `crews.logo` | `crewId` | `{mediaType, data}` (PNG em base64) ou `null`; corre por fora da fila (11.1) |
 | `crews.setLogoBackground` | `crewId, background` (`light`, `dark`, `crew`, ou `null` para o automático) | `Crew` |
 | `crews.setWear` | `crewId, wear` (`{hat, glasses, headphones}`) | `Crew`; o que os agentes da equipe vestem no brinquedo, menos os que têm o seu (44.3); recusa a coroa |
+| `crews.useLogoColors` | `crewId` | `Bot[]`, os agentes cuja cor mudou; pinta os agentes da equipe com as cores da logo (44.5); recusa uma equipe sem cores na logo (`logo_no_colors`) e a do Criador |
 | `crews.order` | — | `{crewIds}`: as crews na ordem que o dono deu, primeiro ao último (vazia antes de ele arrumar); uma crew que ela não cita vai no fim, na ordem em que foi feita. Fica em `settings` (`crew_order`) e vai na cópia leve |
 | `crews.setOrder` | `crewIds` | `{crewIds}` como ficou, sem crews que não existem nem repetidas (até 1000); manda `crews.ordered` a todo app e `crews.order` aos celulares ligados |
 | `crews.findLogo` | `url` (o site da empresa, com ou sem `https://`) | `{candidates: [{mediaType, data, width, height}]}`, as imagens que o site mostra como ícone, a maior primeiro (43.4); corre por fora da fila |
@@ -4244,7 +4245,7 @@ Com muitas equipes na lista, achar a de um projeto pelo nome cansa. Cada equipe 
 - `crews.setLogo {crewId, image | null}` normaliza antes de tocar no banco (decodificar leva um momento, e o banco fica livre), grava em `crew_logos` (migration 0054) e manda `crew.changed`. Só equipe ativa.
 - `crews.logo {crewId}` devolve o PNG (equipes arquivadas também, para as Configurações) e corre por fora da fila (11.1).
 - `crews.setLogoBackground {crewId, background | null}` grava `crews.logo_background`.
-- O `Crew` ganha `logo: {tone, updatedAt} | null` (de um `LEFT JOIN`, sem o BLOB) e `logoBackground`.
+- O `Crew` ganha `logo: {tone, updatedAt, palette} | null` (de um `LEFT JOIN`, sem o BLOB; `palette` são as cores para os agentes, 44.5) e `logoBackground`.
 - Apagar a equipe apaga o logo (7.6). A cópia leve leva `crew_logos` (14.2), e a impressão digital do envio automático (27.10) muda quando o logo muda.
 
 ### 43.6 Celular
@@ -4326,13 +4327,15 @@ A chama do Botloft só mudava de cor de um agente para outro: numa lista longa, 
 
 Uma equipe com logo (43) pode dar aos seus agentes as cores da marca.
 
-- **As cores:** quando a equipe ganha um logo, o daemon tira dele até cinco cores: só os pixels visíveis, sem os quase brancos, quase pretos e cinzas (a não ser que o logo seja todo cinza), agrupados em cores próximas e ordenados pela área. Cores muito parecidas viram uma, e cada uma é ajustada para a faixa de luz em que o brinquedo se lê nos dois temas. Ficam com o logo (`crew_logos.palette`) e vão no `Crew.logo` (`palette`).
-- **O uso:** o seletor de cor do agente mostra primeiro as cores da logo da equipe; um agente novo da equipe pega a próxima cor da paleta que a equipe ainda não usa, e depois a paleta geral; o diálogo da equipe tem "Usar as cores da logo", que pinta os agentes dela de uma vez. Agentes que já existem só mudam por esse botão, nunca sozinhos. O Criador continua branco.
+- **As cores:** ao salvar o logo, o normalizador (43.1) tira dele até cinco cores, da maior área para a menor (`logo/palette.rs`). Contam só os pixels sólidos (alfa de 128 para cima), e não os quase brancos (luminosidade HSL acima de 0,92), quase pretos (abaixo de 0,1) e cinzas (saturação abaixo de 0,15). Os tons próximos se juntam: as cores são agrupadas de 16 em 16 por canal e cada grupo entra na primeira cor a menos de 0,1 dele no OKLab, para os degradês e as bordas suaves de uma marca não virarem cores próprias. Uma cor com menos de 3% dos pixels coloridos é um respingo e sai; com menos de 0,5% de pixels coloridos no logo inteiro, eles são só borda, e o logo não dá cores. Cada cor vai para a faixa de luminosidade da paleta geral (de 0,5 a 0,78), em que o brinquedo se lê no tema claro e no escuro, e duas que ficam iguais ao subir ou descer viram uma. **Um logo só de branco, preto e cinza não dá cores:** agentes cinza seriam iguais entre si, então a equipe segue com a paleta geral, e o diálogo diz isso. As cores ficam com o logo (`crew_logos.palette`, migration 0057) e vão no `Crew.logo.palette`; os logos de antes ganham as suas ao ligar o daemon (`mascot::read_palettes`).
+- **Agente novo:** sem cor escolhida, ganha uma cor da logo que nenhum agente do mesmo formato (o chefe conta como a estrela) tem na equipe, a menos usada primeiro e, empatando, a primeira da paleta (`mascot/colors.rs`). Assim dois agentes do mesmo trabalho nunca ficam iguais. Quando todas já estão em agentes do formato dele, pega a próxima da paleta geral, como antes. Vale para todo jeito de criar agente: o diálogo, o catálogo, o chefe, o Criador. Ao criar uma equipe com logo, o chefe, feito antes do logo, é pintado em seguida.
+- **Na tela:** o seletor de cor do agente mostra primeiro "Cores da logo da equipe", no formato dele, e depois a paleta geral (`AgentLookField.tsx`). No diálogo da equipe, com agentes e logo, "Cores da logo" mostra as cores e o botão "Pintar os agentes com elas"; ligado, mostra os agentes como vão ficar e, ao salvar, `crews.useLogoColors` pinta todos pela regra do agente novo, do mais antigo ao mais novo, sempre com uma cor da logo (`CrewLogoColorsField.tsx`). Com um logo novo, ainda não salvo, as cores só saem ao salvar, e o texto diz isso. Os agentes que já existem só mudam por esse botão ou pelo seletor, nunca sozinhos. O Criador continua branco.
 
 ### 44.6 Protocolo e dados
 
 - **Migration 0055:** `bots.shape` (texto; vazio até o daemon dar um), `bots.wear` e `crews.wear` (JSON, como `{"hat":"beret","glasses":"none","headphones":false}`; vazio veste o da equipe, ou nada na equipe). A 0056 apaga os formatos, para o daemon dá-los de novo pelo trabalho.
 - **No protocolo:** `Bot.shape`, `Bot.wear` (`null` veste o da equipe), `Crew.wear`, `bots.create {shape?}`, `bots.setMascot {botId, shape, wear}` (devolve o `Bot`) e `crews.setWear {crewId, wear}` (devolve a `Crew`). Os dois recusam a coroa e a equipe do Criador e mandam `bot.changed` e `crew.changed`.
+- **A paleta da logo:** migration 0057 (`crew_logos.palette`, JSON com as cores `#RRGGBB`; vazio até o daemon ler o logo), `CrewLogo.palette` e `crews.useLogoColors {crewId}`, que devolve os agentes cuja cor mudou e manda um `bot.changed` para cada. Recusa a equipe do Criador e uma equipe sem cores na logo (`reason: logo_no_colors`).
 - **No app:** a lista de formatos (`BOT_SHAPES`, que o TypeScript confere contra `BotShape`) e o que cada agente veste (`wearOf`) ficam em `lib/mascot.ts`; o brinquedo em `features/bots/toy/`.
 
 ### 44.7 Marcos
@@ -4344,5 +4347,5 @@ Uma equipe com logo (43) pode dar aos seus agentes as cores da marca.
 | MS2 | O brinquedo no lugar da chama em todo o app, o Criador na faísca branca, as caras de 44.4, os selos, a chegada, o olhar e a faísca entre agentes | feito |
 | MS2b | A cor e os acessórios no diálogo do agente, e os da equipe no diálogo dela | feito |
 | MS2c | O brinquedo e o mouse; o pelo montado antes, com o app parado; a medição no app de verdade | feito |
-| MS3 | A paleta da logo (44.5) | a fazer |
+| MS3 | A paleta da logo (44.5) | feito |
 | MS4 | O brinquedo no celular, no site e no README; a marca do app (o dono pensa em trocar a chama da logo) | a fazer |

@@ -7,8 +7,10 @@
 use botloft_core::protocol::{BotShape, Crew, Hat, MAKER_CREW, Wear};
 use botloft_store::{Result, Store};
 
+mod colors;
 mod role;
 
+pub use colors::{color_for, painted, read_palettes, shown_shape};
 pub use role::{category_of, shape_for_role, shape_of};
 
 fn is_maker(crew: &Crew) -> bool {

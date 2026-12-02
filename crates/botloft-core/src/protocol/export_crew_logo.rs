@@ -38,4 +38,9 @@ pub(super) fn methods(out: &mut Out) {
         &out.name::<CrewsFindLogoParams>(),
         &out.name::<FoundLogos>(),
     );
+    out.method(
+        method::CREWS_USE_LOGO_COLORS,
+        &out.name::<CrewIdParams>(),
+        &format!("{}[]", out.name::<Bot>()),
+    );
 }

@@ -175,6 +175,8 @@ pub mod method {
     pub const CREWS_SET_LOGO_BACKGROUND: &str = "crews.setLogoBackground";
     /// Looks for the logo on a website; waits for the network (spec 43.4).
     pub const CREWS_FIND_LOGO: &str = "crews.findLogo";
+    /// Paints the crew's agents with its logo's colors (spec 44.5).
+    pub const CREWS_USE_LOGO_COLORS: &str = "crews.useLogoColors";
     /// The order of the crews, the same for every app and the phone (spec 15.1).
     pub const CREWS_ORDER: &str = "crews.order";
     pub const CREWS_SET_ORDER: &str = "crews.setOrder";

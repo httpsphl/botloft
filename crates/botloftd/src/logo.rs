@@ -1,7 +1,8 @@
 //! Turns a picture into a crew logo (spec 43.2): whatever comes in, from the
 //! owner, a website or an agent, Botloft keeps a PNG at most 256 px on its
-//! longer side, a small copy for the phone, and how the picture sits on a
-//! background. SVG is never decoded here: the app draws it first.
+//! longer side, a small copy for the phone, how the picture sits on a
+//! background, and its colors for the crew's agents (palette.rs, spec 44.5).
+//! SVG is never decoded here: the app draws it first.
 
 use std::io::Cursor;
 
@@ -92,6 +93,7 @@ pub fn normalize(bytes: &[u8]) -> Result<LogoPictures, LogoError> {
         }
     }
     Ok(LogoPictures {
+        palette: palette::palette_of(&image),
         image: png(&image),
         thumb,
         tone,
@@ -196,6 +198,7 @@ fn png(picture: &RgbaImage) -> Vec<u8> {
 }
 
 pub mod find;
+pub mod palette;
 
 #[cfg(test)]
 mod tests;

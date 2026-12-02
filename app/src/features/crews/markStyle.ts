@@ -2,7 +2,17 @@
 // or the first letter of its name in its color. Crews without a color get
 // one of the palette's, the same every time, so every mark has one.
 
-import { AVATAR_PALETTE, type Crew, type LogoBackground } from "../../lib/protocol.gen";
+import {
+  AVATAR_PALETTE,
+  type Crew,
+  type CrewLogo,
+  type LogoBackground,
+} from "../../lib/protocol.gen";
+
+/** What a crew's mark needs: its logo's tone and time, not the logo's colors. */
+export type MarkedCrew = Pick<Crew, "id" | "name" | "color" | "logoBackground"> & {
+  logo: Pick<CrewLogo, "tone" | "updatedAt"> | null;
+};
 
 /** The light and dark backgrounds of a logo, the same in both themes. */
 export const LIGHT_TILE = "#FFFFFF";
@@ -48,7 +58,7 @@ export function inkOn(color: string): string {
  * square.
  */
 export function logoBackdrop(
-  crew: Pick<Crew, "id" | "color" | "logo" | "logoBackground">,
+  crew: Pick<MarkedCrew, "id" | "color" | "logo" | "logoBackground">,
 ): string | null {
   const chosen: LogoBackground | null = crew.logoBackground;
   if (chosen === "light") {

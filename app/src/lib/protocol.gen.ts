@@ -139,7 +139,13 @@ export type CrewLogo = { tone: LogoTone,
  * Unix time in milliseconds of the picture's last change: a new value
  * means a new picture.
  */
-updatedAt: number, };
+updatedAt: number, 
+/**
+ * The logo's colors for the crew's agents, `#RRGGBB`, the largest area
+ * first, at most five, each set to a lightness the toys read at in both
+ * themes (spec 44.5). Empty for a logo of only white, black and gray.
+ */
+palette: Array<string>, };
 
 /**
  * A picture as bytes, both ways: what the owner sends and what
@@ -4023,6 +4029,7 @@ export interface RpcMethods {
   "crews.logo": { params: CrewIdParams; result: LogoImage | null };
   "crews.setLogoBackground": { params: CrewsSetLogoBackgroundParams; result: Crew };
   "crews.findLogo": { params: CrewsFindLogoParams; result: FoundLogos };
+  "crews.useLogoColors": { params: CrewIdParams; result: Bot[] };
   "crews.order": { params: undefined; result: CrewOrder };
   "crews.setOrder": { params: CrewOrder; result: CrewOrder };
   "bots.setMascot": { params: BotsSetMascotParams; result: Bot };

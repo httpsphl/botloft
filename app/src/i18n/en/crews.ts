@@ -92,6 +92,15 @@ export const crews = {
     },
     failed: "Could not save the logo",
   },
+  logoColors: {
+    title: "Logo colors",
+    colors: "Colors from the logo",
+    paint: "Paint the agents with them",
+    hint: "New agents of this crew get these colors. The ones already here change only from here.",
+    willPaint: "On save, the agents look like this.",
+    willPaintNew: "On save, the agents get the new logo's colors.",
+    none: "This logo has only white, black or gray: the agents keep the usual colors.",
+  },
   dialog: {
     color: "Color",
     noColor: "No color",

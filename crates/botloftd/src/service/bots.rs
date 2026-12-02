@@ -117,13 +117,16 @@ pub(crate) fn insert(
 ) -> ApiResult<BotRecord> {
     let handle = slug::slugify(&new.name, "bot");
     ensure_handle_free(store, &crew.id, &handle, None)?;
-    let color = match new.color {
-        Some(color) => color,
-        None => avatar::palette_color(store.count_bots(&crew.id)?).to_owned(),
-    };
     let shape = new
         .shape
         .unwrap_or_else(|| crate::mascot::shape_for(crew, &new.name, &new.role));
+    let color = match new.color {
+        Some(color) => color,
+        None => {
+            let shown = crate::mascot::shown_shape(crew, &id, Some(shape));
+            crate::mascot::color_for(store, crew, shown)?
+        }
+    };
     let slug = pick_slug(&handle, |candidate| {
         Ok(candidate == SHARED_DIR
             || store.bot_slug_exists(&crew.id, candidate)?
