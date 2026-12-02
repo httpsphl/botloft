@@ -94,7 +94,7 @@ export function TerminalPanel({ bot, onClose }: { bot: Bot; onClose(): void }) {
               {[0, 1, 2].map((dot) => (
                 <span key={dot} aria-hidden className="terminal-light" />
               ))}
-              <span className="ml-2 truncate text-[11px]">{t.title(bot.name)}</span>
+              <span className="ml-2 truncate text-xs">{t.title(bot.name)}</span>
             </div>
             <div
               ref={screen}

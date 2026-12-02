@@ -31,7 +31,7 @@ function Chips<T extends string>({
           onClick={() => set(value)}
           className={`rounded-lg border px-2 py-1 text-xs ${
             value === now
-              ? "border-accent bg-accent text-white"
+              ? "border-ink bg-ink text-canvas"
               : "border-line-strong text-ink-soft hover:text-ink"
           }`}
         >

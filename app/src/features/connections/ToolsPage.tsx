@@ -82,7 +82,7 @@ export function ToolsPage() {
             value={query}
             placeholder={p.search}
             onChange={(event) => setQuery(event.target.value)}
-            className="h-9 w-full rounded-full border border-transparent bg-sunken pr-4 pl-9 text-ink text-sm outline-none transition-colors placeholder:text-muted focus:border-line-strong focus:bg-panel"
+            className="h-9 w-full rounded-full border border-transparent bg-sunken pr-4 pl-9 text-ink text-sm outline-none transition-colors placeholder:text-muted focus:border-accent focus:bg-panel"
           />
         </label>
         <Menu

@@ -82,7 +82,7 @@ export function Select<T extends string>({
             setOpen(true);
           }
         }}
-        className="flex h-8 w-full items-center justify-between gap-2 rounded-lg border border-line-strong bg-panel px-3 text-left text-sm hover:bg-sunken"
+        className="flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-field-line bg-panel px-3 text-left text-sm hover:bg-sunken"
       >
         <span className="truncate">{chosen?.label}</span>
         <ChevronDown

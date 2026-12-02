@@ -120,7 +120,7 @@ export function AgentLookField({
               onClick={() => onWear(option.own ? (wear ?? crew?.wear ?? NO_WEAR) : null)}
               className={`rounded-lg border px-2.5 py-1 text-xs ${
                 (wear !== null) === option.own
-                  ? "border-accent bg-accent text-white"
+                  ? "border-ink bg-ink text-canvas"
                   : "border-line-strong text-ink-soft hover:text-ink"
               }`}
             >

@@ -161,7 +161,7 @@ export function AgencyGrid({
             onChange={(event) => setQuery(event.target.value)}
             aria-label={t.catalog.search}
             placeholder={t.catalog.search}
-            className="h-10 w-full rounded-full border border-transparent bg-sunken pr-4 pl-10 text-ink text-sm outline-none transition-colors placeholder:text-muted focus:border-line-strong focus:bg-panel"
+            className="h-10 w-full rounded-full border border-transparent bg-sunken pr-4 pl-10 text-ink text-sm outline-none transition-colors placeholder:text-muted focus:border-accent focus:bg-panel"
           />
         </label>
         <fieldset

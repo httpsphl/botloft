@@ -33,7 +33,7 @@ export function Switch({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`relative h-5 w-9 shrink-0 rounded-full transition-colors duration-200 disabled:opacity-45 ${
-        checked ? "bg-accent" : "bg-line-strong"
+        checked ? "bg-accent" : "bg-field-line"
       } ${className}`}
     >
       <span
