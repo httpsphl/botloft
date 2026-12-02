@@ -101,7 +101,7 @@ export function LogoSiteSearch({
                   aria-label={words.site.use(size)}
                   title={words.site.use(size)}
                   onClick={() => void pick(candidate)}
-                  className="flex flex-col items-center gap-1 rounded-lg p-1.5 text-muted text-[11px] hover:bg-panel hover:text-ink"
+                  className="flex flex-col items-center gap-1 rounded-lg p-1.5 text-muted text-xs hover:bg-panel hover:text-ink"
                 >
                   <span className="grid size-12 place-items-center overflow-hidden rounded-[10px] bg-white ring-1 ring-black/10">
                     <img

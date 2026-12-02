@@ -48,7 +48,7 @@ export function WorkFolderField({
       <legend className="mb-1 font-medium text-ink-soft text-sm">{words.folder}</legend>
       <div className="flex items-center gap-2">
         <p
-          className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg border border-line-strong bg-canvas px-2.5 text-sm"
+          className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg border border-field-line bg-canvas px-2.5 text-sm"
           title={value ?? undefined}
         >
           <Folder aria-hidden size={15} className="shrink-0 text-muted" />

@@ -38,6 +38,10 @@
   --sunken: #e9e9e5;
   --line: #d8d8d2;
   --line-strong: #b5b5ae;
+  /* The edge of a field, a select or a switch that is off: 3:1 or more on
+     the backgrounds they sit on, so the owner sees where to type or click
+     (spec 15.3). Lines that only separate keep the lighter ones above. */
+  --field-line: #898984;
   --ink: #121212;
   --ink-soft: #3b3b38;
   --muted: #5f5f59;
@@ -80,6 +84,15 @@
   --terminal-muted: #9c9c94;
   --terminal-ok: #6fd49a;
   --terminal-danger: #ff8a7e;
+  /* What fills an agent's conversation (overview/parts.ts, spec 33.3):
+     the mascots' palette, deeper here so each part holds 3:1 on the panel. */
+  --part-instructions: #64748b;
+  --part-tools: #d4522a;
+  --part-connected: #1f9d55;
+  --part-memory: #7c5cfa;
+  --part-skills: #b27a00;
+  --part-agents: #0f9e8a;
+  --part-other: #8a5a3b;
 }
 
 [data-theme="dark"] {
@@ -89,6 +102,7 @@
   --sunken: #1c1c1c;
   --line: #262626;
   --line-strong: #3b3b3b;
+  --field-line: #6a6a68;
   --ink: #eeeeea;
   --ink-soft: #c6c6c0;
   --muted: #8c8c86;
@@ -108,6 +122,13 @@
   --avatar-edge: rgb(255 255 255 / 0.14);
   --lift: rgb(0 0 0 / 0.5);
   --scrim: rgb(0 0 0 / 0.6);
+  --part-instructions: #8c9bb0;
+  --part-tools: #ff7a59;
+  --part-connected: #3fbf6f;
+  --part-memory: #a48bff;
+  --part-skills: #ffc857;
+  --part-agents: #3dd9c1;
+  --part-other: #b07a54;
 }
 
 @theme inline {
@@ -116,6 +137,7 @@
   --color-sunken: var(--sunken);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-field-line: var(--field-line);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-muted: var(--muted);

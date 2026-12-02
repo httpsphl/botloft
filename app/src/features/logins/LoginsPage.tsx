@@ -49,7 +49,7 @@ export function LoginsPage() {
             placeholder={t.placeholder}
             aria-label={t.address}
             disabled={list?.window != null}
-            className="h-9 w-full rounded-full border border-transparent bg-sunken px-4 text-ink text-sm outline-none transition-colors placeholder:text-muted focus:border-line-strong focus:bg-panel"
+            className="h-9 w-full rounded-full border border-transparent bg-sunken px-4 text-ink text-sm outline-none transition-colors placeholder:text-muted focus:border-accent focus:bg-panel"
           />
         </label>
         <Button

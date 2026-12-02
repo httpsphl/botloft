@@ -47,7 +47,7 @@ describe("the home", () => {
     // The name is on the line above: the card says only what is asked.
     expect(within(requests[0] as HTMLElement).getByText("Run a command")).toBeDefined();
     expect(within(requests[0] as HTMLElement).getByText("npm test")).toBeDefined();
-    expect(screen.getByText("2 things wait for you")).toBeDefined();
+    expect(screen.getByText("2 things wait for you", { selector: "header p" })).toBeDefined();
 
     fireEvent.click(within(requests[0] as HTMLElement).getByRole("button", { name: "Allow" }));
     await waitFor(() => expect(answered(fake)[0]).toMatchObject({ allow: true }));
@@ -110,7 +110,7 @@ describe("the home", () => {
     expect(within(card).getByText("To open the pull request")).toBeDefined();
     // The key is pasted only in the chat's card: nothing to type here.
     expect(card.querySelector("input")).toBeNull();
-    expect(screen.getByText("1 thing waits for you")).toBeDefined();
+    expect(screen.getByText("1 thing waits for you", { selector: "header p" })).toBeDefined();
 
     // Answered in the chat, it goes; one that comes while the home is open shows.
     await act(async () => {

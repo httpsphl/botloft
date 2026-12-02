@@ -44,7 +44,7 @@ function Frame({
 }
 
 const control =
-  "w-full rounded-lg border border-line-strong bg-panel px-3 text-ink text-sm outline-none transition-colors placeholder:text-muted focus:border-accent";
+  "w-full rounded-lg border border-field-line bg-panel px-3 text-ink text-sm outline-none transition-colors placeholder:text-muted focus:border-accent";
 
 export function TextField({
   label,

@@ -79,7 +79,7 @@ export function CrewAgentColorsField({
             onClick={() => onPaint(option.value)}
             className={`rounded-lg border px-2.5 py-1 text-xs ${
               chosen === option.value
-                ? "border-accent bg-accent text-white"
+                ? "border-ink bg-ink text-canvas"
                 : "border-line-strong text-ink-soft hover:text-ink"
             }`}
           >

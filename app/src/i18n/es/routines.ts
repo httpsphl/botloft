@@ -8,7 +8,7 @@ export const routines: Messages["routines"] = {
   empty: (bot: string) => `${bot} todavía no tiene rutinas.`,
   emptyHint: (bot: string) =>
     `Una rutina hace que ${bot} trabaje solo a horas fijas, como "días laborables a las 09:00", y el resultado aparece en el chat.`,
-  crewEmpty: "Ningún agente de este equipo tiene rutinas todavía. Abre un agente para crear una.",
+  crewEmpty: "Ningún agente de este equipo tiene rutinas todavía.",
   newRoutine: "Nueva rutina",
   toggle: (name: string) => `${name} encendida o apagada`,
   runNow: "Ejecutar ahora",
@@ -23,6 +23,23 @@ export const routines: Messages["routines"] = {
   today: (time: string) => `hoy a las ${time}`,
   tomorrow: (time: string) => `mañana a las ${time}`,
   onDay: (day: string, time: string) => `${day} a las ${time}`,
+  runs: {
+    open: "Ejecuciones",
+    title: (name: string) => `Ejecuciones de ${name}`,
+    empty: "Todavía no se ejecutó.",
+    failedToLoad: "No se pudieron leer las ejecuciones",
+    queued: "Ejecutándose",
+    done: "Salió bien",
+    nothingNew: "No encontró nada nuevo",
+    failed: "Falló",
+    overlap: "Omitida: la anterior todavía no había terminado",
+    bot_paused: "Omitida: el agente estaba en pausa",
+    too_soon: "Omitida: llegó menos de 5 minutos después de la anterior",
+    missed: (count: number) =>
+      count === 1
+        ? "Omitida: la computadora estaba apagada"
+        : `${count} veces omitida: la computadora estaba apagada`,
+  },
   last: {
     queued: "Ejecutándose ahora",
     done: "La última salió bien",
@@ -48,7 +65,7 @@ export const routines: Messages["routines"] = {
     of: (bot) => `Rutinas de ${bot}`,
     emptyTitle: "Aún no hay rutinas",
     emptyBody:
-      "Una rutina hace que un agente trabaje solo a horas fijas. Pídeselo a un agente en el chat, o abre la pestaña Rutinas de un agente.",
+      "Una rutina hace que un agente trabaje solo a horas fijas. Crea una aquí o pídesela a un agente en el chat.",
   },
   when: {
     everyDay: (time: string) => `Todos los días a las ${time}`,
@@ -57,7 +74,7 @@ export const routines: Messages["routines"] = {
     days: (days: string, time: string) => `${days} a las ${time}`,
     everyMinutes: (count: number) => (count === 1 ? "Cada minuto" : `Cada ${count} minutos`),
     everyHours: (count: number) => (count === 1 ? "Cada hora" : `Cada ${count} horas`),
-    cron: (expr: string) => `Cron: ${expr}`,
+    cron: "Horario personalizado",
     signal: (name: string) => `Cuando un agente avise “${name}”`,
     manual: "Cuando hagas clic",
     waitFile: (file) => `Cuando aparezca ${file}`,
@@ -87,6 +104,7 @@ export const routines: Messages["routines"] = {
   },
   dialog: {
     newTitle: (bot: string) => `Nueva rutina para ${bot}`,
+    agent: "Agente",
     editTitle: (name: string) => `Editar ${name}`,
     name: "Nombre",
     namePlaceholder: "Resumen de la mañana",

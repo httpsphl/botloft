@@ -3,16 +3,19 @@
 
 import type { ContextPart, ContextPartKind, ContextUsage } from "../../lib/protocol.gen";
 
-/** One color per part, from the mascots' palette, the same in both themes. */
+/**
+ * One color per part, from the mascots' palette (index.css): as they are on
+ * the dark theme, deeper on the light one, so each holds 3:1 on the panel.
+ */
 export const PART_COLORS: Record<ContextPartKind, string> = {
   messages: "var(--work)",
-  instructions: "#8C9BB0",
-  tools: "#FF7A59",
-  connected_tools: "#3FBF6F",
-  memory: "#A48BFF",
-  skills: "#FFC857",
-  agents: "#3DD9C1",
-  other: "#B07A54",
+  instructions: "var(--part-instructions)",
+  tools: "var(--part-tools)",
+  connected_tools: "var(--part-connected)",
+  memory: "var(--part-memory)",
+  skills: "var(--part-skills)",
+  agents: "var(--part-agents)",
+  other: "var(--part-other)",
   buffer: "var(--line-strong)",
 };
 
