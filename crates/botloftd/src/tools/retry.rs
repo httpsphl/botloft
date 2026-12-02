@@ -49,10 +49,7 @@ pub(super) fn call(daemon: &Daemon, caller: &BotId, args: Args) -> Result<Value,
     let store = daemon.store();
     let (crew, _) = bots::active(&store, caller).map_err(explain)?;
     if !lead::is_lead(&crew, caller) {
-        return Err(
-            "only the crew's chief can have a bot try again; tell the chief with send_message"
-                .to_owned(),
-        );
+        return Err(lead::not_the_chief(&crew, "have a bot try again"));
     }
     let target = store
         .bots(Some(&crew.id), false)

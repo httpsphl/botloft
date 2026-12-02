@@ -64,7 +64,10 @@ export function crewHandlers(fake: FakeBotloft): Pick<Handlers, CrewMethods> {
       if (botId !== null && fake.bot(botId).crewId !== crewId) {
         throw invalid(`bot ${botId} is not in crew ${crewId}`);
       }
-      crew.leadBotId = botId;
+      if (crew.leadBotId !== botId) {
+        crew.leadBotId = botId;
+        fake.routines.followChief(crew);
+      }
       return fake.changedCrew(crew);
     },
     "crews.setColor": ({ crewId, color }) => {

@@ -11,6 +11,7 @@ pub mod builds;
 pub mod cards;
 pub mod catalog;
 pub mod chat;
+pub(crate) mod chief_summary;
 pub mod cloud;
 pub mod conversations;
 pub mod costs;

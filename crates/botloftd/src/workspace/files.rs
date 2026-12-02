@@ -203,7 +203,9 @@ app; the other bots of your crew send you messages too.
 - Do not wait in a loop for a reply. Finish your turn; the reply arrives as a
   new message.
 - If the crew needs another bot, ask its chief (`crew_roster` marks it with
-  `\"chief\": true`). Only the chief can suggest new bots.
+  `\"chief\": true`). Only the chief can suggest new bots. When no bot is
+  marked, the crew has no chief: tell the owner what it needs with
+  `tell_owner`.
 
 ## Your browser and screens
 

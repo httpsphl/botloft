@@ -350,6 +350,11 @@ pub struct BotsCreateParams {
     #[serde(default)]
     #[cfg_attr(test, ts(optional))]
     pub agent: Option<AgentKind>,
+    /// `true` makes it the crew's chief from its first start; the chief
+    /// before it, if any, stops leading (spec 10.2).
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub lead: Option<bool>,
 }
 
 /// Fields left out stay unchanged.

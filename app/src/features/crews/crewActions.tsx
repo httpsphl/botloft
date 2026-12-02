@@ -1,5 +1,6 @@
 import {
   Archive,
+  Crown,
   FolderInput,
   FolderOpen,
   type LucideIcon,
@@ -21,10 +22,11 @@ import { attempt } from "../../ui/toast";
 import { BotDialog } from "../bots/BotDialog";
 import { BotAgencyDialog } from "../catalog/BotAgencyDialog";
 import { useFoldersHere } from "../files/fileActions";
+import { ChiefDialog } from "./ChiefDialog";
 import { CrewDialog } from "./CrewDialog";
 import { DeleteCrew } from "./DeleteCrew";
 
-type Open = "bot" | "agency" | "rename" | "archive" | "delete" | { move: string } | null;
+type Open = "bot" | "agency" | "rename" | "chief" | "archive" | "delete" | { move: string } | null;
 
 export interface CrewActions {
   /** A new bot in the crew. */
@@ -91,6 +93,8 @@ export function useCrewActions(crew: Crew): CrewActions {
     dialogs = <BotAgencyDialog crew={crew} onClose={close} />;
   } else if (open === "rename") {
     dialogs = <CrewDialog crew={crew} onClose={close} />;
+  } else if (open === "chief") {
+    dialogs = <ChiefDialog crew={crew} onClose={close} />;
   } else if (open === "archive") {
     dialogs = (
       <Confirm
@@ -138,6 +142,8 @@ export function useCrewActions(crew: Crew): CrewActions {
       : { label: words.pause, icon: Pause, onSelect: () => setPaused(true) },
     items: [
       { label: t.crews.edit, icon: Pencil, onSelect: () => setOpen("rename") },
+      // Who leads it, nobody or a new agent (spec 10.2).
+      { label: t.crews.chief.open, icon: Crown, onSelect: () => setOpen("chief") },
       // A server's folders are not this computer's to open or pick.
       ...(openFolder
         ? [

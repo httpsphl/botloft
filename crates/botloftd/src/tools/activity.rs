@@ -63,10 +63,7 @@ pub(super) fn call(daemon: &Daemon, bot: &BotId, args: Args) -> Result<Value, St
     }
     let (crew, me) = bots::active(&daemon.store(), bot).map_err(explain)?;
     if !lead::is_lead(&crew, &me.id) {
-        return Err(
-            "only the crew's chief can read the crew's activity; ask the chief with send_message"
-                .to_owned(),
-        );
+        return Err(lead::not_the_chief(&crew, "read the crew's activity"));
     }
     let crew_bots = bots::list(
         daemon,

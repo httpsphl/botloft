@@ -18,6 +18,7 @@ import { notifyError } from "../../ui/toast";
 import { useCatalog } from "../catalog/useCatalog";
 import { AutoModeSwitch } from "./AutoModeSwitch";
 import { addTemplateBots } from "./addTemplateBots";
+import { useChiefChoice } from "./ChiefChoice";
 import { CrewAgentColorsField } from "./CrewAgentColorsField";
 import { CrewColorField } from "./CrewColorField";
 import { CrewLogoField, type LogoDraft } from "./CrewLogoField";
@@ -71,6 +72,8 @@ export function CrewDialog({
   const { roles, failed: catalogFailed } = useCatalog(!crew);
   const [template, setTemplate] = useState<CrewTemplate | null | undefined>(start);
   const loading = !crew && roles === null && !catalogFailed;
+  // Who leads a crew that exists (spec 10.2); a new one starts with its chief.
+  const chief = useChiefChoice(crew, onClose);
   const choosing = !crew && template === undefined && roles !== null;
 
   const pick = (picked: CrewTemplate) => {
@@ -80,8 +83,15 @@ export function CrewDialog({
     setGoal(item.goal);
   };
 
-  const submit = async (event: FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
+    // Leaving the crew without a chief asks first, saying what it loses.
+    if (!chief.asks(save)) {
+      void save();
+    }
+  };
+
+  const save = async () => {
     setBusy(true);
     setError(null);
     try {
@@ -128,6 +138,10 @@ export function CrewDialog({
         if (saved.leadBotId) {
           selectBot(saved.leadBotId);
         }
+      }
+      // A new agent as chief: its form takes over and closes the dialog.
+      if (await chief.apply()) {
+        return;
       }
       onClose();
     } catch (failure) {
@@ -193,6 +207,9 @@ export function CrewDialog({
   };
 
   const formId = "crew-form";
+  if (chief.dialog) {
+    return chief.dialog;
+  }
   return (
     <Dialog
       title={crew ? t.crews.dialog.editTitle : choosing ? t.crewTemplates.title : t.crews.newCrew}
@@ -253,6 +270,7 @@ export function CrewDialog({
         />
         {crew && <CrewAgentColorsField crew={crew} draft={logo} paint={paint} onPaint={setPaint} />}
         <CrewWearField value={wear} onChange={setWear} />
+        {chief.field}
         {!crew && (
           <>
             <TextArea

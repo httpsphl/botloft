@@ -37,6 +37,7 @@ fn add_bot(daemon: &Daemon) -> BotId {
             shape: None,
             model: None,
             agent: None,
+            lead: None,
         },
     )
     .expect("bot")

@@ -52,6 +52,7 @@ async fn codex_bot() -> Codex {
             shape: None,
             model: None,
             agent: Some(AgentKind::Codex),
+            lead: None,
         },
     )
     .expect("codex bot");

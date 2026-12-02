@@ -106,9 +106,6 @@ fn chief_only(daemon: &Daemon, bot: &BotId) -> Result<(), String> {
     if lead::is_lead(&crew, bot) || crate::service::maker::is_maker_crew(&crew) {
         Ok(())
     } else {
-        Err(
-            "only the crew's chief can read the bot catalog; ask the chief with send_message"
-                .to_owned(),
-        )
+        Err(lead::not_the_chief(&crew, "read the bot catalog"))
     }
 }

@@ -95,6 +95,31 @@ fn routines_come_due_and_keep_their_schedule() {
 }
 
 #[test]
+fn a_routine_moves_to_another_bot_with_its_runs() {
+    let fx = Fixture::new();
+    let summary = routine(&fx, 100);
+    fx.store.insert_routine(&summary).expect("insert");
+    fx.store
+        .insert_run(&run(&summary, RunStatus::Done, None))
+        .expect("run");
+    let (scout, writer) = (&fx.bots[0].id, &fx.bots[1].id);
+    fx.store
+        .move_routine(&summary.id, writer, 400)
+        .expect("move");
+    assert!(
+        fx.store
+            .routines(Some(scout), false)
+            .expect("list")
+            .is_empty()
+    );
+    let moved = fx.store.routines(Some(writer), false).expect("list");
+    assert_eq!(moved.len(), 1);
+    assert_eq!(moved[0].updated_at, 400);
+    assert_eq!(moved[0].next_run_at, Some(100));
+    assert!(moved[0].last_run.is_some());
+}
+
+#[test]
 fn a_run_is_saved_with_its_message_and_ends_once() {
     let fx = Fixture::new();
     let routine = routine(&fx, 100);

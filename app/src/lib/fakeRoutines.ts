@@ -3,9 +3,18 @@
 // `signal` playing a bot's `send_signal` (spec 20.13). The schedule itself
 // is the daemon's business and is not played here.
 
+import { isDailySummary } from "./dailySummary";
 import type { FakeBotloft, Handlers } from "./fake";
 import { conflict, invalid, notFound, slugify } from "./fakeRules";
-import type { BotId, Routine, RoutineId, RoutineRun, RunSignal, Schedule } from "./protocol.gen";
+import type {
+  BotId,
+  Crew,
+  Routine,
+  RoutineId,
+  RoutineRun,
+  RunSignal,
+  Schedule,
+} from "./protocol.gen";
 
 const HOUR = 60 * 60_000;
 
@@ -140,6 +149,32 @@ export class FakeRoutines {
     this.fake.emit({ name: "routine.run", params: run });
     this.changed(routine);
     return run;
+  }
+
+  /**
+   * The daily summary follows the chief (spec 29.2): to the crew's chief as
+   * it is, or turned off while the crew has none.
+   */
+  followChief(crew: Crew): void {
+    const inCrew = (botId: BotId) => this.fake.bots.get(botId)?.crewId === crew.id;
+    for (const routine of this.routines.values()) {
+      if (routine.archivedAt !== null || !inCrew(routine.botId) || !isDailySummary(routine)) {
+        continue;
+      }
+      if (crew.leadBotId === null) {
+        if (!routine.enabled) {
+          continue;
+        }
+        routine.enabled = false;
+        routine.nextRunAt = null;
+      } else if (routine.botId === crew.leadBotId) {
+        continue;
+      } else {
+        routine.botId = crew.leadBotId;
+      }
+      routine.updatedAt = this.fake.now;
+      this.changed(routine);
+    }
   }
 
   private routine(id: RoutineId, active = true): Routine {

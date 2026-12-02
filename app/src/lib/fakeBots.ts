@@ -25,7 +25,7 @@ export function botHandlers(fake: FakeBotloft): Pick<Handlers, BotMethods> {
       }
       return fake.activeBots(crewId);
     },
-    "bots.create": ({ crewId, name, role, instructions, color, shape, model, agent }) => {
+    "bots.create": ({ crewId, name, role, instructions, color, shape, model, agent, lead }) => {
       const crew = fake.crew(crewId);
       const checked = checkName(name);
       const handle = fake.handle(checked, crewId);
@@ -75,7 +75,14 @@ export function botHandlers(fake: FakeBotloft): Pick<Handlers, BotMethods> {
         archivedAt: null,
       };
       fake.bots.set(bot.id, bot);
-      return fake.changedBot(bot);
+      const made = fake.changedBot(bot);
+      if (lead) {
+        // The crew's chief from its first start; the one before stops.
+        crew.leadBotId = bot.id;
+        fake.routines.followChief(crew);
+        fake.changedCrew(crew);
+      }
+      return made;
     },
     "bots.update": ({ botId, name, role, instructions, color, allowedCommands, planFirst }) => {
       const bot = fake.bot(botId);
@@ -211,10 +218,11 @@ export function botHandlers(fake: FakeBotloft): Pick<Handlers, BotMethods> {
         bot.archivedAt = fake.now;
         bot.state = "archived";
         fake.changedBot(bot);
-        // An archived chief leaves its crew without one.
+        // An archived chief leaves its crew without one, its summary off.
         const crew = fake.crews.get(bot.crewId);
         if (crew?.leadBotId === botId) {
           crew.leadBotId = null;
+          fake.routines.followChief(crew);
           fake.changedCrew(crew);
         }
       }

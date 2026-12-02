@@ -95,6 +95,35 @@ export const crews = {
     },
     failed: "Could not save the logo",
   },
+  /** Who leads the crew (spec 10.2): one of its agents, nobody, or a new agent. */
+  chief: {
+    open: "Chief…",
+    title: "Crew chief",
+    field: "Chief",
+    hint: "The chief plans the work, hands it out and suggests new agents.",
+    none: "No chief",
+    noneHint: "The crew keeps working, and what the chief did comes to you.",
+    createNew: "A new agent as chief…",
+    newHint: "After saving, you write who the new chief is.",
+    failed: "Could not change the chief",
+    /** Asked before the crew is left without a chief. */
+    lose: {
+      title: (crew: string) => `${crew} will be left without a chief`,
+      intro: "The crew keeps working, but without a chief:",
+      plan: "Nobody plans or hands out the work: each agent does what you or another agent asks.",
+      failures:
+        "When an agent fails, only you hear of it, in its chat and in the notifications. Nobody has it try again.",
+      newAgents:
+        "No agent suggests new agents or changes another agent or the crew's logo: that is up to you.",
+      summary: "The daily summary stops until the crew has a chief again.",
+      autoMode:
+        "Automatic mode stays on: the agents still work without asking, but nobody coordinates them.",
+      back: "You can give the crew a chief again whenever you want, from its menu.",
+      confirm: "Leave without a chief",
+      delete: "Delete anyway",
+      archive: "Archive anyway",
+    },
+  },
   agentColors: {
     title: "Agents' colors",
     colors: "Colors from the logo",

@@ -79,6 +79,11 @@ describe("an agent's right-click menu", () => {
     const dialog = screen.getByRole("dialog", { name: "Archive Scout?" });
     expect(sidebar().contains(dialog)).toBe(false);
     fireEvent.click(within(dialog).getByRole("button", { name: "Archive agent" }));
+    // Scout leads the crew: one more question says what Ops loses (spec 10.2).
+    const chiefless = await screen.findByRole("dialog", {
+      name: "Ops will be left without a chief",
+    });
+    fireEvent.click(within(chiefless).getByRole("button", { name: "Archive anyway" }));
     await waitFor(() =>
       expect(within(sidebar()).queryByRole("button", { name: /Scout/ })).toBeNull(),
     );
