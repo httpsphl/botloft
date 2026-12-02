@@ -14,6 +14,7 @@ import { useBotActions } from "../bots/botActions";
 import { ChiefBadge, isChief } from "../bots/ChiefBadge";
 import { ListAvatar } from "../bots/ListAvatar";
 import { START_PLAN_TOOL } from "../chat/StartPlanCard";
+import { progressOf, stepText } from "../chat/todos";
 import { toolAction, toolTitle } from "../chat/toolNames";
 import { SidebarConversations } from "./SidebarConversations";
 import { row } from "./SidebarPages";
@@ -65,7 +66,8 @@ export const Conversation = memo(function Conversation({ bot, crew }: { bot: Bot
           <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs">
             <BotStateBadge bot={bot} crewPaused={crew.paused} compact />
             <span className={`min-w-0 flex-1 truncate ${unread ? "text-ink" : "text-muted"}`}>
-              {activity ? activityText(activity, t) : bot.role || t.crews.sidebar.noMessages}
+              {stepLine(bot, t) ??
+                (activity ? activityText(activity, t) : bot.role || t.crews.sidebar.noMessages)}
             </span>
             {unread && <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-accent" />}
           </span>
@@ -85,6 +87,19 @@ export const Conversation = memo(function Conversation({ bot, crew }: { bot: Bot
     </li>
   );
 });
+
+/**
+ * What an agent at work is on, from its list of steps (spec 45.4): how many
+ * are done and the step under way, "2/7 · Running the tests". `null` when it
+ * is not working or no step is under way.
+ */
+export function stepLine(bot: Bot, t: Messages): string | null {
+  if (bot.state !== "busy") {
+    return null;
+  }
+  const { done, total, current } = progressOf(bot.todos);
+  return current ? t.todos.line(done, total, stepText(current)) : null;
+}
 
 /**
  * The conversation-list line, worded here in the owner's language from what

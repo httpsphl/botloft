@@ -1,6 +1,7 @@
 // The conversation an agent's chat is on (spec 40.7), and the agent as
-// that conversation sees it: its state, context and background tasks are
-// the conversation's, while the agent's own are the summary of all.
+// that conversation sees it: its state, context, background tasks and list
+// of steps are the conversation's, while the agent's own are the summary of
+// all.
 
 import { useEffect, useMemo } from "react";
 import { mainConversationOf } from "../../lib/conversations";
@@ -32,6 +33,7 @@ export function useSeat(agent: Bot): { bot: Bot; seat: ChatSeat } {
       generation: conversation.generation,
       context: conversation.context,
       background: conversation.background,
+      todos: conversation.todos,
     };
   }, [agent, conversation]);
   return { bot, seat };

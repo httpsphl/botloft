@@ -57,6 +57,7 @@ import {
   PROTOCOL_VERSION,
   type Settings,
   type SystemStatus,
+  type TodoItem,
 } from "./protocol.gen";
 import type {
   ConnectionState,
@@ -245,6 +246,13 @@ export class FakeBotloft implements BotloftApi {
   setBackground(botId: BotId, tasks: BackgroundTask[]): void {
     this.bot(botId).background = tasks;
     this.emit({ name: "bot.background", params: { botId, tasks } });
+    this.conversations.mainChanged(botId);
+  }
+
+  /** The steps the bot keeps for what it is doing (spec 45). */
+  setTodos(botId: BotId, todos: TodoItem[]): void {
+    this.bot(botId).todos = todos;
+    this.emit({ name: "bot.todos", params: { botId, todos } });
     this.conversations.mainChanged(botId);
   }
 

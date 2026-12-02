@@ -255,6 +255,11 @@ pub struct TurnItem {
     /// hour (spec 7.9). `stopped` is true too.
     #[serde(default)]
     pub quiet: bool,
+    /// The agent's list of steps as the turn left it, when the turn changed
+    /// it (spec 45.2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub todos: Option<Vec<super::TodoItem>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

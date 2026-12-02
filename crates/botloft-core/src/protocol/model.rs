@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     Activity, BackgroundTask, BotEffort, BotShape, ContextUsage, CrewLogo, LogoBackground,
-    ModelEffort, Wear,
+    ModelEffort, TodoItem, Wear,
 };
 use crate::ids::{BotId, CrewId};
 
@@ -202,6 +202,9 @@ pub struct Bot {
     /// What the bot left running in the background (spec 33.4).
     #[serde(default)]
     pub background: Vec<BackgroundTask>,
+    /// The steps of what it is working on, as it keeps them (spec 45).
+    #[serde(default)]
+    pub todos: Vec<TodoItem>,
     /// The claude.ai connectors it may use, by name (spec 34.4).
     #[serde(default)]
     pub connectors: Vec<String>,

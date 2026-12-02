@@ -13,6 +13,7 @@ pub mod key_scan;
 pub mod keys;
 pub mod protocol;
 pub mod slug;
+pub mod todos;
 pub mod validate;
 
 pub use protocol::PROTOCOL_VERSION;

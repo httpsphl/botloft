@@ -484,6 +484,35 @@ seenAt: number, };
  */
 export type BotBackgroundChanged = { botId: BotId, tasks: Array<BackgroundTask>, };
 
+/**
+ * Where a step of an agent's list stands (spec 45.1).
+ */
+export type TodoState = "pending" | "in_progress" | "completed";
+
+/**
+ * One step of an agent's list (spec 45.1).
+ */
+export type TodoItem = { 
+/**
+ * The agent's own id for the step, such as `"3"`.
+ */
+id: string, 
+/**
+ * What the step is, as the agent wrote it.
+ */
+subject: string, 
+/**
+ * The step as it reads while under way ("Running the tests"); `null`
+ * when the agent gave none.
+ */
+activeForm: string | null, state: TodoState, };
+
+/**
+ * Params of the `bot.todos` notification: the main conversation's whole
+ * list, which replaces the one before.
+ */
+export type BotTodosChanged = { botId: BotId, todos: Array<TodoItem>, };
+
 export type BotsStopTaskParams = { botId: BotId, taskId: string, 
 /**
  * The conversation that runs it; the main one when absent (spec 40.5).
@@ -555,6 +584,10 @@ context: ContextUsage | null,
  */
 background: Array<BackgroundTask>, 
 /**
+ * The steps of what it is working on, as it keeps them (spec 45).
+ */
+todos: Array<TodoItem>, 
+/**
  * The claude.ai connectors it may use, by name (spec 34.4).
  */
 connectors: Array<string>, state: BotState, 
@@ -621,6 +654,10 @@ context: ContextUsage | null,
  * What it left running in the background (spec 33.4).
  */
 background: Array<BackgroundTask>, 
+/**
+ * The agent's list of steps in it (spec 45).
+ */
+todos: Array<TodoItem>, 
 /**
  * Its newest chat item, or when it was made: Unix milliseconds.
  */
@@ -3341,7 +3378,12 @@ stopped: boolean,
  * Botloft stopped it, not the owner: it printed nothing for half an
  * hour (spec 7.9). `stopped` is true too.
  */
-quiet: boolean, };
+quiet: boolean, 
+/**
+ * The agent's list of steps as the turn left it, when the turn changed
+ * it (spec 45.2).
+ */
+todos?: Array<TodoItem>, };
 
 export type NoticeItem = { level: NoticeLevel, 
 /**
@@ -4234,6 +4276,7 @@ export interface RpcNotifications {
   "task.changed": Task;
   "bot.context": BotContextChanged;
   "bot.background": BotBackgroundChanged;
+  "bot.todos": BotTodosChanged;
   "conversation.changed": Conversation;
   "routine.changed": Routine;
   "routine.run": RoutineRun;

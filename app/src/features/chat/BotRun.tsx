@@ -23,6 +23,7 @@ import { groupRepeat, repeatCounts } from "./repeats";
 import { runParts, splitDraft } from "./rows";
 import { SharedFiles } from "./SharedFiles";
 import { isSharedFiles } from "./shared";
+import { TurnTodos } from "./TodoCard";
 import { ToolGroup } from "./ToolGroup";
 import { TurnMedia } from "./TurnMedia";
 
@@ -236,6 +237,9 @@ function BotRunView({
                 <Arriving key={head.id} id={head.id} at={head.createdAt}>
                   <div className="flex flex-col gap-1.5">
                     <TurnMedia items={items} turn={head} botId={bot.id} bot={bot.name} />
+                    {head.body.todos && head.body.todos.length > 0 && (
+                      <TurnTodos todos={head.body.todos} />
+                    )}
                     <TurnEnd turn={head.body} />
                   </div>
                 </Arriving>

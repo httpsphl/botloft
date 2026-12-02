@@ -32,6 +32,7 @@ import { ReactionsOf, useReactions } from "./Reactions";
 import { type ReplyTarget, StartReply } from "./Replying";
 import { chatRows, rowHas } from "./rows";
 import { SeatContext } from "./seat";
+import { TodoCard } from "./TodoCard";
 import { useChat } from "./useChat";
 import { useFiles } from "./useFiles";
 import { useSeat } from "./useSeat";
@@ -100,8 +101,8 @@ export const ChatView = memo(function ChatView({
     }
   }, [end]);
 
-  // Whatever makes the chat taller (the dots of a bot that starts, a card
-  // opening, an image loading) keeps the end in view for who is reading it.
+  // Whatever makes the chat taller (a card opening, an image loading) or its
+  // view shorter (the list of steps) keeps the end in view for who reads it.
   useEffect(() => {
     const element = content.current;
     if (!element || typeof ResizeObserver === "undefined") {
@@ -114,6 +115,9 @@ export const ChatView = memo(function ChatView({
       }
     });
     observer.observe(element);
+    if (scroller.current) {
+      observer.observe(scroller.current);
+    }
     return () => observer.disconnect();
   }, []);
 
@@ -274,6 +278,7 @@ export const ChatView = memo(function ChatView({
             <WaitingPill items={chat.items} scroller={scroller} />
             <Reminders bot={bot} />
           </div>
+          <TodoCard bot={bot} conversationId={seat.conversationId} />
           {/* Keyed by conversation: each one has its own draft (spec 15.1). */}
           <ChatComposer
             key={seat.conversationId}
