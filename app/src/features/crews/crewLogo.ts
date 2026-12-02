@@ -4,16 +4,16 @@
 
 import { useEffect, useState } from "react";
 import type { BotloftApi } from "../../lib/api";
-import type { Crew } from "../../lib/protocol.gen";
 import { useApi } from "../../store/context";
 import { dataUrl } from "../chat/images";
+import type { MarkedCrew } from "./markStyle";
 
 const CACHE_MAX = 200;
 const urls = new Map<string, string>();
 const reading = new Map<string, Promise<string | null>>();
 
 /** The key of the crew's current logo, `null` while it has none. */
-export function logoKey(crew: Pick<Crew, "id" | "logo">): string | null {
+export function logoKey(crew: Pick<MarkedCrew, "id" | "logo">): string | null {
   return crew.logo ? `${crew.id}:${crew.logo.updatedAt}` : null;
 }
 
@@ -29,7 +29,7 @@ function remember(key: string, url: string): void {
   }
 }
 
-function read(api: BotloftApi, crewId: Crew["id"], key: string): Promise<string | null> {
+function read(api: BotloftApi, crewId: MarkedCrew["id"], key: string): Promise<string | null> {
   const known = reading.get(key);
   if (known) {
     return known;
@@ -54,7 +54,7 @@ function read(api: BotloftApi, crewId: Crew["id"], key: string): Promise<string 
 }
 
 /** The crew's logo as a data URL; `null` while it has none or it loads. */
-export function useCrewLogo(crew: Pick<Crew, "id" | "logo"> | undefined): string | null {
+export function useCrewLogo(crew: Pick<MarkedCrew, "id" | "logo"> | undefined): string | null {
   const api = useApi();
   const crewId = crew?.id;
   const key = crew ? logoKey(crew) : null;

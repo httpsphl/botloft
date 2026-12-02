@@ -203,6 +203,12 @@ fn run(paths: Paths, config: Config, config_path: PathBuf, scheduled: bool) -> a
         Ok(given) => info!(given, "gave the bots the shapes of their toys"),
         Err(err) => warn!("could not give the bots their shapes: {err}"),
     }
+    // Logos from before spec 44.5 get the colors their agents can take.
+    match botloftd::mascot::read_palettes(&daemon.store()) {
+        Ok(0) => {}
+        Ok(read) => info!(read, "read the colors of the crews' logos"),
+        Err(err) => warn!("could not read the colors of the crews' logos: {err}"),
+    }
     // Ctrl+Alt+Esc stops every bot on the desktop, app open or not (spec
     // 24.9). A server has no desktop (spec 42.2).
     if !daemon.server {

@@ -130,6 +130,7 @@ export const bots: Messages["bots"] = {
     },
     color: "Cor",
     swatch: (color: string) => `Cor ${color}`,
+    logoColors: "Cores da logo da equipe",
     colorUnset: "Se você não escolher, o agente recebe a próxima cor da equipe.",
     custom: "Escolher qualquer cor",
     picker: {

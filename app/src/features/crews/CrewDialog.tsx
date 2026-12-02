@@ -18,6 +18,7 @@ import { useCatalog } from "../catalog/useCatalog";
 import { AutoModeSwitch } from "./AutoModeSwitch";
 import { addTemplateBots } from "./addTemplateBots";
 import { CrewColorField } from "./CrewColorField";
+import { CrewLogoColorsField } from "./CrewLogoColorsField";
 import { CrewLogoField, type LogoDraft } from "./CrewLogoField";
 import { CrewWearField } from "./CrewWearField";
 import type { CrewTemplate } from "./crewTemplates";
@@ -52,6 +53,8 @@ export function CrewDialog({
   const [color, setColor] = useState<string | null>(crew?.color ?? null);
   const [logo, setLogo] = useState<LogoDraft>({ kind: "kept" });
   const [background, setBackground] = useState<LogoBackground | null>(crew?.logoBackground ?? null);
+  // Whether saving paints the crew's agents with the logo's colors (spec 44.5).
+  const [paint, setPaint] = useState(false);
   // What its agents wear, unless they have their own (spec 44.3).
   const [wear, setWear] = useState(crew?.wear ?? NO_WEAR);
   const [folder, setFolder] = useState<string | null>(null);
@@ -104,6 +107,7 @@ export function CrewDialog({
       }
       saved = await saveLogo(saved);
       putCrew(saved);
+      await paintWithLogo(saved);
       if (!crew) {
         selectCrew(saved.id);
         // Straight to the chief's chat, to say what the crew should do.
@@ -155,6 +159,26 @@ export function CrewDialog({
       notifyError(words.failed, failure);
     }
     return saved;
+  };
+
+  /**
+   * The logo's colors on the crew's agents (spec 44.5): when the owner asks,
+   * and on a new crew's chief, which is made before its logo.
+   */
+  const paintWithLogo = async (saved: Crew) => {
+    if ((!paint && crew) || !saved.logo?.palette.length) {
+      return;
+    }
+    try {
+      for (const bot of await api.call("crews.useLogoColors", { crewId: saved.id })) {
+        putBot(bot);
+      }
+    } catch (failure) {
+      if (crew) {
+        throw failure;
+      }
+      notifyError(t.crews.logoColors.title, failure);
+    }
   };
 
   const formId = "crew-form";
@@ -215,6 +239,7 @@ export function CrewDialog({
           background={background}
           onBackground={setBackground}
         />
+        {crew && <CrewLogoColorsField crew={crew} draft={logo} paint={paint} onPaint={setPaint} />}
         <CrewWearField value={wear} onChange={setWear} />
         {!crew && (
           <>

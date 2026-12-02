@@ -1,5 +1,5 @@
 // The fake daemon's crew logos (spec 43): the picture is kept as sent, and
-// its tone is a guess, since there is no decoder here.
+// its tone and colors are a guess, since there is no decoder here.
 
 import type { FakeBotloft, Handlers } from "./fake";
 import { invalid } from "./fakeRules";
@@ -22,6 +22,19 @@ const SITE_SVG = btoa(
 );
 const SITE_PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+/** Brand-like colors the fake reads in a logo (spec 44.5), one set per picture. */
+const PALETTES = [
+  ["#3B78E7", "#F28C38", "#36B37E"],
+  ["#E5484D", "#F5B83D"],
+  ["#8E5CE6", "#2FB4C8", "#F06BA8", "#7BC950"],
+];
+
+function paletteOf(data: string): string[] {
+  let hash = 0;
+  for (let at = 0; at < data.length; at += 97) hash = (hash * 31 + data.charCodeAt(at)) % 100003;
+  return [...(PALETTES[hash % PALETTES.length] ?? [])];
+}
 
 const refused = (reason: string, message: string) =>
   new RpcError(RpcErrorCode.validation, message, reason);
@@ -52,6 +65,7 @@ export function crewLogoHandlers(fake: FakeBotloft): Pick<Handlers, LogoMethods>
       crew.logo = {
         tone: image.mediaType === "image/jpeg" ? "opaque" : "dark",
         updatedAt: fake.now,
+        palette: paletteOf(image.data),
       };
       return fake.changedCrew(crew);
     },

@@ -7,6 +7,7 @@ import type { FakeBotloft, Handlers } from "./fake";
 import { purgeBot } from "./fakeDelete";
 import type { MascotMethods } from "./fakeMascot";
 import { checkName, conflict, invalid, notFound } from "./fakeRules";
+import { logoColorFor } from "./logoColors";
 import { leastUsedShape } from "./mascot";
 import { AVATAR_PALETTE, type Bot } from "./protocol.gen";
 
@@ -30,7 +31,15 @@ export function botHandlers(fake: FakeBotloft): Pick<Handlers, BotMethods> {
       const handle = fake.handle(checked, crewId);
       const index = [...fake.bots.values()].filter((bot) => bot.crewId === crewId).length;
       const id = fake.id("bot");
-      const taken = fake.activeBots(crewId).map((other) => other.shape);
+      const others = fake.activeBots(crewId);
+      const given =
+        shape ??
+        leastUsedShape(
+          id,
+          others.map((other) => other.shape),
+        );
+      const shown = crew.leadBotId === id ? "star" : given;
+      const fromLogo = color ? null : logoColorFor(crew, shown, others, crew.leadBotId);
       const bot: Bot = {
         id,
         crewId,
@@ -39,8 +48,8 @@ export function botHandlers(fake: FakeBotloft): Pick<Handlers, BotMethods> {
         slug: handle,
         role: role.trim(),
         instructions,
-        color: color ?? AVATAR_PALETTE[index % AVATAR_PALETTE.length] ?? "#FF7A59",
-        shape: shape ?? leastUsedShape(id, taken),
+        color: color ?? fromLogo ?? AVATAR_PALETTE[index % AVATAR_PALETTE.length] ?? "#FF7A59",
+        shape: given,
         wear: null,
         paused: false,
         permissionMode: crew.autoMode ? "auto" : "default",

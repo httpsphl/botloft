@@ -30,7 +30,7 @@ text_enum! {
 
 /// That the crew has a logo. The picture itself comes from `crews.logo`, so
 /// that the crew stays small in every `crew.changed`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct CrewLogo {
@@ -38,6 +38,11 @@ pub struct CrewLogo {
     /// Unix time in milliseconds of the picture's last change: a new value
     /// means a new picture.
     pub updated_at: i64,
+    /// The logo's colors for the crew's agents, `#RRGGBB`, the largest area
+    /// first, at most five, each set to a lightness the toys read at in both
+    /// themes (spec 44.5). Empty for a logo of only white, black and gray.
+    #[serde(default)]
+    pub palette: Vec<String>,
 }
 
 /// A picture as bytes, both ways: what the owner sends and what

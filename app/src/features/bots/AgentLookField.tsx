@@ -1,7 +1,7 @@
 // How an agent looks, in its dialog (spec 44): its toy as it will be, over
-// the colors to pick from, and what it wears: its crew's, or its own. The
-// shape is not picked: it comes from the agent's work (spec 44.2), and a
-// chief is the star in the crown.
+// the colors to pick from (its crew's logo colors first, spec 44.5), and
+// what it wears: its crew's, or its own. The shape is not picked: it comes
+// from the agent's work (spec 44.2), and a chief is the star in the crown.
 
 import { Check, Pipette } from "lucide-react";
 import { useState } from "react";
@@ -32,18 +32,39 @@ export function AgentLookField({
   botId: string | undefined;
   /** Its shape; a new agent's comes from its role once it is made. */
   shape: BotShape | undefined;
-  crew: Pick<Crew, "leadBotId" | "wear"> | undefined;
+  crew: Pick<Crew, "leadBotId" | "wear" | "logo"> | undefined;
   /** Its own wear; `null` wears its crew's. */
   wear: Wear | null;
   onWear(wear: Wear | null): void;
 }) {
   const t = useT();
   const words = t.bots.wear;
-  const custom = color !== undefined && !(AVATAR_PALETTE as readonly string[]).includes(color);
+  const logoColors = (crew?.logo?.palette ?? []).filter(
+    (swatch) => !(AVATAR_PALETTE as readonly string[]).includes(swatch),
+  );
+  const custom =
+    color !== undefined &&
+    !(AVATAR_PALETTE as readonly string[]).includes(color) &&
+    !logoColors.includes(color);
   const [picking, setPicking] = useState(custom);
   const chief = Boolean(botId) && crew?.leadBotId === botId;
   const worn = wearOf({ id: botId ?? "", wear }, crew);
   const look = { shape: chief ? "star" : (shape ?? "flame"), wear: worn } as const;
+  const swatch = (option: string) => (
+    <button
+      key={option}
+      type="button"
+      aria-label={t.bots.dialog.swatch(option)}
+      aria-pressed={color === option}
+      onClick={() => onColor(option)}
+      className={`relative rounded-lg p-0.5 ${color === option ? "ring-2 ring-accent" : ""}`}
+    >
+      <BotAvatar color={option} size={26} shape={look.shape} wear={NO_WEAR} />
+      {color === option && (
+        <Check aria-hidden size={12} className="absolute right-0 bottom-0 text-white" />
+      )}
+    </button>
+  );
   return (
     <>
       <fieldset className="flex flex-col items-center gap-3 pt-1">
@@ -51,22 +72,14 @@ export function AgentLookField({
         <span key={color ?? "unset"} className="animate-pop">
           <BotAvatar color={color ?? UNSET_COLOR} size={72} mood="awake" {...look} />
         </span>
+        {logoColors.length > 0 && (
+          <div className="flex flex-col items-center gap-1">
+            <span className="text-muted text-xs">{t.bots.dialog.logoColors}</span>
+            <div className="flex flex-wrap justify-center gap-1.5">{logoColors.map(swatch)}</div>
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-center gap-1.5">
-          {AVATAR_PALETTE.map((swatch) => (
-            <button
-              key={swatch}
-              type="button"
-              aria-label={t.bots.dialog.swatch(swatch)}
-              aria-pressed={color === swatch}
-              onClick={() => onColor(swatch)}
-              className={`relative rounded-lg p-0.5 ${color === swatch ? "ring-2 ring-accent" : ""}`}
-            >
-              <BotAvatar color={swatch} size={26} shape={look.shape} wear={NO_WEAR} />
-              {color === swatch && (
-                <Check aria-hidden size={12} className="absolute right-0 bottom-0 text-white" />
-              )}
-            </button>
-          ))}
+          {AVATAR_PALETTE.map(swatch)}
           <button
             type="button"
             aria-label={t.bots.dialog.custom}

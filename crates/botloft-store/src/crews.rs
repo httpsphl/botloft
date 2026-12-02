@@ -6,6 +6,7 @@ use botloft_core::ids::CrewId;
 use botloft_core::protocol::{Crew, CrewLogo, Wear};
 use rusqlite::{OptionalExtension, Row, params};
 
+use crate::crew_logos::palette_of;
 use crate::mascot::{wear_json, wear_of};
 use crate::messages::optional_column;
 use crate::{Result, Store, parse_column, unique_as_duplicate};
@@ -21,7 +22,7 @@ static SELECT: LazyLock<String> = LazyLock::new(|| {
         .collect::<Vec<_>>()
         .join(", ");
     format!(
-        "SELECT {columns}, crew_logos.tone, crew_logos.updated_at FROM crews \
+        "SELECT {columns}, crew_logos.tone, crew_logos.updated_at, crew_logos.palette FROM crews \
          LEFT JOIN crew_logos ON crew_logos.crew_id = crews.id"
     )
 });
@@ -31,7 +32,11 @@ static SELECT: LazyLock<String> = LazyLock::new(|| {
 fn from_row(row: &Row<'_>) -> rusqlite::Result<Crew> {
     let work_dir: Option<String> = row.get(6)?;
     let logo = match (optional_column(row, 13)?, row.get::<_, Option<i64>>(14)?) {
-        (Some(tone), Some(updated_at)) => Some(CrewLogo { tone, updated_at }),
+        (Some(tone), Some(updated_at)) => Some(CrewLogo {
+            tone,
+            updated_at,
+            palette: palette_of(row.get(15)?),
+        }),
         _ => None,
     };
     Ok(Crew {

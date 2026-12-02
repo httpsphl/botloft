@@ -135,6 +135,7 @@ export const bots = {
     },
     color: "Color",
     swatch: (color: string) => `Color ${color}`,
+    logoColors: "The crew's logo colors",
     colorUnset: "Left unset, the agent gets the crew's next color.",
     custom: "Pick any color",
     picker: {

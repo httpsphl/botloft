@@ -104,6 +104,7 @@ pub fn marks(daemon: &Daemon) -> Vec<ToPhone> {
 pub fn mark(daemon: &Daemon, crew: &Crew) -> ToPhone {
     let logo = crew
         .logo
+        .as_ref()
         .and_then(|_| daemon.store().crew_logo_thumb(&crew.id).ok().flatten())
         .map(|thumb| format!("data:image/png;base64,{}", BASE64.encode(thumb)))
         .filter(|url| url.len() <= PART_ROOM);
@@ -113,7 +114,7 @@ pub fn mark(daemon: &Daemon, crew: &Crew) -> ToPhone {
             name: crew.name.clone(),
             color: crew.color.clone(),
             logo,
-            tone: crew.logo.map(|logo| logo.tone),
+            tone: crew.logo.as_ref().map(|logo| logo.tone),
             background: crew.logo_background,
             maker: crew.system.as_deref() == Some(MAKER_CREW),
         },
