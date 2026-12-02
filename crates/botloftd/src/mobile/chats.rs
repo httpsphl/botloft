@@ -6,13 +6,13 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use botloft_core::ids::{BotId, ChatItemId};
 use botloft_core::protocol::{
-    ChatBody, ChatItem, ChatLine, Crew, ITEM_TEXT_MAX, PhoneCrew, PhoneItem, QuestionKind,
-    RunFailure, SEALED_MAX, SenderKind, ToPhone,
+    ChatBody, ChatItem, ChatLine, Crew, ITEM_TEXT_MAX, MAKER_CREW, PhoneCrew, PhoneItem,
+    QuestionKind, RunFailure, SEALED_MAX, SenderKind, ToPhone,
 };
 use botloft_store::Store;
 use serde::Serialize;
 
-use crate::service::bots;
+use crate::service::{bots, lead};
 use crate::state::Daemon;
 
 /// Items in a page of history.
@@ -54,6 +54,7 @@ pub fn line(daemon: &Daemon, bot: &BotId) -> Option<ChatLine> {
     let (crew, record) = bots::active(&store, bot).ok()?;
     let crew_name = crew.name.clone();
     let crew_id = crew.id.clone();
+    let chief = lead::is_lead(&crew, &record.id);
     let bot = bots::to_protocol(daemon, &store, &crew, record);
     let read_at = daemon.mobile.read_at(&bot.id);
     let failed = store
@@ -67,6 +68,8 @@ pub fn line(daemon: &Daemon, bot: &BotId) -> Option<ChatLine> {
         color: bot.color,
         crew: crew_name,
         crew_id: Some(crew_id),
+        chief,
+        created_at: Some(bot.created_at),
         state: bot.state,
         last_reply_at: bot.last_reply_at,
         last: bot.last_activity,
@@ -112,7 +115,16 @@ pub fn mark(daemon: &Daemon, crew: &Crew) -> ToPhone {
             logo,
             tone: crew.logo.map(|logo| logo.tone),
             background: crew.logo_background,
+            maker: crew.system.as_deref() == Some(MAKER_CREW),
         },
+    }
+}
+
+/// The crews' order (spec 15.1), for the phone to list them as the
+/// computer does.
+pub fn order(daemon: &Daemon) -> ToPhone {
+    ToPhone::CrewOrder {
+        crew_ids: daemon.store().crew_order().unwrap_or_default(),
     }
 }
 

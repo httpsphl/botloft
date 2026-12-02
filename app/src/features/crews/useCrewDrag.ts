@@ -4,7 +4,8 @@
 
 import { type PointerEvent, type RefObject, useCallback, useRef, useState } from "react";
 import type { CrewId } from "../../lib/protocol.gen";
-import { moveBeside, setCrewOrder } from "./crewOrder";
+import { moveBeside } from "./crewOrder";
+import { useArrangeCrews } from "./useCrewOrder";
 
 /** How far the pointer moves before a press becomes a drag, in pixels. */
 const THRESHOLD = 5;
@@ -21,6 +22,7 @@ export function useCrewDrag(ids: readonly CrewId[], list: RefObject<HTMLElement 
   const swallow = useRef(false);
   const idsRef = useRef(ids);
   idsRef.current = ids;
+  const arrange = useArrangeCrews();
 
   const spotAt = useCallback(
     (y: number): DropSpot | null => {
@@ -73,7 +75,7 @@ export function useCrewDrag(ids: readonly CrewId[], list: RefObject<HTMLElement 
             swallow.current = false;
           }, 0);
           if (spot) {
-            setCrewOrder(moveBeside(idsRef.current, id, spot.id, spot.after));
+            arrange(moveBeside(idsRef.current, id, spot.id, spot.after));
           }
         }
         finish();
@@ -90,7 +92,7 @@ export function useCrewDrag(ids: readonly CrewId[], list: RefObject<HTMLElement 
       window.addEventListener("pointercancel", cancel);
       window.addEventListener("keydown", key);
     },
-    [spotAt],
+    [spotAt, arrange],
   );
 
   /** True once, right after a drag ended: the click to ignore. */

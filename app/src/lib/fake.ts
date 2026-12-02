@@ -18,6 +18,7 @@ import { FakeConversation } from "./fakeConversation";
 import { FakeConversations } from "./fakeConversations";
 import { FakeCrewAccess } from "./fakeCrewAccess";
 import { crewLogoHandlers } from "./fakeCrewLogo";
+import { crewOrderHandlers } from "./fakeCrewOrder";
 import { crewHandlers } from "./fakeCrews";
 import { FakeDesktop } from "./fakeDesktop";
 import { deviceHandlers } from "./fakeDevices";
@@ -375,6 +376,7 @@ export class FakeBotloft implements BotloftApi {
     }),
     ...crewHandlers(this),
     ...crewLogoHandlers(this),
+    ...crewOrderHandlers(this),
     ...botHandlers(this),
     ...catalogHandlers(this),
     ...this.chat.handlers(),

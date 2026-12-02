@@ -77,7 +77,8 @@ describe("the list of conversations", () => {
     expect(scout.textContent).toContain("All done");
     expect(within(scout).getByRole("img", { name: "new reply" })).toBeTruthy();
     const writer = screen.getByRole("button", { name: /Writer/ });
-    expect(writer.textContent).toContain("working…");
+    // Its state, as the computer's sidebar shows it.
+    expect(writer.textContent).toContain("Working");
     expect(within(writer).queryByRole("img")).toBeNull();
   });
 
@@ -326,7 +327,7 @@ describe("finding the way around", () => {
       "Marketing",
       "Ops",
     ]);
-    expect(within(sections[0] as HTMLElement).getByText("2 agents")).toBeTruthy();
+    expect(within(sections[0] as HTMLElement).getByTestId("crew-mark")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Ops/ }));
     expect(screen.queryByRole("button", { name: /Writer/ })).toBeNull();
     expect(screen.getByRole("button", { name: /Scout/ })).toBeTruthy();
@@ -390,6 +391,56 @@ describe("finding the way around", () => {
     await waitFor(() => expect(phone.getState().convo).toBeNull());
     expect(back).toHaveBeenCalled();
     back.mockRestore();
+  });
+});
+
+describe("the order of the computer", () => {
+  test("the Maker first, the crews in the owner's order, the agents as they were made", () => {
+    const phone = withList(
+      line({ botId: "bot_m", name: "Maker", crew: "Maker", crewId: "crw_m", createdAt: 1 }),
+      line({ botId: "bot_1", name: "Scout", crew: "Ops", crewId: "crw_o", createdAt: 20 }),
+      line({
+        botId: "bot_2",
+        name: "Chief",
+        crew: "Ops",
+        crewId: "crw_o",
+        createdAt: 10,
+        chief: true,
+      }),
+      line({ botId: "bot_3", name: "Writer", crew: "Marketing", crewId: "crw_k", createdAt: 5 }),
+    );
+    act(() => {
+      phone.receive({
+        t: "crew.mark",
+        crew: {
+          id: "crw_m",
+          name: "Maker",
+          color: null,
+          logo: null,
+          tone: null,
+          background: null,
+          maker: true,
+        },
+      });
+      phone.receive({ t: "crews.order", crewIds: ["crw_o", "crw_k"] });
+    });
+    const rows = screen
+      .getAllByRole("button", { name: /Maker|Scout|Chief|Writer/ })
+      .map((button) => button.textContent ?? "");
+    expect(rows.map((text) => text.match(/^(Maker|Scout|Chief|Writer)/)?.[1])).toEqual([
+      "Maker",
+      "Chief",
+      "Scout",
+      "Writer",
+    ]);
+    // The Maker has no crew heading of its own, and the crews follow the order.
+    expect(screen.getAllByRole("region").map((one) => one.getAttribute("aria-label"))).toEqual([
+      "Ops",
+      "Marketing",
+    ]);
+    // The chief wears its crown, as on the computer.
+    const chief = screen.getByRole("button", { name: /Chief/ });
+    expect(chief.querySelector("svg.lucide-crown")).not.toBeNull();
   });
 });
 

@@ -244,6 +244,12 @@ createdAt: number,
 archivedAt: number | null, };
 
 /**
+ * The crews as the owner arranged them, first to last. A crew it does not
+ * name (a new one) goes last, in the order it was made.
+ */
+export type CrewOrder = { crewIds: Array<CrewId>, };
+
+/**
  * A plan of the Maker that was built.
  */
 export type Build = { id: BuildId, 
@@ -2531,7 +2537,16 @@ export type ChatLine = { botId: BotId, name: string, color: string, crew: string
  * The bot's crew, to draw its mark (spec 43.6); left out by a daemon
  * older than the logos.
  */
-crewId?: CrewId, state: BotState, 
+crewId?: CrewId, 
+/**
+ * Whether the bot leads its crew, for the crown beside its name.
+ */
+chief?: boolean, 
+/**
+ * When the bot was made, in Unix milliseconds: the phone lists a crew's
+ * bots in this order, as the computer does (spec 15.1).
+ */
+createdAt?: number, state: BotState, 
 /**
  * When the bot last finished a reply, in Unix milliseconds.
  */
@@ -2564,7 +2579,12 @@ color: string | null,
  * The logo's small copy as a `data:image/png;base64,` address; `null`
  * without a logo or when it would not fit a sealed message.
  */
-logo: string | null, tone: LogoTone | null, background: LogoBackground | null, };
+logo: string | null, tone: LogoTone | null, background: LogoBackground | null, 
+/**
+ * The crew Botloft keeps for the Maker (spec 36.2): its bot goes first,
+ * on its own, as on the computer.
+ */
+maker?: boolean, };
 
 /**
  * One thing in a conversation, as the phone shows it (spec 28.12): the
@@ -2585,7 +2605,7 @@ export type PhoneShortcut = { routineId: RoutineId, name: string, botId: BotId, 
 /**
  * What the computer sends the phone, sealed (spec 28.3).
  */
-export type ToPhone = { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "crew.mark", crew: PhoneCrew, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, } | { "t": "sent", clientId: string, ok: boolean, reason?: string, } | { "t": "item", botId: BotId, item: PhoneItem, } | { "t": "live", botId: BotId, text: string, } | { "t": "state", botId: BotId, state: BotState, } | { "t": "line", bot: ChatLine, } | { "t": "read", botId: BotId, upto: number, } | { "t": "home", shortcuts: Array<PhoneShortcut>, today?: DayActivity, } | { "t": "ran", clientId: string, ok: boolean, reason?: string, };
+export type ToPhone = { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "crew.mark", crew: PhoneCrew, } | { "t": "crews.order", crewIds: Array<CrewId>, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, } | { "t": "sent", clientId: string, ok: boolean, reason?: string, } | { "t": "item", botId: BotId, item: PhoneItem, } | { "t": "live", botId: BotId, text: string, } | { "t": "state", botId: BotId, state: BotState, } | { "t": "line", bot: ChatLine, } | { "t": "read", botId: BotId, upto: number, } | { "t": "home", shortcuts: Array<PhoneShortcut>, today?: DayActivity, } | { "t": "ran", clientId: string, ok: boolean, reason?: string, };
 
 export type PhoneFile = { 
 /**
@@ -3954,6 +3974,8 @@ export interface RpcMethods {
   "crews.logo": { params: CrewIdParams; result: LogoImage | null };
   "crews.setLogoBackground": { params: CrewsSetLogoBackgroundParams; result: Crew };
   "crews.findLogo": { params: CrewsFindLogoParams; result: FoundLogos };
+  "crews.order": { params: undefined; result: CrewOrder };
+  "crews.setOrder": { params: CrewOrder; result: CrewOrder };
   "crews.setPaused": { params: CrewsSetPausedParams; result: Crew };
   "crews.setAutoMode": { params: CrewsSetAutoModeParams; result: Crew };
   "crews.setWorkFolder": { params: CrewsSetWorkFolderParams; result: Crew };
@@ -4143,6 +4165,7 @@ export interface RpcNotifications {
   "question.changed": Question;
   "reaction.changed": ReactionChanged;
   "version.created": TextVersion;
+  "crews.ordered": CrewOrder;
   "bot.rules": BotRules;
   "bot.desktop": BotDesktop;
   "desktop.changed": DesktopState;

@@ -21,6 +21,7 @@ mod copier;
 mod costs;
 mod crew_access;
 mod crew_logos;
+mod crew_order;
 mod crews;
 mod delete;
 mod deliveries;

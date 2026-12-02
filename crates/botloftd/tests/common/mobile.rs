@@ -209,7 +209,10 @@ impl Phone {
     pub async fn next(&mut self) -> ToPhone {
         loop {
             let message = self.next_any().await;
-            if !matches!(message, ToPhone::Line { .. } | ToPhone::CrewMark { .. }) {
+            if !matches!(
+                message,
+                ToPhone::Line { .. } | ToPhone::CrewMark { .. } | ToPhone::CrewOrder { .. }
+            ) {
                 return message;
             }
         }
@@ -254,7 +257,12 @@ impl Phone {
                         .expect("a message that opens");
                         let message: ToPhone = serde_json::from_slice(&plain).expect("known");
                         assert!(
-                            matches!(message, ToPhone::Line { .. } | ToPhone::CrewMark { .. }),
+                            matches!(
+                                message,
+                                ToPhone::Line { .. }
+                                    | ToPhone::CrewMark { .. }
+                                    | ToPhone::CrewOrder { .. }
+                            ),
                             "unexpected message: {message:?}"
                         );
                     }

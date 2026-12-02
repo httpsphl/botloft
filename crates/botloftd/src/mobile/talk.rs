@@ -288,6 +288,9 @@ impl Mobile {
                 for mark in marks.unwrap_or_default() {
                     self.send_to(daemon, phone, &mark);
                 }
+                if let Some(order) = blocking_result(daemon, chats::order).await {
+                    self.send_to(daemon, phone, &order);
+                }
             }
             FromPhone::History {
                 req,

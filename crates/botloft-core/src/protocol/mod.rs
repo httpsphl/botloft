@@ -63,6 +63,7 @@ mod connectors;
 mod conversations;
 mod crew_access;
 mod crew_logo;
+mod crew_order;
 mod desktop;
 mod devices;
 #[cfg(test)]
@@ -111,6 +112,7 @@ pub use connectors::*;
 pub use conversations::*;
 pub use crew_access::*;
 pub use crew_logo::*;
+pub use crew_order::*;
 pub use desktop::*;
 pub use devices::*;
 pub use files::*;
@@ -169,6 +171,9 @@ pub mod method {
     pub const CREWS_SET_LOGO_BACKGROUND: &str = "crews.setLogoBackground";
     /// Looks for the logo on a website; waits for the network (spec 43.4).
     pub const CREWS_FIND_LOGO: &str = "crews.findLogo";
+    /// The order of the crews, the same for every app and the phone (spec 15.1).
+    pub const CREWS_ORDER: &str = "crews.order";
+    pub const CREWS_SET_ORDER: &str = "crews.setOrder";
     pub const CREWS_SET_PAUSED: &str = "crews.setPaused";
     pub const CREWS_SET_AUTO_MODE: &str = "crews.setAutoMode";
     pub const CREWS_SET_WORK_FOLDER: &str = "crews.setWorkFolder";
@@ -354,6 +359,8 @@ pub mod method {
 pub mod notification {
     pub const CREW_CHANGED: &str = "crew.changed";
     pub const CREW_DELETED: &str = "crew.deleted";
+    /// The owner arranged the crews again (spec 15.1).
+    pub const CREWS_ORDERED: &str = "crews.ordered";
     pub const BOT_CHANGED: &str = "bot.changed";
     pub const BOT_DELETED: &str = "bot.deleted";
     pub const FOLDER_RECYCLED: &str = "folder.recycled";

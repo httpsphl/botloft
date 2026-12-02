@@ -3,6 +3,7 @@
 // are not here: each open chat keeps its own page (spec 15.1).
 
 import { createStore, type StoreApi } from "zustand/vanilla";
+import { legacyCrewOrder } from "../features/crews/crewOrder";
 import type { BotloftApi, ConnectionState, ServerEvent } from "../lib/api";
 import type {
   Activity,
@@ -110,6 +111,10 @@ export interface AppState {
   conversations: Record<BotId, Conversation[]>;
   /** The conversation each agent's chat is on (`conversations.ts`). */
   openConversations: Record<BotId, ConversationId>;
+  /** The crews as the owner arranged them, the same in every app and the phone (spec 15.1). */
+  crewOrder: CrewId[];
+  /** Arranges the crews here at once, then on the daemon for everyone. */
+  arrangeCrews(ids: CrewId[]): void;
   selectedCrewId: CrewId | null;
   selectedBotId: BotId | null;
   selectCrew(crewId: CrewId | null): void;
@@ -253,6 +258,12 @@ export function createAppStore(api: BotloftApi): AppStore {
       panels: {},
       conversations: {},
       openConversations: loadOpen(),
+      crewOrder: legacyCrewOrder(),
+      arrangeCrews: (ids) => {
+        set({ crewOrder: ids });
+        // An older daemon keeps no order: this one lasts until the app closes.
+        api.call("crews.setOrder", { crewIds: ids }).catch(() => {});
+      },
       selectedCrewId: null,
       selectedBotId: null,
       selectCrew: (crewId) => {
@@ -381,6 +392,8 @@ export function applyEvent(state: AppState, event: ServerEvent): Partial<AppStat
       return withCrew(state, event.params);
     case "crew.deleted":
       return withoutCrew(state, event.params.crewId);
+    case "crews.ordered":
+      return { crewOrder: event.params.crewIds };
     case "bot.changed":
       return withBot(state, event.params);
     case "bot.deleted":
