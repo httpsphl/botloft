@@ -4309,6 +4309,7 @@ A chama do Botloft só mudava de cor de um agente para outro: numa lista longa, 
 - **O que há:** chapéu (`none`, `beret`, `beanie`, `party`, `crown`), óculos (`none`, `round`, `square`, `shades`) e fone (`headphones`), cada um um objeto 3D do pacote que vira junto com a cabeça. A gravata-borboleta do pacote ficou de fora.
 - **Equipe e agente:** a equipe tem o seu estilo (`Crew.wear`, nada por padrão), que todo agente dela veste; um agente com os seus (`Bot.wear`) veste os dele, e `null` volta a vestir os da equipe.
 - **A coroa é do chefe:** o chefe da equipe (`leadBotId`) usa sempre a coroa, por cima de qualquer chapéu, mantendo os óculos e o fone que tiver; trocar o chefe passa a coroa junto, sem gravar nada (`wearOf` no app). Ninguém mais usa coroa: `bots.setMascot` e `crews.setWear` recusam (`the crown is the chief's, who wears it by itself`).
+- **Na tela:** no diálogo do agente, abaixo das cores, "Acessórios": "Os da equipe" (o padrão) ou "Próprios", com o chapéu (sem a coroa), os óculos e o fone, e a prévia do brinquedo muda junto; o chefe lê que usa a coroa, e todo agente lê que o formato vem da função (`AgentLookField.tsx`, `WearPicker.tsx`). No diálogo da equipe, "Acessórios da equipe", com a prévia num chefe em estrela coroada e três agentes (`CrewWearField.tsx`). O Criador não tem acessórios.
 
 ### 44.4 Movimento
 
@@ -4339,7 +4340,7 @@ Uma equipe com logo (43) pode dar aos seus agentes as cores da marca.
 | MS1 | O formato e os acessórios no agente e na equipe, o formato dado pelo daemon, a coroa do chefe, o brinquedo e o relógio no laboratório (`?lab`) | feito |
 | MS1b | O formato pelo trabalho do agente (44.2), o chefe na estrela | feito |
 | MS2 | O brinquedo no lugar da chama em todo o app, o Criador na faísca branca, as caras de 44.4, os selos, a chegada, o olhar e a faísca entre agentes | feito |
-| MS2b | A cor e os acessórios no diálogo do agente, e os da equipe no diálogo dela | a fazer |
+| MS2b | A cor e os acessórios no diálogo do agente, e os da equipe no diálogo dela | feito |
 | MS2c | O brinquedo e o mouse; o pelo montado antes, com o app parado; a medição no app de verdade | a fazer |
 | MS3 | A paleta da logo (44.5) | a fazer |
 | MS4 | O brinquedo no celular, no site e no README; a marca do app (o dono pensa em trocar a chama da logo) | a fazer |

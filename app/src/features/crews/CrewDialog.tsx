@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { useT } from "../../i18n";
 import { errorText } from "../../lib/api";
+import { NO_WEAR } from "../../lib/mascot";
 import {
   type BotModel,
   type Crew,
@@ -18,6 +19,7 @@ import { AutoModeSwitch } from "./AutoModeSwitch";
 import { addTemplateBots } from "./addTemplateBots";
 import { CrewColorField } from "./CrewColorField";
 import { CrewLogoField, type LogoDraft } from "./CrewLogoField";
+import { CrewWearField } from "./CrewWearField";
 import type { CrewTemplate } from "./crewTemplates";
 import { logoError } from "./logoFile";
 import { PickedTemplate, TemplatePicker } from "./TemplatePicker";
@@ -50,6 +52,8 @@ export function CrewDialog({
   const [color, setColor] = useState<string | null>(crew?.color ?? null);
   const [logo, setLogo] = useState<LogoDraft>({ kind: "kept" });
   const [background, setBackground] = useState<LogoBackground | null>(crew?.logoBackground ?? null);
+  // What its agents wear, unless they have their own (spec 44.3).
+  const [wear, setWear] = useState(crew?.wear ?? NO_WEAR);
   const [folder, setFolder] = useState<string | null>(null);
   const [autoMode, setAutoMode] = useState(false);
   const [goal, setGoal] = useState(start ? t.crewTemplates.items[start.id].goal : "");
@@ -94,6 +98,9 @@ export function CrewDialog({
           });
       if (color !== (crew?.color ?? null)) {
         saved = await api.call("crews.setColor", { crewId: saved.id, color });
+      }
+      if (JSON.stringify(wear) !== JSON.stringify(crew?.wear ?? NO_WEAR)) {
+        saved = await api.call("crews.setWear", { crewId: saved.id, wear });
       }
       saved = await saveLogo(saved);
       putCrew(saved);
@@ -208,6 +215,7 @@ export function CrewDialog({
           background={background}
           onBackground={setBackground}
         />
+        <CrewWearField value={wear} onChange={setWear} />
         {!crew && (
           <>
             <TextArea
