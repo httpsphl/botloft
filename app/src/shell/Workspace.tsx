@@ -14,6 +14,7 @@ import { AwayNotice } from "../features/desktop/AwayNotice";
 import { useLocaleToDaemon } from "../features/desktop/useLocaleToDaemon";
 import { HomeView } from "../features/home/HomeView";
 import { PendingProvider } from "../features/home/pending";
+import { LinksPage } from "../features/links/LinksPage";
 import { FailedDeliveries } from "../features/messages/FailedDeliveries";
 import { ClaudeCodeHelp } from "../features/onboarding/ClaudeCodeHelp";
 import { Welcome } from "../features/onboarding/Welcome";
@@ -162,6 +163,8 @@ function Selection() {
     view = <SearchPage />;
   } else if (page === "routines") {
     view = <RoutinesPage />;
+  } else if (page === "links") {
+    view = <LinksPage />;
   } else if (page === "settings") {
     view = <SettingsPage />;
   } else if (crew && bot) {
