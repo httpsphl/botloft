@@ -84,7 +84,7 @@ describe("files from a server", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Ana Lima/ }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Settings" }));
     const dialog = screen.getByRole("region", { name: "Settings" });
-    fireEvent.click(within(dialog).getByRole("tab", { name: "Backup" }));
+    fireEvent.click(within(dialog).getByRole("tab", { name: "History and copies" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Choose a copy…" }));
 
     const path = "/var/lib/botloft/home/uploads/up1/copy.botloft";

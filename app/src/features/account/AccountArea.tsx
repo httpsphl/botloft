@@ -18,7 +18,6 @@ import { useApp, useHost } from "../../store/context";
 import { POPOVER, POPOVER_ITEM } from "../../ui/surface";
 import { attempt } from "../../ui/toast";
 import { useDismiss } from "../../ui/useDismiss";
-import { UsageDialog } from "./UsageDialog";
 
 const RELEASES = "https://github.com/httpsphl/botloft/releases";
 const HELP = "https://github.com/httpsphl/botloft#readme";
@@ -34,8 +33,8 @@ export function AccountArea() {
   const account = useApp((state) => state.system?.account ?? null);
   const signedOut = useApp((state) => state.system?.claudeSignedIn === false);
   const [open, setOpen] = useState(false);
-  const [dialog, setDialog] = useState<"usage" | null>(null);
   const openPage = useApp((state) => state.openPage);
+  const openSettingsPart = useApp((state) => state.openSettingsPart);
   const root = useRef<HTMLDivElement>(null);
 
   useDismiss(
@@ -46,12 +45,13 @@ export function AccountArea() {
 
   const name = account?.name.trim() || "Botloft";
   const detail = describe(account?.claude ?? null, signedOut, a);
+  // Usage and costs is a part of Settings (spec 15.1).
   const show = (which: "usage" | "settings") => {
     setOpen(false);
     if (which === "settings") {
       openPage("settings");
     } else {
-      setDialog(which);
+      openSettingsPart("usage");
     }
   };
 
@@ -82,7 +82,6 @@ export function AccountArea() {
           {Array.from(name)[0]?.toUpperCase()}
         </span>
       </button>
-      {dialog === "usage" && <UsageDialog onClose={() => setDialog(null)} />}
     </div>
   );
 }

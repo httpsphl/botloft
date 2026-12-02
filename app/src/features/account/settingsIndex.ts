@@ -1,5 +1,6 @@
 // What the search in Settings looks through: each setting's name and the
-// page it is on, in the words of the current language.
+// page it is on, in the words of the current language. Every option of
+// every part is here, so the search finds what the owner remembers.
 
 import type { useT } from "../../i18n";
 import { SYSTEM } from "../../lib/system";
@@ -7,19 +8,21 @@ import { SYSTEM } from "../../lib/system";
 export type Page =
   | "general"
   | "appearance"
-  | "chat"
-  | "instructions"
   | "alerts"
-  | "account"
+  | "agents"
+  | "maker"
   | "tools"
   | "logins"
   | "skills"
   | "plugins"
   | "keys"
   | "permissions"
-  | "backup"
   | "security"
+  | "usage"
+  | "backup"
   | "archived"
+  | "account"
+  | "server"
   | "about";
 
 export interface Entry {
@@ -32,25 +35,22 @@ export const plain = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
 export function settingsIndex(t: ReturnType<typeof useT>): Entry[] {
-  const s = t.account.settings;
+  const s = t.settings;
   const entry = (page: Page, ...labels: string[]): Entry[] =>
     labels.map((label) => ({ page, label }));
   return [
     ...entry(
       "general",
       s.language,
-      s.defaultAgent,
+      s.enterSends,
       s.background,
       s.keepWorking,
       s.tray,
       s.startWithSystem(SYSTEM),
       s.openAtSignIn(SYSTEM),
       s.keepAwake,
-      s.sleepAfter,
     ),
     ...entry("appearance", s.theme, s.size, s.lessMotion),
-    ...entry("chat", s.enterSends, s.followBot, s.approvalWait),
-    ...entry("instructions", t.instructions.label),
     ...entry(
       "alerts",
       s.notifyNeeds,
@@ -60,7 +60,23 @@ export function settingsIndex(t: ReturnType<typeof useT>): Entry[] {
       s.sound,
       s.appSounds,
     ),
-    ...entry("account", t.account.cloud.title, t.account.mobile.title, t.account.mobile.connect),
+    ...entry(
+      "agents",
+      t.instructions.page,
+      t.instructions.label,
+      s.followBot,
+      s.sleepAfter,
+      s.experimentalAgents,
+      s.showExperimental,
+      s.defaultAgent,
+    ),
+    ...entry(
+      "maker",
+      t.maker.settings.show,
+      t.maker.settings.withoutAsking,
+      t.maker.history.open,
+      t.maker.claudeAi.open,
+    ),
     ...entry("tools", s.tools),
     ...entry("logins", s.logins, t.logins.title, t.logins.signIn),
     ...entry("skills", s.skills, t.skills.title, t.skills.everyone.all),
@@ -69,6 +85,7 @@ export function settingsIndex(t: ReturnType<typeof useT>): Entry[] {
     ...entry(
       "permissions",
       s.permissions,
+      s.approvalWait,
       t.permissions.tabs.desktop,
       t.permissions.tabs.sites,
       t.permissions.tabs.rules,
@@ -78,9 +95,27 @@ export function settingsIndex(t: ReturnType<typeof useT>): Entry[] {
       t.desktop.grants.away,
       t.permissions.stopAll,
     ),
-    ...entry("backup", t.account.backup.exportTitle, t.account.backup.importTitle, s.copiesTitle),
     ...entry("security", t.keys.scan.title, t.keys.scan.run),
+    ...entry("usage", t.account.usage.title, t.account.usage.costs.title),
+    ...entry(
+      "backup",
+      s.history,
+      s.historyKeep,
+      t.account.backup.exportTitle,
+      t.account.backup.importTitle,
+      s.copiesTitle,
+      t.account.cloud.auto.title,
+    ),
     ...entry("archived", s.archived),
+    ...entry("account", t.account.cloud.title, t.account.mobile.title, t.account.mobile.connect),
+    ...entry(
+      "server",
+      t.server.where.title,
+      t.server.form.title,
+      t.server.devices.title,
+      t.server.limits.title,
+      t.server.limits.agents,
+    ),
     ...entry("about", s.about, s.checkUpdates),
   ];
 }

@@ -1,25 +1,27 @@
-// Settings (spec 15.1) as a page of its own: a search on top, the parts on
-// the left in four groups (every day, account and connections, your data,
-// Botloft) and the part open on the right.
+// Settings (spec 15.1) as a page of its own, the whole window wide: a
+// search on top, the parts on the left in four groups (the app, the agents,
+// safety and data, the account) and the part open on the right.
 
 import {
   Archive,
   Bell,
+  Bot,
   DatabaseBackup,
+  Gauge,
   Info,
   KeyRound,
   KeySquare,
   LockKeyhole,
   type LucideIcon,
-  MessageSquare,
   Palette,
   Plug,
   Puzzle,
-  ScrollText,
+  Server,
   ShieldCheck,
   SlidersHorizontal,
   Smartphone,
   Sparkles,
+  WandSparkles,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useT } from "../../i18n";
@@ -29,59 +31,70 @@ import { ToolsPage } from "../connections/ToolsPage";
 import { KeysSettings } from "../keys/KeysSettings";
 import { PastedKeys } from "../keys/PastedKeys";
 import { LoginsPage } from "../logins/LoginsPage";
+import { MakerSettings } from "../maker/MakerSettings";
 import { PermissionsSettings } from "../permissions/PermissionsSettings";
 import { PluginsPage } from "../plugins/PluginsPage";
 import { SkillsPage } from "../skills/SkillsPage";
 import { AboutSettings } from "./AboutSettings";
 import { AccountSettings } from "./AccountSettings";
+import { AgentsSettings } from "./AgentsSettings";
 import { AlertsSettings } from "./AlertsSettings";
 import { AppearanceSettings } from "./AppearanceSettings";
+import { ApprovalWait } from "./ApprovalWait";
 import { ArchivedSettings } from "./ArchivedSettings";
 import { BackupSettings } from "./BackupSettings";
-import { ChatSettings } from "./ChatSettings";
 import { GeneralSettings } from "./GeneralSettings";
-import { InstructionsSettings } from "./InstructionsSettings";
+import { HistorySettings } from "./HistorySettings";
+import { ServerSettings } from "./ServerSettings";
 import { type Page, plain, search, settingsIndex } from "./settingsIndex";
+import { UsageSettings } from "./UsageSettings";
 
-type GroupId = "groupDaily" | "groupConnect" | "groupData" | "groupBotloft";
+type GroupId = "groupApp" | "groupAgents" | "groupSafety" | "groupAccount";
 
 const GROUPS: { id: GroupId; pages: { id: Page; icon: LucideIcon }[] }[] = [
   {
-    id: "groupDaily",
+    id: "groupApp",
     pages: [
       { id: "general", icon: SlidersHorizontal },
       { id: "appearance", icon: Palette },
-      { id: "chat", icon: MessageSquare },
-      { id: "instructions", icon: ScrollText },
       { id: "alerts", icon: Bell },
     ],
   },
   {
-    id: "groupConnect",
+    id: "groupAgents",
     pages: [
-      { id: "account", icon: Smartphone },
+      { id: "agents", icon: Bot },
+      { id: "maker", icon: WandSparkles },
       { id: "tools", icon: Plug },
       { id: "logins", icon: KeyRound },
       { id: "skills", icon: Sparkles },
       { id: "plugins", icon: Puzzle },
       { id: "keys", icon: KeySquare },
-      { id: "permissions", icon: LockKeyhole },
     ],
   },
   {
-    id: "groupData",
+    id: "groupSafety",
     pages: [
-      { id: "backup", icon: DatabaseBackup },
+      { id: "permissions", icon: LockKeyhole },
       { id: "security", icon: ShieldCheck },
+      { id: "usage", icon: Gauge },
+      { id: "backup", icon: DatabaseBackup },
       { id: "archived", icon: Archive },
     ],
   },
-  { id: "groupBotloft", pages: [{ id: "about", icon: Info }] },
+  {
+    id: "groupAccount",
+    pages: [
+      { id: "account", icon: Smartphone },
+      { id: "server", icon: Server },
+      { id: "about", icon: Info },
+    ],
+  },
 ];
 
 export function SettingsPage() {
   const t = useT();
-  const s = t.account.settings;
+  const s = t.settings;
   // Opened on the Permissions page from an agent's details or panel.
   const permissionsAt = useApp((state) => state.permissionsAt);
   // Or on another part, from elsewhere in the app (an agent's tools, keys).
@@ -95,10 +108,12 @@ export function SettingsPage() {
   const names: Record<Page, string> = {
     general: s.general,
     appearance: s.appearance,
-    chat: s.chat,
-    instructions: t.instructions.page,
     alerts: s.alerts,
+    agents: s.agents,
+    maker: t.maker.settings.title,
     account: s.account,
+    server: s.server,
+    usage: s.usage,
     tools: s.tools,
     logins: s.logins,
     skills: s.skills,
@@ -205,17 +220,29 @@ export function SettingsPage() {
                 <h2 className="font-semibold text-lg">{names[page]}</h2>
                 {page === "general" && <GeneralSettings />}
                 {page === "appearance" && <AppearanceSettings />}
-                {page === "chat" && <ChatSettings />}
-                {page === "instructions" && <InstructionsSettings />}
                 {page === "alerts" && <AlertsSettings />}
+                {page === "agents" && <AgentsSettings />}
+                {page === "maker" && <MakerSettings />}
                 {page === "account" && <AccountSettings />}
+                {page === "server" && <ServerSettings />}
                 {page === "tools" && <ToolsPage />}
                 {page === "logins" && <LoginsPage />}
                 {page === "skills" && <SkillsPage />}
                 {page === "plugins" && <PluginsPage />}
                 {page === "keys" && <KeysSettings />}
-                {page === "permissions" && <PermissionsSettings />}
-                {page === "backup" && <BackupSettings goToAccount={() => open("account")} />}
+                {page === "permissions" && (
+                  <>
+                    <ApprovalWait />
+                    <PermissionsSettings />
+                  </>
+                )}
+                {page === "usage" && <UsageSettings />}
+                {page === "backup" && (
+                  <>
+                    <HistorySettings />
+                    <BackupSettings goToAccount={() => open("account")} />
+                  </>
+                )}
                 {page === "security" && <PastedKeys />}
                 {page === "archived" && <ArchivedSettings />}
                 {page === "about" && <AboutSettings />}
@@ -239,7 +266,7 @@ function Results({
   names: Record<Page, string>;
   open(page: Page): void;
 }) {
-  const s = useT().account.settings;
+  const s = useT().settings;
   if (found.length === 0) {
     return <p className="text-muted text-sm">{s.searchNone(query.trim())}</p>;
   }

@@ -12,7 +12,7 @@ export function useDaemonSettings(): {
   change(update: SettingsUpdateParams): void;
 } {
   const api = useApi();
-  const failed = useT().account.settings.saveFailed;
+  const failed = useT().settings.saveFailed;
   const settings = useApp((state) => state.settings);
   const putSettings = useApp((state) => state.putSettings);
   const putSystem = useApp((state) => state.putSystem);

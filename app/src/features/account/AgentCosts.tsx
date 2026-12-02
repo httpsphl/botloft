@@ -14,6 +14,7 @@ import { Callout } from "../../ui/Callout";
 import { Choices } from "../../ui/Choices";
 import { BotAvatar } from "../bots/BotAvatar";
 import { agentRows, type CostRow, type CostView, groupRows, totalCost } from "./costRows";
+import { Section } from "./settingsParts";
 
 type Period = "hour" | "today" | "week" | "month" | "all";
 
@@ -88,34 +89,35 @@ export function AgentCosts() {
   const faces = found?.view === "agents" || found?.view === "routines";
 
   return (
-    <section className="flex flex-col gap-3 border-line border-t pt-4">
-      <h3 className="font-semibold">{u.title}</h3>
-      <p className="text-ink-soft leading-relaxed">{u.intro}</p>
-      <Choices<Period> label={u.period} value={period} options={periods} onChange={setPeriod} />
-      <Choices<CostView> label={u.view} value={view} options={views} onChange={setView} />
-      {failed ? (
-        <Callout tone="danger" title={u.failed}>
-          {failed}
-        </Callout>
-      ) : rows === null ? null : rows.length === 0 ? (
-        <p className="text-muted">{u.empty}</p>
-      ) : (
-        <>
-          <ul aria-label={u.title} className="flex flex-col gap-3">
-            {rows.map((row) => (
-              <Row key={row.key} row={row} total={total} faces={faces} />
-            ))}
-            {rows.length > 1 && (
-              <li className="flex items-baseline justify-between gap-3 border-line border-t pt-3 font-semibold">
-                <span>{u.total}</span>
-                <span className="tabular-nums">{dollars(total)}</span>
-              </li>
-            )}
-          </ul>
-          <p className="text-muted text-xs leading-relaxed">{u.note}</p>
-        </>
-      )}
-    </section>
+    <Section title={u.title}>
+      <div className="flex flex-col gap-3 text-sm">
+        <p className="text-ink-soft leading-relaxed">{u.intro}</p>
+        <Choices<Period> label={u.period} value={period} options={periods} onChange={setPeriod} />
+        <Choices<CostView> label={u.view} value={view} options={views} onChange={setView} />
+        {failed ? (
+          <Callout tone="danger" title={u.failed}>
+            {failed}
+          </Callout>
+        ) : rows === null ? null : rows.length === 0 ? (
+          <p className="text-muted">{u.empty}</p>
+        ) : (
+          <>
+            <ul aria-label={u.title} className="flex flex-col gap-3">
+              {rows.map((row) => (
+                <Row key={row.key} row={row} total={total} faces={faces} />
+              ))}
+              {rows.length > 1 && (
+                <li className="flex items-baseline justify-between gap-3 border-line border-t pt-3 font-semibold">
+                  <span>{u.total}</span>
+                  <span className="tabular-nums">{dollars(total)}</span>
+                </li>
+              )}
+            </ul>
+            <p className="text-muted text-xs leading-relaxed">{u.note}</p>
+          </>
+        )}
+      </div>
+    </Section>
   );
 }
 

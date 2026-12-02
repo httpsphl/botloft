@@ -8,7 +8,7 @@ import { prefs, usePref } from "../../shell/prefs";
 import { Section, Toggle } from "./settingsParts";
 
 export function AlertsSettings() {
-  const s = useT().account.settings;
+  const s = useT().settings;
   const needs = usePref(prefs.notifyNeeds);
   const done = usePref(prefs.notifyDone);
   const failed = usePref(prefs.notifyRoutineFailed);

@@ -70,7 +70,7 @@ export function PermissionsSettings() {
         />
       </div>
       <Tabs<PermissionsTab>
-        label={t.account.settings.permissions}
+        label={t.settings.permissions}
         tabs={[
           { id: "desktop" as const, label: label(words.tabs.desktop, counted(desktop)) },
           { id: "sites" as const, label: label(words.tabs.sites, counted(sites)) },

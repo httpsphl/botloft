@@ -15,7 +15,7 @@ async function openUsage(fake: FakeBotloft) {
   render(<App host={new FakeHost()} connect={() => fake as Client} />);
   fireEvent.click(await screen.findByRole("button", { name: /Ana Lima/ }));
   fireEvent.click(screen.getByRole("menuitem", { name: "Usage" }));
-  return screen.getByRole("dialog", { name: "Usage" });
+  return screen.getByRole("tabpanel", { name: "Usage and costs" });
 }
 
 async function rowsOf(dialog: HTMLElement) {

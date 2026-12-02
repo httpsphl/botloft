@@ -18,7 +18,7 @@ function deletesMore(current: number, next: number): boolean {
 }
 
 export function HistorySettings() {
-  const s = useT().account.settings;
+  const s = useT().settings;
   const { settings, change } = useDaemonSettings();
   const [asking, setAsking] = useState<HistoryChoice | null>(null);
   const current = settings?.historyDays ?? 0;

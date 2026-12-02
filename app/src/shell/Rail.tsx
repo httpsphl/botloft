@@ -1,9 +1,10 @@
 // The rail at the far left (spec 15.1): the places of the app as icons,
-// home, search and routines, with the owner's account at the foot. It
+// home, search and routines, then Settings and the owner's account at the
+// foot. It
 // stays while the list of crews and bots is hidden; Home carries the count
 // of what waits for the owner, the same number the home lists.
 
-import { AlarmClock, House, type LucideIcon, Search } from "lucide-react";
+import { AlarmClock, House, type LucideIcon, Search, Settings } from "lucide-react";
 import { AccountArea } from "../features/account/AccountArea";
 import { usePendingCount } from "../features/home/pending";
 import { useT } from "../i18n";
@@ -91,7 +92,14 @@ export function Rail() {
         active={page === "routines"}
         onClick={go("routines")}
       />
-      <div className="mt-auto w-full">
+      <div className="mt-auto flex w-full flex-col items-center gap-1">
+        <RailButton
+          icon={Settings}
+          label={t.settings.title}
+          hint={t.settings.open}
+          active={page === "settings"}
+          onClick={go("settings")}
+        />
         <AccountArea />
       </div>
     </nav>
