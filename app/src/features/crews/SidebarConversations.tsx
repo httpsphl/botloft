@@ -141,7 +141,13 @@ function ConversationLine({ bot, conversation }: { bot: Bot; conversation: Conve
   );
 }
 
-function RenameDialog({ conversation, onClose }: { conversation: Conversation; onClose(): void }) {
+export function RenameDialog({
+  conversation,
+  onClose,
+}: {
+  conversation: Conversation;
+  onClose(): void;
+}) {
   const t = useT();
   const words = t.conversations;
   const api = useApi();
@@ -192,7 +198,7 @@ function RenameDialog({ conversation, onClose }: { conversation: Conversation; o
   );
 }
 
-function ArchiveConfirm({
+export function ArchiveConfirm({
   conversation,
   title,
   onClose,
