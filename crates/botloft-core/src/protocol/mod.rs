@@ -83,6 +83,7 @@ mod messaging;
 mod methods;
 mod mobile;
 mod model;
+mod moves;
 mod permissions;
 mod phone_files;
 mod phone_home;
@@ -133,6 +134,7 @@ pub use messaging::*;
 pub use methods::*;
 pub use mobile::*;
 pub use model::*;
+pub use moves::*;
 pub use permissions::*;
 pub use phone_files::*;
 pub use phone_home::*;
@@ -242,6 +244,8 @@ pub mod method {
     pub const BOTS_UNARCHIVE: &str = "bots.unarchive";
     pub const BOTS_DELETE: &str = "bots.delete";
     pub const BOTS_RESTART: &str = "bots.restart";
+    /// Into another crew, or to the assistants (spec 46.8).
+    pub const BOTS_MOVE: &str = "bots.move";
     pub const CHAT_HISTORY: &str = "chat.history";
     /// The conversations of an agent (spec 40.5).
     pub const CONVERSATIONS_LIST: &str = "conversations.list";

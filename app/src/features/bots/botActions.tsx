@@ -1,5 +1,6 @@
 import {
   Archive,
+  ArrowRightLeft,
   Bell,
   BellOff,
   Crown,
@@ -23,6 +24,7 @@ import { isUnread } from "../../store/seen";
 import { Confirm } from "../../ui/Confirm";
 import type { MenuItem } from "../../ui/Menu";
 import { attempt } from "../../ui/toast";
+import { MoveBot } from "../assistants/MoveBot";
 import { LoseChief } from "../crews/LoseChief";
 import { useFoldersHere } from "../files/fileActions";
 import { ClaudeAiImport } from "../maker/ClaudeAiImport";
@@ -41,6 +43,7 @@ type Open =
   | "fresh"
   | "code"
   | "ai"
+  | "move"
   | null;
 
 /**
@@ -125,6 +128,12 @@ export function useBotActions(
           onSelect: () => doneAlerts.set(bot.id, false),
         }
       : { label: words.doneOn(bot.name), icon: Bell, onSelect: () => doneAlerts.set(bot.id, true) },
+    // Into another crew, or to the assistants and back (spec 46.8).
+    !maker && {
+      label: t.assistants.move.menu,
+      icon: ArrowRightLeft,
+      onSelect: () => setOpen("move"),
+    },
     !maker && {
       label: words.archive,
       icon: Archive,
@@ -190,6 +199,8 @@ export function useBotActions(
       <ClaudeAiImport onClose={close} />
     ) : open === "delete" ? (
       <DeleteBot bot={bot} chiefOf={chief ? crew : undefined} onClose={close} />
+    ) : open === "move" ? (
+      <MoveBot bot={bot} crew={crew} onClose={close} />
     ) : null;
 
   return { items, dialogs };

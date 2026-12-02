@@ -127,7 +127,8 @@ impl Supervisor {
         if archived && !inner.slots.contains_key(conversation) {
             return None;
         }
-        let wanted = !archived && !bot.paused && !crew.paused;
+        // A bot whose folder moves is held still (spec 46.8).
+        let wanted = !archived && !bot.paused && !crew.paused && !inner.held.contains(&bot.id);
         let slot = slot_entry(&mut inner.slots, &bot.id, conversation, &self.settings);
         if !wanted {
             let target = if archived {

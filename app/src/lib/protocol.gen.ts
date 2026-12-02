@@ -328,6 +328,13 @@ export type CrewOrder = { crewIds: Array<CrewId>, };
 export type CrewFolds = { crewIds: Array<CrewId>, };
 
 /**
+ * `bots.move`: the agent goes into the crew `crewId`, or, with none, out
+ * of its crew to the assistants, in a hidden crew of its own (spec 46.2).
+ * Its folder moves with it, and it starts a new conversation.
+ */
+export type BotsMoveParams = { botId: BotId, crewId?: CrewId, };
+
+/**
  * A plan of the Maker that was built.
  */
 export type Build = { id: BuildId, 
@@ -4146,6 +4153,7 @@ export interface RpcMethods {
   "crews.setOrder": { params: CrewOrder; result: CrewOrder };
   "crews.folds": { params: undefined; result: CrewFolds };
   "crews.setFolds": { params: CrewFolds; result: CrewFolds };
+  "bots.move": { params: BotsMoveParams; result: Bot };
   "bots.setMascot": { params: BotsSetMascotParams; result: Bot };
   "crews.setWear": { params: CrewsSetWearParams; result: Crew };
   "crews.setPaused": { params: CrewsSetPausedParams; result: Crew };

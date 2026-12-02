@@ -4,7 +4,14 @@
 
 import { mainConversationOf } from "./conversations";
 import type { FakeBotloft, Handlers } from "./fake";
-import { assistantColor, assistantFolder, refuseSolo, SOLO, soloCrew } from "./fakeAssistants";
+import {
+  assistantColor,
+  assistantFolder,
+  type MoveMethods,
+  refuseSolo,
+  SOLO,
+  soloCrew,
+} from "./fakeAssistants";
 import { purgeBot } from "./fakeDelete";
 import type { MascotMethods } from "./fakeMascot";
 import { checkName, conflict, invalid, notFound } from "./fakeRules";
@@ -15,7 +22,7 @@ import { AVATAR_PALETTE, type Bot } from "./protocol.gen";
 // The menu of "/" (`bots.commands`) is the skills' fake's.
 type BotMethods = Exclude<
   Extract<keyof Handlers, `bots.${string}`>,
-  "bots.commands" | MascotMethods
+  "bots.commands" | MascotMethods | MoveMethods
 >;
 
 export function botHandlers(fake: FakeBotloft): Pick<Handlers, BotMethods> {

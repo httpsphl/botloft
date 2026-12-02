@@ -37,18 +37,31 @@ pub(crate) fn insert(
     store: &Store,
     mut new: NewBot,
 ) -> ApiResult<(Crew, BotRecord)> {
-    // A folder left on disk by something else is never adopted.
-    let slug = pick_slug(&slug::slugify(&new.name, "bot"), |candidate| {
-        Ok(store.crew_slug_exists(candidate)? || daemon.paths.crew_dir(candidate).exists())
-    })?;
+    let slug = solo_slug(daemon, store, &new.name)?;
     if new.color.is_none() {
         // Alone in its crew, each one would get the crew's first color.
         let assistants = store.crews(true)?.iter().filter(|c| c.is_solo()).count();
         new.color = Some(avatar::palette_color(assistants).to_owned());
     }
-    let crew = Crew {
+    let crew = solo_crew(&new.name, slug);
+    workspace::prepare_crew(&daemon.paths, &crew).map_err(ApiError::Workspace)?;
+    store.insert_crew(&crew)?;
+    match bots::insert(daemon, store, &crew, BotId::generate(), new) {
+        Ok(record) => Ok((crew, record)),
+        Err(err) => {
+            if let Err(left) = store.delete_crew(&crew.id) {
+                warn!(crew = %crew.id, "could not take back an assistant's crew: {left}");
+            }
+            Err(err)
+        }
+    }
+}
+
+/// A new hidden crew for the assistant `name`, whose folder is `slug`.
+pub(crate) fn solo_crew(name: &str, slug: String) -> Crew {
+    Crew {
         id: CrewId::generate(),
-        name: new.name.clone(),
+        name: name.to_owned(),
         slug,
         work_folder: String::new(),
         work_folder_chosen: false,
@@ -63,18 +76,15 @@ pub(crate) fn insert(
         system: Some(SOLO_CREW.to_owned()),
         created_at: now_ms(),
         archived_at: None,
-    };
-    workspace::prepare_crew(&daemon.paths, &crew).map_err(ApiError::Workspace)?;
-    store.insert_crew(&crew)?;
-    match bots::insert(daemon, store, &crew, BotId::generate(), new) {
-        Ok(record) => Ok((crew, record)),
-        Err(err) => {
-            if let Err(left) = store.delete_crew(&crew.id) {
-                warn!(crew = %crew.id, "could not take back an assistant's crew: {left}");
-            }
-            Err(err)
-        }
     }
+}
+
+/// A folder name for a new hidden crew called `name`: never one a crew
+/// uses, nor a folder left on disk by something else.
+pub(crate) fn solo_slug(daemon: &Daemon, store: &Store, name: &str) -> ApiResult<String> {
+    pick_slug(&slug::slugify(name, "bot"), |candidate| {
+        Ok(store.crew_slug_exists(candidate)? || daemon.paths.crew_dir(candidate).exists())
+    })
 }
 
 /// What the owner may not do with an assistant's crew: it holds one agent

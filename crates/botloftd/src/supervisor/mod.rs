@@ -6,6 +6,7 @@
 //! (service calls read states), never the other way around.
 
 mod forget;
+mod hold;
 mod limit;
 mod place;
 mod quiet;
@@ -89,6 +90,8 @@ struct Inner {
     sessions: HashMap<ConversationId, String>,
     /// Bots that were deleted while this daemon ran (spec 7.6).
     gone: HashSet<BotId>,
+    /// Bots held still while their folder moves (spec 46.8).
+    held: HashSet<BotId>,
     claude: ClaudeStatus,
     sign_in: sign_in::SignIn,
     /// Sessions a new one took the place of, still in the database.

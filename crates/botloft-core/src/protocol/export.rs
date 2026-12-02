@@ -57,6 +57,8 @@ mod mascot;
 mod mcp;
 #[path = "export_mobile.rs"]
 mod mobile;
+#[path = "export_moves.rs"]
+mod moves;
 #[path = "export_permissions.rs"]
 mod permissions;
 #[path = "export_plugins.rs"]
@@ -170,6 +172,7 @@ fn export_bindings() {
     mascot::decls(&mut out);
     out.decl::<Crew>();
     crew_order::decls(&mut out);
+    moves::decls(&mut out);
     out.decl::<Build>();
     out.decl::<BuildIdParams>();
     out.decl::<BotState>();
@@ -371,6 +374,7 @@ fn export_bindings() {
     );
     crew_logo::methods(&mut out);
     crew_order::methods(&mut out);
+    moves::methods(&mut out);
     mascot::methods(&mut out);
     out.method(
         method::CREWS_SET_PAUSED,

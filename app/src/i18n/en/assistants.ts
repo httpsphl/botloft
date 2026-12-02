@@ -12,6 +12,18 @@ export const assistants = {
   add: "Add as an assistant",
   /** Under the colors of a new assistant, none picked. */
   colorUnset: "Left unset, it gets the next color of your assistants.",
+  /** Moving an agent between a crew and the assistants (spec 46.8). */
+  move: {
+    menu: "Move to…",
+    title: (name: string) => `Move ${name}`,
+    toAssistants: "On its own, just for you",
+    agents: (count: number) => (count === 1 ? "1 agent" : `${count} agents`),
+    body: (name: string) =>
+      `${name}'s folder goes with it, with its memory, and it starts a new conversation: the chat stays here, but it does not remember what came before. While it works, it cannot move.`,
+    chief: (crew: string) => `${crew} will be left without a chief.`,
+    confirm: "Move",
+    failed: "Could not move the agent",
+  },
   section: {
     open: "See the assistants",
     collapse: "Fold the assistants",
