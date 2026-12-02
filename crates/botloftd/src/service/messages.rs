@@ -31,7 +31,7 @@ pub fn send(daemon: &Daemon, params: MessagesSendParams) -> ApiResult<Message> {
     let now = daemon.clock.now_ms();
     // Decoding and writing the files takes a while: the store waits for
     // nobody meanwhile.
-    let workspace = daemon.paths.bot_workspace(&crew.slug, &bot.slug);
+    let workspace = daemon.paths.bot_workspace(&crew, &bot.slug);
     let attachments =
         attachments::save(&workspace, uploads, daemon.bots.attachment_max_bytes, now)?;
     let store = daemon.store();

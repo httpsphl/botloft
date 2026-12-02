@@ -20,7 +20,8 @@ pub(crate) fn crew_named(daemon: &Daemon, name: &str) -> Result<Crew, String> {
         .map_err(|err| explain(err.into()))?;
     let crew = crews
         .into_iter()
-        .find(|crew| crew.name.trim().to_lowercase() == wanted)
+        // An assistant's crew is no crew of the owner's (spec 46.2).
+        .find(|crew| !crew.is_solo() && crew.name.trim().to_lowercase() == wanted)
         .ok_or_else(|| {
             format!(
                 "no crew of the plan has the ref \"{name}\" and no crew is called that; \

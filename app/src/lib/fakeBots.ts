@@ -4,6 +4,7 @@
 
 import { mainConversationOf } from "./conversations";
 import type { FakeBotloft, Handlers } from "./fake";
+import { assistantColor, assistantFolder, refuseSolo, SOLO, soloCrew } from "./fakeAssistants";
 import { purgeBot } from "./fakeDelete";
 import type { MascotMethods } from "./fakeMascot";
 import { checkName, conflict, invalid, notFound } from "./fakeRules";
@@ -26,12 +27,20 @@ export function botHandlers(fake: FakeBotloft): Pick<Handlers, BotMethods> {
       return fake.activeBots(crewId);
     },
     "bots.create": ({ crewId, name, role, instructions, color, shape, model, agent, lead }) => {
-      const crew = fake.crew(crewId);
       const checked = checkName(name);
-      const handle = fake.handle(checked, crewId);
-      const index = [...fake.bots.values()].filter((bot) => bot.crewId === crewId).length;
+      // No crew: a new assistant, alone in a hidden crew (spec 46.3).
+      if (crewId === undefined && lead) {
+        throw invalid("an assistant has no crew to lead; give a crewId to make a chief");
+      }
+      const paint = color ?? (crewId === undefined ? assistantColor(fake) : undefined);
+      const crew = crewId === undefined ? soloCrew(fake, checked) : fake.crew(crewId);
+      if (crewId !== undefined) {
+        refuseSolo(crew, "create another assistant instead");
+      }
+      const handle = fake.handle(checked, crew.id);
+      const index = [...fake.bots.values()].filter((bot) => bot.crewId === crew.id).length;
       const id = fake.id("bot");
-      const others = fake.activeBots(crewId);
+      const others = fake.activeBots(crew.id);
       const given =
         shape ??
         leastUsedShape(
@@ -39,16 +48,16 @@ export function botHandlers(fake: FakeBotloft): Pick<Handlers, BotMethods> {
           others.map((other) => other.shape),
         );
       const shown = crew.leadBotId === id ? "star" : given;
-      const fromLogo = color ? null : logoColorFor(crew, shown, others, crew.leadBotId);
+      const fromLogo = paint ? null : logoColorFor(crew, shown, others, crew.leadBotId);
       const bot: Bot = {
         id,
-        crewId,
+        crewId: crew.id,
         name: checked,
         handle,
         slug: handle,
         role: role.trim(),
         instructions,
-        color: color ?? fromLogo ?? AVATAR_PALETTE[index % AVATAR_PALETTE.length] ?? "#FF7A59",
+        color: paint ?? fromLogo ?? AVATAR_PALETTE[index % AVATAR_PALETTE.length] ?? "#FF7A59",
         shape: given,
         wear: null,
         paused: false,
@@ -67,7 +76,10 @@ export function botHandlers(fake: FakeBotloft): Pick<Handlers, BotMethods> {
         connectors: [],
         state: crew.paused ? "offline" : "launching",
         generation: crew.paused ? null : 1,
-        workspace: `C:\\Users\\owner\\Botloft\\${crew.slug}\\${handle}`,
+        workspace:
+          crew.system === SOLO
+            ? assistantFolder(crew.slug)
+            : `C:\\Users\\owner\\Botloft\\${crew.slug}\\${handle}`,
         lastActivity: null,
         lastReplyAt: null,
         readThrough: null,
@@ -89,6 +101,12 @@ export function botHandlers(fake: FakeBotloft): Pick<Handlers, BotMethods> {
       if (name !== undefined) {
         bot.name = checkName(name);
         bot.handle = fake.handle(bot.name, bot.crewId, botId);
+        // An assistant's crew carries its name (spec 46.2).
+        const crew = fake.crews.get(bot.crewId);
+        if (crew?.system === SOLO && crew.name !== bot.name) {
+          crew.name = bot.name;
+          fake.changedCrew(crew);
+        }
       }
       bot.role = role?.trim() ?? bot.role;
       bot.instructions = instructions ?? bot.instructions;
@@ -254,6 +272,11 @@ export function botHandlers(fake: FakeBotloft): Pick<Handlers, BotMethods> {
       }
       const deleted = { botId, crewId: bot.crewId };
       fake.emit({ name: "bot.deleted", params: deleted });
+      if (crew?.system === SOLO) {
+        // An assistant's crew goes with it (spec 46.3).
+        fake.crews.delete(crew.id);
+        fake.emit({ name: "crew.deleted", params: { crewId: crew.id } });
+      }
       if (recycleFolder) {
         fake.recycle(bot.workspace);
       }

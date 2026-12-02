@@ -51,8 +51,9 @@ pub struct LaunchPlan<'a> {
     pub resumed: bool,
     /// The bot's MCP configuration (the Botloft server and the owner's).
     pub mcp_config: &'a Path,
-    /// The crew's work folder, which the bot edits like its own (spec 5).
-    pub work_folder: &'a Path,
+    /// The crew's work folder, which the bot edits like its own (spec 5);
+    /// `None` for an assistant that works in its own folder (spec 46.2).
+    pub work_folder: Option<&'a Path>,
     pub permission_mode: PermissionMode,
     pub model: BotModel,
     pub effort: BotEffort,

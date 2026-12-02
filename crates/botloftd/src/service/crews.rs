@@ -87,6 +87,7 @@ pub fn rename(daemon: &Daemon, params: CrewsRenameParams) -> ApiResult<Crew> {
     let name = validate::name("name", &params.name)?;
     let store = daemon.store();
     let mut crew = active(&store, &params.crew_id)?;
+    super::assistants::refuse(&crew, "rename the assistant instead")?;
     crew.name = name;
     store.update_crew(&crew)?;
 
