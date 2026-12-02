@@ -119,7 +119,7 @@ function List({
     );
   }
   if (data.files.length === 0 && !data.loading) {
-    return <EmptyState color={bot.color} title={t.emptyTitle(bot.name)} body={t.emptyBody} />;
+    return <EmptyState bot={bot} title={t.emptyTitle(bot.name)} body={t.emptyBody} />;
   }
   const groupOf = (file: BotFile) => kindGroup(fileKind(file.mediaType, file.name));
   const counts = new Map<FileGroup, number>();

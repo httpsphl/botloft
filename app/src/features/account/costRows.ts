@@ -15,6 +15,8 @@ export interface CostRow {
   detail: string | null;
   /** The agent's color, for its face. */
   color: string | null;
+  /** The agent's id, for the shape of its face; none on a crew's or a routine's row. */
+  botId?: string;
   archived: boolean;
   /** US dollars at API prices; `null` when the agent's engine gives none. */
   cost: number | null;
@@ -27,6 +29,7 @@ type Strings = Messages["account"]["usage"]["costs"];
 export function agentRows(bots: BotTokens[], u: Strings): CostRow[] {
   return bots.map((bot) => ({
     key: bot.botId,
+    botId: bot.botId,
     label: bot.name,
     // Only a compaction: no turn to count.
     detail: bot.turns > 0 ? u.detail(bot.crew, bot.turns) : bot.crew,

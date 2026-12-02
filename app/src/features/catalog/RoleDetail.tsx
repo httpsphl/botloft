@@ -1,6 +1,7 @@
 import { ArrowLeft, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useT } from "../../i18n";
+import { SHAPE_OF_CATEGORY } from "../../lib/mascot";
 import type { Bot, BotTemplate, BotTemplateFull } from "../../lib/protocol.gen";
 import { useApi } from "../../store/context";
 import { Button } from "../../ui/Button";
@@ -64,7 +65,12 @@ export function RoleDetail({
         </Button>
       </div>
       <header className="flex flex-wrap items-center gap-4">
-        <BotAvatar color={color} size={64} mood="awake" />
+        <BotAvatar
+          color={color}
+          size={64}
+          mood="awake"
+          shape={SHAPE_OF_CATEGORY[template.category]}
+        />
         <div className="min-w-0 flex-1">
           <p className="text-muted text-xs">{t.catalog.categories[template.category]}</p>
           <h3 className="font-semibold text-xl tracking-tight">{text.name}</h3>

@@ -4,7 +4,7 @@
 // it leads. The crew's wear dresses every agent without its own, and the
 // chief always wears the crown, which is kept for it alone.
 
-import type { Bot, BotShape, Crew, Wear } from "./protocol.gen";
+import type { Bot, BotShape, BotTemplateCategory, Crew, Wear } from "./protocol.gen";
 
 /** Every shape, in the order the app offers them, as the daemon has them. */
 export const BOT_SHAPES = [
@@ -41,6 +41,24 @@ export function shapeOf(
 ): BotShape {
   return crew?.leadBotId === bot.id ? "star" : bot.shape;
 }
+
+/** The shape each kind of work gives an agent, as the daemon gives it (`mascot/role.rs`). */
+export const SHAPE_OF_CATEGORY: Record<BotTemplateCategory, BotShape> = {
+  code: "square",
+  design: "flower",
+  content: "drop",
+  research: "circle",
+  product: "pill",
+  marketing: "cloud",
+  business: "triangle",
+  finance: "hexagon",
+  people: "blob",
+  learning: "clover",
+  security: "ghost",
+  health: "puddle",
+  games: "cat",
+  legal: "pebble",
+};
 
 /** What the agent's toy wears: its own, else its crew's, and the crown when it leads. */
 export function wearOf(

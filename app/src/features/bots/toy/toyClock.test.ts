@@ -159,6 +159,13 @@ describe("the toy mascots' clock", () => {
     expect(asleep.sim.update).toHaveBeenCalled();
   });
 
+  test("gives no moment to a still picture", () => {
+    pickWith(() => 0);
+    const picture = joined({ ...toy(), held: () => true });
+    vi.advanceTimersByTime(4100);
+    expect(picture.sim.update).not.toHaveBeenCalled();
+  });
+
   test("never has more than two still mascots in a moment at once", () => {
     const all = [joined(toy()), joined(toy()), joined(toy()), joined(toy())];
     liven(all[0] as FakeToy, 10000);

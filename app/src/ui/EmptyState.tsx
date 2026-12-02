@@ -1,18 +1,21 @@
 // What a panel or page shows with nothing in it yet (spec 15.3): the bot's
-// mascot, resting, with what the place is for, and an icon of it.
+// toy, resting, or Botloft's mark on a page of every agent, with what the
+// place is for, and an icon of it.
 
 import type { LucideIcon } from "lucide-react";
 import { BotAvatar } from "../features/bots/BotAvatar";
+import { BrandMark } from "../features/bots/BrandMark";
+import type { Bot } from "../lib/protocol.gen";
 
 export function EmptyState({
-  color,
+  bot,
   icon: Icon,
   title,
   body,
   framed = false,
 }: {
-  /** The mascot's color: the bot's, or the app's first for a page of all bots. */
-  color: string;
+  /** Whose panel this is; a page of every agent shows Botloft's mark. */
+  bot?: Pick<Bot, "id" | "color"> | undefined;
   icon?: LucideIcon;
   title: string;
   body: string;
@@ -26,7 +29,11 @@ export function EmptyState({
       }`}
     >
       <span className="relative">
-        <BotAvatar color={color} size={44} mood="awake" />
+        {bot ? (
+          <BotAvatar color={bot.color} botId={bot.id} size={44} mood="awake" />
+        ) : (
+          <BrandMark size={44} />
+        )}
         {Icon && (
           <Icon
             aria-hidden

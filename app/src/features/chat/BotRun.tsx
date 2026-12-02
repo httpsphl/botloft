@@ -88,7 +88,7 @@ function Working({ bot }: { bot: Bot }) {
       aria-label={t.chat.run.working}
       className="flex w-fit animate-fade items-center gap-2 rounded-bubble bg-bubble py-1.5 pr-4 pl-2 text-muted"
     >
-      <BotAvatar color={bot.color} size={24} mood={moodOf(bot)} />
+      <BotAvatar color={bot.color} botId={bot.id} size={24} mood={moodOf(bot)} />
       <span className="flex items-center gap-1">
         {[0, 160, 320].map((delay) => (
           <span

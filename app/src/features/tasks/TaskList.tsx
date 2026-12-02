@@ -31,7 +31,7 @@ function Handle({ bot }: { bot: Bot | undefined }) {
   }
   return (
     <span className="inline-flex items-center gap-1.5 font-medium">
-      <BotAvatar color={bot.color} size={14} />
+      <BotAvatar color={bot.color} botId={bot.id} size={14} />
       {bot.name}
     </span>
   );

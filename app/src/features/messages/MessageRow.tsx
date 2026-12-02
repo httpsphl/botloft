@@ -4,7 +4,8 @@ import { useT } from "../../i18n";
 import { fromNow, when } from "../../lib/format";
 import type { Bot, Message, Task } from "../../lib/protocol.gen";
 import { useApp } from "../../store/context";
-import { BOTLOFT_COLOR, BotAvatar } from "../bots/BotAvatar";
+import { BotAvatar } from "../bots/BotAvatar";
+import { BrandMark } from "../bots/BrandMark";
 import { DeliveryStatus } from "./DeliveryStatus";
 
 function BotName({ bot }: { bot: Bot | undefined }) {
@@ -14,7 +15,7 @@ function BotName({ bot }: { bot: Bot | undefined }) {
   }
   return (
     <span className="inline-flex items-center gap-1.5 font-medium">
-      <BotAvatar color={bot.color} size={14} />
+      <BotAvatar color={bot.color} botId={bot.id} size={14} />
       {bot.name}
     </span>
   );
@@ -33,7 +34,7 @@ function Sender({ message, from }: { message: Message; from: Bot | undefined }) 
     case "system":
       return (
         <span className="inline-flex items-center gap-1.5 font-medium">
-          <BotAvatar color={BOTLOFT_COLOR} size={14} framed />
+          <BrandMark size={14} />
           {t.messages.row.system}
         </span>
       );

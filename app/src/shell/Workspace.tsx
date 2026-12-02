@@ -215,7 +215,7 @@ function Breadcrumb() {
       {bot && (
         <>
           <ChevronRight aria-hidden size={14} className="text-muted" />
-          <BotAvatar color={bot.color} size={14} />
+          <BotAvatar color={bot.color} botId={bot.id} size={14} />
           <span className="truncate font-medium">{bot.name}</span>
         </>
       )}

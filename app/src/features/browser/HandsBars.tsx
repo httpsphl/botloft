@@ -68,7 +68,7 @@ export function ControlPill({
       {held ? (
         <Hand aria-hidden size={16} className="ml-1 shrink-0 text-accent" />
       ) : (
-        <BotAvatar color={bot.color} size={22} mood={moodOf(bot)} />
+        <BotAvatar color={bot.color} botId={bot.id} size={22} mood={moodOf(bot)} />
       )}
       <span className="min-w-0 shrink-[2] truncate font-medium text-sm @max-xs:sr-only">
         {held ? t.holding : t.botHas(bot.name)}

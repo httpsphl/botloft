@@ -8,7 +8,8 @@ import { clock } from "../../lib/format";
 import type { Bot, Delivery, Message } from "../../lib/protocol.gen";
 import { useApp } from "../../store/context";
 import { useArrival } from "../../ui/motion";
-import { BOTLOFT_COLOR, BotAvatar } from "../bots/BotAvatar";
+import { BotAvatar } from "../bots/BotAvatar";
+import { BrandMark } from "../bots/BrandMark";
 import { DeliveryStatus } from "../messages/DeliveryStatus";
 import { AttachmentList } from "./AttachmentList";
 import { ChatText } from "./ChatText";
@@ -111,11 +112,11 @@ function OtherMessage({ message, itemId }: { message: Message; itemId: string })
     <li className={`flex pr-14 lg:pr-32 ${arrival}`}>
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 pl-1 text-xs">
-          <BotAvatar
-            color={system ? BOTLOFT_COLOR : (sender?.color ?? "#6f6f69")}
-            size={18}
-            framed={system}
-          />
+          {system ? (
+            <BrandMark size={18} />
+          ) : (
+            <BotAvatar color={sender?.color ?? "#6f6f69"} botId={sender?.id} size={18} />
+          )}
           <span className="font-semibold text-ink-soft">{name}</span>
           {routine ? (
             <RoutineTag message={message} open={open} onToggle={() => setOpen(!open)} />

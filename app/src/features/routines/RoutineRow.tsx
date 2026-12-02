@@ -67,7 +67,7 @@ export function RoutineRow({
       <div className="min-w-0 flex-1">
         {showBot && (
           <p className="mb-0.5 flex items-center gap-1.5 text-muted text-xs">
-            <BotAvatar color={bot.color} size={14} />
+            <BotAvatar color={bot.color} botId={bot.id} size={14} />
             {bot.name}
           </p>
         )}

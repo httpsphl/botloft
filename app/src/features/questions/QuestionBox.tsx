@@ -5,7 +5,7 @@
 import { MessageCircleQuestion, MessageSquare } from "lucide-react";
 import { useT } from "../../i18n";
 import { when } from "../../lib/format";
-import { AVATAR_PALETTE, type Question } from "../../lib/protocol.gen";
+import type { Question } from "../../lib/protocol.gen";
 import { useApp } from "../../store/context";
 import { openQuestions } from "../../store/questions";
 import { Button } from "../../ui/Button";
@@ -50,7 +50,7 @@ export function QuestionEntry({ question }: { question: Question }) {
   }
   return (
     <li className="flex gap-3">
-      <BotAvatar color={bot.color} size={28} still />
+      <BotAvatar color={bot.color} botId={bot.id} size={28} still />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-center gap-2 text-sm">
           <span className="font-semibold">{bot.name}</span>
@@ -87,7 +87,6 @@ function Empty() {
     <div className="mt-10">
       <EmptyState
         framed
-        color={AVATAR_PALETTE[0]}
         icon={MessageCircleQuestion}
         title={words.emptyTitle}
         body={words.emptyBody}

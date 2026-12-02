@@ -5,6 +5,7 @@ import { FakeBotloft } from "../../lib/fake";
 import type { Wear } from "../../lib/protocol.gen";
 import { DaemonProvider } from "../../store/context";
 import { BotAvatar } from "./BotAvatar";
+import { BrandMark } from "./BrandMark";
 import { BOTLOFT_COLOR, MAKER_COLOR } from "./mascotMood";
 
 vi.mock("bot-avatars", async (original) => ({
@@ -58,14 +59,18 @@ describe("a bot's mascot", () => {
     expect(lastConfig()?.typeKey).toContain("star");
   });
 
-  test("the Maker is its white sparkle, and the app icon keeps the flame", () => {
+  test("the Maker is its white sparkle, and so is Botloft's own mark, leaning from 48 px", () => {
     const { container, rerender } = render(
       <BotAvatar color={MAKER_COLOR} mood="awake" size={40} />,
     );
     expect(container.querySelector(".toy[data-maker]")).not.toBeNull();
-    rerender(<BotAvatar color={BOTLOFT_COLOR} framed size={18} />);
-    expect(container.querySelector("svg .avatar-fire")).not.toBeNull();
-    expect(container.querySelector(".toy")).toBeNull();
+    rerender(<BrandMark size={56} />);
+    const mark = container.querySelector<HTMLElement>("[data-brand]");
+    expect(mark?.querySelector(".toy[data-maker]")).not.toBeNull();
+    expect(mark?.style.transform).toContain("rotate");
+    rerender(<BrandMark size={18} />);
+    expect(container.querySelector<HTMLElement>("[data-brand]")?.style.transform).toBe("");
+    expect(container.querySelector("svg .avatar-fire")).toBeNull();
   });
 
   test("a mascot that is no bot's is the flame as a toy, smooth when it is small", () => {

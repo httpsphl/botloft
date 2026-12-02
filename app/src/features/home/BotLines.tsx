@@ -55,7 +55,13 @@ function Line({ bot, time }: { bot: Bot; time: "since" | "reply" }) {
         onClick={() => selectBot(bot.id)}
         className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm transition-colors hover:bg-line/60"
       >
-        <BotAvatar color={bot.color} size={32} mood={moodOf(bot, crew?.paused)} still />
+        <BotAvatar
+          color={bot.color}
+          botId={bot.id}
+          size={32}
+          mood={moodOf(bot, crew?.paused)}
+          still
+        />
         <span className="shrink-0 font-semibold">{bot.name}</span>
         {crew && (
           <span className="shrink-0 text-muted text-xs">{t.questions.box.inCrew(crew.name)}</span>
