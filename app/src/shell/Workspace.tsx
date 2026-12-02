@@ -167,33 +167,14 @@ function Selection() {
 }
 
 function Breadcrumb() {
-  const t = useT();
   const crew = useApp((state) => (state.selectedCrewId ? state.crews[state.selectedCrewId] : null));
   const bot = useApp((state) => (state.selectedBotId ? state.bots[state.selectedBotId] : null));
   const selectCrew = useApp((state) => state.selectCrew);
   const page = useApp((state) => state.page);
-  if (page) {
-    return (
-      <>
-        <ChevronRight aria-hidden size={14} className="text-muted" />
-        <span className="truncate text-ink-soft">
-          {page === "routines"
-            ? t.routines.page.title
-            : page === "settings"
-              ? t.account.settings.title
-              : t.search.label}
-        </span>
-      </>
-    );
-  }
-  if (!crew) {
-    // Only shown with crews: the home is where "no crew" leads.
-    return (
-      <>
-        <ChevronRight aria-hidden size={14} className="text-muted" />
-        <span className="truncate text-ink-soft">{t.home.title}</span>
-      </>
-    );
+  // A rail page or the home says its name in big letters already: no crumb
+  // repeats it. The crumb is for where an agent sits, crew > agent.
+  if (page || !crew) {
+    return null;
   }
   return (
     <>
