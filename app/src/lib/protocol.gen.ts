@@ -320,6 +320,14 @@ archivedAt: number | null, };
 export type CrewOrder = { crewIds: Array<CrewId>, };
 
 /**
+ * The crews the owner folded in the sidebar, so only their names show
+ * (spec 15.1). The daemon keeps them, as it keeps the order: the app's own
+ * storage may lose the last change when the app or the computer stops at
+ * once.
+ */
+export type CrewFolds = { crewIds: Array<CrewId>, };
+
+/**
  * A plan of the Maker that was built.
  */
 export type Build = { id: BuildId, 
@@ -4131,6 +4139,8 @@ export interface RpcMethods {
   "crews.paintAgents": { params: CrewsPaintAgentsParams; result: Bot[] };
   "crews.order": { params: undefined; result: CrewOrder };
   "crews.setOrder": { params: CrewOrder; result: CrewOrder };
+  "crews.folds": { params: undefined; result: CrewFolds };
+  "crews.setFolds": { params: CrewFolds; result: CrewFolds };
   "bots.setMascot": { params: BotsSetMascotParams; result: Bot };
   "crews.setWear": { params: CrewsSetWearParams; result: Crew };
   "crews.setPaused": { params: CrewsSetPausedParams; result: Crew };
@@ -4324,6 +4334,7 @@ export interface RpcNotifications {
   "reaction.changed": ReactionChanged;
   "version.created": TextVersion;
   "crews.ordered": CrewOrder;
+  "crews.folded": CrewFolds;
   "bot.rules": BotRules;
   "bot.desktop": BotDesktop;
   "desktop.changed": DesktopState;

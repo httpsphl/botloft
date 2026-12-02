@@ -58,6 +58,8 @@ export const prefs = {
   followBot: pref<boolean>("botloft.followBot", true, ON_OFF),
   /** The Maker sits at the top of the list on the left (spec 36.2). */
   showMaker: pref<boolean>("botloft.showMaker", true, ON_OFF),
+  /** The assistants' section of the list is folded (spec 46.5). */
+  assistantsFolded: pref<boolean>("botloft.assistantsFolded", false, ON_OFF),
   /** The crews and bots show on the left; off, only the selection does. */
   sidebar: pref<boolean>("botloft.sidebar", true, ON_OFF),
   /** No motion in the window, whatever Windows says. */

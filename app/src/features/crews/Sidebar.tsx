@@ -20,10 +20,9 @@ import { unreadIn } from "../../store/seen";
 import { CountBadge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { ContextMenu, menuPoint, type Point } from "../../ui/ContextMenu";
-import { ASSISTANTS_FOLD, AssistantsEntry } from "../assistants/AssistantsEntry";
+import { AssistantsEntry } from "../assistants/AssistantsEntry";
 import { CrewDialog } from "./CrewDialog";
 import { CrewMark } from "./CrewMark";
-import { setAllCollapsed, setCollapsed, useCollapsed, useCollapsedSet } from "./collapsed";
 import { useCrewActions } from "./crewActions";
 import { moveBy, orderedCrews } from "./crewOrder";
 import { Conversation } from "./SidebarConversation";
@@ -31,6 +30,7 @@ import { row } from "./SidebarPages";
 import { SidebarResizer } from "./SidebarResizer";
 import { StateFilters } from "./StateFilters";
 import { filteredBots, useStateFilter } from "./stateFilter";
+import { useCollapsed, useCollapsedSet, useSetAllCollapsed, useSetCollapsed } from "./useCollapsed";
 import { useCrewDrag } from "./useCrewDrag";
 import { useArrangeCrews, useCrewOrder } from "./useCrewOrder";
 
@@ -46,6 +46,7 @@ export function Sidebar() {
   const overview = useApp((state) => state.selectedCrewId === null && !state.page);
   const selectCrew = useApp((state) => state.selectCrew);
   const collapsed = useCollapsedSet();
+  const setAllCollapsed = useSetAllCollapsed();
   const allFolded = crews.length > 0 && crews.every((crew) => collapsed.has(crew.id));
   const assistants = useApp((state) => assistantList(state).length > 0);
   const [creating, setCreating] = useState(false);
@@ -70,9 +71,10 @@ export function Sidebar() {
             size="sm"
             icon={allFolded ? ChevronsUpDown : ChevronsDownUp}
             label={allFolded ? words.expandAll : words.collapseAll}
-            onClick={() =>
-              setAllCollapsed(allFolded ? [] : [ASSISTANTS_FOLD, ...crews.map((crew) => crew.id)])
-            }
+            onClick={() => {
+              setAllCollapsed(allFolded ? [] : crews.map((crew) => crew.id));
+              prefs.assistantsFolded.set(!allFolded);
+            }}
           />
           <Button
             variant="ghost"
@@ -130,6 +132,7 @@ function CrewEntry({
   const selectCrew = useApp((state) => state.selectCrew);
   const openBotId = useApp((state) => state.selectedBotId);
   const collapsed = useCollapsed(crew.id);
+  const setCollapsed = useSetCollapsed();
   const arrange = useArrangeCrews();
   // A right-click opens the crew's menu, the same as on its page.
   const actions = useCrewActions(crew);

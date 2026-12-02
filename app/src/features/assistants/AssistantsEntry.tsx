@@ -7,18 +7,15 @@ import { createPortal } from "react-dom";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
 import type { Bot } from "../../lib/protocol.gen";
+import { prefs, usePref } from "../../shell/prefs";
 import { assistantList } from "../../store/assistants";
 import { useApp } from "../../store/context";
 import { isUnread } from "../../store/seen";
 import { CountBadge } from "../../ui/Badge";
 import { BotDialog } from "../bots/BotDialog";
-import { setCollapsed, useCollapsed } from "../crews/collapsed";
 import { Conversation } from "../crews/SidebarConversation";
 import { row } from "../crews/SidebarPages";
 import { matchesFilter, useStateFilter } from "../crews/stateFilter";
-
-/** Folded like a crew, under this id in the same remembered set. */
-export const ASSISTANTS_FOLD = "assistants";
 
 /** The assistants' mark: a person in a rounded square, the size of a crew's. */
 export function AssistantsMark({ size }: { size: number }) {
@@ -48,7 +45,8 @@ export function AssistantsEntry() {
   const selected = useApp((state) => state.page === "assistants");
   const openPage = useApp((state) => state.openPage);
   const openBotId = useApp((state) => state.selectedBotId);
-  const collapsed = useCollapsed(ASSISTANTS_FOLD);
+  // Folded like a crew; kept by the app, since the daemon keeps crews' folds.
+  const collapsed = usePref(prefs.assistantsFolded);
   const [creating, setCreating] = useState(false);
   // Folded, the open conversation still shows, and a dot tells one waits.
   const shown = collapsed ? bots.filter((bot) => bot.id === openBotId) : bots;
@@ -95,7 +93,7 @@ export function AssistantsEntry() {
           aria-expanded={!collapsed}
           aria-label={collapsed ? words.section.expand : words.section.collapse}
           title={collapsed ? words.section.expand : words.section.collapse}
-          onClick={() => setCollapsed(ASSISTANTS_FOLD, !collapsed)}
+          onClick={() => prefs.assistantsFolded.set(!collapsed)}
           className="absolute right-1 z-10 grid size-7 place-items-center rounded-lg text-quiet hover:bg-line hover:text-ink"
         >
           <ChevronDown
