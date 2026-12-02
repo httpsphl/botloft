@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
 import { tokens } from "../../lib/format";
 import type { ContextUsage, OverviewChanges } from "../../lib/protocol.gen";
+import { RpcError } from "../../lib/rpc";
 import { crewOpened, openBot, renderApp } from "../../test/app";
 
 afterEach(cleanup);
@@ -271,5 +272,24 @@ describe("the pull requests and the connected tools (spec 33.5, 33.6)", () => {
     fireEvent.click(within(panel).getByRole("button", { name: "Choose in Settings" }));
     const page = await screen.findByRole("region", { name: "Settings" });
     expect(within(page).getByRole("heading", { level: 2, name: "Tools" })).toBeTruthy();
+  });
+});
+
+describe("changes that could not be read", () => {
+  test("say so, instead of loading forever", async () => {
+    const fake = new FakeBotloft();
+    const scout = fake.addBot(fake.addCrew("Ops").id, "Scout", "Finds sources");
+    fake.setBotState(scout.id, "idle");
+    fake.failNext("overview.changes", new RpcError(-32603, "internal error"));
+    renderApp(fake);
+    await crewOpened("Ops");
+    openBot("Scout");
+    fireEvent.click(await screen.findByRole("button", { name: "Show overview" }));
+    const panel = await screen.findByRole("complementary", { name: "Overview of Scout" });
+    expect(
+      await within(panel).findByText(
+        "Could not read the changes. Botloft tries again in a moment.",
+      ),
+    ).toBeDefined();
   });
 });

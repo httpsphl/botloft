@@ -50,6 +50,7 @@ export const overview = {
   changes: {
     title: "Changes",
     loading: "Reading the folders…",
+    failed: "Could not read the changes. Botloft tries again in a moment.",
     noRepo: (bot: string) => `None of ${bot}'s folders is in a git repository.`,
     clean: "Nothing changed since the last commit.",
     aheadBehind: (ahead: number, behind: number) => `↑${ahead} ↓${behind}`,

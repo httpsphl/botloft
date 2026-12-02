@@ -21,8 +21,20 @@ export function ChangesSection({ bot }: { bot: Bot }) {
   const w = useT().overview.changes;
   const id = useId();
   const [changes, setChanges] = useState<OverviewChanges | null>(null);
+  // A read that failed says so, and the next one that works clears it.
+  const [failed, setFailed] = useState(false);
   const load = useCallback(
-    () => api.call("overview.changes", { botId: bot.id }).then(setChanges, () => setChanges(null)),
+    () =>
+      api.call("overview.changes", { botId: bot.id }).then(
+        (found) => {
+          setChanges(found);
+          setFailed(false);
+        },
+        () => {
+          setChanges(null);
+          setFailed(true);
+        },
+      ),
     [api, bot.id],
   );
   // biome-ignore lint/correctness/useExhaustiveDependencies: each reply may have changed files
@@ -38,7 +50,7 @@ export function ChangesSection({ bot }: { bot: Bot }) {
         {w.title}
       </h3>
       {changes === null ? (
-        <p className="text-muted text-sm">{w.loading}</p>
+        <p className="text-muted text-sm">{failed ? w.failed : w.loading}</p>
       ) : (
         <>
           {changes.repos.length === 0 ? (

@@ -75,7 +75,19 @@ export function Workspace() {
       </div>
     );
   } else if (!loaded) {
-    main = null;
+    // While the first read arrives: said only after a moment, so a quick
+    // start does not blink.
+    main = (
+      <div className="grid flex-1 place-items-center">
+        <p
+          role="status"
+          className="flex animate-fade items-center gap-2 text-muted text-sm [animation-delay:400ms]"
+        >
+          <LoaderCircle aria-hidden size={16} className="animate-spin" />
+          {t.onboarding.opening}
+        </p>
+      </div>
+    );
   } else if (!hasCrews && !makerOpen) {
     // The sidebar stays, with the account area, before the first crew too.
     main = (
