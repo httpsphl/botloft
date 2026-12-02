@@ -61,9 +61,19 @@ pub fn create(daemon: &Daemon, params: BotsCreateParams) -> ApiResult<Bot> {
             new.agent.as_str()
         )));
     }
+    let Some(crew_id) = params.crew_id else {
+        // No crew: a new assistant (spec 46.3).
+        if params.lead == Some(true) {
+            return Err(ApiError::validation(
+                "an assistant has no crew to lead; give a crewId to make a chief",
+            ));
+        }
+        return super::assistants::create(daemon, new);
+    };
     let store = daemon.store();
-    let crew = crews::active(&store, &params.crew_id)?;
+    let crew = crews::active(&store, &crew_id)?;
     super::maker::refuse(&crew, "works alone in its crew")?;
+    super::assistants::refuse(&crew, "create another assistant instead")?;
     if params.lead == Some(true) {
         return super::lead::create_new_chief(daemon, store, crew, new);
     }
@@ -133,7 +143,8 @@ pub(crate) fn insert(
     let slug = pick_slug(&handle, |candidate| {
         Ok(candidate == SHARED_DIR
             || store.bot_slug_exists(&crew.id, candidate)?
-            || daemon.paths.bot_workspace(&crew.slug, candidate).exists())
+            // An assistant's folder is its crew's, already there (spec 46.2).
+            || (!crew.is_solo() && daemon.paths.bot_workspace(crew, candidate).exists()))
     })?;
 
     let record = BotRecord {
@@ -221,6 +232,7 @@ pub fn update_by(daemon: &Daemon, params: BotsUpdateParams, origin: Origin) -> A
     // reads them at its next start.
     super::mcp::write_rules(daemon, &store, &crew, &record).map_err(ApiError::Workspace)?;
     store.update_bot(&record)?;
+    let crew = super::assistants::follow_name(daemon, &store, crew, &record.name)?;
     let id = record.id.clone();
     let instructions_after = record.instructions.clone();
     let bot = changed(daemon, &store, &crew, record);
@@ -351,7 +363,7 @@ pub(crate) fn to_protocol(daemon: &Daemon, store: &Store, crew: &Crew, record: B
     } else {
         live
     };
-    let workspace = daemon.paths.bot_workspace(&crew.slug, &record.slug);
+    let workspace = daemon.paths.bot_workspace(crew, &record.slug);
     let last_activity = store.last_activity(&record.id).unwrap_or_else(|err| {
         tracing::warn!(bot = %record.id, "could not read the last activity: {err}");
         None

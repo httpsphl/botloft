@@ -181,7 +181,7 @@ impl Watch {
             let store = daemon.store();
             let record = bots::find(&store, &bot)?;
             let crew = crate::service::crews::find(&store, &record.crew_id)?;
-            daemon.paths.bot_workspace(&crew.slug, &record.slug)
+            daemon.paths.bot_workspace(&crew, &record.slug)
         };
         let state = daemon.browsers.view(&bot).state;
         let daemon = Arc::clone(daemon);

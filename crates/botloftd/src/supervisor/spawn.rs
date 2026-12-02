@@ -144,6 +144,8 @@ pub(super) fn launch_spec(
     )?;
     let mcp = workspace.join(".botloft").join("mcp.json");
     let work_folder = daemon.paths.work_folder(crew);
+    // An assistant works in its own folder: nothing to add (spec 46.2).
+    let extra_folder = (work_folder != workspace).then_some(work_folder.as_path());
     // The claude.ai connectors it may use (spec 34.5).
     let connectors = crate::connectors::launch(daemon, &bot.id, &workspace)?;
     // The owner's own Chrome, when they gave it (spec 37.2).
@@ -156,7 +158,7 @@ pub(super) fn launch_spec(
         session: &session,
         resumed,
         mcp_config: &mcp,
-        work_folder: &work_folder,
+        work_folder: extra_folder,
         permission_mode: bot.permission_mode,
         model: bot.model,
         effort: bot.effort,

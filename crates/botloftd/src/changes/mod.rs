@@ -24,7 +24,7 @@ pub fn changes(daemon: &Daemon, params: BotIdParams) -> ApiResult<OverviewChange
         let store = daemon.store();
         let (crew, record) = active(&store, &params.bot_id)?;
         let folders = [
-            daemon.paths.bot_workspace(&crew.slug, &record.slug),
+            daemon.paths.bot_workspace(&crew, &record.slug),
             daemon.paths.work_folder(&crew),
         ];
         let events = store.git_events(&record.id).map_err(ApiError::from)?;

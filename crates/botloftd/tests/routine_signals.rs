@@ -30,7 +30,7 @@ fn writer(s: &Setup) -> botloft_core::ids::BotId {
     bots::create(
         &s.daemon,
         BotsCreateParams {
-            crew_id: crew,
+            crew_id: Some(crew),
             name: "Writer".into(),
             role: String::new(),
             instructions: String::new(),
@@ -133,7 +133,7 @@ async fn only_enabled_routines_of_the_crew_hear_a_signal() {
     let stranger = bots::create(
         &s.daemon,
         BotsCreateParams {
-            crew_id: elsewhere.id,
+            crew_id: Some(elsewhere.id),
             name: "Cook".into(),
             role: String::new(),
             instructions: String::new(),

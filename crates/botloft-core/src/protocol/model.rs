@@ -11,6 +11,10 @@ use crate::ids::{BotId, CrewId};
 /// `Crew::system` of the Maker's own crew (spec 36.2).
 pub const MAKER_CREW: &str = "maker";
 
+/// `Crew::system` of the crew Botloft keeps for one assistant, an agent in
+/// none of the owner's crews (spec 46.2).
+pub const SOLO_CREW: &str = "solo";
+
 /// A group of bots that can message each other and share a folder.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -47,7 +51,8 @@ pub struct Crew {
     /// (spec 44.3).
     #[serde(default)]
     pub wear: Wear,
-    /// [`MAKER_CREW`] for the crew Botloft keeps for the Maker (spec 36.2),
+    /// [`MAKER_CREW`] for the crew Botloft keeps for the Maker (spec 36.2)
+    /// and [`SOLO_CREW`] for one an assistant lives alone in (spec 46.2),
     /// which the app does not list with the owner's crews; `null` for the
     /// owner's own.
     pub system: Option<String>,
@@ -55,6 +60,14 @@ pub struct Crew {
     pub created_at: i64,
     /// Unix time in milliseconds; `null` while the crew is active.
     pub archived_at: Option<i64>,
+}
+
+impl Crew {
+    /// Whether this is the hidden crew of an assistant (spec 46.2): its
+    /// folder is the assistant's own, and it has no chief.
+    pub fn is_solo(&self) -> bool {
+        self.system.as_deref() == Some(SOLO_CREW)
+    }
 }
 
 /// Lifecycle state of a bot (spec 7.1).

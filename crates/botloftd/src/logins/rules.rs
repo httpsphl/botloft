@@ -55,7 +55,7 @@ pub(super) fn refresh(daemon: &Daemon, bot: &BotId) {
     let workspace = {
         let store = daemon.store();
         match bots::active(&store, bot) {
-            Ok((crew, record)) => daemon.paths.bot_workspace(&crew.slug, &record.slug),
+            Ok((crew, record)) => daemon.paths.bot_workspace(&crew, &record.slug),
             Err(_) => return,
         }
     };

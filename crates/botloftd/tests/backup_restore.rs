@@ -22,7 +22,7 @@ async fn a_backup_from_one_computer_replaces_another_after_a_restart() {
         .expect("crew");
     let bot = json!({ "crewId": crew["id"], "name": "Scout", "role": "Finds", "instructions": "" });
     app.call("bots.create", bot).await.expect("bot");
-    let memory = t.paths.bot_workspace("ops", "scout").join("CLAUDE.md");
+    let memory = t.paths.crew_dir("ops").join("scout").join("CLAUDE.md");
     fs::write(&memory, "The client likes short reports.").expect("memory");
     let exported = app
         .call("backup.export", json!({ "passphrase": "correct horse" }))
@@ -77,7 +77,7 @@ async fn a_backup_from_one_computer_replaces_another_after_a_restart() {
     assert_eq!(crews.len(), 1);
     assert_eq!(crews[0].name, "Ops");
     assert_eq!(
-        fs::read_to_string(paths.bot_workspace("ops", "scout").join("CLAUDE.md")).expect("memory"),
+        fs::read_to_string(paths.crew_dir("ops").join("scout").join("CLAUDE.md")).expect("memory"),
         "The client likes short reports."
     );
     assert!(!paths.home.join("restore").exists());

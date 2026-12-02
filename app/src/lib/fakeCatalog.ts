@@ -175,8 +175,9 @@ export function catalogHandlers(fake: FakeBotloft): Pick<Handlers, CatalogMethod
     "catalog.get": ({ id }) => find(id),
     "catalog.add": ({ crewId, templateId, name, role }) => {
       const template = find(templateId);
+      // No crew: the role becomes an assistant (spec 46.3).
       const created = botHandlers(fake)["bots.create"]({
-        crewId,
+        ...(crewId === undefined ? {} : { crewId }),
         name,
         role,
         instructions: template.instructions,

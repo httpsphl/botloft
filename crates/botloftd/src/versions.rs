@@ -69,7 +69,7 @@ pub fn memory_path(daemon: &Daemon, bot: &BotId) -> Option<PathBuf> {
     Some(
         daemon
             .paths
-            .bot_workspace(&crew.slug, &record.slug)
+            .bot_workspace(&crew, &record.slug)
             .join(MEMORY_FILE),
     )
 }

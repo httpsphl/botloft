@@ -298,7 +298,8 @@ icon: CrewIcon | null,
  */
 wear: Wear, 
 /**
- * [`MAKER_CREW`] for the crew Botloft keeps for the Maker (spec 36.2),
+ * [`MAKER_CREW`] for the crew Botloft keeps for the Maker (spec 36.2)
+ * and [`SOLO_CREW`] for one an assistant lives alone in (spec 46.2),
  * which the app does not list with the owner's crews; `null` for the
  * owner's own.
  */
@@ -963,7 +964,12 @@ export type BotsListParams = {
  */
 crewId?: CrewId, };
 
-export type BotsCreateParams = { crewId: CrewId, name: string, role: string, instructions: string, 
+export type BotsCreateParams = { 
+/**
+ * The crew it joins; absent, a new assistant with a crew of its own
+ * (spec 46.3).
+ */
+crewId?: CrewId, name: string, role: string, instructions: string, 
 /**
  * Avatar color `#RRGGBB`; the next palette color when absent.
  */
@@ -2229,7 +2235,11 @@ export type CatalogListParams = { category?: BotTemplateCategory, };
 
 export type CatalogGetParams = { id: string, };
 
-export type CatalogAddParams = { crewId: CrewId, templateId: string, 
+export type CatalogAddParams = { 
+/**
+ * The crew it joins; absent, a new assistant (spec 46.3).
+ */
+crewId?: CrewId, templateId: string, 
 /**
  * In the owner's language, as the app writes it.
  */

@@ -54,7 +54,8 @@ pub(super) fn call(daemon: &Daemon, bot: &BotId, args: Args) -> Result<Value, St
         .crews(false)
         .map_err(|err| explain(err.into()))?
         .into_iter()
-        .filter(|crew| !maker::is_maker_crew(crew))
+        // Nor an assistant's, which is no crew of the owner's (spec 46.2).
+        .filter(|crew| crew.system.is_none())
         .collect();
     let Some(wanted) = args.crew else {
         let list = crews

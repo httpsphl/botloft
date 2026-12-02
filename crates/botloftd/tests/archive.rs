@@ -54,7 +54,7 @@ async fn the_archive_lists_what_was_archived_until_it_is_deleted() {
     let scout = &listed["bots"][1];
     assert_eq!(scout["state"], "archived");
     assert!(scout["archivedAt"].as_i64().is_some());
-    let folder = t.paths.bot_workspace("ops", "scout");
+    let folder = t.paths.crew_dir("ops").join("scout");
     assert_eq!(scout["workspace"], folder.to_string_lossy().as_ref());
     let shared = t.paths.shared_dir("docs");
     assert_eq!(

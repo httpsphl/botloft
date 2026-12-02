@@ -3,6 +3,7 @@
 
 pub mod agents;
 pub mod archive;
+pub(crate) mod assistants;
 pub mod attachments;
 pub mod autobackup;
 pub mod backup;
