@@ -24,6 +24,11 @@ const bot = (
   botId,
   name,
   crew,
+  // As a computer of today sends them: the crew's id, the chief and the
+  // order the agents were made (spec 15.1).
+  crewId: `crw_${crew}`,
+  chief: name === "Lead",
+  createdAt: Number(botId.replace("bot_", "")),
   color,
   state,
   lastReplyAt: now - ago,
@@ -81,6 +86,8 @@ phone.receive({
     ),
   ],
 });
+// The owner put Financeiro first on the computer.
+phone.receive({ t: "crews.order", crewIds: ["crw_Financeiro", "crw_Agência"] });
 // A reply the owner has not seen.
 phone.set({ seen: { bot_1: now, bot_2: 0, bot_3: now, bot_4: now, bot_5: now } });
 // The Home: shortcuts and the day so far (spec 28.15).

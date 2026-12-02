@@ -23,13 +23,14 @@ import { CrewDialog } from "./CrewDialog";
 import { CrewMark } from "./CrewMark";
 import { setAllCollapsed, setCollapsed, useCollapsed, useCollapsedSet } from "./collapsed";
 import { useCrewActions } from "./crewActions";
-import { moveBy, orderedCrews, setCrewOrder, useCrewOrder } from "./crewOrder";
+import { moveBy, orderedCrews } from "./crewOrder";
 import { Conversation } from "./SidebarConversation";
 import { row } from "./SidebarPages";
 import { SidebarResizer } from "./SidebarResizer";
 import { StateFilters } from "./StateFilters";
 import { filteredBots, useStateFilter } from "./stateFilter";
 import { useCrewDrag } from "./useCrewDrag";
+import { useArrangeCrews, useCrewOrder } from "./useCrewOrder";
 
 /** Crews as sections and their bots as conversations (spec 15.1). */
 export function Sidebar() {
@@ -123,6 +124,7 @@ function CrewEntry({
   const selectCrew = useApp((state) => state.selectCrew);
   const openBotId = useApp((state) => state.selectedBotId);
   const collapsed = useCollapsed(crew.id);
+  const arrange = useArrangeCrews();
   // A right-click opens the crew's menu, the same as on its page.
   const actions = useCrewActions(crew);
   const [menuAt, setMenuAt] = useState<Point | null>(null);
@@ -142,12 +144,12 @@ function CrewEntry({
     index > 0 && {
       label: words.moveUp,
       icon: ArrowUp,
-      onSelect: () => setCrewOrder(moveBy(ids, crew.id, -1)),
+      onSelect: () => arrange(moveBy(ids, crew.id, -1)),
     },
     index < ids.length - 1 && {
       label: words.moveDown,
       icon: ArrowDown,
-      onSelect: () => setCrewOrder(moveBy(ids, crew.id, 1)),
+      onSelect: () => arrange(moveBy(ids, crew.id, 1)),
     },
   ].filter((item) => item !== false);
 

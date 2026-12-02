@@ -437,3 +437,37 @@ async fn the_list_comes_with_each_crews_mark_and_a_new_logo_follows() {
     assert!(logo.len() < SEALED_MAX, "{}", logo.len());
     assert_eq!(marked.tone, Some(botloft_core::protocol::LogoTone::Opaque));
 }
+
+#[tokio::test]
+async fn the_list_comes_with_the_owners_crew_order_and_each_bots_place() {
+    let (_t, mut app, mut phone, bot) = start().await;
+    let other = app
+        .call("crews.create", json!({ "name": "Other" }))
+        .await
+        .expect("crew");
+    let ops = bot["crewId"].clone();
+    app.call("crews.setOrder", json!({ "crewIds": [other["id"], ops] }))
+        .await
+        .expect("order");
+
+    phone.send(&FromPhone::Chats).await;
+    let order = tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            if let ToPhone::CrewOrder { crew_ids } = phone.next_any().await {
+                return crew_ids;
+            }
+        }
+    })
+    .await
+    .expect("the order");
+    let ids: Vec<&str> = order.iter().map(|id| id.as_str()).collect();
+    assert_eq!(
+        ids,
+        [other["id"].as_str().expect("id"), ops.as_str().expect("id")]
+    );
+
+    let lines = chats(&mut phone).await;
+    let lead = lines.iter().find(|line| line.name == "Lead").expect("lead");
+    assert!(lead.created_at.is_some_and(|at| at > 0));
+    assert!(!lead.chief, "a bot made on its own does not lead");
+}

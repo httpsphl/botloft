@@ -1,16 +1,16 @@
-import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
 import { crewOpened, renderApp, sidebar } from "../../test/app";
-import { moveBeside, moveBy, resetCrewOrder } from "./crewOrder";
+import { forgetLegacyCrewOrder, moveBeside, moveBy } from "./crewOrder";
 
 beforeEach(() => {
   localStorage.removeItem("botloft.collapsedCrews");
-  resetCrewOrder();
+  forgetLegacyCrewOrder();
 });
 afterEach(() => {
   cleanup();
-  resetCrewOrder();
+  forgetLegacyCrewOrder();
 });
 
 /** The crews' names in the sidebar, top to bottom. */
@@ -40,8 +40,8 @@ describe("the order of crews", () => {
     expect(moveBy(["a", "b", "c"], "a", 1)).toEqual(["b", "a", "c"]);
   });
 
-  test("the menu moves a crew up and down, and it stays after a reload", async () => {
-    await threeCrews();
+  test("the menu moves a crew up and down, and the daemon keeps it for every app", async () => {
+    const fake = await threeCrews();
     const open = (name: string) =>
       fireEvent.contextMenu(within(sidebar()).getByRole("button", { name }), {
         clientX: 100,
@@ -52,7 +52,27 @@ describe("the order of crews", () => {
     expect(within(menu).queryByRole("menuitem", { name: "Move down" })).toBeNull();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Move up" }));
     expect(names().map((n) => n.trim())).toEqual(["Alpha", "Gamma", "Beta"]);
-    expect(JSON.parse(localStorage.getItem("botloft.crewOrder") ?? "[]")).toHaveLength(3);
+    const kept = await fake.call("crews.order");
+    expect(kept.crewIds).toHaveLength(3);
+
+    // Another app opening on the same daemon shows the same order.
+    cleanup();
+    renderApp(fake);
+    await crewOpened("Alpha");
+    expect(names().map((n) => n.trim())).toEqual(["Alpha", "Gamma", "Beta"]);
+  });
+
+  test("the order this computer kept before goes to the daemon once", async () => {
+    const fake = new FakeBotloft();
+    const alpha = fake.addCrew("Alpha");
+    const beta = fake.addCrew("Beta");
+    localStorage.setItem("botloft.crewOrder", JSON.stringify([beta.id, alpha.id]));
+    renderApp(fake);
+    await crewOpened("Alpha");
+    await waitFor(() => expect(names().map((n) => n.trim())).toEqual(["Beta", "Alpha"]));
+    const kept = await fake.call("crews.order");
+    expect(kept.crewIds).toEqual([beta.id, alpha.id]);
+    expect(localStorage.getItem("botloft.crewOrder")).toBeNull();
   });
 
   test("dragging a crew's name drops it where the pointer lets go", async () => {

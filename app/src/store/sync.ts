@@ -1,5 +1,6 @@
 // Loading the app store from the daemon and following its notifications.
 
+import { forgetLegacyCrewOrder, legacyCrewOrder } from "../features/crews/crewOrder";
 import { type BotloftApi, type ConnectionState, errorText } from "../lib/api";
 import type { Delivery } from "../lib/protocol.gen";
 import { onVisibility, windowHidden } from "../shell/visibility";
@@ -35,6 +36,24 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
     api.call("settings.get").then(
       (settings) => alive && store.setState({ settings }),
       // An older daemon has no settings: they stay unset.
+      () => {},
+    );
+    // The crews' order is the daemon's (spec 15.1). The first app to find
+    // it empty hands over the order this computer kept by itself before.
+    api.call("crews.order").then(
+      (order) => {
+        if (!alive) {
+          return;
+        }
+        const legacy = legacyCrewOrder();
+        if (order.crewIds.length === 0 && legacy.length > 0) {
+          store.getState().arrangeCrews(legacy);
+        } else {
+          store.setState({ crewOrder: order.crewIds });
+        }
+        forgetLegacyCrewOrder();
+      },
+      // An older daemon keeps no order: this computer's stays.
       () => {},
     );
     const crews = api.call("crews.list").then((list) => {

@@ -4,11 +4,12 @@
 import type { FakeBotloft, Handlers } from "./fake";
 import { botHandlers } from "./fakeBots";
 import type { LogoMethods } from "./fakeCrewLogo";
+import type { OrderMethods } from "./fakeCrewOrder";
 import { purgeBot } from "./fakeDelete";
 import { checkName, invalid, slugify } from "./fakeRules";
 import type { Crew } from "./protocol.gen";
 
-type CrewMethods = Exclude<Extract<keyof Handlers, `crews.${string}`>, LogoMethods>;
+type CrewMethods = Exclude<Extract<keyof Handlers, `crews.${string}`>, LogoMethods | OrderMethods>;
 
 /** The crew's `shared` folder, where it works unless the owner chose another. */
 const sharedFolder = (slug: string) => `C:\\Users\\owner\\Botloft\\${slug}\\shared`;

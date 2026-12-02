@@ -60,6 +60,9 @@ impl Mobile {
             }
             // A new name, color or logo (spec 43.6).
             Event::CrewChanged(crew) => Some(super::chats::mark(daemon, crew)),
+            Event::CrewOrder(order) => Some(ToPhone::CrewOrder {
+                crew_ids: order.crew_ids.clone(),
+            }),
             Event::RoutineRun(run) if run.status == RunStatus::Failed => {
                 self.routine_failed(daemon, run);
                 None

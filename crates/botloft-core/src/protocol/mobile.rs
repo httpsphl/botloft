@@ -186,6 +186,15 @@ pub struct ChatLine {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub crew_id: Option<CrewId>,
+    /// Whether the bot leads its crew, for the crown beside its name.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(test, ts(as = "Option<bool>", optional))]
+    pub chief: bool,
+    /// When the bot was made, in Unix milliseconds: the phone lists a crew's
+    /// bots in this order, as the computer does (spec 15.1).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub created_at: Option<i64>,
     pub state: BotState,
     /// When the bot last finished a reply, in Unix milliseconds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -222,6 +231,11 @@ pub struct PhoneCrew {
     pub logo: Option<String>,
     pub tone: Option<LogoTone>,
     pub background: Option<LogoBackground>,
+    /// The crew Botloft keeps for the Maker (spec 36.2): its bot goes first,
+    /// on its own, as on the computer.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(test, ts(as = "Option<bool>", optional))]
+    pub maker: bool,
 }
 
 /// A routine run that failed, as the phone tells it.
@@ -341,6 +355,10 @@ pub enum ToPhone {
     /// changes (spec 43.6).
     #[serde(rename = "crew.mark")]
     CrewMark { crew: PhoneCrew },
+    /// The crews as the owner arranged them (spec 15.1), after the marks and
+    /// when the owner arranges them again.
+    #[serde(rename = "crews.order")]
+    CrewOrder { crew_ids: Vec<CrewId> },
     /// A part of a page of history, oldest first; `done` on the last part,
     /// `more` when there are older pages.
     #[serde(rename = "history")]

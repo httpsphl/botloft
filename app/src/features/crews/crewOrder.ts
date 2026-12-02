@@ -1,45 +1,31 @@
-// The order of crews in the sidebar and on the crews page (spec 15.1): the
-// owner drags them, or moves them from the menu. A look of this computer,
-// like which crews are folded, so it lives in localStorage; a crew not in the
-// saved order (a new one) goes last, in the order it was made.
+// The order of crews in the sidebar, on the crews page and on the phone
+// (spec 15.1): the owner drags them, or moves them from the menu. The daemon
+// keeps it, so every app and the phone show the same; a crew not in it (a
+// new one) goes last, in the order it was made. Before the daemon kept it,
+// each computer kept its own in localStorage: the first app that finds the
+// daemon's empty hands its own over.
 
-import { useSyncExternalStore } from "react";
 import type { Crew, CrewId } from "../../lib/protocol.gen";
 
-const KEY = "botloft.crewOrder";
+const LEGACY_KEY = "botloft.crewOrder";
 
-const listeners = new Set<() => void>();
-let current = load();
-
-function load(): readonly CrewId[] {
+/** The order this computer kept before the daemon did; empty when none. */
+export function legacyCrewOrder(): CrewId[] {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    const parsed: unknown = JSON.parse(localStorage.getItem(LEGACY_KEY) ?? "[]");
     return Array.isArray(parsed) ? parsed.filter((id) => typeof id === "string") : [];
   } catch {
     return [];
   }
 }
 
-/** Saves the order of every crew shown, first to last. */
-export function setCrewOrder(ids: readonly CrewId[]): void {
-  current = [...ids];
+/** Once the daemon has an order, this computer's old one is not needed. */
+export function forgetLegacyCrewOrder(): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(current));
+    localStorage.removeItem(LEGACY_KEY);
   } catch {
-    // Storage off: the order lasts for this window.
+    // Storage off: nothing was kept.
   }
-  for (const listener of listeners) {
-    listener();
-  }
-}
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
-
-export function useCrewOrder(): readonly CrewId[] {
-  return useSyncExternalStore(subscribe, () => current);
 }
 
 /** `crews` (in creation order) arranged by the saved order. */
@@ -77,9 +63,4 @@ export function moveBy(ids: readonly CrewId[], id: CrewId, delta: -1 | 1): CrewI
   next.splice(from, 1);
   next.splice(to, 0, id);
   return next;
-}
-
-/** Back to creation order, for tests. */
-export function resetCrewOrder(): void {
-  setCrewOrder([]);
 }

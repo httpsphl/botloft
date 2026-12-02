@@ -8,7 +8,13 @@ import { Badge } from "../../ui/Badge";
 
 export const isChief = (bot: Bot, crew: Crew) => crew.leadBotId === bot.id;
 
-export function ChiefBadge({ crew, compact = false }: { crew: Crew; compact?: boolean }) {
+export function ChiefBadge({
+  crew,
+  compact = false,
+}: {
+  crew: Pick<Crew, "name">;
+  compact?: boolean;
+}) {
   const c = useT().bots.chief;
   if (compact) {
     return (

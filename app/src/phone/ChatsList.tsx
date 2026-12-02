@@ -1,22 +1,19 @@
-// The list of conversations (spec 28.12): the bots by crew, each with its
-// mascot, its last activity, "working…" while it is busy and a dot when it
-// wrote since the owner looked. Chips at the top narrow it to one crew, as
-// the tabs of the computer do. Each crew shows its mark: its logo, or its
-// initial in its color (spec 43.6).
+// The list of conversations (spec 28.12), arranged and drawn as the
+// computer's sidebar (spec 15.1): the Maker first, then each crew in the
+// owner's order with its mark (its logo, or its initial in its color, spec
+// 43.6) and its agents in the order they were made. Chips at the top narrow
+// it to one crew.
 
 import { type MarkedCrew, MarkView } from "../features/crews/MarkView";
 import { useT } from "../i18n";
 import type { ChatLine, PhoneCrew } from "../lib/protocol.gen";
+import { CountBadge } from "../ui/Badge";
+import { ChatRow, Dot } from "./ChatRow";
+import { arranged, crewNames } from "./chatOrder";
 import { failureOf } from "./FailedRuns";
-import { BotDot } from "./parts";
 
 export function isUnread(line: ChatLine, seen: Record<string, number>): boolean {
   return line.lastReplyAt !== undefined && line.lastReplyAt > (seen[line.botId] ?? 0);
-}
-
-/** The crews of the list, by name. */
-export function crewsOf(chats: ChatLine[]): string[] {
-  return [...new Set(chats.map((line) => line.crew))].sort((a, b) => a.localeCompare(b));
 }
 
 /**
@@ -51,25 +48,23 @@ function Mark({
   return <MarkView crew={crew} logo={logo} size={size} />;
 }
 
-const Dot = ({ label }: { label: string }) => (
-  <span role="img" aria-label={label} className="h-3 w-3 shrink-0 rounded-full bg-work" />
-);
-
 export function CrewChips({
   chats,
   seen,
   marks,
+  order,
   crew,
   pick,
 }: {
   chats: ChatLine[];
   seen: Record<string, number>;
   marks: Record<string, PhoneCrew>;
+  order: readonly string[];
   crew: string | null;
   pick(crew: string | null): void;
 }) {
   const t = useT().phone;
-  const crews = crewsOf(chats);
+  const crews = crewNames(chats, marks, order);
   if (crews.length < 2) {
     return null;
   }
@@ -108,6 +103,7 @@ export function ChatsList({
   loaded,
   seen,
   marks,
+  order,
   crew,
   open,
 }: {
@@ -115,101 +111,64 @@ export function ChatsList({
   loaded: boolean;
   seen: Record<string, number>;
   marks: Record<string, PhoneCrew>;
+  order: readonly string[];
   crew: string | null;
   open(botId: string): void;
 }) {
-  const t = useT().phone;
+  const t = useT();
+  const words = t.phone;
   if (chats.length === 0) {
     return (
       <div className="flex flex-col items-center gap-2 py-16 text-center">
         {loaded ? (
           <>
-            <p className="font-medium text-base">{t.chats.empty}</p>
-            <p className="text-muted text-sm">{t.chats.emptyBody}</p>
+            <p className="font-medium text-base">{words.chats.empty}</p>
+            <p className="text-muted text-sm">{words.chats.emptyBody}</p>
           </>
         ) : (
-          <p className="text-muted text-sm">{t.chats.loading}</p>
+          <p className="text-muted text-sm">{words.chats.loading}</p>
         )}
       </div>
     );
   }
   const shown = crew === null ? chats : chats.filter((line) => line.crew === crew);
-  const groups = crewsOf(shown).map((name) => ({
-    name,
-    lines: shown.filter((line) => line.crew === name),
-  }));
+  const { maker, groups } = arranged(shown, marks, order);
   const headings = crew === null && groups.length > 1;
-  return (
-    <div className="flex flex-col gap-5">
-      {groups.map((group) => (
-        <section key={group.name} aria-label={group.name} className="flex flex-col gap-2">
-          {headings && (
-            <h2 className="flex items-center gap-2 px-1 font-semibold text-base">
-              <Mark name={group.name} chats={chats} marks={marks} size={26} />
-              {group.name}
-              <span className="font-normal text-muted text-sm">
-                {t.chats.bots(group.lines.length)}
-              </span>
-            </h2>
-          )}
-          <ul className="flex flex-col gap-0.5 rounded-2xl bg-bubble p-1.5">
-            {group.lines.map((line) => (
-              <li key={line.botId}>
-                <ChatRow
-                  line={line}
-                  unread={isUnread(line, seen)}
-                  failed={failureOf(line, seen)?.routine ?? null}
-                  open={() => open(line.botId)}
-                  showCrew={!headings && crew === null}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
+  const row = (line: ChatLine) => (
+    <li key={line.botId}>
+      <ChatRow
+        line={line}
+        unread={isUnread(line, seen)}
+        failed={failureOf(line, seen)?.routine ?? null}
+        open={() => open(line.botId)}
+        showCrew={!headings && crew === null && maker.length === 0}
+      />
+    </li>
   );
-}
-
-function ChatRow({
-  line,
-  unread,
-  failed,
-  open,
-  showCrew,
-}: {
-  line: ChatLine;
-  unread: boolean;
-  /** The routine that failed since the owner read the chat. */
-  failed: string | null;
-  open(): void;
-  showCrew: boolean;
-}) {
-  const t = useT().phone;
-  const busy = line.state === "busy" || line.state === "needs_approval";
-  const kind = line.last ? t.chats.kind[line.last.kind] : "";
-  const last = line.last ? `${kind ? `${kind}: ` : ""}${line.last.text}` : "";
   return (
-    <button
-      type="button"
-      onClick={open}
-      className="flex min-h-[4.5rem] w-full items-center gap-3 rounded-xl p-2.5 text-left active:bg-line/60"
-    >
-      <BotDot name={line.name} color={line.color} state={line.state} size={34} />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="flex items-center gap-2">
-          <span className="truncate font-medium">{line.name}</span>
-          {showCrew && (
-            <span className="truncate text-muted text-xs">{t.chats.inCrew(line.crew)}</span>
-          )}
-        </span>
-        {failed && !busy ? (
-          <span className="truncate text-danger text-sm">{t.failed.row(failed)}</span>
-        ) : (
-          <span className="truncate text-ink-soft text-sm">{busy ? t.chats.working : last}</span>
-        )}
-      </span>
-      {unread && <Dot label={t.tabs.newReply} />}
-    </button>
+    <div className="flex flex-col">
+      {maker.length > 0 && <ul className="mb-2">{maker.map(row)}</ul>}
+      {groups.map((group) => {
+        const unread = group.lines.filter((line) => isUnread(line, seen)).length;
+        return (
+          <section key={group.name} aria-label={group.name} className="mt-2 flex flex-col pb-2">
+            {headings && (
+              <h2 className="flex h-10 items-center gap-5 pr-2.5 pl-[18px] font-semibold text-sm">
+                <Mark name={group.name} chats={chats} marks={marks} size={28} />
+                <span className="min-w-0 flex-1 truncate">{group.name}</span>
+                {unread > 0 && (
+                  <CountBadge
+                    tone="quiet"
+                    count={unread}
+                    label={t.crews.sidebar.unreadCount(unread)}
+                  />
+                )}
+              </h2>
+            )}
+            <ul className={headings ? "mt-1" : undefined}>{group.lines.map(row)}</ul>
+          </section>
+        );
+      })}
+    </div>
   );
 }

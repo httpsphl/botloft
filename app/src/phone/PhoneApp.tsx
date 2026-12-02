@@ -148,6 +148,7 @@ export function PhoneApp({
             chats={state.chats}
             seen={state.seen}
             marks={state.marks}
+            order={state.crewOrder}
             crew={crew}
             pick={setCrew}
           />
@@ -166,6 +167,7 @@ export function PhoneApp({
           loaded={state.chatsLoaded}
           seen={state.seen}
           marks={state.marks}
+          order={state.crewOrder}
           crew={crew}
           open={(botId) => void api.openChat(botId)}
         />
