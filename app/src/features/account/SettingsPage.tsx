@@ -16,7 +16,6 @@ import {
   Plug,
   Puzzle,
   ScrollText,
-  Search,
   ShieldCheck,
   SlidersHorizontal,
   Smartphone,
@@ -25,6 +24,7 @@ import {
 import { useEffect, useId, useMemo, useState } from "react";
 import { useT } from "../../i18n";
 import { useApp } from "../../store/context";
+import { SearchField } from "../../ui/SearchField";
 import { ToolsPage } from "../connections/ToolsPage";
 import { KeysSettings } from "../keys/KeysSettings";
 import { PastedKeys } from "../keys/PastedKeys";
@@ -147,22 +147,12 @@ export function SettingsPage() {
       <div className="mx-auto flex max-w-4xl flex-col gap-6 px-5 py-6">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-semibold text-xl">{s.title}</h1>
-          <label className="relative block w-full max-w-xs">
-            <span className="sr-only">{s.search}</span>
-            <Search
-              aria-hidden
-              size={14}
-              className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-3.5 text-muted"
-            />
-            <input
-              type="search"
-              value={query}
-              placeholder={s.search}
-              spellCheck={false}
-              onChange={(event) => setQuery(event.target.value)}
-              className="h-9 w-full rounded-full border border-transparent bg-sunken pr-4 pl-9 text-ink text-sm outline-none transition-colors placeholder:text-muted focus:border-accent focus:bg-panel"
-            />
-          </label>
+          <SearchField
+            label={s.search}
+            value={query}
+            onChange={setQuery}
+            className="w-full max-w-xs"
+          />
         </header>
 
         <div className="flex gap-6">

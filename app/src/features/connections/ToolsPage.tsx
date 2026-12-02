@@ -2,7 +2,7 @@
 // and the ones the owner pasted, as cards with who uses each, and the
 // tools the owner could connect on claude.ai. A card opens who may use it.
 
-import { Check, Plus, RefreshCw, Search } from "lucide-react";
+import { Check, Plus, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useT } from "../../i18n";
 import { clock } from "../../lib/format";
@@ -10,6 +10,7 @@ import type { McpServer } from "../../lib/protocol.gen";
 import { useApp, useHost } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Menu } from "../../ui/Menu";
+import { SearchField } from "../../ui/SearchField";
 import { attempt } from "../../ui/toast";
 import { AddToolDialog } from "./AddToolDialog";
 import { CONNECTORS_PAGE, useConnectorList } from "./connectorList";
@@ -70,21 +71,12 @@ export function ToolsPage() {
             </button>
           ))}
         </div>
-        <label className="relative min-w-48 flex-1">
-          <span className="sr-only">{p.search}</span>
-          <Search
-            aria-hidden
-            size={15}
-            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
-          />
-          <input
-            type="search"
-            value={query}
-            placeholder={p.search}
-            onChange={(event) => setQuery(event.target.value)}
-            className="h-9 w-full rounded-full border border-transparent bg-sunken pr-4 pl-9 text-ink text-sm outline-none transition-colors placeholder:text-muted focus:border-accent focus:bg-panel"
-          />
-        </label>
+        <SearchField
+          label={p.search}
+          value={query}
+          onChange={setQuery}
+          className="min-w-48 flex-1"
+        />
         <Menu
           label={p.add}
           text={p.add}
