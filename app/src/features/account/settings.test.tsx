@@ -73,6 +73,7 @@ describe("settings", () => {
   test("the chats stay for good unless the owner picks a time, which asks first", async () => {
     const { fake } = renderApp();
     const dialog = await openSettings();
+    fireEvent.click(within(dialog).getByRole("tab", { name: "History and copies" }));
     expect(dialog.textContent).toContain("Keep the chats for");
     const question = { name: "Delete the older chats now?" };
 
@@ -99,6 +100,7 @@ describe("settings", () => {
   test("the experimental agents are switched on here, with what that means", async () => {
     const { fake } = renderApp();
     const dialog = await openSettings();
+    fireEvent.click(within(dialog).getByRole("tab", { name: "Agents" }));
     const show = within(dialog).getByRole("switch", {
       name: "Let me choose Antigravity and Codex",
     });
@@ -126,8 +128,10 @@ describe("settings", () => {
     };
     renderApp(fake);
     const dialog = await openSettings();
+    fireEvent.click(within(dialog).getByRole("tab", { name: "Agents" }));
     expect(await within(dialog).findByText(/Codex was not found on this computer/)).toBeDefined();
-    const save = within(dialog).getByRole("button", { name: "Save" });
+    // The instructions for all have their own Save above.
+    const save = within(dialog).getAllByRole("button", { name: "Save" }).at(-1) as HTMLElement;
     expect(save.hasAttribute("disabled")).toBe(true);
 
     fireEvent.change(within(dialog).getByLabelText("Where Codex is"), {

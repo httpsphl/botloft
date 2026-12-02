@@ -35,12 +35,13 @@ describe("a sleeping agent", () => {
 });
 
 describe("the time before agents sleep", () => {
-  test("is chosen in General, Never included", async () => {
+  test("is chosen in Settings > Agents, Never included", async () => {
     const fake = new FakeBotloft();
     renderApp(fake);
     fireEvent.click(await screen.findByRole("button", { name: /Ana Lima/ }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Settings" }));
     const page = screen.getByRole("region", { name: "Settings" });
+    fireEvent.click(within(page).getByRole("tab", { name: "Agents" }));
 
     fireEvent.click(await within(page).findByRole("button", { name: /30 minutes/ }));
     fireEvent.click(screen.getByRole("option", { name: "1 hour" }));

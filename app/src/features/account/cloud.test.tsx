@@ -72,7 +72,7 @@ describe("the account and the copies in the cloud", () => {
   test("a copy goes up, is listed, and comes back with its passphrase as a light one", async () => {
     const { fake, host, dialog } = await openBackup();
     await signIn(fake, dialog);
-    tab(dialog, "Backup");
+    tab(dialog, "History and copies");
     expect(await within(dialog).findByText("No copies yet.")).toBeDefined();
 
     sendCopy(dialog);
@@ -82,7 +82,7 @@ describe("the account and the copies in the cloud", () => {
     expect(await within(dialog).findByText(/47 KB$/)).toBeDefined();
     tab(dialog, "Account and phone");
     expect(await within(dialog).findByText(/47 KB of 200 MB used/)).toBeDefined();
-    tab(dialog, "Backup");
+    tab(dialog, "History and copies");
 
     fireEvent.click(await within(dialog).findByRole("button", { name: "Restore" }));
     const field = await within(dialog).findByLabelText("The copy's passphrase");
@@ -97,7 +97,7 @@ describe("the account and the copies in the cloud", () => {
   test("a copy is deleted only after the owner confirms", async () => {
     const { fake, dialog } = await openBackup();
     await signIn(fake, dialog);
-    tab(dialog, "Backup");
+    tab(dialog, "History and copies");
     await within(dialog).findByText("No copies yet.");
     sendCopy(dialog);
     await within(dialog).findByText("Copy sent (47 KB).");
