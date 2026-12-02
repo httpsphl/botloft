@@ -4,6 +4,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
 import { errorText } from "../../lib/api";
 import { type BotId, type CrewId, FIELD_LIMITS, type Message } from "../../lib/protocol.gen";
+import { prefs, usePref } from "../../shell/prefs";
 import { botsOf } from "../../store/app";
 import { useApi, useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
@@ -50,8 +51,14 @@ export function Composer({
     }
   };
 
+  // The same keys as the chat's (Settings > General, "Enter sends").
+  const enterSends = usePref(prefs.enterSends);
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+    if (event.key !== "Enter" || event.nativeEvent.isComposing) {
+      return;
+    }
+    const withCtrl = event.ctrlKey || event.metaKey;
+    if (enterSends ? !event.shiftKey : withCtrl) {
       event.preventDefault();
       void send();
     }
