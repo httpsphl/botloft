@@ -7,6 +7,7 @@
 //   src-tauri/icons/*        every icon, from app-icon.png (`tauri icon`;
 //                            the android and ios folders it makes go away)
 //   src-tauri/windows/*.bmp  the installer's side picture and header
+//   public-phone/*.png       the phone's and the site's icons (180, 192, 512)
 // Run it with `pnpm dev` serving the app: node scripts/brand-icons.mjs
 
 import { execFileSync, spawn } from "node:child_process";
@@ -116,6 +117,14 @@ try {
     join(app, "brand-mark.png"),
     fromDataUrl(await evaluate("botloftBrand.mark(1024)")),
   );
+  for (const [name, px] of [
+    ["apple-touch-icon.png", 180],
+    ["icon-192.png", 192],
+    ["icon-512.png", 512],
+  ]) {
+    const icon = fromDataUrl(await evaluate(`botloftBrand.icon(${px})`));
+    writeFileSync(join(app, "public-phone", name), icon);
+  }
   for (const kind of ["sidebar", "header"]) {
     const picture = await evaluate(`botloftBrand.installer("${kind}")`);
     writeFileSync(join(app, "src-tauri", "windows", `installer-${kind}.bmp`), bmp(picture));

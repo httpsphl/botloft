@@ -471,3 +471,42 @@ async fn the_list_comes_with_the_owners_crew_order_and_each_bots_place() {
     assert!(lead.created_at.is_some_and(|at| at > 0));
     assert!(!lead.chief, "a bot made on its own does not lead");
 }
+
+#[tokio::test]
+async fn each_line_carries_the_bots_toy_the_chief_the_crowned_star() {
+    let (_t, mut app, mut phone, bot) = start().await;
+    let helper = app
+        .call(
+            "bots.create",
+            json!({ "crewId": bot["crewId"], "name": "Helper", "role": "Designer de interfaces", "instructions": "" }),
+        )
+        .await
+        .expect("helper");
+    let phones = json!({ "hat": "beanie", "glasses": "none", "headphones": true });
+    app.call(
+        "bots.setMascot",
+        json!({ "botId": helper["id"], "shape": "flower", "wear": phones }),
+    )
+    .await
+    .expect("wear");
+    app.call(
+        "crews.setLead",
+        json!({ "crewId": bot["crewId"], "botId": bot["id"] }),
+    )
+    .await
+    .expect("lead");
+
+    let lines = chats(&mut phone).await;
+    let lead = lines.iter().find(|line| line.name == "Lead").expect("lead");
+    assert_eq!(lead.shape, Some(botloft_core::protocol::BotShape::Star));
+    let crown = lead.wear.as_ref().expect("the crown");
+    assert_eq!(crown.hat, botloft_core::protocol::Hat::Crown);
+    let helper = lines
+        .iter()
+        .find(|line| line.name == "Helper")
+        .expect("helper");
+    assert_eq!(helper.shape, Some(botloft_core::protocol::BotShape::Flower));
+    let worn = helper.wear.as_ref().expect("its own");
+    assert_eq!(worn.hat, botloft_core::protocol::Hat::Beanie);
+    assert!(worn.headphones);
+}

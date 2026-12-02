@@ -1,12 +1,14 @@
 // The small pieces the phone's screens share: big buttons for a thumb, the
-// bot's dot, and a bot's markdown with no links and no pictures.
+// bot's toy, and a bot's markdown with no links and no pictures.
 
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { FlameAvatar } from "../features/bots/FlameAvatar";
+import { BotAvatar } from "../features/bots/BotAvatar";
 import { moodOf } from "../features/bots/mascotMood";
+import { NO_WEAR } from "../lib/mascot";
 import type { BotState } from "../lib/protocol.gen";
+import { useChatLine } from "./chatLooks";
 
 type Look = "primary" | "danger" | "quiet";
 
@@ -32,29 +34,35 @@ export function PhoneButton({
   );
 }
 
-/** The bot's mascot in its color, as on the computer; it moves with what the bot is doing. */
+/**
+ * The bot's toy, as on the computer (spec 44): its shape and what it wears
+ * come with its line in the list (chatLooks.ts), the Maker is its white
+ * sparkle, and it moves with what the bot is doing. Before the list comes,
+ * or from a daemon older than the toys, it is the flame in its color.
+ */
 export function BotDot({
+  botId,
   color,
   state,
   size = 36,
 }: {
+  /** Whose toy this is, to find its shape and wear in the list. */
+  botId?: string | undefined;
   /** Kept for callers; the mascot has no letter. */
   name?: string;
   color: string;
   state?: BotState;
   size?: number;
 }) {
+  const line = useChatLine(botId);
   return (
-    // The flame of a working bot rises above the drawing: the box holds it.
-    <span
-      aria-hidden
-      style={{ width: size * 1.3, height: size * 1.3 }}
-      className="inline-flex shrink-0 items-end justify-center overflow-hidden"
-    >
-      <FlameAvatar
+    <span aria-hidden style={{ width: size, height: size }} className="inline-flex shrink-0">
+      <BotAvatar
         color={/^#[0-9a-f]{3,8}$/i.test(color) ? color : "#FF7A59"}
         size={size}
         mood={state ? moodOf({ state, paused: false }) : undefined}
+        shape={line?.shape ?? "flame"}
+        wear={line?.wear ?? NO_WEAR}
       />
     </span>
   );

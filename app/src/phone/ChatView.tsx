@@ -119,7 +119,9 @@ export function ChatView({ api, state, back }: { api: PhoneApi; state: PhoneStat
         <PhoneButton onClick={back} className="flex-none">
           {c.back}
         </PhoneButton>
-        {line && <BotDot name={line.name} color={line.color} state={line.state} />}
+        {line && (
+          <BotDot botId={line.botId} name={line.name} color={line.color} state={line.state} />
+        )}
         <div className="flex min-w-0 flex-col">
           <h1 className="truncate font-semibold text-lg">{name}</h1>
           {line && <span className="truncate text-muted text-xs">{c.inCrew(line.crew)}</span>}

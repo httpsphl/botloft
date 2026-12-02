@@ -8,6 +8,7 @@ import { Callout } from "../ui/Callout";
 import { Confirm } from "../ui/Confirm";
 import { ChatsList, CrewChips, isUnread } from "./ChatsList";
 import { ChatView } from "./ChatView";
+import { ChatLooks } from "./chatLooks";
 import type { PhoneApi, PhoneState } from "./client";
 import { failureOf } from "./FailedRuns";
 import { HomeTab } from "./HomeTab";
@@ -69,8 +70,32 @@ export function PhoneApp({
   /** The PIN (spec 28.13); without it the page offers none. */
   lock?: LockApi;
 }) {
-  const t = useT().phone;
   const state = usePhone(api);
+  return (
+    // Each agent's toy comes with its line in the list (chatLooks.ts).
+    <ChatLooks.Provider value={state.chats}>
+      <PhoneScreens
+        api={api}
+        state={state}
+        {...(onGone ? { onGone } : {})}
+        {...(lock ? { lock } : {})}
+      />
+    </ChatLooks.Provider>
+  );
+}
+
+function PhoneScreens({
+  api,
+  state,
+  onGone,
+  lock,
+}: {
+  api: PhoneApi;
+  state: ReturnType<typeof usePhone>;
+  onGone?(): void;
+  lock?: LockApi;
+}) {
+  const t = useT().phone;
   const [view, setView] = useState<"inbox" | "phone">("inbox");
   const [tab, setTab] = useState<"home" | "chats">("home");
   const [crew, setCrew] = useState<string | null>(null);

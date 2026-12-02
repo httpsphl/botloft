@@ -1,6 +1,8 @@
 // The phone's page with a made-up computer, to look at it in a browser:
 // `pnpm dev`, then open /src/phone/preview.html (add ?lang=en for English).
 
+import type { BotShape } from "../lib/protocol.gen";
+
 const params = new URLSearchParams(location.search);
 localStorage.setItem("botloft.locale", params.get("lang") ?? "pt-BR");
 document.documentElement.dataset.theme = params.get("theme") === "dark" ? "dark" : "light";
@@ -11,6 +13,14 @@ const { PhoneApp } = await import("./PhoneApp");
 await import("./phone.css");
 
 const now = Date.now();
+/** Each sample agent's toy, as a computer of today sends it (spec 44): the chief the crowned star. */
+const SHAPES: Record<string, BotShape> = {
+  Lead: "star",
+  Redatora: "drop",
+  Designer: "flower",
+  Caixa: "hexagon",
+};
+const CROWN = { hat: "crown", glasses: "none", headphones: false } as const;
 const bot = (
   botId: string,
   name: string,
@@ -28,6 +38,8 @@ const bot = (
   // order the agents were made (spec 15.1).
   crewId: `crw_${crew}`,
   chief: name === "Lead",
+  shape: SHAPES[name] ?? ("square" as const),
+  ...(name === "Lead" && { wear: CROWN }),
   createdAt: Number(botId.replace("bot_", "")),
   color,
   state,
@@ -123,7 +135,7 @@ phone.set({
   approvals: [
     {
       approvalId: "apr_1",
-      bot: { id: "bot_lead", name: "Lead", color: "#FF7A59" },
+      bot: { id: "bot_1", name: "Lead", color: "#FF7A59" },
       crew: "Agência",
       createdAt: now,
       toolName: "Bash",

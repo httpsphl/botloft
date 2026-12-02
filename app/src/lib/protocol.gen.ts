@@ -2605,6 +2605,16 @@ crewId?: CrewId,
  */
 chief?: boolean, 
 /**
+ * The shape of the bot's toy as it shows (spec 44.2): the star for a
+ * chief. Left out by a daemon older than the toys.
+ */
+shape?: BotShape, 
+/**
+ * What the toy wears, its own or its crew's, the crown for a chief
+ * (spec 44.3); left out when it wears nothing.
+ */
+wear?: Wear, 
+/**
  * When the bot was made, in Unix milliseconds: the phone lists a crew's
  * bots in this order, as the computer does (spec 15.1).
  */
