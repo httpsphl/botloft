@@ -27,6 +27,7 @@
     "allow-daemon-restart",
     "allow-daemon-stop",
     "allow-claude-sign-in",
+    "allow-claude-install",
     "allow-read-owner-token",
     "allow-open-path",
     "allow-open-file",

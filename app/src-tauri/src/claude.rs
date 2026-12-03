@@ -2,6 +2,7 @@
 //! in a window of its own, where the owner sees what happens and can paste
 //! a code if the browser asks for one. The app launches it, not the daemon,
 //! because a window started by the foreground app comes to the front.
+//! Installing Claude Code runs its official installer the same way.
 
 use std::path::Path;
 #[cfg(windows)]
@@ -53,6 +54,40 @@ pub fn sign_in(path: &Path) -> Result<bool, String> {
     #[cfg(unix)]
     {
         crate::terminal::run(path, &["auth", "login"], &session)
+    }
+}
+
+/// Claude Code's own installers, from its setup page (code.claude.com/docs/en/setup).
+#[cfg(windows)]
+const INSTALL_WINDOWS: &str = "irm https://claude.ai/install.ps1 | iex";
+#[cfg(unix)]
+const INSTALL_UNIX: &str = "curl -fsSL https://claude.ai/install.sh | bash";
+
+/// Installs Claude Code with its official installer, in a window of its
+/// own (a console on Windows, a terminal elsewhere) so the owner sees what
+/// happens, and waits for it. Returns whether it finished (exit code 0).
+/// It puts `claude` in `~/.local/bin`, where the daemon looks for it.
+pub fn install() -> Result<bool, String> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt as _;
+        const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
+        let status = Command::new("powershell.exe")
+            .args([
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-Command",
+                INSTALL_WINDOWS,
+            ])
+            .creation_flags(CREATE_NEW_CONSOLE)
+            .status()
+            .map_err(|err| format!("cannot run PowerShell: {err}"))?;
+        Ok(status.success())
+    }
+    #[cfg(unix)]
+    {
+        crate::terminal::run(Path::new("/bin/sh"), &["-c", INSTALL_UNIX], &[])
     }
 }
 

@@ -28,13 +28,14 @@ export function useClaudeSignIn() {
   const claudePath = useApp((state) => state.system?.claudePath ?? null);
   const [state, setState] = useState<SignInState>({ stage: "idle" });
 
-  const signIn = async () => {
-    if (!claudePath) {
+  /** Signs in with Claude Code at `path`, by default the one the daemon found. */
+  const signIn = async (path: string | null = claudePath) => {
+    if (!path) {
       return;
     }
     setState({ stage: "waiting" });
     try {
-      if (!(await host.signInToClaude(claudePath))) {
+      if (!(await host.signInToClaude(path))) {
         setState({ stage: "failed", error: null });
         return;
       }
@@ -64,7 +65,7 @@ export function SignInButton() {
   const waiting = state.stage === "waiting";
   return (
     <div className="mt-2 flex flex-col items-start gap-2">
-      <Button variant="primary" size="sm" icon={LogIn} onClick={signIn} disabled={waiting}>
+      <Button variant="primary" size="sm" icon={LogIn} onClick={() => signIn()} disabled={waiting}>
         {waiting ? s.waiting : s.button}
       </Button>
       {waiting && (

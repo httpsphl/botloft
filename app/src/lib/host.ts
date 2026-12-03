@@ -108,6 +108,11 @@ export interface Host {
    * waits for it to end. Resolves whether it signed in.
    */
   signInToClaude(claudePath: string): Promise<boolean>;
+  /**
+   * Installs Claude Code with its official installer in its own window and
+   * waits for it to end. Resolves whether it finished.
+   */
+  installClaude(): Promise<boolean>;
   /** Draws the whole window at `factor` times its size (1 = 100%). */
   setZoom(factor: number): Promise<void>;
   /** A newer version of the app, or null when this one is the latest. */

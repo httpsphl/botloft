@@ -59,6 +59,13 @@ async fn claude_sign_in(path: String) -> Result<bool, String> {
     blocking(move || claude::sign_in(Path::new(&path))).await
 }
 
+/// Installs Claude Code with its official installer in its own window.
+/// Returns whether it finished.
+#[tauri::command]
+async fn claude_install() -> Result<bool, String> {
+    blocking(claude::install).await
+}
+
 #[tauri::command]
 async fn read_owner_token() -> Result<String, String> {
     blocking(|| daemon::owner_token(&daemon::endpoint()?)).await
@@ -181,6 +188,7 @@ pub fn run() {
             daemon_restart,
             daemon_stop,
             claude_sign_in,
+            claude_install,
             read_owner_token,
             open_path,
             open_file,
