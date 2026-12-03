@@ -15,6 +15,7 @@ pub mod chat;
 pub(crate) mod chief_summary;
 pub mod cloud;
 pub mod cloud_key;
+pub mod cloud_profile;
 pub mod conversations;
 pub mod costs;
 pub mod crew_access;
@@ -151,7 +152,7 @@ pub fn status(daemon: &Daemon) -> ApiResult<SystemStatus> {
         claude_sign_in_ends: daemon.supervisor.claude_sign_in_ends(),
         api_key_in_env: crate::platform::api_key_in_env(),
         account: OwnerAccount {
-            name: owner_name(),
+            name: cloud_profile::owner_name(daemon).unwrap_or_else(owner_name),
             claude: daemon.supervisor.claude_account(),
         },
         deliveries,

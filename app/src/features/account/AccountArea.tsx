@@ -18,6 +18,7 @@ import { useApp, useHost } from "../../store/context";
 import { POPOVER, POPOVER_ITEM } from "../../ui/surface";
 import { attempt } from "../../ui/toast";
 import { useDismiss } from "../../ui/useDismiss";
+import { useAccountPhoto } from "./useAccountPhoto";
 
 const RELEASES = "https://github.com/httpsphl/botloft/releases";
 const HELP = "https://github.com/httpsphl/botloft#readme";
@@ -36,6 +37,8 @@ export function AccountArea() {
   const openPage = useApp((state) => state.openPage);
   const openSettingsPart = useApp((state) => state.openSettingsPart);
   const root = useRef<HTMLDivElement>(null);
+  // The account's picture, on every computer of the account (spec 47.6).
+  const photo = useAccountPhoto();
 
   useDismiss(
     open,
@@ -75,12 +78,21 @@ export function AccountArea() {
         onClick={() => setOpen(!open)}
         className={`grid size-10 place-items-center rounded-xl hover:bg-sunken ${open ? "bg-sunken" : ""}`}
       >
-        <span
-          aria-hidden
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink font-semibold text-canvas text-sm"
-        >
-          {Array.from(name)[0]?.toUpperCase()}
-        </span>
+        {photo.url ? (
+          <img
+            src={photo.url}
+            alt=""
+            aria-hidden
+            className="h-8 w-8 shrink-0 rounded-full object-cover"
+          />
+        ) : (
+          <span
+            aria-hidden
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink font-semibold text-canvas text-sm"
+          >
+            {Array.from(name)[0]?.toUpperCase()}
+          </span>
+        )}
       </button>
     </div>
   );

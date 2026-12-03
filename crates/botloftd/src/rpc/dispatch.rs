@@ -9,10 +9,10 @@ use super::jsonrpc::{RpcError, empty_params};
 use crate::approvals;
 use crate::service::{
     self, ApiError, ApiResult, agents, archive, attachments, autobackup, backup, bots, catalog,
-    chat, cloud, cloud_key, conversations, crew_access, crew_logo, crew_order, crews, delete,
-    deliveries, desktop, files, home, keys, lead, links, mascot, mcp, mcp_claude, messages, mobile,
-    models, modes, moves, permissions, questions, reactions, routines, rules, screens, settings,
-    tasks, usage, versions,
+    chat, cloud, cloud_key, cloud_profile, conversations, crew_access, crew_logo, crew_order,
+    crews, delete, deliveries, desktop, files, home, keys, lead, links, mascot, mcp, mcp_claude,
+    messages, mobile, models, modes, moves, permissions, questions, reactions, routines, rules,
+    screens, settings, tasks, usage, versions,
 };
 use crate::state::Daemon;
 
@@ -149,6 +149,10 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::CLOUD_KEY_REQUESTS => reply(cloud_key::key_requests(daemon)),
         method::CLOUD_KEY_APPROVE => reply(cloud_key::key_approve(daemon, parse(params)?)),
         method::CLOUD_KEY_REFUSE => reply(cloud_key::key_refuse(daemon, parse(params)?)),
+        method::CLOUD_PROFILE_SET => reply(cloud_profile::set_name(daemon, parse(params)?)),
+        method::CLOUD_PHOTO_SET => reply(cloud_profile::set_photo(daemon, parse(params)?)),
+        method::CLOUD_PHOTO_CLEAR => reply(cloud_profile::clear_photo(daemon)),
+        method::CLOUD_PHOTO => reply(cloud_profile::photo(daemon)),
         method::CLOUD_COPIES => reply(cloud::copies(daemon)),
         method::CLOUD_DOWNLOAD => reply(cloud::download(daemon, parse(params)?)),
         method::CLOUD_DELETE => reply(cloud::delete(daemon, parse(params)?).map(|()| Value::Null)),

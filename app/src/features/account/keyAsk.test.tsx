@@ -14,7 +14,7 @@ vi.setConfig({ testTimeout: 20_000 });
 
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
 
-/** Settings, "Account and phone", signed in on a computer without the key. */
+/** Settings, "Account", signed in on a computer without the key. */
 async function withoutTheKey() {
   const fake = new FakeBotloft();
   fake.addBot(fake.addCrew("Ops").id, "Scout");
@@ -24,7 +24,7 @@ async function withoutTheKey() {
   fireEvent.click(await screen.findByRole("button", { name: /Ana Lima/ }));
   fireEvent.click(screen.getByRole("menuitem", { name: "Settings" }));
   const dialog = screen.getByRole("region", { name: "Settings" });
-  fireEvent.click(within(dialog).getByRole("tab", { name: "Account and phone" }));
+  fireEvent.click(within(dialog).getByRole("tab", { name: "Account" }));
   type(await within(dialog).findByLabelText("Your e-mail"), "ana@exemplo.com");
   fireEvent.click(within(dialog).getByRole("button", { name: "Send me the link" }));
   await within(dialog).findByText(/We sent a link/);

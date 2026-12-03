@@ -50,6 +50,9 @@ pub struct Me {
     pub key_id: Option<String>,
     /// The key sealed with a recovery code is kept.
     pub recovery: bool,
+    /// The profile (spec 47.6).
+    pub name: Option<String>,
+    pub photo_at: Option<i64>,
 }
 
 #[derive(Deserialize)]
@@ -177,6 +180,8 @@ impl Server {
             quota: answer["quota"].as_u64().unwrap_or(0),
             key_id: answer["key_id"].as_str().map(str::to_owned),
             recovery: answer["recovery"].as_bool().unwrap_or(false),
+            name: answer["name"].as_str().map(str::to_owned),
+            photo_at: answer["photo_at"].as_i64(),
         })
     }
 

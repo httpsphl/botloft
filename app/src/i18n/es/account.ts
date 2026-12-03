@@ -115,6 +115,21 @@ export const account: Messages["account"] = {
       wrong_key: "Esta copia se cerró con otra llave de tu cuenta, así que no se abre aquí.",
     } as Record<string, string>,
   },
+  profile: {
+    title: "Tu perfil",
+    name: "Tu nombre",
+    save: "Guardar",
+    saved: "Guardado.",
+    photo: "Foto de perfil",
+    add: "Poner una foto",
+    change: "Cambiar la foto",
+    remove: "Quitar",
+    failed: "No se pudo cambiar el perfil",
+    reasons: {
+      bad_photo: "No se pudo leer esa imagen. Usa PNG, JPEG o WebP.",
+      offline: "No se pudo llegar a la nube. Revisa la conexión e inténtalo de nuevo.",
+    } as Record<string, string>,
+  },
   cloud: {
     title: "Cuenta",
     noCloud: "Las copias en la nube aún no están configuradas en este Botloft.",
@@ -234,7 +249,7 @@ export const account: Messages["account"] = {
     title: "Móvil",
     intro:
       "Aprueba las solicitudes de tus agentes, responde a sus preguntas y habla con ellos desde cualquier lugar. Los archivos se quedan solo en este ordenador.",
-    needAccount: "Inicia sesión en la cuenta de arriba para usar el móvil.",
+    needAccount: "Inicia sesión en tu cuenta, en Ajustes, Cuenta, para usar el móvil.",
     warning:
       "Quien tenga un móvil conectado y desbloqueado puede leer las conversaciones de tus agentes, escribirles y permitir solicitudes hasta que lo desconectes. Un PIN en el móvil ayuda; lo activas allí.",
     connect: "Conectar un móvil",

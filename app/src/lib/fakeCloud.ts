@@ -6,6 +6,7 @@
 import type { FakeBotloft, Handlers } from "./fake";
 import { fakeAutoBackupOn, fakeAutoBackupSent } from "./fakeAutoBackup";
 import { keyRequestHandlers } from "./fakeCloudKey";
+import { fakeProfile, forgetFakeProfile, profileHandlers } from "./fakeCloudProfile";
 import { forgetFakePhones } from "./fakeMobile";
 import { type CloudCopy, type CloudStatus, RpcErrorCode } from "./protocol.gen";
 import { RpcError } from "./rpc";
@@ -144,6 +145,9 @@ export function cloudHandlers(fake: FakeBotloft): Pick<Handlers, CloudMethods> {
         status.quota = QUOTA;
         status.key = state.key;
         status.recovery = state.recovery;
+        const profile = fakeProfile(fake);
+        if (profile.name) status.name = profile.name;
+        if (profile.photoAt !== null) status.photoAt = profile.photoAt;
       }
       return status;
     },
@@ -164,6 +168,7 @@ export function cloudHandlers(fake: FakeBotloft): Pick<Handlers, CloudMethods> {
     },
     "cloud.signout": () => {
       fakeAutoBackupOn(fake, false);
+      forgetFakeProfile(fake);
       forgetFakePhones(fake);
       state.signedIn = false;
       state.email = null;
@@ -222,6 +227,7 @@ export function cloudHandlers(fake: FakeBotloft): Pick<Handlers, CloudMethods> {
       return null;
     },
     ...keyRequestHandlers(fake),
+    ...profileHandlers(fake),
     "cloud.delete_account": () => {
       signedIn(state);
       return null;

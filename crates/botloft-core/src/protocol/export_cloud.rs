@@ -21,6 +21,10 @@ pub(super) fn decls(out: &mut Out) {
     out.decl::<CloudKeyRequest>();
     out.decl::<CloudKeyRequests>();
     out.decl::<CloudKeyRequestParams>();
+    out.decl::<CloudProfileParams>();
+    out.decl::<CloudPhotoParams>();
+    out.decl::<CloudPhoto>();
+    out.decl::<CloudProfile>();
     out.decl::<CloudCopy>();
     out.decl::<CloudCopies>();
     out.decl::<CloudCopyParams>();
@@ -88,6 +92,18 @@ pub(super) fn methods(out: &mut Out) {
         "null",
     );
     out.method(
+        method::CLOUD_PROFILE_SET,
+        &out.name::<CloudProfileParams>(),
+        "null",
+    );
+    out.method(
+        method::CLOUD_PHOTO_SET,
+        &out.name::<CloudPhotoParams>(),
+        "null",
+    );
+    out.method(method::CLOUD_PHOTO_CLEAR, "undefined", "null");
+    out.method(method::CLOUD_PHOTO, "undefined", &out.name::<CloudPhoto>());
+    out.method(
         method::CLOUD_COPIES,
         "undefined",
         &out.name::<CloudCopies>(),
@@ -135,6 +151,12 @@ pub(super) fn notifications(out: &mut Out) {
         out.text,
         "  \"{}\": {requests};",
         notification::CLOUD_KEY_REQUESTS
+    );
+    let profile = out.name::<CloudProfile>();
+    let _ = writeln!(
+        out.text,
+        "  \"{}\": {profile};",
+        notification::CLOUD_PROFILE
     );
     let changed = out.name::<AutoBackupStatus>();
     let _ = writeln!(

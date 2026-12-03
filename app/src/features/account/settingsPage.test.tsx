@@ -41,7 +41,8 @@ describe("the page of settings", () => {
       "Usage and costs",
       "History and copies",
       "Archived",
-      "Account and phone",
+      "Account",
+      "Phone",
       "Server and devices",
       "About",
     ]);
@@ -49,11 +50,11 @@ describe("the page of settings", () => {
     fireEvent.click(within(page).getByRole("tab", { name: "History and copies" }));
     expect(within(page).queryByLabelText("Your e-mail")).toBeNull();
     expect(await within(page).findByText("Copies in the cloud need your account.")).toBeDefined();
-    fireEvent.click(within(page).getByRole("button", { name: "Go to Account and phone" }));
+    fireEvent.click(within(page).getByRole("button", { name: "Go to Account" }));
     expect(await within(page).findByLabelText("Your e-mail")).toBeDefined();
-    expect(
-      within(page).getByRole("tab", { name: "Account and phone" }).getAttribute("aria-selected"),
-    ).toBe("true");
+    expect(within(page).getByRole("tab", { name: "Account" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
   });
 
   test("a search finds a setting by its name and takes the owner to its page", async () => {
