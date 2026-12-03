@@ -1,7 +1,6 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
-import { openFakeCloudLink } from "../../lib/fakeCloud";
 import { FakeHost } from "../../lib/fakeHost";
 import { joinFakePhone } from "../../lib/fakeMobile";
 import { crewOpened, renderApp } from "../../test/app";
@@ -21,26 +20,14 @@ async function openBackup() {
   return { fake, dialog };
 }
 
-/** Signs in on the Account page, the way the owner does, and comes back to Phone. */
-async function signIn(fake: FakeBotloft, dialog: HTMLElement) {
-  fireEvent.click(within(dialog).getByRole("tab", { name: "Account" }));
-  fireEvent.change(await within(dialog).findByLabelText("Your e-mail"), {
-    target: { value: "ana@exemplo.com" },
-  });
-  fireEvent.click(within(dialog).getByRole("button", { name: "Send me the link" }));
-  await within(dialog).findByText(/We sent a link to ana@exemplo.com/);
-  act(() => openFakeCloudLink(fake));
-  await within(dialog).findByText("Signed in as ana@exemplo.com");
-  fireEvent.click(within(dialog).getByRole("tab", { name: "Phone" }));
+/** Every Botloft is in the account (spec 47.7): the phone block is ready. */
+async function signIn(_fake: FakeBotloft, dialog: HTMLElement) {
+  await within(dialog).findByRole("button", { name: "Connect a phone" });
 }
 
 describe("the phone block in Settings", () => {
   test("waits for the account, then shows a code, compares it and connects the phone", async () => {
     const { fake, dialog } = await openBackup();
-    await within(dialog).findByText(
-      "Sign in to your account, in Settings, Account, to use the phone.",
-    );
-    expect(within(dialog).queryByRole("button", { name: "Connect a phone" })).toBeNull();
     await signIn(fake, dialog);
 
     expect(await within(dialog).findByText("No phone connected yet.")).toBeTruthy();

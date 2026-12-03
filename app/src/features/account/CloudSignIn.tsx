@@ -15,6 +15,7 @@ import { backupError } from "./backupError";
 const RESEND_AFTER_MS = 60_000;
 
 export function CloudSignIn({
+  intro = true,
   status,
   refresh,
   expired,
@@ -22,6 +23,8 @@ export function CloudSignIn({
   failure = null,
   forgetFailure = () => {},
 }: {
+  /** The sentence of what the account keeps; the gate says its own. */
+  intro?: boolean;
   status: CloudStatus;
   refresh(): Promise<void>;
   expired: boolean;
@@ -97,7 +100,7 @@ export function CloudSignIn({
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-ink-soft text-sm leading-relaxed">{t.intro}</p>
+      {intro && <p className="text-ink-soft text-sm leading-relaxed">{t.intro}</p>}
       {waiting && viaGoogle ? (
         <div className="flex flex-col gap-3">
           <p role="status" className="text-sm">

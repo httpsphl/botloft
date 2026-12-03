@@ -218,3 +218,27 @@ async fn a_try_without_a_connection_is_made_again_in_a_quarter_of_an_hour() {
     look(&t).await;
     assert_eq!(status(&mut app).await["nextAt"], failed["nextAt"]);
 }
+
+#[tokio::test]
+async fn a_computer_with_nothing_of_the_owners_sends_no_copy() {
+    // Seen in the first real test: a new computer sent its empty copy as soon
+    // as it had the key, and it became the account's newest.
+    let cloud = cloud_server().await;
+    let (t, mut app) = signed_in(&cloud).await;
+    look(&t).await;
+    assert!(
+        copies(&mut app).await.is_empty(),
+        "only Botloft's own Maker here"
+    );
+    assert_eq!(status(&mut app).await["enabled"], true);
+
+    a_bot_with_memory(&t, &mut app).await;
+    t.clock.advance(Duration::from_secs(16 * 60));
+    look(&t).await;
+    let sent = copies(&mut app).await;
+    assert_eq!(sent.len(), 1);
+    assert_eq!(
+        sent[0]["fromHere"], true,
+        "the gate never offers it back here"
+    );
+}

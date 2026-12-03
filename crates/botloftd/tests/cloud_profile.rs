@@ -89,6 +89,8 @@ async fn the_owner_names_the_account_and_gives_it_a_picture() {
     app.call("cloud.signout", Value::Null)
         .await
         .expect("sign out");
+    // The apps hear of it, and the gate comes back (spec 47.7).
+    app.notification("cloud.signed_out").await;
     assert!(photo(&mut app).await.is_null());
     assert_eq!(owner(&mut app).await, windows_name);
 }

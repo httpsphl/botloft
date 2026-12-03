@@ -14,7 +14,8 @@ const states = new WeakMap<FakeBotloft, AutoBackupStatus>();
 function stateOf(fake: FakeBotloft): AutoBackupStatus {
   let state = states.get(fake);
   if (!state) {
-    state = { enabled: false };
+    // On: the fake starts in the account, with its key (spec 47.7).
+    state = { enabled: true };
     states.set(fake, state);
   }
   return state;

@@ -276,6 +276,7 @@ pub mod method {
     pub const UPLOADS_FINISH: &str = "uploads.finish";
     pub const UPLOADS_CANCEL: &str = "uploads.cancel";
     pub const CLOUD_STATUS: &str = "cloud.status";
+    pub const CLOUD_STATUS_QUICK: &str = "cloud.status_quick";
     pub const CLOUD_SIGNIN: &str = "cloud.signin";
     pub const CLOUD_SIGNIN_GOOGLE: &str = "cloud.signin_google";
     pub const CLOUD_SIGNIN_CANCEL: &str = "cloud.signin_cancel";
@@ -451,6 +452,7 @@ pub mod notification {
     pub const CLOUD_SIGNIN_FAILED: &str = "cloud.signin_failed";
     pub const CLOUD_KEY_REQUESTS: &str = "cloud.key_requests";
     pub const CLOUD_PROFILE: &str = "cloud.profile";
+    pub const CLOUD_SIGNED_OUT: &str = "cloud.signed_out";
     pub const AUTOBACKUP_CHANGED: &str = "autobackup.changed";
     pub const MOBILE_CHANGED: &str = "mobile.changed";
     pub const MOBILE_PAIR_REQUEST: &str = "mobile.pair_request";

@@ -1,0 +1,57 @@
+/* The privacy policy (spec 39.7): a page of text, set for reading. */
+
+@layer components {
+  .site-policy {
+    max-width: 46rem;
+    font-size: 1.0625rem;
+    line-height: 1.7;
+    color: var(--ink-soft);
+  }
+
+  .site-policy-date {
+    margin-top: 0.9rem;
+    font-size: 0.9375rem;
+    color: var(--muted);
+  }
+
+  .site-policy-lead {
+    margin-top: 1.6rem;
+    font-size: clamp(1.0625rem, 1.7vw, 1.25rem);
+    line-height: 1.6;
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+
+  .site-policy section {
+    margin-top: 2.8rem;
+  }
+
+  .site-policy h2 {
+    font-size: 1.35rem;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+
+  .site-policy ul {
+    display: grid;
+    gap: 0.45rem;
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+
+  .site-policy li::marker {
+    color: var(--muted);
+  }
+
+  .site-policy section > p,
+  .site-policy section > ul {
+    margin-top: 0.9rem;
+    text-wrap: pretty;
+  }
+
+  .site-policy-back {
+    margin-top: 3.5rem;
+  }
+}

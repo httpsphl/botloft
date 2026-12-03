@@ -84,6 +84,8 @@ pub enum Event {
     CloudSigninFailed(CloudSigninFailed),
     /// The account's other computers asking for the copy key (spec 47.4).
     CloudKeyRequests(botloft_core::protocol::CloudKeyRequests),
+    /// This computer left the account, or the server sent it away (47.7).
+    CloudSignedOut,
     /// The account's name or picture changed (spec 47.6).
     CloudProfile(botloft_core::protocol::CloudProfile),
     AutoBackupChanged(AutoBackupStatus),

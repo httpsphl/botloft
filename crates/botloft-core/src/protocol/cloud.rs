@@ -44,6 +44,11 @@ pub struct CloudStatus {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub photo_at: Option<i64>,
+    /// The account signs in with Google, whose Drive keeps the copy key
+    /// (47.4), when the server answered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub with_google: Option<bool>,
 }
 
 /// Where this computer stands with the account's copy key (spec 47.4).
@@ -141,6 +146,11 @@ pub struct CloudCopy {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub key_id: Option<String>,
+    /// `true` when this computer sent it: the gate never offers to bring
+    /// back what the computer itself just sent (spec 47.7).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub from_here: Option<bool>,
 }
 
 /// `cloud.copies`, newest first.
@@ -243,6 +253,7 @@ mod tests {
             recovery: None,
             name: None,
             photo_at: None,
+            with_google: None,
         };
         let json = serde_json::to_value(&out).expect("json");
         assert!(json.get("email").is_none() && json.get("used").is_none());

@@ -39,9 +39,24 @@ export function messagesOf(locale: SiteLocale): SiteMessages {
 /** The language a page address stands for; any other address is English. */
 export function localeOfPath(path: string): SiteLocale {
   const found = SITE_LOCALES.find(
-    (locale) => locale.id !== "en" && (path === locale.path || `${path}/` === locale.path),
+    (locale) => locale.id !== "en" && `${path}/`.startsWith(locale.path),
   );
   return found?.id ?? "en";
+}
+
+/** The site's pages, each in every language: the one page and the privacy policy. */
+export type SitePage = "home" | "privacy";
+export const SITE_PAGES: readonly SitePage[] = ["home", "privacy"];
+
+/** The address of a page in a language, such as `/pt-BR/privacy/`. */
+export function pathOf(locale: SiteLocale, page: SitePage = "home"): string {
+  const home = SITE_LOCALES.find((each) => each.id === locale)?.path ?? "/";
+  return page === "home" ? home : `${home}${page}/`;
+}
+
+/** The page an address stands for. */
+export function pageOfPath(path: string): SitePage {
+  return /\/privacy\/?$/.test(path) ? "privacy" : "home";
 }
 
 /** Where the choice of language is kept, so the English page sends no one back. */

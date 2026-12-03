@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { FakeBotloft } from "./fake";
-import { openFakeCloudLink } from "./fakeCloud";
+import { openFakeCloudLink, signOutFakeCloud } from "./fakeCloud";
 import { joinFakePhone } from "./fakeMobile";
 
 describe("the fake's phones", () => {
   it("needs the account, shows the code a phone brings, connects it and cuts it off", async () => {
     const fake = new FakeBotloft();
+    signOutFakeCloud(fake);
     const seen: string[] = [];
     fake.subscribe((event) => seen.push(event.name));
 

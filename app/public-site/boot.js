@@ -1,10 +1,11 @@
-// Runs before the site's page shows (spec 39.2): on the English page, it
-// goes to the language the visitor picked before, or else to their
-// browser's own. A plain file, since the page's policy allows no script
-// written in the page.
+// Runs before the site's page shows (spec 39.2): on an English page (the
+// site's page or the privacy policy), it goes to the same page in the
+// language the visitor picked before, or else in their browser's own. A
+// plain file, since the page's policy allows no script written in the page.
 (() => {
-  if (window.location.pathname !== "/") return;
-  const pages = { "pt-BR": "/pt-BR/", es: "/es/" };
+  const path = window.location.pathname;
+  if (path !== "/" && path !== "/privacy/" && path !== "/privacy") return;
+  const languages = { "pt-BR": "/pt-BR", es: "/es" };
   let wanted = null;
   try {
     wanted = localStorage.getItem("botloft.site.locale");
@@ -20,6 +21,6 @@
       if (wanted) break;
     }
   }
-  const page = pages[wanted];
-  if (page) window.location.replace(page + window.location.hash);
+  const language = languages[wanted];
+  if (language) window.location.replace(language + path + window.location.hash);
 })();

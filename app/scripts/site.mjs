@@ -42,8 +42,8 @@ for (const name of await readdir(pictures).catch(() => [])) {
   }
 }
 
-// 3. A page per language.
-const { render, SITE_LOCALES, SITE_URL } = await import(
+// 3. Each page in each language: the site's page and the privacy policy.
+const { pathOf, render, SITE_LOCALES, SITE_PAGES, SITE_URL } = await import(
   pathToFileURL(join(drawn, "render.js")).href
 );
 const template = await readFile(join(out, "index.html"), "utf8");
@@ -53,15 +53,17 @@ for (const marker of ['<html lang="en"', "<!--head-->", "<!--page-->"]) {
   }
 }
 for (const { id } of SITE_LOCALES) {
-  const page = render(id);
-  // Functions, so a "$" in the text is never read as a pattern.
-  const html = template
-    .replace('<html lang="en"', () => `<html lang="${page.lang}"`)
-    .replace("<!--head-->", () => page.head)
-    .replace("<!--page-->", () => page.body);
-  const file = join(out, page.file);
-  await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, html);
+  for (const which of SITE_PAGES) {
+    const page = render(id, which);
+    // Functions, so a "$" in the text is never read as a pattern.
+    const html = template
+      .replace('<html lang="en"', () => `<html lang="${page.lang}"`)
+      .replace("<!--head-->", () => page.head)
+      .replace("<!--page-->", () => page.body);
+    const file = join(out, page.file);
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, html);
+  }
 }
 
 // 4. The app's icon, the same as the phone page's.
@@ -69,14 +71,16 @@ for (const name of ["icon-192.png", "apple-touch-icon.png"]) {
   await copyFile(join(app, "public-phone", name), join(out, name));
 }
 
-// 5. For search engines: the three pages, and what is not the site.
-const urls = SITE_LOCALES.map(({ path }) => {
-  const alternates = SITE_LOCALES.map(
-    (other) =>
-      `    <xhtml:link rel="alternate" hreflang="${other.id}" href="${SITE_URL}${other.path}"/>`,
-  ).join("\n");
-  return `  <url>\n    <loc>${SITE_URL}${path}</loc>\n${alternates}\n  </url>`;
-}).join("\n");
+// 5. For search engines: the pages, and what is not the site.
+const urls = SITE_PAGES.flatMap((which) =>
+  SITE_LOCALES.map(({ id }) => {
+    const alternates = SITE_LOCALES.map(
+      (other) =>
+        `    <xhtml:link rel="alternate" hreflang="${other.id}" href="${SITE_URL}${pathOf(other.id, which)}"/>`,
+    ).join("\n");
+    return `  <url>\n    <loc>${SITE_URL}${pathOf(id, which)}</loc>\n${alternates}\n  </url>`;
+  }),
+).join("\n");
 await writeFile(
   join(out, "sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`,
@@ -98,5 +102,5 @@ async function size(dir) {
 }
 await size(out);
 console.log(
-  `site: ${SITE_LOCALES.length} pages in dist-site, ${(total / 1024 / 1024).toFixed(1)} MB in all`,
+  `site: ${SITE_LOCALES.length * SITE_PAGES.length} pages in dist-site, ${(total / 1024 / 1024).toFixed(1)} MB in all`,
 );

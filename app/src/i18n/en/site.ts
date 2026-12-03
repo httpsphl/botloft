@@ -4,6 +4,7 @@
 // in the page's demos is in siteDemos.ts.
 
 import { siteDemos } from "./siteDemos";
+import { sitePolicy } from "./sitePolicy";
 
 export const site = {
   meta: {
@@ -85,6 +86,7 @@ export const site = {
     },
   },
   demos: siteDemos,
+  policy: sitePolicy,
   also: {
     title: "And more",
     lead: "Small things that make a big difference day to day.",
@@ -149,15 +151,16 @@ export const site = {
   },
   privacy: {
     title: "Yours, on your computer",
-    lead: "Botloft runs on your computer. An account is optional, and nothing leaves without you asking.",
+    lead: "Botloft runs on your computer. Your account brings your agents back on any computer, and our server cannot open what it keeps.",
+    policy: "Read the privacy policy",
     items: {
       local: {
         title: "No telemetry",
-        body: "Without an account, Botloft uses the network only for updates and your agents' own work.",
+        body: "No ads and no tracking. Besides your account, Botloft uses the network only for updates and your agents' own work.",
       },
       sealed: {
         title: "Sealed copies",
-        body: "The optional cloud copy is sealed with a password that never leaves your computer. The server cannot open it.",
+        body: "Your agents' copies are sealed with your account's key, which stays on your computers, in your own Google Drive or in a recovery code. The server cannot open them.",
       },
       keys: {
         title: "Keys stay out of the chat",
@@ -205,7 +208,7 @@ export const site = {
     license: "License (FSL-1.1-ALv2)",
     signing: "Code signing policy",
     security: "Security",
-    account: "What the account keeps",
+    privacy: "Privacy policy",
     notAffiliated: "Not affiliated with Anthropic, Google or OpenAI.",
   },
 };

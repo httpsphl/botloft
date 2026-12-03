@@ -53,6 +53,8 @@ pub struct Me {
     /// The profile (spec 47.6).
     pub name: Option<String>,
     pub photo_at: Option<i64>,
+    /// The account signs in with Google.
+    pub google: bool,
 }
 
 #[derive(Deserialize)]
@@ -182,6 +184,7 @@ impl Server {
             recovery: answer["recovery"].as_bool().unwrap_or(false),
             name: answer["name"].as_str().map(str::to_owned),
             photo_at: answer["photo_at"].as_i64(),
+            google: answer["google"].as_bool().unwrap_or(false),
         })
     }
 
@@ -288,5 +291,6 @@ pub(super) fn copy_of(answer: &Value) -> Result<CloudCopy, CloudError> {
         created: answer["created"].as_i64().unwrap_or(0),
         device: answer["device"].as_str().map(str::to_owned),
         key_id: answer["key_id"].as_str().map(str::to_owned),
+        from_here: None,
     })
 }

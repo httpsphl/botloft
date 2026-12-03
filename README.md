@@ -117,8 +117,9 @@ has the details for each system.
   program in the background, the app and your engine.
 - **Always on, for real.** The agents live in a background service of your user, not in the window.
   Close Botloft or restart the computer and they pick up where they left off.
-- **Yours.** Agents, chats and files stay on your disk, and there is no telemetry. The account is
-  optional, and the copies it keeps are sealed on your computer before they leave.
+- **Yours.** Agents, chats and files stay on your disk, and there is no telemetry. Your account
+  brings your agents back on any computer, and their copies are sealed with a key that never
+  reaches our server.
 - **No middleman.** Agents run on the Claude Code you already use, on your own plan: no API key to
   manage, and no service of ours between them and the engine. The tools you connected on claude.ai
   work as they are.
@@ -462,12 +463,13 @@ The full design, from the protocol to the states of an agent, lives in [`docs/sp
 
 ## Privacy and security
 
-- **Local first.** The daemon listens on `127.0.0.1`, and there is no telemetry. An account is
-  optional. Without one, Botloft uses the network for nothing beyond updates and your agents' work:
-  what they send to the engine's provider, which goes through the engine as when you use it
-  yourself, and the websites and connected tools they use. With one, the server holds only backups
-  sealed with a password that never leaves your computer, and passes along what a connected phone
-  and your computer say to each other, sealed end to end (see the FAQ).
+- **Local first.** The daemon listens on `127.0.0.1`, and there is no telemetry. Botloft asks you
+  to sign in (with Google or a link by e-mail) so your agents come back on any computer. The server
+  holds only light copies of your crews and agents, sealed with your account's key, which stays on
+  your computers, in your own Google Drive or in a recovery code you keep: the server cannot open
+  them. It also passes along what a connected phone and your computer say to each other, sealed end
+  to end (see the FAQ). Beyond that, Botloft uses the network for updates and your agents' work:
+  what they send to the engine's provider, and the websites and connected tools they use.
 - **You decide what agents may do.** Per agent: ask before anything, accept edits, plan only, or
   decide on its own what needs your OK. Unless it decides on its own, an agent also asks before its
   first visit to each website.

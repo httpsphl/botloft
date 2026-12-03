@@ -98,6 +98,15 @@ impl AutoBackup {
         }
     }
 
+    /// This computer sent the copy `id` (spec 47.7).
+    pub(crate) fn sent_here(&self, id: &str) {
+        self.update(|saved| {
+            saved.sent.push(id.to_owned());
+            let extra = saved.sent.len().saturating_sub(state::SENT_KEPT);
+            saved.sent.drain(..extra);
+        });
+    }
+
     /// The account left this computer: the next one starts afresh.
     pub fn reset(&self) {
         self.update(|saved| *saved = Saved::default());

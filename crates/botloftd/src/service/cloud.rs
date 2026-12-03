@@ -33,7 +33,9 @@ pub(super) fn run<T>(work: impl Future<Output = T>) -> T {
 pub(super) fn fail(daemon: &Daemon, err: CloudError) -> ApiError {
     if err.reason == "unauthorized" {
         daemon.cloud.forget(&daemon.paths.secrets());
+        crate::cloud::profile::forget(&daemon.paths.home);
         daemon.mobile.forget(daemon);
+        daemon.emit(Event::CloudSignedOut);
         return ApiError::Rule {
             reason: "signed_out",
             message: "sign in again to use the account".to_owned(),
@@ -71,8 +73,9 @@ fn progress(daemon: &Daemon, direction: CloudDirection) -> Progress {
     })
 }
 
-/// `cloud.status`
-pub fn status(daemon: &Daemon) -> ApiResult<CloudStatus> {
+/// What this computer knows of the account without asking the server: the
+/// sign-in kept here and the profile last seen (spec 47.7).
+fn here(daemon: &Daemon) -> (CloudStatus, Option<Credentials>) {
     let mut status = CloudStatus {
         url: daemon.cloud.url().to_owned(),
         signed_in: false,
@@ -85,12 +88,33 @@ pub fn status(daemon: &Daemon) -> ApiResult<CloudStatus> {
         recovery: None,
         name: None,
         photo_at: None,
+        with_google: None,
     };
-    let Some(credentials) = daemon.cloud.credentials(&daemon.paths.secrets()) else {
+    let credentials = daemon.cloud.credentials(&daemon.paths.secrets());
+    if let Some(credentials) = &credentials {
+        status.signed_in = true;
+        status.email = Some(credentials.email.clone());
+        let seen = crate::cloud::profile::cached(&daemon.paths.home);
+        status.name = seen.name;
+        status.photo_at = seen.photo_at;
+    }
+    (status, credentials)
+}
+
+/// `cloud.status_quick`: `cloud.status` from what this computer keeps, with
+/// nothing from the server (no space used, no key state). The app decides
+/// between the gate and Botloft on it, so a slow server never holds the
+/// window (spec 47.7).
+pub fn status_quick(daemon: &Daemon) -> CloudStatus {
+    here(daemon).0
+}
+
+/// `cloud.status`
+pub fn status(daemon: &Daemon) -> ApiResult<CloudStatus> {
+    let (mut status, credentials) = here(daemon);
+    let Some(credentials) = credentials else {
         return Ok(status);
     };
-    status.signed_in = true;
-    status.email = Some(credentials.email.clone());
     let Ok(server) = daemon.cloud.server() else {
         return Ok(status);
     };
@@ -102,6 +126,7 @@ pub fn status(daemon: &Daemon) -> ApiResult<CloudStatus> {
             status.recovery = Some(me.recovery);
             status.name = me.name.clone();
             status.photo_at = me.photo_at;
+            status.with_google = Some(me.google);
             super::cloud_profile::seen(daemon, &server, &credentials.token, &me);
             let here = credentials.copy_key();
             let ready = match (&me.key_id, here) {
@@ -186,6 +211,7 @@ pub fn signout(daemon: &Daemon) {
     // Without the account there is nowhere to send the copies.
     daemon.autobackup.reset();
     daemon.emit(Event::AutoBackupChanged(crate::autobackup::status(daemon)));
+    daemon.emit(Event::CloudSignedOut);
 }
 
 /// `cloud.upload`: a light copy sealed with the account's key, sent as the
@@ -228,8 +254,10 @@ pub(crate) fn send_light(daemon: &Daemon, key: &CopyKey) -> ApiResult<CloudCopy>
     if let Some(folder) = std::path::Path::new(&exported.path).parent() {
         let _ = std::fs::remove_dir_all(folder);
     }
-    let copy = sent.map_err(|err| fail(daemon, err))?;
+    let mut copy = sent.map_err(|err| fail(daemon, err))?;
     info!(bytes = copy.size, "a copy went up to the cloud");
+    daemon.autobackup.sent_here(&copy.id);
+    copy.from_here = Some(true);
     Ok(copy)
 }
 
@@ -245,7 +273,13 @@ pub(crate) fn make_key(daemon: &Daemon) -> Result<CopyKey, CloudError> {
 /// `cloud.copies`
 pub fn copies(daemon: &Daemon) -> ApiResult<CloudCopies> {
     let (server, credentials) = signed_in(daemon)?;
-    let copies = run(server.copies(&credentials.token)).map_err(|err| fail(daemon, err))?;
+    let mut copies = run(server.copies(&credentials.token)).map_err(|err| fail(daemon, err))?;
+    let sent = daemon.autobackup.snapshot().sent;
+    for copy in &mut copies {
+        if sent.contains(&copy.id) {
+            copy.from_here = Some(true);
+        }
+    }
     Ok(CloudCopies { copies })
 }
 
