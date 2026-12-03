@@ -61,6 +61,19 @@ describe("the agents come back after signing in", () => {
     expect(calls(fake, "backup.confirm")).toHaveLength(1);
   });
 
+  test("a copy this computer sent itself is never offered back", async () => {
+    const { fake, host, gate } = await atTheGate(true);
+    const other = addFakeCloudCopy(fake);
+    addFakeCloudCopy(fake, { here: true });
+    await withGoogle(fake, gate);
+    const choice = await screen.findByRole("region", {
+      name: "Your account has agents from another computer",
+    });
+    fireEvent.click(within(choice).getByRole("button", { name: /^Bring/ }));
+    await waitFor(() => expect(host.installs).toContain("restart"));
+    expect(calls(fake, "cloud.download").at(-1)?.params).toEqual({ id: other.id });
+  });
+
   test("on a computer with agents, the owner chooses, and may keep these", async () => {
     const { fake, host, gate } = await atTheGate(true);
     addFakeCloudCopy(fake);

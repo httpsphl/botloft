@@ -53,7 +53,9 @@ export function GateRestore({ status, onDone }: { status: CloudStatus; onDone():
     api
       .call("cloud.copies")
       .then(({ copies }) => {
-        const newest = copies.find((copy) => copy.keyId !== undefined);
+        // Sealed with the key, and from another computer: one this computer
+        // sent holds what is already here.
+        const newest = copies.find((copy) => copy.keyId !== undefined && !copy.fromHere);
         if (!newest) {
           onDone();
         } else if (hasAgents) {

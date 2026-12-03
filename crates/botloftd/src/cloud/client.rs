@@ -291,5 +291,6 @@ pub(super) fn copy_of(answer: &Value) -> Result<CloudCopy, CloudError> {
         created: answer["created"].as_i64().unwrap_or(0),
         device: answer["device"].as_str().map(str::to_owned),
         key_id: answer["key_id"].as_str().map(str::to_owned),
+        from_here: None,
     })
 }

@@ -2662,7 +2662,12 @@ device?: string,
  * The id of the account's key that sealed it; none on a copy sealed
  * with a passphrase.
  */
-keyId?: string, };
+keyId?: string, 
+/**
+ * `true` when this computer sent it: the gate never offers to bring
+ * back what the computer itself just sent (spec 47.7).
+ */
+fromHere?: boolean, };
 
 /**
  * `cloud.copies`, newest first.
