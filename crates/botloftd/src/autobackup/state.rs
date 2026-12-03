@@ -1,20 +1,17 @@
-//! What the automatic backup remembers between runs, in `autobackup.json`
-//! in the data folder (spec 27.10). The passphrase is not here: it is in the
-//! credential store.
+//! What the automatic copies remember between runs, in `autobackup.json` in
+//! the data folder (spec 47.5). No secret is here: the account's key is kept
+//! with the sign-in.
 
 use std::fs;
 use std::io;
 use std::path::Path;
-use std::time::Duration;
 
-use botloft_core::protocol::AutoBackupEvery;
 use serde::{Deserialize, Serialize};
 
+/// Older files also say `enabled` and `every` (spec 27.10); they are ignored.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Saved {
-    pub enabled: bool,
-    pub every: AutoBackupEvery,
     /// When the last copy this made went up.
     pub last_ok_at: Option<i64>,
     /// What the light copy held when it last went up (or was last seen
@@ -26,15 +23,8 @@ pub struct Saved {
     pub last_error: Option<String>,
 }
 
-/// How long it waits after a copy was sent or found unchanged.
-pub fn period(every: AutoBackupEvery) -> Duration {
-    match every {
-        AutoBackupEvery::Daily => Duration::from_secs(24 * 3600),
-        AutoBackupEvery::Weekly => Duration::from_secs(7 * 24 * 3600),
-    }
-}
-
-/// What is stored; nothing stored, or a file that cannot be read, is off.
+/// What is stored; nothing stored, or a file that cannot be read, is a
+/// fresh start.
 pub fn load(file: &Path) -> Saved {
     fs::read(file)
         .ok()
@@ -53,13 +43,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn it_is_kept_and_a_broken_file_reads_as_off() {
+    fn it_is_kept_and_an_old_or_broken_file_still_reads() {
         let dir = tempfile::tempdir().expect("dir");
         let file = dir.path().join("autobackup.json");
         assert_eq!(load(&file), Saved::default());
         let saved = Saved {
-            enabled: true,
-            every: AutoBackupEvery::Weekly,
             last_ok_at: Some(5),
             fingerprint: Some("ab".to_owned()),
             next_at: Some(9),
@@ -67,13 +55,13 @@ mod tests {
         };
         save(&file, &saved).expect("save");
         assert_eq!(load(&file), saved);
+        fs::write(
+            &file,
+            r#"{"enabled":true,"every":"weekly","last_ok_at":7,"fingerprint":"cd"}"#,
+        )
+        .expect("write");
+        assert_eq!(load(&file).last_ok_at, Some(7));
         fs::write(&file, "{not json").expect("write");
-        assert!(!load(&file).enabled);
-    }
-
-    #[test]
-    fn weekly_is_seven_days() {
-        assert_eq!(period(AutoBackupEvery::Daily).as_secs(), 86_400);
-        assert_eq!(period(AutoBackupEvery::Weekly).as_secs(), 7 * 86_400);
+        assert_eq!(load(&file), Saved::default());
     }
 }

@@ -253,7 +253,7 @@ impl TestDaemon {
 
     /// Server only, with an account server and a Google whose token address
     /// is `token_url` (spec 47.3).
-    pub async fn start_with_google(url: &str, token_url: &str) -> Self {
+    pub async fn start_with_google(url: &str, google_base: &str) -> Self {
         let cloud = botloftd::cloud::CloudSettings {
             url: url.to_owned(),
             poll: Duration::from_millis(50),
@@ -261,7 +261,9 @@ impl TestDaemon {
             google: botloftd::cloud::GoogleSettings {
                 client_id: google::CLIENT.to_owned(),
                 client_secret: "not-a-secret".to_owned(),
-                token_url: token_url.to_owned(),
+                token_url: format!("{google_base}/token"),
+                drive_url: format!("{google_base}/drive"),
+                upload_url: format!("{google_base}/upload"),
                 ..Default::default()
             },
             ..Default::default()

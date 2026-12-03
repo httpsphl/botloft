@@ -1,18 +1,18 @@
-// Settings, "Backup": the copies in the cloud (spec 27): send one, keep them
-// up to date by themselves, bring one back. They need the account, which
-// is in "Account and phone".
+// Settings, "Backup": the copies in the cloud (spec 27, 47.5): they go up by
+// themselves, one can be sent now, and any can come back. They need the
+// account and its key, which are in "Account and phone".
 
 import { useState } from "react";
 import { useT } from "../../i18n";
 import { Button } from "../../ui/Button";
-import { CloudAuto } from "./CloudAuto";
 import { CloudCopies } from "./CloudCopies";
-import { CloudUpload } from "./CloudUpload";
+import { CloudSync } from "./CloudSync";
 import { Section } from "./settingsParts";
 import { useCloud } from "./useCloud";
 
 export function CloudBackup({ goToAccount }: { goToAccount(): void }) {
   const s = useT().settings;
+  const k = useT().account.cloud.key;
   const { status, refresh } = useCloud();
   const [version, setVersion] = useState(0);
   // No cloud set up in this Botloft: the Account page says so.
@@ -23,13 +23,21 @@ export function CloudBackup({ goToAccount }: { goToAccount(): void }) {
     <Section title={s.copiesTitle}>
       {status.signedIn ? (
         <>
-          <CloudUpload
-            onSent={() => {
-              setVersion((current) => current + 1);
-              void refresh();
-            }}
-          />
-          <CloudAuto />
+          {status.key === "missing" ? (
+            <>
+              <p className="text-ink-soft text-sm leading-relaxed">{k.missing}</p>
+              <Button className="self-start" onClick={goToAccount}>
+                {s.goToAccount}
+              </Button>
+            </>
+          ) : (
+            <CloudSync
+              onSent={() => {
+                setVersion((current) => current + 1);
+                void refresh();
+              }}
+            />
+          )}
           <CloudCopies version={version} onChanged={refresh} />
         </>
       ) : (

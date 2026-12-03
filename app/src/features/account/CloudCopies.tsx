@@ -1,5 +1,6 @@
-// The copies kept in the cloud (spec 27.6): when each is from and how big,
-// to bring back or delete.
+// The copies kept in the cloud (spec 27.6, 47.5): which computer sent each,
+// when and how big, to bring back or delete. The old ones, sealed with a
+// passphrase, say so.
 
 import { useCallback, useEffect, useState } from "react";
 import { useT } from "../../i18n";
@@ -25,7 +26,7 @@ export function CloudCopies({
   const api = useApi();
   const [copies, setCopies] = useState<CloudCopy[] | null>(null);
   const [bringing, setBringing] = useState<string | null>(null);
-  const [file, setFile] = useState<string | null>(null);
+  const [file, setFile] = useState<{ path: string; withKey: boolean } | null>(null);
   const [removing, setRemoving] = useState<CloudCopy | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const progress = useCloudProgress("download", bringing !== null);
@@ -49,7 +50,8 @@ export function CloudCopies({
     setBringing(copy.id);
     setProblem(null);
     try {
-      setFile((await api.call("cloud.download", { id: copy.id })).path);
+      const { path } = await api.call("cloud.download", { id: copy.id });
+      setFile({ path, withKey: copy.keyId !== undefined });
     } catch (failure) {
       setProblem(backupError(failure, t.reasons));
     }
@@ -79,7 +81,10 @@ export function CloudCopies({
           {copies.map((copy) => (
             <li key={copy.id} className="flex items-center gap-3 px-3 py-2">
               <span className="min-w-0 flex-1 truncate text-sm">
-                {t.copyFrom(when(copy.created), fileSize(copy.size))}
+                {copy.device
+                  ? t.copyFromDevice(copy.device, when(copy.created), fileSize(copy.size))
+                  : t.copyFrom(when(copy.created), fileSize(copy.size))}
+                {!copy.keyId && <span className="text-muted"> · {t.withPassphrase}</span>}
               </span>
               <Button disabled={bringing !== null} onClick={() => bring(copy)}>
                 {bringing === copy.id ? t.bringing : t.restore}
@@ -98,7 +103,14 @@ export function CloudCopies({
       {bringing !== null && progress !== null && (
         <ProgressBar value={progress} label={t.bringing} />
       )}
-      {file && <RestoreFile key={file} file={file} onCancel={() => setFile(null)} />}
+      {file && (
+        <RestoreFile
+          key={file.path}
+          file={file.path}
+          withKey={file.withKey}
+          onCancel={() => setFile(null)}
+        />
+      )}
       {problem && (
         <Callout tone="danger" title={t.failed}>
           {problem}

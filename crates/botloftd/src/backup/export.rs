@@ -14,7 +14,7 @@ use botloft_core::protocol::{BackupCrew, BackupExported, BackupManifest, BackupS
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
-use super::seal::{PASSPHRASE_MIN, SealError, seal};
+use super::seal::{Lock, PASSPHRASE_MIN, SealError, seal_with};
 use super::{BACKUP_EXTENSION, DATABASE_ENTRY, MANIFEST_ENTRY, WORKSPACES_ENTRY};
 use crate::state::Daemon;
 
@@ -75,14 +75,14 @@ pub const EXPORTS: &str = "exports";
 /// full export the owner has not saved yet.
 pub fn export(
     daemon: &Daemon,
-    passphrase: &str,
+    lock: Lock<'_>,
     scope: BackupScope,
 ) -> Result<BackupExported, SealError> {
     let folder = match scope {
         BackupScope::Full => EXPORTS,
         BackupScope::Light => "cloud-upload",
     };
-    export_to(daemon, passphrase, scope, &daemon.paths.home.join(folder))
+    export_to(daemon, lock, scope, &daemon.paths.home.join(folder))
 }
 
 /// One export at a time: `backup.export` runs beside the other requests
@@ -92,11 +92,13 @@ static EXPORTING: Mutex<()> = Mutex::new(());
 
 fn export_to(
     daemon: &Daemon,
-    passphrase: &str,
+    lock: Lock<'_>,
     scope: BackupScope,
     dir: &Path,
 ) -> Result<BackupExported, SealError> {
-    if passphrase.chars().count() < PASSPHRASE_MIN {
+    if let Lock::Passphrase(passphrase) = lock
+        && passphrase.chars().count() < PASSPHRASE_MIN
+    {
         return Err(SealError::ShortPassphrase);
     }
     let _held = EXPORTING.lock().unwrap_or_else(PoisonError::into_inner);
@@ -181,7 +183,7 @@ fn export_to(
     {
         let mut plain = BufReader::new(File::open(&archive)?);
         let mut out = BufWriter::new(File::create(&sealed)?);
-        seal(&mut plain, &mut out, passphrase)?;
+        seal_with(&mut plain, &mut out, lock)?;
     }
     fs::remove_file(&archive)?;
     Ok(BackupExported {

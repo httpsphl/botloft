@@ -12,7 +12,9 @@ pub(super) fn decls(out: &mut Out) {
     out.decl::<CloudSigninGoogleParams>();
     out.decl::<CloudSigninGoogle>();
     out.decl::<CloudSigninFailed>();
-    out.decl::<CloudUploadParams>();
+    out.decl::<CloudKeyState>();
+    out.decl::<CloudRecoveryCode>();
+    out.decl::<CloudRecoveryUseParams>();
     out.decl::<CloudCopy>();
     out.decl::<CloudCopies>();
     out.decl::<CloudCopyParams>();
@@ -20,10 +22,7 @@ pub(super) fn decls(out: &mut Out) {
     out.decl::<CloudSignedIn>();
     out.decl::<CloudDirection>();
     out.decl::<CloudProgress>();
-    out.decl::<AutoBackupEvery>();
     out.decl::<AutoBackupStatus>();
-    out.decl::<AutoBackupEnableParams>();
-    out.decl::<AutoBackupEveryParams>();
 }
 
 pub(super) fn methods(out: &mut Out) {
@@ -44,11 +43,18 @@ pub(super) fn methods(out: &mut Out) {
     );
     out.method(method::CLOUD_SIGNIN_CANCEL, "undefined", "null");
     out.method(method::CLOUD_SIGNOUT, "undefined", "null");
+    out.method(method::CLOUD_UPLOAD, "undefined", &out.name::<CloudCopy>());
     out.method(
-        method::CLOUD_UPLOAD,
-        &out.name::<CloudUploadParams>(),
-        &out.name::<CloudCopy>(),
+        method::CLOUD_RECOVERY_CREATE,
+        "undefined",
+        &out.name::<CloudRecoveryCode>(),
     );
+    out.method(
+        method::CLOUD_RECOVERY_USE,
+        &out.name::<CloudRecoveryUseParams>(),
+        "null",
+    );
+    out.method(method::CLOUD_KEY_RESET, "undefined", "null");
     out.method(
         method::CLOUD_COPIES,
         "undefined",
@@ -63,21 +69,6 @@ pub(super) fn methods(out: &mut Out) {
     out.method(method::CLOUD_DELETE_ACCOUNT, "undefined", "null");
     out.method(
         method::AUTOBACKUP_STATUS,
-        "undefined",
-        &out.name::<AutoBackupStatus>(),
-    );
-    out.method(
-        method::AUTOBACKUP_ENABLE,
-        &out.name::<AutoBackupEnableParams>(),
-        &out.name::<AutoBackupStatus>(),
-    );
-    out.method(
-        method::AUTOBACKUP_SET_EVERY,
-        &out.name::<AutoBackupEveryParams>(),
-        &out.name::<AutoBackupStatus>(),
-    );
-    out.method(
-        method::AUTOBACKUP_DISABLE,
         "undefined",
         &out.name::<AutoBackupStatus>(),
     );

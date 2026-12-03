@@ -26,6 +26,27 @@ pub struct CloudStatus {
     pub pending: bool,
     /// This Botloft can sign in with Google (spec 47.3).
     pub google: bool,
+    /// Whether this computer has the account's copy key (spec 47.2), when
+    /// the server answered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub key: Option<CloudKeyState>,
+    /// The account keeps the key sealed with a recovery code (47.4), when
+    /// the server answered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub recovery: Option<bool>,
+}
+
+/// Where this computer stands with the account's copy key (spec 47.4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum CloudKeyState {
+    Ready,
+    /// The account has a key this computer does not: it comes from another
+    /// computer, the phone, the owner's Drive or the recovery code.
+    Missing,
 }
 
 /// `cloud.signin`: the e-mail the link goes to.
@@ -76,12 +97,21 @@ pub struct CloudSigninFailed {
     pub reason: String,
 }
 
-/// `cloud.upload`: the passphrase seals the copy, and never leaves here.
+/// `cloud.recovery_create`: the new recovery code, shown to the owner once
+/// (spec 47.4).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
-pub struct CloudUploadParams {
-    pub passphrase: String,
+pub struct CloudRecoveryCode {
+    pub code: String,
+}
+
+/// `cloud.recovery_use`: the code as the owner typed it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct CloudRecoveryUseParams {
+    pub code: String,
 }
 
 /// A copy the account keeps.
@@ -94,6 +124,15 @@ pub struct CloudCopy {
     pub size: u64,
     /// Unix time in milliseconds.
     pub created: i64,
+    /// The computer that sent it (spec 47.5).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub device: Option<String>,
+    /// The id of the account's key that sealed it; none on a copy sealed
+    /// with a passphrase.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub key_id: Option<String>,
 }
 
 /// `cloud.copies`, newest first.
@@ -147,25 +186,15 @@ pub struct CloudProgress {
     pub total: u64,
 }
 
-/// How often the automatic backup looks for something new to send (spec 27.10).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub enum AutoBackupEvery {
-    #[default]
-    Daily,
-    Weekly,
-}
-
-/// `autobackup.status` and the `autobackup.changed` notification.
+/// `autobackup.status` and the `autobackup.changed` notification (spec
+/// 47.5): the copies go up by themselves while the account and its key are
+/// here.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct AutoBackupStatus {
-    /// This computer can keep the passphrase safely (Windows today).
-    pub available: bool,
+    /// Signed in, with the account's key on this computer.
     pub enabled: bool,
-    pub every: AutoBackupEvery,
     /// Unix time in milliseconds of the last copy it sent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
@@ -174,28 +203,10 @@ pub struct AutoBackupStatus {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub next_at: Option<i64>,
-    /// Why the last try failed (a `reason` of 27.5, or `no_passphrase`).
+    /// Why the last try failed (a `reason` of 27.5).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub last_error: Option<String>,
-}
-
-/// `autobackup.enable`: the passphrase is kept in the system's credential
-/// store, and never leaves this computer.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub struct AutoBackupEnableParams {
-    pub passphrase: String,
-    pub every: AutoBackupEvery,
-}
-
-/// `autobackup.set_every`
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub struct AutoBackupEveryParams {
-    pub every: AutoBackupEvery,
 }
 
 #[cfg(test)]
@@ -205,18 +216,13 @@ mod tests {
     #[test]
     fn what_is_absent_is_left_out_of_the_json_not_sent_as_null() {
         let off = AutoBackupStatus {
-            available: true,
             enabled: false,
-            every: AutoBackupEvery::Daily,
             last_ok_at: None,
             next_at: None,
             last_error: None,
         };
         let json = serde_json::to_value(&off).expect("json");
-        assert_eq!(
-            json,
-            serde_json::json!({ "available": true, "enabled": false, "every": "daily" })
-        );
+        assert_eq!(json, serde_json::json!({ "enabled": false }));
         let out = CloudStatus {
             url: "u".to_owned(),
             signed_in: false,
@@ -225,6 +231,8 @@ mod tests {
             quota: None,
             pending: false,
             google: false,
+            key: None,
+            recovery: None,
         };
         let json = serde_json::to_value(&out).expect("json");
         assert!(json.get("email").is_none() && json.get("used").is_none());

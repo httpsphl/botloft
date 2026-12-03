@@ -43,6 +43,7 @@ pub async fn upload(
     server: &Server,
     token: &str,
     path: &Path,
+    key_id: &str,
     progress: Progress,
 ) -> Result<CloudCopy, CloudError> {
     let size = tokio::fs::metadata(path)
@@ -75,6 +76,7 @@ pub async fn upload(
         .bearer_auth(token)
         .header(CONTENT_LENGTH, size)
         .header("x-botloft-sha256", hash)
+        .header("x-botloft-key", key_id)
         .body(Body::wrap_stream(stream));
     let response = server.send(request).await?;
     let answer = response

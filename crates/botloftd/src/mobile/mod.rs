@@ -7,7 +7,7 @@ pub(crate) mod cards;
 mod chats;
 pub mod files;
 mod home;
-mod kdf;
+pub(crate) mod kdf;
 mod pair;
 mod phones;
 mod relay;

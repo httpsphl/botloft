@@ -110,13 +110,16 @@ export const account: Messages["account"] = {
       wrong_passphrase: "La contraseña es incorrecta, o el archivo está dañado.",
       not_a_backup: "Este archivo no es una copia de Botloft.",
       newer_backup: "Esta copia es de un Botloft más nuevo. Actualiza Botloft antes.",
+      needs_passphrase: "Esta copia se abre con su contraseña.",
+      needs_key: "Esta copia se abre con la llave de tu cuenta.",
+      wrong_key: "Esta copia se cerró con otra llave de tu cuenta, así que no se abre aquí.",
     } as Record<string, string>,
   },
   cloud: {
     title: "Cuenta",
     noCloud: "Las copias en la nube aún no están configuradas en este Botloft.",
     intro:
-      "La cuenta guarda copias de tus equipos en la nube, para que las recuperes en otro ordenador. Solo se guardan tu correo y las copias, y nadie abre una copia sin tu contraseña.",
+      "La cuenta guarda copias de tus equipos en la nube, y vuelven en otro ordenador cuando entras. Las copias se cierran con la llave de tu cuenta, que nunca va al servidor de Botloft: nadie allí puede abrirlas.",
     email: "Tu correo",
     sendLink: "Enviar el enlace",
     sendingLink: "Enviando…",
@@ -137,7 +140,7 @@ export const account: Messages["account"] = {
     usage: (used: string, quota: string) => `${used} de ${quota} usados`,
     uploadTitle: "Enviar una copia a la nube",
     uploadIntro:
-      "Suben: tus equipos, los agentes, la memoria de cada uno y las rutinas. Las conversaciones y los archivos se quedan solo en este ordenador. La copia se cierra con una contraseña que nunca sale de él.",
+      "Suben a la nube: los equipos, los agentes, la memoria de cada uno y las rutinas. Las conversaciones y los archivos se quedan solo en este ordenador.",
     upload: "Enviar una copia ahora",
     uploading: "Enviando…",
     uploaded: (size: string) => `Copia enviada (${size}).`,
@@ -145,6 +148,8 @@ export const account: Messages["account"] = {
     copiesTitle: "Copias en la nube",
     noCopies: "Aún no hay copias.",
     copyFrom: (when: string, size: string) => `${when} · ${size}`,
+    copyFromDevice: (device: string, when: string, size: string) => `${device} · ${when} · ${size}`,
+    withPassphrase: "con contraseña",
     restore: "Restaurar",
     bringing: "Trayendo la copia…",
     removeCopy: "Borrar",
@@ -158,24 +163,35 @@ export const account: Messages["account"] = {
     removeAccountSend: "Enviar el enlace",
     removeAccountSent: "Enviamos un enlace a tu correo. Ábrelo y pulsa el botón para terminar.",
     auto: {
-      title: "Copias automáticas",
-      intro:
-        "Botloft puede enviar una copia a la nube por sí solo, y solo cuando algo cambió. La contraseña queda guardada en el almacén de credenciales de Windows, solo en este equipo.",
-      tip: "Usa una contraseña solo para esto, que no uses en ningún otro lugar.",
-      every: "Con qué frecuencia",
-      daily: "Cada día",
-      weekly: "Cada semana",
-      turnOn: "Activar",
-      turningOn: "Activando…",
-      turnOff: "Desactivar",
-      onDaily: "Activado: una copia al día, si algo cambió.",
-      onWeekly: "Activado: una copia a la semana, si algo cambió.",
+      title: "Copias solas",
+      on: "Activado: sube una copia cuando algo cambia, como mucho una por hora.",
       lastCopy: (when: string) => `Última copia enviada: ${when}.`,
       noneYet: "Aún no se envió ninguna copia.",
-      next: (when: string) => `Próxima revisión: ${when}.`,
-      unavailable: "Las copias automáticas solo funcionan en Windows por ahora.",
-      failed: "No se pudo activar",
+      next: (when: string) => `Próxima mirada: ${when}.`,
       lastFailed: "El último intento falló",
+    },
+    key: {
+      title: "La llave de tus copias",
+      missing:
+        "Este ordenador aún no tiene la llave de tus copias. Está en tu otro ordenador, en tu Google Drive si entras con Google, y en tu código de recuperación.",
+      codeLabel: "Código de recuperación",
+      useCode: "Usar el código",
+      using: "Abriendo…",
+      startOver: "Empezar de cero con una llave nueva…",
+      startOverTitle: "¿Empezar de cero con una llave nueva?",
+      startOverText:
+        "Se crea una llave nueva para tu cuenta. Las copias que ya están en ella siguen cerradas con la llave antigua y ya no se abren aquí.",
+      startOverConfirm: "Crear llave nueva",
+      recoveryNone:
+        "Guarda un código de recuperación: lleva la llave a un ordenador nuevo cuando no haya otro a mano. Sin él, perder todos los ordenadores es perder las copias.",
+      recoveryHave: "Tienes un código de recuperación. Crear otro anula el anterior.",
+      create: "Crear código de recuperación",
+      createAgain: "Crear otro código",
+      shown:
+        "Guarda este código en un lugar seguro, fuera de este ordenador. Solo se muestra ahora.",
+      copy: "Copiar",
+      copied: "Copiado",
+      saved: "Lo guardé",
     },
     failed: "Algo salió mal",
     reasons: {
@@ -201,6 +217,11 @@ export const account: Messages["account"] = {
       no_keystore: "Este equipo no tiene dónde guardar la contraseña de forma segura.",
       no_passphrase:
         "La contraseña ya no está en este equipo, así que las copias automáticas se detuvieron. Actívalas de nuevo.",
+      no_key: "Este ordenador aún no tiene la llave de tus copias.",
+      no_recovery: "Esta cuenta no tiene código de recuperación.",
+      wrong_code: "Ese código de recuperación no abre la llave. Revísalo e inténtalo de nuevo.",
+      key_exists:
+        "La cuenta recibió una llave de otro ordenador mientras tanto. Inténtalo de nuevo.",
     } as Record<string, string>,
   },
   mobile: {

@@ -47,7 +47,9 @@ export function backupHandlers(fake: FakeBotloft): Pick<Handlers, BackupMethods>
       };
     },
     "backup.stage": ({ path, passphrase }) => {
-      if (passphrase !== FAKE_PASSPHRASE) {
+      // A cloud copy of the account's key opens without one (spec 47.2).
+      const withKey = passphrase === undefined && path.includes("cloud-download");
+      if (!withKey && passphrase !== FAKE_PASSPHRASE) {
         throw refused("wrong_passphrase", "the passphrase is wrong, or the file is damaged");
       }
       // A copy that came down from the cloud is a light one (spec 14.2).

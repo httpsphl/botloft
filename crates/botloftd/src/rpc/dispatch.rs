@@ -9,10 +9,10 @@ use super::jsonrpc::{RpcError, empty_params};
 use crate::approvals;
 use crate::service::{
     self, ApiError, ApiResult, agents, archive, attachments, autobackup, backup, bots, catalog,
-    chat, cloud, conversations, crew_access, crew_logo, crew_order, crews, delete, deliveries,
-    desktop, files, home, keys, lead, links, mascot, mcp, mcp_claude, messages, mobile, models,
-    modes, moves, permissions, questions, reactions, routines, rules, screens, settings, tasks,
-    usage, versions,
+    chat, cloud, cloud_key, conversations, crew_access, crew_logo, crew_order, crews, delete,
+    deliveries, desktop, files, home, keys, lead, links, mascot, mcp, mcp_claude, messages, mobile,
+    models, modes, moves, permissions, questions, reactions, routines, rules, screens, settings,
+    tasks, usage, versions,
 };
 use crate::state::Daemon;
 
@@ -139,15 +139,15 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
             cloud::signout(daemon);
             Ok(Value::Null)
         }
-        method::CLOUD_UPLOAD => reply(cloud::upload(daemon, parse(params)?)),
+        method::CLOUD_UPLOAD => reply(cloud::upload(daemon)),
+        method::CLOUD_RECOVERY_CREATE => reply(cloud_key::recovery_create(daemon)),
+        method::CLOUD_RECOVERY_USE => reply(cloud_key::recovery_use(daemon, parse(params)?)),
+        method::CLOUD_KEY_RESET => reply(cloud_key::key_reset(daemon)),
         method::CLOUD_COPIES => reply(cloud::copies(daemon)),
         method::CLOUD_DOWNLOAD => reply(cloud::download(daemon, parse(params)?)),
         method::CLOUD_DELETE => reply(cloud::delete(daemon, parse(params)?).map(|()| Value::Null)),
         method::CLOUD_DELETE_ACCOUNT => reply(cloud::delete_account(daemon).map(|()| Value::Null)),
         method::AUTOBACKUP_STATUS => reply(Ok::<_, ApiError>(autobackup::status(daemon))),
-        method::AUTOBACKUP_ENABLE => reply(autobackup::enable(daemon, parse(params)?)),
-        method::AUTOBACKUP_SET_EVERY => reply(autobackup::set_every(daemon, parse(params)?)),
-        method::AUTOBACKUP_DISABLE => reply(Ok::<_, ApiError>(autobackup::disable(daemon))),
         method::MOBILE_STATUS => reply(Ok::<_, ApiError>(mobile::status(daemon))),
         method::MOBILE_PAIR_START => reply(mobile::pair_start(daemon)),
         method::MOBILE_PAIR_CANCEL => {

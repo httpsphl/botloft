@@ -9,10 +9,10 @@ use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::rsa::KeySize;
 use aws_lc_rs::signature::{KeyPair, RSA_PKCS1_SHA256, RsaKeyPair};
 use axum::Router;
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use axum::routing::post;
+use axum::routing::{get, post};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde_json::{Value, json};
@@ -22,18 +22,23 @@ use tokio::net::TcpListener;
 /// The client id of the Botloft app, in tests.
 pub const CLIENT: &str = "botloft-test.apps.googleusercontent.com";
 
-/// What the token address expects for the one code it knows.
+/// What the token address expects for the one code it knows, and the one
+/// file of the app's hidden Drive folder (47.4).
 #[derive(Clone, Default)]
 struct Expected {
     code: String,
     challenge: String,
     redirect: String,
     id_token: String,
+    drive: Option<String>,
 }
+
+type Shared = Arc<Mutex<Expected>>;
 
 pub struct FakeGoogle {
     key: RsaKeyPair,
-    expected: Arc<Mutex<Expected>>,
+    expected: Shared,
+    pub base: String,
     pub token_url: String,
 }
 
@@ -44,6 +49,10 @@ impl FakeGoogle {
         let address: SocketAddr = listener.local_addr().expect("address");
         let app = Router::new()
             .route("/token", post(token))
+            .route("/drive/files", get(list))
+            .route("/drive/files/{id}", get(read))
+            .route("/upload/files", post(create))
+            .route("/upload/files/{id}", axum::routing::patch(replace))
             .with_state(Arc::clone(&expected));
         tokio::spawn(async move {
             let _ = axum::serve(listener, app).await;
@@ -51,8 +60,18 @@ impl FakeGoogle {
         Self {
             key: RsaKeyPair::generate(KeySize::Rsa2048).expect("rsa key"),
             expected,
+            base: format!("http://{address}"),
             token_url: format!("http://{address}/token"),
         }
+    }
+
+    /// What the app's hidden Drive folder holds, if anything.
+    pub fn drive(&self) -> Option<String> {
+        self.expected.lock().expect("lock").drive.clone()
+    }
+
+    pub fn empty_drive(&self) {
+        self.expected.lock().expect("lock").drive = None;
     }
 
     /// The keys the account server checks ID tokens with.
@@ -98,17 +117,16 @@ impl FakeGoogle {
     /// The owner picks their account on Google's page: `code` will be good
     /// for the sign-in whose page asked with `challenge` and `redirect`.
     pub fn approve(&self, code: &str, challenge: &str, redirect: &str, id_token: String) {
-        *self.expected.lock().expect("lock") = Expected {
-            code: code.to_owned(),
-            challenge: challenge.to_owned(),
-            redirect: redirect.to_owned(),
-            id_token,
-        };
+        let mut expected = self.expected.lock().expect("lock");
+        expected.code = code.to_owned();
+        expected.challenge = challenge.to_owned();
+        expected.redirect = redirect.to_owned();
+        expected.id_token = id_token;
     }
 }
 
 /// `POST /token`, a form as Google takes it.
-async fn token(State(expected): State<Arc<Mutex<Expected>>>, body: String) -> Response {
+async fn token(State(expected): State<Shared>, body: String) -> Response {
     let form: Vec<(String, String)> = url_pairs(&body);
     let get = |name: &str| {
         form.iter()
@@ -135,10 +153,57 @@ async fn token(State(expected): State<Arc<Mutex<Expected>>>, body: String) -> Re
     axum::Json(json!({
         "id_token": expected.id_token,
         "access_token": "ya29.test",
+        "scope": "openid email profile https://www.googleapis.com/auth/drive.appdata",
         "token_type": "Bearer",
         "expires_in": 3599,
     }))
     .into_response()
+}
+
+/// `GET /drive/files?spaces=appDataFolder&q=…`: the one file, if there is one.
+async fn list(State(shared): State<Shared>) -> Response {
+    let files = if shared.lock().expect("lock").drive.is_some() {
+        json!([{ "id": "file-1" }])
+    } else {
+        json!([])
+    };
+    axum::Json(json!({ "files": files })).into_response()
+}
+
+/// `GET /drive/files/<id>?alt=media`
+async fn read(State(shared): State<Shared>, Path(id): Path<String>) -> Response {
+    match shared.lock().expect("lock").drive.clone() {
+        Some(content) if id == "file-1" => content.into_response(),
+        _ => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+/// Between the headers and the body of a part.
+const SEPARATOR: &str = "\r\n\r\n";
+
+/// `POST /upload/files?uploadType=multipart`: the content is the last part.
+async fn create(State(shared): State<Shared>, body: String) -> Response {
+    let content = body
+        .split("--botloft-key-boundary")
+        .nth(2)
+        .and_then(|part| part.split(SEPARATOR).nth(1))
+        .map(|text| text.trim_end().to_owned());
+    match content {
+        Some(content) if body.contains("\"appDataFolder\"") => {
+            shared.lock().expect("lock").drive = Some(content);
+            axum::Json(json!({ "id": "file-1" })).into_response()
+        }
+        _ => StatusCode::BAD_REQUEST.into_response(),
+    }
+}
+
+/// `PATCH /upload/files/<id>?uploadType=media`
+async fn replace(State(shared): State<Shared>, Path(id): Path<String>, body: String) -> Response {
+    if id != "file-1" {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    shared.lock().expect("lock").drive = Some(body);
+    axum::Json(json!({ "id": id })).into_response()
 }
 
 fn url_pairs(body: &str) -> Vec<(String, String)> {

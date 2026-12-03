@@ -14,6 +14,7 @@ pub mod catalog;
 pub mod chat;
 pub(crate) mod chief_summary;
 pub mod cloud;
+pub mod cloud_key;
 pub mod conversations;
 pub mod costs;
 pub mod crew_access;

@@ -3,10 +3,14 @@
 //! owner asks, and nothing of it goes in the log but the kind of failure.
 
 mod client;
+mod client_keys;
 mod creds;
+mod drive;
 pub(crate) mod google;
 pub(crate) mod google_page;
+pub(crate) mod key;
 mod pairing;
+mod recovery;
 pub(crate) mod signin;
 mod transfer;
 
@@ -100,6 +104,30 @@ impl CloudError {
         }
     }
 
+    /// This computer has no copy key yet (spec 47.4).
+    pub(crate) fn no_key() -> Self {
+        Self {
+            reason: "no_key",
+            message: "this computer does not have the account's key yet".to_owned(),
+        }
+    }
+
+    /// The account keeps no recovery code.
+    pub(crate) fn no_recovery() -> Self {
+        Self {
+            reason: "no_recovery",
+            message: "the account has no recovery code".to_owned(),
+        }
+    }
+
+    /// The recovery code typed does not open the key.
+    pub(crate) fn wrong_code() -> Self {
+        Self {
+            reason: "wrong_code",
+            message: "that recovery code does not open the account's key".to_owned(),
+        }
+    }
+
     /// Google did not give the sign-in back.
     pub(crate) fn google_failed(message: &str) -> Self {
         Self {
@@ -117,7 +145,7 @@ impl CloudError {
 
     /// The server's own `reason`; one this build does not know stays generic.
     pub(crate) fn from_server(reason: &str, message: String) -> Self {
-        const KNOWN: [&str; 18] = [
+        const KNOWN: [&str; 22] = [
             "unauthorized",
             "not_found",
             "bad_email",
@@ -136,6 +164,10 @@ impl CloudError {
             "bad_google",
             "email_unverified",
             "google_down",
+            "bad_key",
+            "key_exists",
+            "key_changed",
+            "request_expired",
         ];
         Self {
             reason: KNOWN

@@ -1,10 +1,14 @@
 //! Backups the owner keeps (spec 14.2): everything Botloft knows and every
-//! crew's folder, in one file sealed with a passphrase only the owner has.
+//! crew's folder, in one file sealed with a passphrase only the owner has, or
+//! with the account's key for the cloud copies (spec 47.2).
 
+pub mod copy_key;
 pub mod export;
 pub mod fingerprint;
 pub mod restore;
 pub mod seal;
+mod seal_key;
+mod seal_stream;
 
 /// The extension of a backup file.
 pub const BACKUP_EXTENSION: &str = "botloft";

@@ -1,8 +1,6 @@
-//! The automatic backup (spec 27.10): once the owner turns it on, a light
-//! copy goes to the cloud every day or week, and only when something the
-//! owner made has changed. It seals with the owner's passphrase, kept in the
-//! system's credential store, and stops by itself when the account or the
-//! passphrase is gone.
+//! The automatic copies (spec 47.5): while the account and its key are on
+//! this computer, a light copy sealed with the key goes to the cloud by
+//! itself, and only when something the owner made has changed.
 
 mod run;
 mod secrets;
@@ -16,16 +14,22 @@ use botloft_core::protocol::AutoBackupStatus;
 use tokio::sync::Notify;
 use tracing::warn;
 
-pub use self::run::{run, tick};
+pub use self::run::{run, status, tick};
 pub use self::secrets::{MemorySecrets, SecretStore, SystemSecrets};
-pub(crate) use self::state::{Saved, period};
+pub(crate) use self::state::Saved;
 
-/// How often it looks whether its time has come.
+/// How often it wakes to see whether its time has come.
 pub const DEFAULT_TICK: Duration = Duration::from_secs(60);
+/// How long it waits after finding nothing new.
+pub const CHECK: Duration = Duration::from_secs(15 * 60);
+/// How long it waits after sending a copy: at most one an hour.
+pub const GAP: Duration = Duration::from_secs(3600);
 
 pub struct AutoBackup {
     file: PathBuf,
     saved: Mutex<Saved>,
+    /// Where the passphrase of the copies before the account's key was kept
+    /// (spec 27.10); emptied once the key's copies go up.
     secrets: Arc<dyn SecretStore>,
     wake: Notify,
     tick: Duration,
@@ -47,7 +51,7 @@ impl AutoBackup {
         &*self.secrets
     }
 
-    /// Looks now instead of at the next tick: it was turned on or changed.
+    /// Looks now instead of at the next tick: the account or its key changed.
     pub fn wake(&self) {
         self.wake.notify_one();
     }
@@ -61,44 +65,42 @@ impl AutoBackup {
         let mut saved = self.lock();
         change(&mut saved);
         if let Err(err) = state::save(&self.file, &saved) {
-            warn!("could not save the automatic backup's state: {err}");
+            warn!("could not save the automatic copies' state: {err}");
         }
     }
 
-    pub fn status(&self) -> AutoBackupStatus {
+    /// What the app shows; `enabled` is whether the account and its key
+    /// are here.
+    pub fn status_of(&self, enabled: bool) -> AutoBackupStatus {
         let saved = self.snapshot();
         AutoBackupStatus {
-            available: self.secrets.available(),
-            enabled: saved.enabled,
-            every: saved.every,
+            enabled,
             last_ok_at: saved.last_ok_at,
-            next_at: saved.enabled.then_some(saved.next_at).flatten(),
-            last_error: saved.last_error,
+            next_at: enabled.then_some(saved.next_at).flatten(),
+            last_error: enabled.then_some(saved.last_error).flatten(),
         }
     }
 
-    /// A manual copy that held `fingerprint` went up at `now`: the next look
-    /// has nothing to send until something changes.
+    /// A copy that held `fingerprint` went up at `now`, by hand or by itself:
+    /// the next one waits for something new and for the gap.
     pub(crate) fn covered(&self, fingerprint: String, now: i64) {
-        let wait = period(self.snapshot().every);
         self.update(|saved| {
             saved.fingerprint = Some(fingerprint);
             saved.last_ok_at = Some(now);
-            saved.next_at = Some(crate::clock::after(now, wait));
+            saved.next_at = Some(crate::clock::after(now, GAP));
             saved.last_error = None;
         });
+        // The key's copies cover what the old passphrase was kept for.
+        if self.secrets.available()
+            && let Err(err) = self.secrets.delete()
+        {
+            warn!("could not remove the old automatic backup passphrase: {err}");
+        }
     }
 
-    /// Off, with the passphrase forgotten.
-    pub fn turn_off(&self) {
-        if let Err(err) = self.secrets.delete() {
-            warn!("could not remove the automatic backup's passphrase: {err}");
-        }
-        self.update(|saved| {
-            saved.enabled = false;
-            saved.fingerprint = None;
-            saved.next_at = None;
-        });
+    /// The account left this computer: the next one starts afresh.
+    pub fn reset(&self) {
+        self.update(|saved| *saved = Saved::default());
     }
 
     fn lock(&self) -> MutexGuard<'_, Saved> {
