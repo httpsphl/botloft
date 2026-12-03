@@ -1,10 +1,12 @@
 import { type FormEvent, useState } from "react";
 import { useT } from "../../i18n";
 import { errorText } from "../../lib/api";
+import { leastUsedShape } from "../../lib/mascot";
 import {
   type AgentKind,
   type Bot,
   type BotModel,
+  type BotShape,
   type CrewId,
   FIELD_LIMITS,
   type Wear,
@@ -52,6 +54,18 @@ export function BotDialog(props: Props) {
   const crewId = props.bot ? props.bot.crewId : props.crewId;
   const crew = useApp((state) => (crewId === null ? undefined : state.crews[crewId]));
   const assistant = !editing && props.crewId === null;
+  // The shapes its crew's agents have, or the assistants' (spec 46): a new
+  // agent starts in one they use least, and the owner picks another at will
+  // (spec 44.2). A string, so the selector gives the same value each time.
+  const taken = useApp((state) =>
+    Object.values(state.bots)
+      .filter((bot) => (crewId === null ? isSolo(state.crews[bot.crewId]) : bot.crewId === crewId))
+      .map((bot) => bot.shape)
+      .join(" "),
+  );
+  const [shape, setShape] = useState<BotShape>(
+    () => editing?.shape ?? leastUsedShape("new", taken.split(" ").filter(Boolean) as BotShape[]),
+  );
   // The chief a new chief takes over from, who stays in the crew.
   const before = useApp((state) =>
     chief && crew?.leadBotId ? state.bots[crew.leadBotId]?.name : undefined,
@@ -95,8 +109,11 @@ export function BotDialog(props: Props) {
           // The bot restarts on it once nothing is in progress.
           bot = await api.call("bots.setModel", { botId: editing.id, model });
         }
-        if (!maker && JSON.stringify(wear) !== JSON.stringify(editing.wear)) {
-          bot = await api.call("bots.setMascot", { botId: bot.id, shape: bot.shape, wear });
+        if (
+          !maker &&
+          (shape !== editing.shape || JSON.stringify(wear) !== JSON.stringify(editing.wear))
+        ) {
+          bot = await api.call("bots.setMascot", { botId: bot.id, shape, wear });
         }
       } else {
         bot = await api.call("bots.create", {
@@ -105,6 +122,8 @@ export function BotDialog(props: Props) {
           role,
           instructions,
           ...(color !== undefined && { color }),
+          // A new chief is the star while it leads: its own shape is its work's.
+          ...(!chief && { shape }),
           ...(runsOn === "claude" && model !== "default" && { model }),
           ...(runsOn !== "claude" && { agent: runsOn }),
           ...(chief && { lead: true }),
@@ -163,7 +182,8 @@ export function BotDialog(props: Props) {
             onColor={setColor}
             editing={Boolean(editing)}
             botId={editing?.id}
-            shape={editing?.shape}
+            shape={shape}
+            onShape={setShape}
             crew={crew}
             wear={wear}
             onWear={setWear}
