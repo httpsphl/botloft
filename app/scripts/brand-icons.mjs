@@ -5,7 +5,9 @@
 //   app-icon.png             the icon, 1024 px, the mark on the black square
 //   brand-mark.png           the mark alone, 1024 px, on nothing
 //   src-tauri/icons/*        every icon, from app-icon.png (`tauri icon`;
-//                            the android and ios folders it makes go away)
+//                            the android and ios folders it makes go away),
+//                            but those of 64 px and under, icon.ico's small
+//                            layers included, from the upright small mark
 //   src-tauri/windows/*.bmp  the installer's side picture and header
 //   public-phone/*.png       the phone's and the site's icons (180, 192, 512)
 //   botloft-cloud/assets/mark.png  the mark, 256 px, outlined, for the account
@@ -98,8 +100,29 @@ function bmp({ width, height, rgba }) {
   return out;
 }
 
+/** An ICO of PNG layers, each `[px, bytes]`, smallest first. */
+function ico(layers) {
+  const head = Buffer.alloc(6 + 16 * layers.length);
+  head.writeUInt16LE(1, 2);
+  head.writeUInt16LE(layers.length, 4);
+  let offset = head.length;
+  layers.forEach(([px, png], i) => {
+    const at = 6 + 16 * i;
+    head[at] = px >= 256 ? 0 : px;
+    head[at + 1] = px >= 256 ? 0 : px;
+    head.writeUInt16LE(1, at + 4);
+    head.writeUInt16LE(32, at + 6);
+    head.writeUInt32LE(png.length, at + 8);
+    head.writeUInt32LE(offset, at + 12);
+    offset += png.length;
+  });
+  return Buffer.concat([head, ...layers.map(([, png]) => png)]);
+}
+
 const fromDataUrl = (url) => Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
 
+/** The icon at each size the small files take, by px. */
+const small = new Map();
 const profile = mkdtempSync(join(tmpdir(), "botloft-brand-"));
 const edge = spawn(EDGE, [
   "--headless=new",
@@ -132,6 +155,10 @@ try {
     const icon = fromDataUrl(await evaluate(`botloftBrand.icon(${px})`));
     writeFileSync(join(app, "public-phone", name), icon);
   }
+  for (const px of [16, 24, 30, 32, 44, 48, 64, 128, 256]) {
+    const kind = px <= 64 ? "small" : "icon";
+    small.set(px, fromDataUrl(await evaluate(`botloftBrand.${kind}(${px})`)));
+  }
   const outlined = fromDataUrl(await evaluate("botloftBrand.mark(256, true)"));
   writeFileSync(join(app, "..", "crates", "botloft-cloud", "assets", "mark.png"), outlined);
   writeFileSync(join(app, "..", "docs", "assets", "mark.png"), outlined);
@@ -163,7 +190,7 @@ try {
 } finally {
   edge.kill();
   await pause(500);
-  rmSync(profile, { recursive: true, force: true });
+  rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
 }
 
 execFileSync("pnpm", ["tauri", "icon", "app-icon.png"], {
@@ -174,4 +201,18 @@ execFileSync("pnpm", ["tauri", "icon", "app-icon.png"], {
 for (const folder of ["android", "ios"]) {
   rmSync(join(app, "src-tauri", "icons", folder), { recursive: true, force: true });
 }
+// The small files, from the upright mark that reads at their size.
+const icons = join(app, "src-tauri", "icons");
+for (const [name, px] of [
+  ["32x32.png", 32],
+  ["64x64.png", 64],
+  ["Square30x30Logo.png", 30],
+  ["Square44x44Logo.png", 44],
+]) {
+  writeFileSync(join(icons, name), small.get(px));
+}
+writeFileSync(
+  join(icons, "icon.ico"),
+  ico([16, 24, 32, 48, 64, 128, 256].map((px) => [px, small.get(px)])),
+);
 console.log("made the icon files from Botloft's mark");

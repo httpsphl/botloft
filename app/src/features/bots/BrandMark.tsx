@@ -2,14 +2,15 @@
 // leaning back and looking up, chosen by the owner from the lab's
 // candidates (dev/BrandLab.tsx). It stands for Botloft itself: the title
 // bar, the messages Botloft writes, the welcome and setup screens, pages
-// of every agent and the app's icon. Under 48 px it stands upright, as a
-// lean reads as a smudge that small. On a light surface it keeps the
+// of every agent and the app's icon. Under 48 px it stands upright, with
+// no floating sparkle and bigger eyes, as a lean and a speck read as a
+// smudge that small. On a light surface it keeps the
 // Maker's soft outline (toy.css). `live` lets it move, with its moods,
 // where Botloft does something (the setup screen); still, it holds its
 // pose, its eyes up and to the side.
 
 import type { Mood } from "./mascotMood";
-import { MAKER_LIGHT, MAKER_OUTLINE, MAKER_TOY_COLOR } from "./toy/makerLook";
+import { MAKER_LIGHT, MAKER_OUTLINE, MAKER_SMALL_OUTLINE, MAKER_TOY_COLOR } from "./toy/makerLook";
 import { ToyAvatar } from "./toy/ToyAvatar";
 
 /** How far the mark leans, in degrees, and where it looks (-1 to 1 across its head). */
@@ -42,7 +43,7 @@ export function BrandMark({
       <ToyAvatar
         maker
         shape="flame"
-        outline={MAKER_OUTLINE}
+        outline={leaning ? MAKER_OUTLINE : MAKER_SMALL_OUTLINE}
         light={MAKER_LIGHT}
         color={MAKER_TOY_COLOR}
         size={size}

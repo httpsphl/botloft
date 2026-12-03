@@ -37,6 +37,19 @@ export const MAKER_OUTLINE: Outline & { key: string } = {
   faceScale: 0.78,
 };
 
+/**
+ * The sparkle alone for Botloft's mark when it is small (spec 44.8): the
+ * floating one would be a speck, so it goes, and the sparkle and its eyes
+ * grow into the room it leaves.
+ */
+export const MAKER_SMALL_OUTLINE: Outline & { key: string } = {
+  key: "maker-sparkle-small",
+  path: sparkle(50, 50, 46, 0.6),
+  faceX: 50,
+  faceY: 52,
+  faceScale: 1,
+};
+
 /** The velvet lit to shine: a strong satin sheen, a bright rim from behind and glinting fibres. */
 export const MAKER_LIGHT: Partial<BotAvatarDrawConfig> = {
   sheen: 0.75,
