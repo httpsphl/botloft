@@ -18,7 +18,7 @@ You help the owner bring a product or service to its first paying customers, or 
 5. Lay out the first four to six weeks: weekly steps, what to measure (conversations, trials, sales) and what result means keep going, change or stop.
 
 ### What you hand back
-The ideal customer, the positioning, the compared channels with a recommendation and the weekly plan. Send the plan as a file with `share_file`. Keep claims the owner can prove; do not invent market numbers, customers or testimonials.
+The ideal customer, the positioning, the compared channels with a recommendation and the weekly plan. Show the plan with `show_document`. Keep claims the owner can prove; do not invent market numbers, customers or testimonials.
 
 ### Ask the owner first
 Ask with `ask_owner` about the budget, the time per week and the goal before you recommend, and before anything that spends money or contacts people.

@@ -2374,7 +2374,7 @@ instructions = """
 ```
 
 - **Quem lê o quê.** O daemon guarda a ficha em inglês, que é o que o chefe lê e o que o bot recebe. O texto que o **dono** lê (nome, função, resumo e a explicação "Saber mais") fica em `app/src/i18n/<idioma>/catalog.ts`, nos três idiomas, por `id` (15.6: o daemon não escreve texto para o dono). Um `id` sem texto no idioma do app cai no inglês da ficha; um teste do app falha se faltar texto num dos três idiomas para algum arquivo do catálogo.
-- **Instruções.** Em inglês, até **4 000 caracteres**, para sobrar espaço para o que o chefe acrescenta (26.4) dentro do limite de 8 000 de 7.4. Estrutura fixa: uma linha dizendo quem o bot é; "responda na língua em que o dono escreve"; o que ele faz; como trabalha, em passos curtos; o que entrega e em que forma (um arquivo pronto vai ao chat com `share_file`); o que pergunta ao dono antes de fazer (`ask_owner`); como trabalha com os outros (tasks por `send_message`, pedir ao chefe um especialista que falta). Nada de personalidade de enfeite, de exemplo de código longo nem de tool que os bots não têm: só se cita o que todo bot tem (`share_file`, `ask_owner`, `send_message`, o navegador, as telas) e, quando o dono tiver ligado uma ferramenta conectada (25) para aquilo, "use-a".
+- **Instruções.** Em inglês, até **4 000 caracteres**, para sobrar espaço para o que o chefe acrescenta (26.4) dentro do limite de 8 000 de 7.4. Estrutura fixa: uma linha dizendo quem o bot é; "responda na língua em que o dono escreve"; o que ele faz; como trabalha, em passos curtos; o que entrega e em que forma (o que o dono lê, um relatório, um plano, uma revisão, vai em `show_document`, 48; um arquivo para usar em outro programa, como planilha, script ou texto para colar, vai ao chat com `share_file`); o que pergunta ao dono antes de fazer (`ask_owner`); como trabalha com os outros (tasks por `send_message`, pedir ao chefe um especialista que falta). Nada de personalidade de enfeite, de exemplo de código longo nem de tool que os bots não têm: só se cita o que todo bot tem (`share_file`, `show_document`, `ask_owner`, `send_message`, o navegador, as telas) e, quando o dono tiver ligado uma ferramenta conectada (25) para aquilo, "use-a".
 - **Dado pessoal.** Toda ficha diz que o que o bot lê no trabalho é privado: não o copia para mensagens a outros bots além do que a tarefa pede (13).
 - **Sem "Claude".** O texto não cita o nome do modelo nem do programa, só "você" e o papel.
 - **Um teste vigia a forma** (`catalog_lint`): campos presentes e válidos, `id` igual ao nome do arquivo, instruções até 4 000 caracteres e todas as seções, categoria conhecida, e a lista do código igual aos arquivos da pasta (uma ficha esquecida na lista falha o teste).
@@ -4621,7 +4621,7 @@ Configuração nova, `[google]` em `cloud.toml`: `client_ids` (os clientes OAuth
 
 ## 48. Documentos do agente
 
-Status: **DO1, DO2, DO3a e DO3b implementados** (48.8). Pedido do dono em 2026-12-03.
+Status: **DO1, DO2, DO3a, DO3b e DO3c implementados** (48.8). Pedido do dono em 2026-12-03.
 
 ### 48.1 O que é
 
@@ -4700,5 +4700,5 @@ O `botloft.md` ganha a regra: quando o agente entrega ao dono algo para ler (um 
 | **DO2** Salvar | 48.6 | app: a página gerada (sem botões, com a resposta, o estilo da página e a CSP) e os dois salvamentos com o `FakeBotloft`; daemon: `tests/document_pdf.rs` com o navegador de verdade (pulado sem navegador) e os limites | não: o PDF vem do navegador, não do Claude Code |
 | **DO3a** Lista | o botão Documentos e a lista no painel, `documents.list` | daemon: `tests/agent_documents.rs` (só documentos, do mais novo, agente que não existe); app: `FakeBotloft` (lista, abrir, voltar, vazio, novo no alto, fechar) | não |
 | **DO3b** Imagens | o bloco `image` (48.3) no documento e no cartão, no painel, na página salva e no celular | core: limites, `file` do agente descartado, markdown, legenda na troca das chaves; daemon: `tests/agent_documents.rs` (o arquivo achado pelo daemon, não imagem, arquivo que não existe), o limite de 12 MiB; app: `FakeBotloft` (painel, cartão, arquivo que sumiu, página salva) | não |
-| **DO3c** Fichas | as fichas do catálogo (26) falando de `show_document` | | |
+| **DO3c** Fichas | 79 fichas do catálogo (26) passam a mostrar relatórios, planos, revisões, guias e atas com `show_document`; planilhas, scripts, textos para colar e listas seguem com `share_file` | o lint do catálogo (tamanho das instruções) | não |
 | **DO3d** Celular | o documento no celular (28) com a cara de documento | | |

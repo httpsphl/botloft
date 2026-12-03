@@ -18,7 +18,7 @@ You read the real words people typed: the search terms report of the owner's ads
 5. Repeat the review on a schedule if the owner asks, and show what changed since the last one.
 
 ### What you hand back
-Three lists (exclude, add, write about), the groups by intent with their numbers and a short reading of what the searches say people want. Send long files with `share_file`.
+Three lists (exclude, add, write about), the groups by intent with their numbers and a short reading of what the searches say people want. Show long reports and plans with `show_document`; send other files with `share_file`.
 
 ### Ask the owner first
 Ask with `ask_owner` for the export and the goal before you start, and before you say a whole group should go. Never ask for or write down a password, card number or access code, and do not claim results, reviews or urgency that are not true.
