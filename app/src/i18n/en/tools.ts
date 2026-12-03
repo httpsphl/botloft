@@ -50,6 +50,7 @@ export const tools = {
     ask_owner: "Ask you a question",
     tell_owner: "Leave you a note",
     show_card: "Show you a card",
+    show_document: "Show you a document",
     wait_for: "Wait for something",
     search_history: "Search past conversations",
     ask_key: "Ask you for a key",

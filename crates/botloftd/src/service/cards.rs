@@ -5,9 +5,10 @@
 use botloft_core::envelope::QUOTED_REPLY_MAX_CHARS;
 use botloft_core::ids::{BotId, ChatItemId, MessageId};
 use botloft_core::protocol::{
-    CardAnswer, CardBlock, CardItem, ChatActParams, ChatBody, ChatItem, Message, MessageKind,
-    MessageReply, SenderKind,
+    CardAnswer, CardBlock, CardDocument, CardItem, ChatActParams, ChatBody, ChatItem, Message,
+    MessageKind, MessageReply, SenderKind,
 };
+use botloft_core::validate::ValidationError;
 use botloft_core::{cards, chat, validate};
 use botloft_store::Store;
 
@@ -16,21 +17,50 @@ use crate::chat::items;
 use crate::seat::Seat;
 use crate::state::Daemon;
 
-/// What a bot shows: a new card, or `card` again, changed.
+/// What a bot shows: a new card, or `card` again, changed. With
+/// `document`, a document to read (spec 48).
 pub struct Show {
     pub card: Option<ChatItemId>,
     pub title: String,
     pub blocks: Vec<CardBlock>,
+    pub document: Option<CardDocument>,
 }
 
-/// Checks the card and shows it; returns its id and version.
+/// Checks the card or document and shows it; returns its id and version.
 pub fn show(daemon: &Daemon, bot: &Seat, show: Show) -> ApiResult<(ChatItemId, u32)> {
-    let (title, blocks) = cards::check(&show.title, show.blocks)?;
+    let (title, blocks, document) = match show.document {
+        None => {
+            let (title, blocks) = cards::check(&show.title, show.blocks)?;
+            (title, blocks, None)
+        }
+        Some(document) => {
+            let (title, summary, blocks) =
+                cards::check_document(&show.title, &document.summary, show.blocks)?;
+            let document = CardDocument {
+                kind: document.kind,
+                summary,
+            };
+            (title, blocks, Some(document))
+        }
+    };
     let version = {
         let store = daemon.store();
         bots::active(&store, bot)?;
         match &show.card {
-            Some(id) => card_of(&store, id, Some(bot))?.1.version + 1,
+            Some(id) => {
+                let shown = card_of(&store, id, Some(bot))?.1;
+                // A card stays a card, and a document a document.
+                if shown.document.is_some() != document.is_some() {
+                    return Err(ApiError::Validation(ValidationError(
+                        if document.is_some() {
+                            format!("{id} is a card: show it again with show_card")
+                        } else {
+                            format!("{id} is a document: show it again with show_document")
+                        },
+                    )));
+                }
+                shown.version + 1
+            }
             None => 1,
         }
     };
@@ -39,6 +69,7 @@ pub fn show(daemon: &Daemon, bot: &Seat, show: Show) -> ApiResult<(ChatItemId, u
         title,
         blocks,
         answer: None,
+        document,
     });
     let item = match &show.card {
         // Shown again where it was: the chat does not move.

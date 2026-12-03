@@ -237,6 +237,10 @@ pub fn activity(body: &ChatBody, at: i64) -> Option<Activity> {
     let tool = match body {
         ChatBody::Tool(item) => Some(item.name.clone()),
         ChatBody::Approval(item) => Some(item.tool_name.clone()),
+        // The app tells a document from a card by it (spec 48.4).
+        ChatBody::Card(card) if card.document.is_some() => {
+            Some(crate::protocol::SHOW_DOCUMENT_TOOL.to_owned())
+        }
         _ => None,
     };
     Some(Activity {

@@ -18,6 +18,7 @@ import { seedChief } from "./seedChief";
 import { seedContext } from "./seedContext";
 import { seedCosts } from "./seedCosts";
 import { seedDesktop } from "./seedDesktop";
+import { seedDocuments } from "./seedDocuments";
 import { seedHands } from "./seedHands";
 import { seedKeys } from "./seedKeys";
 import { seedLinks } from "./seedLinks";
@@ -152,6 +153,7 @@ function seed(fake: FakeBotloft): void {
   seedVersions(fake, scout.id);
   seedQuestions(fake, { scout: scout.id, analyst: analyst.id });
   seedCards(fake, analyst.id);
+  seedDocuments(fake, analyst.id);
   seedKeys(fake, analyst.id, scout.id);
   seedPlan(fake, writer.id);
   seedTodos(fake, writer.id);

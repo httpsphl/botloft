@@ -48,6 +48,7 @@ export type BotPanel =
   | "files"
   | "browser"
   | "screens"
+  | "document"
   | "terminal"
   | "desktop";
 

@@ -11,7 +11,7 @@ import type { Bot, ChatItem, TurnItem } from "../../lib/protocol.gen";
 import { useApp } from "../../store/context";
 import { Fresh, useArrival } from "../../ui/motion";
 import { BotAvatar, moodOf } from "../bots/BotAvatar";
-import { AgentCard } from "../cards/AgentCard";
+import { CardInChat } from "../documents/CardInChat";
 import { QuestionCard } from "../questions/QuestionCard";
 import { ApprovalCard } from "./ApprovalCard";
 import { KeyRequestCard } from "./KeyRequestCard";
@@ -224,12 +224,7 @@ function BotRunView({
             case "card":
               return (
                 <Arriving key={head.id} id={head.id} at={head.createdAt}>
-                  <AgentCard
-                    id={head.id}
-                    card={head.body}
-                    bot={bot.name}
-                    updatedAt={head.updatedAt}
-                  />
+                  <CardInChat item={head} card={head.body} bot={bot.name} />
                 </Arriving>
               );
             case "turn":

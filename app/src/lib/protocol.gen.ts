@@ -3677,6 +3677,61 @@ options: Array<string>,
 required: boolean, };
 
 /**
+ * What a document is; it gives the icon, the color and the name.
+ */
+export type DocumentKind = "plan" | "decision" | "report" | "proposal" | "research" | "form" | "other";
+
+/**
+ * What makes a card a document: what kind it is and what it says in short.
+ */
+export type CardDocument = { kind: DocumentKind, 
+/**
+ * One plain paragraph, shown in the chat and on top of the document.
+ */
+summary: string, };
+
+export type CalloutTone = "info" | "success" | "warning" | "danger";
+
+/**
+ * One key number.
+ */
+export type CardStat = { label: string, 
+/**
+ * The number as text, with its unit: "R$ 12.400", "3 weeks".
+ */
+value: string, note?: string, };
+
+export type StepStatus = "todo" | "doing" | "done";
+
+/**
+ * One numbered step of a plan.
+ */
+export type CardStep = { title: string, 
+/**
+ * Markdown.
+ */
+text?: string, status?: StepStatus, };
+
+/**
+ * One item of a checklist, only to read: the owner does not tick it.
+ */
+export type CardCheck = { text: string, done: boolean, };
+
+/**
+ * One option of a decision. With an `id`, the owner can choose it: it
+ * counts as one of the card's buttons, and the answer is its title.
+ */
+export type CardOption = { id?: string, title: string, 
+/**
+ * Markdown.
+ */
+text?: string, pros: Array<string>, cons: Array<string>, 
+/**
+ * The bot's pick; one at most.
+ */
+recommended: boolean, };
+
+/**
  * One part of a card, by `type`.
  */
 export type CardBlock = { "type": "text", text: string, } | { "type": "table", columns: Array<string>, rows: Array<Array<string>>, } | { "type": "chart", kind: CardChartKind, labels: Array<string>, series: Array<CardSeries>, 
@@ -3687,7 +3742,7 @@ unit?: string, } | { "type": "buttons", buttons: Array<CardButton>, } | { "type"
 /**
  * The send button's label; the app's "Send" when absent.
  */
-submit?: string, };
+submit?: string, } | { "type": "heading", text: string, } | { "type": "callout", tone: CalloutTone, title?: string, text: string, } | { "type": "stats", items: Array<CardStat>, } | { "type": "steps", items: Array<CardStep>, } | { "type": "checklist", items: Array<CardCheck>, } | { "type": "options", items: Array<CardOption>, };
 
 /**
  * What the owner answered to one version of a card.
@@ -3717,7 +3772,11 @@ version: number, title: string, blocks: Array<CardBlock>,
 /**
  * The owner's answer to this version; `null` until they answer.
  */
-answer: CardAnswer | null, };
+answer: CardAnswer | null, 
+/**
+ * Set when the card is a document, read in its own panel (spec 48).
+ */
+document?: CardDocument, };
 
 /**
  * `chat.act`: the owner presses a button of a card, or sends its form.

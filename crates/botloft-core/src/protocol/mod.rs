@@ -69,6 +69,7 @@ mod crew_logo;
 mod crew_order;
 mod desktop;
 mod devices;
+mod documents;
 #[cfg(test)]
 mod export;
 mod files;
@@ -124,6 +125,7 @@ pub use crew_logo::*;
 pub use crew_order::*;
 pub use desktop::*;
 pub use devices::*;
+pub use documents::*;
 pub use files::*;
 pub use home::*;
 pub use imports::*;

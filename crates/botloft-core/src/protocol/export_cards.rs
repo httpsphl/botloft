@@ -10,6 +10,14 @@ pub(super) fn decls(out: &mut Out) {
     out.decl::<CardButton>();
     out.decl::<CardFieldKind>();
     out.decl::<CardField>();
+    out.decl::<DocumentKind>();
+    out.decl::<CardDocument>();
+    out.decl::<CalloutTone>();
+    out.decl::<CardStat>();
+    out.decl::<StepStatus>();
+    out.decl::<CardStep>();
+    out.decl::<CardCheck>();
+    out.decl::<CardOption>();
     out.decl::<CardBlock>();
     out.decl::<CardAnswer>();
     out.decl::<CardItem>();

@@ -8,15 +8,20 @@ use crate::protocol::{
     CARD_BLOCKS_MAX, CARD_BUTTONS_MAX, CARD_CELL_MAX_CHARS, CARD_CHART_LABELS_MAX,
     CARD_CHART_SERIES_MAX, CARD_FIELDS_MAX, CARD_LABEL_MAX_CHARS, CARD_MAX_BYTES, CARD_OPTIONS_MAX,
     CARD_OPTIONS_MIN, CARD_TABLE_COLUMNS_MAX, CARD_TABLE_ROWS_MAX, CARD_TEXT_MAX_CHARS,
-    CARD_TITLE_MAX_CHARS, CardBlock, CardField, CardFieldKind,
+    CARD_TITLE_MAX_CHARS, CardBlock, CardField, CardFieldKind, DOCUMENT_BLOCKS_MAX,
+    DOCUMENT_MAX_BYTES,
 };
 use crate::validate::ValidationError;
 
 mod answer;
+mod document;
 mod markdown;
+mod texts;
 
 pub use answer::answer;
+pub use document::check_document;
 pub use markdown::as_markdown;
+pub use texts::each_text;
 
 fn fail(text: impl Into<String>) -> ValidationError {
     ValidationError(text.into())
@@ -54,14 +59,58 @@ fn id(value: &str, seen: &mut HashSet<String>) -> Result<String, ValidationError
     Ok(value.to_owned())
 }
 
-/// Checks and tidies what a bot shows: the title and the blocks.
+/// What a bot shows: a card in the chat, or a document to read (spec 48),
+/// which holds more.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shape {
+    Card,
+    Document,
+}
+
+impl Shape {
+    fn noun(self) -> &'static str {
+        match self {
+            Self::Card => "card",
+            Self::Document => "document",
+        }
+    }
+
+    fn blocks_max(self) -> usize {
+        match self {
+            Self::Card => CARD_BLOCKS_MAX,
+            Self::Document => DOCUMENT_BLOCKS_MAX,
+        }
+    }
+
+    fn max_bytes(self) -> usize {
+        match self {
+            Self::Card => CARD_MAX_BYTES,
+            Self::Document => DOCUMENT_MAX_BYTES,
+        }
+    }
+}
+
+/// Checks and tidies what a bot shows in a card: the title and the blocks.
 pub fn check(
     title: &str,
     blocks: Vec<CardBlock>,
 ) -> Result<(String, Vec<CardBlock>), ValidationError> {
+    check_as(Shape::Card, title, blocks)
+}
+
+/// Checks and tidies the title and the blocks of a card or a document.
+pub fn check_as(
+    shape: Shape,
+    title: &str,
+    blocks: Vec<CardBlock>,
+) -> Result<(String, Vec<CardBlock>), ValidationError> {
     let title = label("title", title, CARD_TITLE_MAX_CHARS)?;
-    if blocks.is_empty() || blocks.len() > CARD_BLOCKS_MAX {
-        return Err(fail(format!("a card takes 1 to {CARD_BLOCKS_MAX} blocks")));
+    let noun = shape.noun();
+    if blocks.is_empty() || blocks.len() > shape.blocks_max() {
+        return Err(fail(format!(
+            "a {noun} takes 1 to {} blocks",
+            shape.blocks_max()
+        )));
     }
     let mut ids = HashSet::new();
     let mut buttons = 0;
@@ -159,13 +208,14 @@ pub fn check(
                 };
                 CardBlock::Form { fields, submit }
             }
+            other => document::block(other, &mut ids, &mut buttons)?,
         });
     }
     let size = serde_json::to_string(&kept).map_or(usize::MAX, |json| json.len());
-    if size > CARD_MAX_BYTES {
+    if size > shape.max_bytes() {
         return Err(fail(format!(
-            "the card is too big: keep it under {} KB",
-            CARD_MAX_BYTES / 1024
+            "the {noun} is too big: keep it under {} KB",
+            shape.max_bytes() / 1024
         )));
     }
     Ok((title, kept))
@@ -235,5 +285,7 @@ fn field(mut field: CardField, ids: &mut HashSet<String>) -> Result<CardField, V
     Ok(field)
 }
 
+#[cfg(test)]
+mod document_tests;
 #[cfg(test)]
 mod tests;
