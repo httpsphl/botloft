@@ -162,8 +162,14 @@ pub const DEFAULT_CLOUD_URL: &str = "https://botloft.comitium.com.br";
 /// project's client exists, which leaves Google sign-in off.
 pub const DEFAULT_GOOGLE_CLIENT_ID: &str = "";
 /// The "secret" of that client: Google hands one to every desktop client, and
-/// it goes in every installed app, so it guards nothing; PKCE does.
-pub const DEFAULT_GOOGLE_CLIENT_SECRET: &str = "";
+/// it goes in every installed app, so it guards nothing; PKCE does. It comes
+/// in when Botloft is built (`BOTLOFT_GOOGLE_CLIENT_SECRET`, a secret of the
+/// release workflow) instead of living in the code, where secret scanners
+/// would flag it; a build without it leaves Google sign-in off.
+pub const DEFAULT_GOOGLE_CLIENT_SECRET: &str = match option_env!("BOTLOFT_GOOGLE_CLIENT_SECRET") {
+    Some(secret) => secret,
+    None => "",
+};
 
 /// The account and the copies in the cloud (spec 27).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]

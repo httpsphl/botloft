@@ -62,8 +62,9 @@ impl GoogleSettings {
         }
     }
 
+    /// Google's token page refuses a desktop client without its secret.
     pub fn available(&self) -> bool {
-        !self.client_id.is_empty()
+        !self.client_id.is_empty() && !self.client_secret.is_empty()
     }
 }
 

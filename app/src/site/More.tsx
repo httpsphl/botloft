@@ -5,7 +5,7 @@ import { Code, EyeOff, KeyRound, LockKeyhole, type LucideIcon } from "lucide-rea
 import { BOTLOFT_COLOR } from "../features/bots/mascotMood";
 import type { SiteMessages } from "../i18n/en/site";
 import { GetButtons, Languages } from "./Controls";
-import { REPO_URL, type SiteLocale } from "./locales";
+import { pathOf, REPO_URL, type SiteLocale, type SitePage } from "./locales";
 import { CROWNED, Mascot, type MascotProps } from "./Mascot";
 import { SectionHead } from "./Sections";
 import { DOWNLOADS } from "./systems";
@@ -47,7 +47,7 @@ const PRIVACY: readonly { key: PrivacyKey; icon: LucideIcon }[] = [
   { key: "code", icon: Code },
 ];
 
-export function Privacy({ t }: { t: SiteMessages }) {
+export function Privacy({ locale, t }: { locale: SiteLocale; t: SiteMessages }) {
   return (
     <section id="privacy" className="site-section">
       <div className="site-wrap">
@@ -65,6 +65,11 @@ export function Privacy({ t }: { t: SiteMessages }) {
             </li>
           ))}
         </ul>
+        <p className="mt-12 text-center">
+          <a href={pathOf(locale, "privacy")} className="site-link">
+            {t.privacy.policy}
+          </a>
+        </p>
       </div>
     </section>
   );
@@ -131,14 +136,22 @@ export function Closing({ t }: { t: SiteMessages }) {
   );
 }
 
-export function Footer({ locale, t }: { locale: SiteLocale; t: SiteMessages }) {
+export function Footer({
+  locale,
+  t,
+  page,
+}: {
+  locale: SiteLocale;
+  t: SiteMessages;
+  page: SitePage;
+}) {
   const links = [
     { href: REPO_URL, label: t.nav.github },
     { href: `${REPO_URL}/releases`, label: t.footer.releases },
     { href: `${REPO_URL}/blob/main/LICENSE`, label: t.footer.license },
     { href: `${REPO_URL}/blob/main/docs/code-signing-policy.md`, label: t.footer.signing },
     { href: `${REPO_URL}/blob/main/SECURITY.md`, label: t.footer.security },
-    { href: `${REPO_URL}#privacy-and-security`, label: t.footer.account },
+    { href: pathOf(locale, "privacy"), label: t.footer.privacy },
   ];
   return (
     <footer className="site-footer">
@@ -150,7 +163,7 @@ export function Footer({ locale, t }: { locale: SiteLocale; t: SiteMessages }) {
           </p>
           <p className="mt-2 text-muted">{t.footer.tagline}</p>
           <div className="mt-5">
-            <Languages locale={locale} label={t.nav.language} />
+            <Languages locale={locale} label={t.nav.language} page={page} />
           </div>
         </div>
         <nav aria-label={t.footer.links} className="site-footer-links">

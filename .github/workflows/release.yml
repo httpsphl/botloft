@@ -33,6 +33,10 @@ env:
   # The updater's key signs every file the updater installs.
   TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
   TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+  # The Google sign-in's desktop client secret (spec 47.3), built into the
+  # daemon. Google gives one to every desktop app, so it guards nothing, but
+  # secret scanners flag it in the code. Without it, Google sign-in is off.
+  BOTLOFT_GOOGLE_CLIENT_SECRET: ${{ secrets.BOTLOFT_GOOGLE_CLIENT_SECRET }}
 
 jobs:
   build:
