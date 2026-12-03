@@ -1,10 +1,13 @@
 //! What the other bots hear when a bot is deleted (spec 7.6): notices
-//! about the tasks it leaves, and its messages that still waited.
+//! about the tasks it leaves, and its messages that still waited. And a
+//! message the database still holds for a crew, which stops its delete.
 
 mod common;
 
-use common::Client;
+use botloft_core::ids::{BotId, ConversationId, DeliveryId, MessageId};
+use botloft_core::protocol::{Delivery, DeliveryState, Message, MessageKind, SenderKind};
 use common::bots::{text_of, two_bots};
+use common::{Client, TestDaemon};
 use serde_json::{Value, json};
 
 async fn bot_named(app: &mut Client, name: &str) -> Value {
@@ -135,4 +138,63 @@ async fn a_message_still_waiting_arrives_from_a_deleted_bot() {
         text_of(&lines[0]),
         "[botloft] from a deleted bot · crew Ops\n\nThe draft is in shared/."
     );
+}
+
+#[tokio::test]
+async fn a_delete_the_database_refuses_says_why() {
+    let t = TestDaemon::start().await;
+    let mut app = t.session().await;
+    let ops = app.call("crews.create", json!({ "name": "Ops" })).await;
+    let blog = app.call("crews.create", json!({ "name": "Blog" })).await;
+    let (ops, blog) = (ops.expect("crew"), blog.expect("crew"));
+    let bot = json!({ "crewId": blog["id"], "name": "Writer", "role": "", "instructions": "" });
+    let writer = app.call("bots.create", bot).await.expect("bot");
+    let to: BotId = writer["id"].as_str().expect("id").parse().expect("bot id");
+    // A row of Ops for a bot of another crew, which nothing makes any more.
+    let message = Message {
+        id: MessageId::generate(),
+        crew_id: ops["id"].as_str().expect("id").parse().expect("crew id"),
+        from_kind: SenderKind::Owner,
+        from_bot_id: None,
+        to_bot_id: to.clone(),
+        kind: MessageKind::Note,
+        body: "left behind".to_owned(),
+        task_id: None,
+        routine_id: None,
+        question_id: None,
+        reply_to: None,
+        attachments: Vec::new(),
+        created_at: 0,
+    };
+    let delivery = Delivery {
+        id: DeliveryId::generate(),
+        message_id: message.id.clone(),
+        bot_id: to.clone(),
+        conversation_id: ConversationId::main_of(&to),
+        state: DeliveryState::Dead,
+        attempts: 0,
+        next_attempt_at: 0,
+        last_error: None,
+        read_at: None,
+        updated_at: 0,
+    };
+    t.daemon
+        .store()
+        .insert_message(&message, &delivery, None)
+        .expect("stray");
+
+    let refused = app
+        .call("crews.delete", json!({ "crewId": ops["id"] }))
+        .await
+        .expect_err("refused");
+    assert_eq!(refused.code, -32603);
+    assert!(
+        refused
+            .message
+            .starts_with("could not delete the crew: database error: FOREIGN KEY"),
+        "{}",
+        refused.message
+    );
+    let crews = app.call("crews.list", json!(null)).await.expect("crews");
+    assert_eq!(crews.as_array().expect("list").len(), 2, "nothing changed");
 }

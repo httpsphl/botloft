@@ -10,6 +10,8 @@ use std::time::Duration;
 use botloft_core::protocol::BotState;
 use botloftd::runtime::fake::FakeProcess;
 use common::bots::ready_bot;
+use common::conversations::turn;
+use common::mcp::Mcp;
 use common::{Client, TestDaemon};
 use serde_json::{Value, json};
 
@@ -163,6 +165,52 @@ async fn what_cannot_move() {
     }
     // Nothing moved.
     assert!(folder_of(&writer).is_dir());
+}
+
+#[tokio::test]
+async fn what_it_was_given_goes_with_it_and_the_crew_it_left_can_be_deleted() {
+    let t = TestDaemon::start_supervised().await;
+    let mut app = t.session().await;
+    let ops = json!({ "name": "Ops" });
+    let ops = app.call("crews.create", ops).await.expect("crew");
+    let (_, _, mut lead) = ready_bot(&t, &mut app, &ops, "Lead").await;
+    let (writer, process, mut mcp) = ready_bot(&t, &mut app, &ops, "Writer").await;
+    // Its own question, and a task from its crew, still open.
+    let ask = json!({ "question": "Which tone?" });
+    mcp.tool("ask_owner", ask).await.expect("asked");
+    let task = json!({ "to": "writer", "body": "Write the post.", "kind": "task" });
+    let sent = lead.tool("send_message", task).await.expect("task");
+    let line = process.wait_lines(1).await[0].clone();
+    turn(&process, &line, "s1", "On it.").await;
+    t.until_state(&writer, BotState::Idle).await;
+
+    let moved = app
+        .call("bots.move", json!({ "botId": writer["id"] }))
+        .await
+        .expect("to the assistants");
+    let again = process_in(&t, &moved, &folder_of(&moved)).await;
+    let mut mcp = Mcp::new(t.addr, again.env("BOTLOFT_BOT_TOKEN").expect("token"));
+    let done = json!({ "task_id": sent["task_id"], "result": "Posted." });
+    let done = mcp.tool("complete_task", done).await;
+    let deleted = app
+        .call("crews.delete", json!({ "crewId": ops["id"] }))
+        .await;
+    assert!(deleted.is_ok(), "the crew it left goes: {deleted:?}");
+    assert!(done.is_ok(), "the task followed it: {done:?}");
+
+    let bots = app.call("bots.list", json!({})).await.expect("bots");
+    let bots = bots.as_array().expect("list");
+    assert!(bots.iter().any(|bot| bot["id"] == writer["id"]), "{bots:?}");
+    let filter = json!({ "botId": writer["id"] });
+    let messages = app.call("messages.list", filter).await.expect("messages");
+    let messages = messages.as_array().expect("list");
+    assert!(messages.iter().any(|m| m["body"] == "Write the post."));
+    let open = app
+        .call("questions.list", json!({}))
+        .await
+        .expect("questions");
+    assert_eq!(open[0]["botId"], writer["id"]);
+    assert_eq!(open[0]["crewId"], moved["crewId"]);
 }
 
 fn end(kind: &str, id: &Value) -> Value {
