@@ -229,3 +229,45 @@ fn every_text_of_a_document_is_reached() {
     // Labels of buttons are not texts.
     assert!(!seen.iter().any(|one| one == "Decide later"));
 }
+
+#[test]
+fn pictures_are_checked_and_never_the_bots_own_file() {
+    let shown = blocks(json!([
+        { "type": "image", "path": " shots/home.png ", "caption": " The home page ",
+          "file": { "path": "C:/secret.png", "name": "secret.png", "folder": "", "mediaType": "image/png",
+                    "size": 1, "modifiedAt": 1, "writtenByBot": true } },
+        { "type": "image", "path": "a.png", "caption": " " },
+    ]));
+    let (_, kept) = check("Pages", shown).expect("valid");
+    assert_eq!(
+        kept[0],
+        CardBlock::Image {
+            path: "shots/home.png".into(),
+            caption: Some("The home page".into()),
+            file: None,
+        }
+    );
+    let CardBlock::Image { caption, .. } = &kept[1] else {
+        panic!("image")
+    };
+    assert_eq!(*caption, None);
+    let many = blocks(json!(vec![json!({ "type": "image", "path": "a.png" }); 11]));
+    assert!(
+        check("Pages", many)
+            .expect_err("too many")
+            .0
+            .contains("at most 10 pictures")
+    );
+    let mut doc = document(blocks(json!([
+        { "type": "image", "path": "shots/home.png", "caption": "Home" },
+        { "type": "image", "path": "shots/cart.png" },
+    ])));
+    let text = as_markdown(&doc);
+    assert!(text.contains("🖼 Home\n\n🖼 cart.png"), "{text}");
+    each_text(&mut doc, |text| text.make_ascii_uppercase());
+    let CardBlock::Image { caption, path, .. } = &doc.blocks[0] else {
+        panic!("image")
+    };
+    assert_eq!(caption.as_deref(), Some("HOME"));
+    assert_eq!(path, "shots/home.png");
+}

@@ -100,6 +100,18 @@ fn document_block(block: &CardBlock) -> String {
             })
             .collect::<Vec<_>>()
             .join("\n\n"),
+        // The phone cannot open the bot's files: the caption, or the name.
+        CardBlock::Image {
+            path,
+            caption,
+            file,
+        } => {
+            let name = file.as_ref().map_or_else(
+                || path.rsplit(['/', '\\']).next().unwrap_or(path).to_owned(),
+                |file| file.name.clone(),
+            );
+            format!("🖼 {}", caption.as_deref().unwrap_or(&name))
+        }
         _ => String::new(),
     }
 }

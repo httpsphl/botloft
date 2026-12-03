@@ -67,4 +67,6 @@ export const documents = {
   empty: (bot: string) => `${bot} has not shown you any document yet`,
   emptyHint: "Plans, decisions and reports it puts together for you show up here, to read again.",
   loadFailed: "Could not load the documents",
+  /** A picture whose file cannot be read any more. */
+  imageGone: (name: string) => `${name} is not there any more`,
 };

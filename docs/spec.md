@@ -4621,7 +4621,7 @@ Configuração nova, `[google]` em `cloud.toml`: `client_ids` (os clientes OAuth
 
 ## 48. Documentos do agente
 
-Status: **DO1, DO2 e DO3a implementados** (48.8). Pedido do dono em 2026-12-03.
+Status: **DO1, DO2, DO3a e DO3b implementados** (48.8). Pedido do dono em 2026-12-03.
 
 ### 48.1 O que é
 
@@ -4655,13 +4655,15 @@ Além de `text`, `table`, `chart`, `buttons` e `form` (8.11, com os mesmos limit
 - `checklist {items: [{text, done?}]}`: de 1 a 30 itens de até 200 caracteres, marcados ou não. É só para ler: o dono não marca.
 - `options {items: [{id?, title, text?, pros?, cons?, recommended?}]}`: de 2 a 6 opções lado a lado, para uma decisão. `title` tem até 60 caracteres; `text`, em markdown, até 1 000; `pros` e `cons` levam até 6 linhas de até 200 caracteres; no máximo uma opção é `recommended`. Uma opção com `id` ganha o botão "Escolher esta". Ele conta como botão do documento: são até 6, somados aos de `buttons`, e o id não se repete. A resposta é o título da opção.
 
+- `image {path, caption?}` (DO3b): uma imagem que o agente fez ou salvou (uma captura, um design, um gráfico que um script gerou). Vale a regra de `share_file` (8.4): um arquivo na pasta de trabalho ou na do agente, ou escrito por ele. Tem de ser PNG, JPEG, GIF, WebP ou SVG, de até 8 MB, e cabem até 10 imagens por cartão ou documento. `caption` tem até 200 caracteres. O daemon acha o arquivo ao mostrar e guarda no bloco o `BotFile` dele (`file`) e o caminho inteiro. O que o agente mandar em `file` é trocado. O app lê a imagem com `files.read`; se o arquivo sumiu, aparece "<nome> não está mais lá".
+
 O cartão (`show_card`) também aceita esses blocos, nos limites dele, e o app os desenha igual. A descrição da tool só mostra os cinco do cartão.
 
 ### 48.4 Onde fica
 
 - O documento é o item `card` (8.11) com `document {kind, summary}`. Valem para ele, como para o cartão, as versões, a resposta, a citação na mensagem do dono e a busca do agente (`search_history`, que o lê como markdown). A troca dos valores das chaves (32.6) passa também pelo resumo e pelos textos dos blocos novos.
 - Na linha da conversa, aparece "Documento: <título>". O `Activity` traz `tool: "show_document"`, e é por ele que o app separa o documento do cartão.
-- No celular (28), o documento chega como os cartões, em markdown: o título, o resumo em itálico e os blocos. `heading` vira título, `stats` e `checklist` viram listas, as etapas viram uma lista numerada e as opções vêm com ★ na recomendada e + e − nos prós e contras. Os botões e o formulário ficam no computador.
+- No celular (28), o documento chega como os cartões, em markdown: o título, o resumo em itálico e os blocos. `heading` vira título, `stats` e `checklist` viram listas, as etapas viram uma lista numerada, as opções vêm com ★ na recomendada e + e − nos prós e contras, e uma imagem vira "🖼" com a legenda ou o nome do arquivo. Os botões e o formulário ficam no computador.
 
 ### 48.5 No app
 
@@ -4680,10 +4682,10 @@ O cartão (`show_card`) também aceita esses blocos, nos limites dele, e o app o
 
 O dono salva o documento em "Salvar", no alto do painel de leitura (o cartão do chat abre o painel), escolhendo "PDF" ou "Página da web (HTML)". Enquanto salva, o botão diz "Salvando…". Os dois passam pelo diálogo de salvar do sistema (os mesmos comandos dos arquivos de 42.7), com o título como nome: sem os caracteres que o Windows recusa e com até 80 caracteres. Nada vai para a pasta do bot, e cancelar não grava nada.
 
-- **A página:** o app monta o documento com os mesmos componentes do painel e deixa de fora o que só serve dentro do app: os botões, o formulário, "Escolher esta" e "Ver como tabela". A resposta do dono, se houver, entra. É um arquivo só, `<html data-theme="light">`, com o estilo dentro e uma linha no fim: "Feito por <agente> no Botloft · <data e hora>".
+- **A página:** o app monta o documento com os mesmos componentes do painel e deixa de fora o que só serve dentro do app: os botões, o formulário, "Escolher esta" e "Ver como tabela". A resposta do dono, se houver, entra. As imagens vão dentro, como dados: o app as lê com `files.read` e reduz para JPEG com no máximo 1600 px no lado maior as fotos PNG, JPEG e WebP maiores que isso (GIF e SVG vão como estão). Uma imagem que não deu para ler fica de fora, e a página diz que ela sumiu. É um arquivo só, `<html data-theme="light">`, com o estilo dentro e uma linha no fim: "Feito por <agente> no Botloft · <data e hora>".
 - **O estilo** é o do app, mas só as regras que a página usa (cada regra do app que casa com algum elemento dela). Somam-se as regras de página: uma coluna de até 720 px, fundo branco, `@page` A4 com margens de 14 mm, destaques, números, opções, etapas e linhas de tabela sem quebra no meio, e `print-color-adjust: exact` para as cores saírem. A fonte do app (IBM Plex Sans) vai dentro, só a parte latina (`latin` e `latin-ext`). Se ela faltar, fica a fonte do sistema.
 - **Fechada:** a página leva a própria `Content-Security-Policy` (`default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:`). Ela não roda script nem busca nada na rede, nem aberta num navegador: uma imagem de fora que o agente pôs num texto não carrega.
-- **PDF:** `documents.pdf {html}` devolve `{data}`, em base64. O daemon abre o navegador dos agentes (21.2: o configurado, ou o Edge, o Chrome…) sem janela, num perfil só dele (`_pdf`, ao lado dos perfis dos agentes), um PDF por vez. Ele põe a página (`Page.setDocumentContent`), espera as fontes, imprime (`Page.printToPDF`, com o fundo e o tamanho de `@page`) e fecha o navegador. Uma página acima de 4 MiB dá `validation`. Sem navegador, o erro é `rule` com `reason: "no_browser"`, e o app explica que o PDF usa o Edge ou o Chrome do computador e oferece a página HTML. Nada da página nem do PDF vai para o log.
+- **PDF:** `documents.pdf {html}` devolve `{data}`, em base64. O daemon abre o navegador dos agentes (21.2: o configurado, ou o Edge, o Chrome…) sem janela, num perfil só dele (`_pdf`, ao lado dos perfis dos agentes), um PDF por vez. Ele põe a página (`Page.setDocumentContent`), espera as fontes, imprime (`Page.printToPDF`, com o fundo e o tamanho de `@page`) e fecha o navegador. Uma página acima de 12 MiB dá `validation` (o quadro do WebSocket leva até 16 MiB). Sem navegador, o erro é `rule` com `reason: "no_browser"`, e o app explica que o PDF usa o Edge ou o Chrome do computador e oferece a página HTML. Nada da página nem do PDF vai para o log.
 - Num servidor (42), o PDF sai do navegador do servidor e chega ao app pelo RPC.
 
 ### 48.7 Regras do agente (5.1)
@@ -4697,6 +4699,6 @@ O `botloft.md` ganha a regra: quando o agente entrega ao dono algo para ler (um 
 | **DO1** Documento | a tool, os blocos (48.3), o item e a linha da conversa, a troca das chaves, o celular em markdown, as regras (48.7), o cartão no chat e o painel de leitura | core: validação, resposta pela opção, markdown; daemon: `tests/agent_documents.rs` (mostrar, mostrar de novo, responder pela opção, erros); app: `FakeBotloft` (cartão, painel, índice, responder, versão nova) | sim: um agente pede um plano e uma decisão e chama `show_document` sozinho |
 | **DO2** Salvar | 48.6 | app: a página gerada (sem botões, com a resposta, o estilo da página e a CSP) e os dois salvamentos com o `FakeBotloft`; daemon: `tests/document_pdf.rs` com o navegador de verdade (pulado sem navegador) e os limites | não: o PDF vem do navegador, não do Claude Code |
 | **DO3a** Lista | o botão Documentos e a lista no painel, `documents.list` | daemon: `tests/agent_documents.rs` (só documentos, do mais novo, agente que não existe); app: `FakeBotloft` (lista, abrir, voltar, vazio, novo no alto, fechar) | não |
-| **DO3b** Imagens | imagens do agente no documento (`image {path}`, a mesma regra de `share_file`) | | |
+| **DO3b** Imagens | o bloco `image` (48.3) no documento e no cartão, no painel, na página salva e no celular | core: limites, `file` do agente descartado, markdown, legenda na troca das chaves; daemon: `tests/agent_documents.rs` (o arquivo achado pelo daemon, não imagem, arquivo que não existe), o limite de 12 MiB; app: `FakeBotloft` (painel, cartão, arquivo que sumiu, página salva) | não |
 | **DO3c** Fichas | as fichas do catálogo (26) falando de `show_document` | | |
 | **DO3d** Celular | o documento no celular (28) com a cara de documento | | |

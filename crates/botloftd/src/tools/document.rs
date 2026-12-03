@@ -31,8 +31,9 @@ pub(super) fn tool() -> Value {
              of writing a markdown file for them. Begin with the summary; then use heading \
              blocks for the sections, stats for the numbers that matter, steps for a plan, \
              options for a decision (mark the one you recommend, and give each an id so the \
-             owner can choose it), a callout for a risk or a warning, and checklist, table, \
-             chart or text (markdown) where they fit. A button, a chosen option or the form \
+             owner can choose it), a callout for a risk or a warning, image for a picture \
+             you made or saved (a screenshot, a design), and checklist, table, chart or text \
+             (markdown) where they fit. A button, a chosen option or the form \
              sent arrives later as the owner's message that starts with \"Answer on your \
              card <id>\"; each version takes one answer. Don't wait for it: carry on or end \
              your turn. To change a document, call it again with `document` and the whole \
@@ -73,7 +74,9 @@ pub(super) fn tool() -> Value {
                         \"R$ 12.400\"); steps {items: [{title, text?, status?: \
                         todo|doing|done}]}; checklist {items: [{text, done?}]}; options \
                         {items: [{id?, title, text?, pros?: [..], cons?: [..], \
-                        recommended?}]} (2 to 6); table {columns, rows}; chart {kind: \
+                        recommended?}]} (2 to 6); image {path, caption?} (a PNG, JPEG, GIF, \
+                        WebP or SVG in the work folder or your own folder, as for share_file, \
+                        up to 8 MB; up to 10); table {columns, rows}; chart {kind: \
                         bar|line, labels, series: [{name, values}], unit?}; buttons \
                         {buttons: [{id, label}]}; form {fields: [{id, label, kind: \
                         text|long_text|number|choice|check, options?, required?}], \
@@ -85,13 +88,16 @@ pub(super) fn tool() -> Value {
                                 "type": "string",
                                 "enum": [
                                     "heading", "text", "callout", "stats", "steps",
-                                    "checklist", "options", "table", "chart", "buttons", "form",
+                                    "checklist", "options", "image", "table", "chart", "buttons",
+                                    "form",
                                 ],
                             },
                             "text": text,
                             "tone": text,
                             "title": text,
                             "items": { "type": "array", "items": { "type": "object" } },
+                            "path": text,
+                            "caption": text,
                             "columns": { "type": "array", "items": text },
                             "rows": { "type": "array", "items": { "type": "array" } },
                             "kind": text,

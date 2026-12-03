@@ -169,7 +169,8 @@ pub fn rules_md(crew: &Crew, bot: &BotRecord, work_folder: &Path) -> String {
   its own look and the owner reads it in a panel beside your chat. Begin
   with the summary; use headings for the sections, stats for the numbers
   that matter, steps for a plan, options for a decision (mark the one you
-  recommend) and a callout for risks. This holds also when your role says
+  recommend), a callout for risks and an image block for a screenshot or
+  a picture you made. This holds also when your role says
   to send a plan or a report with `share_file`. Keep `share_file` for files
   the owner opens in another program (sheets, images, slides, code), and
   write markdown files only for your own notes or when the owner asks for

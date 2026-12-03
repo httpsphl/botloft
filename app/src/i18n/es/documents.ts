@@ -56,4 +56,5 @@ export const documents: typeof en = {
   emptyHint:
     "Los planes, decisiones e informes que prepare para ti aparecen aquí, para leerlos de nuevo.",
   loadFailed: "No se pudieron cargar los documentos",
+  imageGone: (name) => `${name} ya no está`,
 };

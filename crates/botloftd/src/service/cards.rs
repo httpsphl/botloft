@@ -43,6 +43,7 @@ pub fn show(daemon: &Daemon, bot: &Seat, show: Show) -> ApiResult<(ChatItemId, u
             (title, blocks, Some(document))
         }
     };
+    let blocks = super::documents::pictures(daemon, bot, blocks)?;
     let version = {
         let store = daemon.store();
         bots::active(&store, bot)?;

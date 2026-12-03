@@ -60,17 +60,17 @@ async fn an_empty_or_huge_page_is_refused() {
         .await
         .expect_err("empty");
     assert!(
-        empty.message.contains("html takes 1 to 4 MiB"),
+        empty.message.contains("html takes 1 to 12 MiB"),
         "{}",
         empty.message
     );
-    let huge = "a".repeat(4 * 1024 * 1024 + 1);
+    let huge = "a".repeat(12 * 1024 * 1024 + 1);
     let err = app
         .call("documents.pdf", json!({ "html": huge }))
         .await
         .expect_err("huge");
     assert!(
-        err.message.contains("html takes 1 to 4 MiB"),
+        err.message.contains("html takes 1 to 12 MiB"),
         "{}",
         err.message
     );

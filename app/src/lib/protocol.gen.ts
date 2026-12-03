@@ -3742,7 +3742,16 @@ unit?: string, } | { "type": "buttons", buttons: Array<CardButton>, } | { "type"
 /**
  * The send button's label; the app's "Send" when absent.
  */
-submit?: string, } | { "type": "heading", text: string, } | { "type": "callout", tone: CalloutTone, title?: string, text: string, } | { "type": "stats", items: Array<CardStat>, } | { "type": "steps", items: Array<CardStep>, } | { "type": "checklist", items: Array<CardCheck>, } | { "type": "options", items: Array<CardOption>, };
+submit?: string, } | { "type": "heading", text: string, } | { "type": "callout", tone: CalloutTone, title?: string, text: string, } | { "type": "stats", items: Array<CardStat>, } | { "type": "steps", items: Array<CardStep>, } | { "type": "checklist", items: Array<CardCheck>, } | { "type": "options", items: Array<CardOption>, } | { "type": "image", 
+/**
+ * As the bot gave it; once shown, the file's absolute path.
+ */
+path: string, caption?: string, 
+/**
+ * The file as the daemon found it when the card was shown; whatever
+ * the bot sends here is replaced.
+ */
+file?: BotFile, };
 
 /**
  * What the owner answered to one version of a card.

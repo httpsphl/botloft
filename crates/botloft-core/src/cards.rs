@@ -114,6 +114,7 @@ pub fn check_as(
     }
     let mut ids = HashSet::new();
     let mut buttons = 0;
+    let mut images = 0;
     let mut forms = 0;
     let mut kept = Vec::with_capacity(blocks.len());
     for block in blocks {
@@ -208,7 +209,7 @@ pub fn check_as(
                 };
                 CardBlock::Form { fields, submit }
             }
-            other => document::block(other, &mut ids, &mut buttons)?,
+            other => document::block(other, &mut ids, &mut buttons, &mut images)?,
         });
     }
     let size = serde_json::to_string(&kept).map_or(usize::MAX, |json| json.len());
