@@ -341,17 +341,17 @@ updates itself.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.png">
-  <img src="docs/assets/hero-light.png" alt="Botloft with the Research crew open: seven agents, each with its own color, state and job">
+  <img src="docs/assets/hero-light.png" alt="Botloft with the Research crew open: seven agents, each a toy of its own color and shape, with its state and job">
 </picture>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/chat-browser.png" alt="Scout's chat with a request to use the browser, next to the live browser where Scout types in a search box"><br><sub><b>Chat and live browser.</b> Scout asks before using a new site, and you watch it browse.</sub></td>
+    <td width="50%"><img src="docs/assets/chat-browser.png" alt="Scout's chat with a request to use a website and a voice-over it made, next to the live browser where Scout types sourdough in a recipe site's search box"><br><sub><b>Chat and live browser.</b> Scout asks before using a new site, and you watch it browse.</sub></td>
     <td width="50%"><img src="docs/assets/screens.png" alt="Designer writing a bakery landing page that takes shape in the screens area, with its cursor on the part being written"><br><sub><b>Screens.</b> Designer's pages take shape while it writes them.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/assets/routines.png" alt="The crew's routines: a morning summary on weekdays, an inbox check run with a click, a one-time reminder, a link check every two hours and a source recheck that waits for another agent's signal"><br><sub><b>Routines.</b> Work that runs on a schedule, with the last result at a glance.</sub></td>
-    <td width="50%"><img src="docs/assets/chief.png" alt="The Chief suggesting a new agent, Designer, with its name, model, role and instructions ready to edit"><br><sub><b>A Chief for each crew.</b> It suggests the agents the work needs.</sub></td>
+    <td width="50%"><img src="docs/assets/routines.png" alt="The Routines page: what comes up next across every crew, then Scout's routines, a morning summary on weekdays, an inbox check run with a click, a one-time recheck, a wait for a file and a link check every two hours"><br><sub><b>Routines.</b> What your agents do on their own, in every crew, with a Run now button.</sub></td>
+    <td width="50%"><img src="docs/assets/connections.png" alt="The Connections page: the crews as a map, with arrows for who may talk to whom and send files, and the list of every link"><br><sub><b>Connections.</b> A map of who talks to whom; drag to link two crews.</sub></td>
   </tr>
 </table>
 
