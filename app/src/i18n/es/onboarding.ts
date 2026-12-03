@@ -73,8 +73,18 @@ export const onboarding: Messages["onboarding"] = {
     createCrew: "Crear tu primer equipo",
   },
   claudeCode: {
-    help: "Botloft ejecuta tus agentes con Claude Code. Instálalo o actualízalo, ábrelo una vez para iniciar sesión, y Botloft lo detecta en menos de 30 segundos.",
-    install: "Cómo instalar Claude Code",
+    help: "Tus agentes funcionan con Claude Code, un programa gratuito de Anthropic. Botloft lo instala por ti: se abre una ventana, hace todo y se cierra. Después solo inicias sesión con tu cuenta de Claude.",
+    installNow: "Instalar Claude Code",
+    installing: "Instalando…",
+    installingNote:
+      "Se abrió una ventana con el instalador. Déjala abierta; se cierra cuando termina.",
+    signingIn: "Esperando a que inicies sesión…",
+    signingInNote:
+      "Instalado. Ahora termina de iniciar sesión en el navegador; Botloft sigue solo.",
+    failedTitle: "La instalación no terminó",
+    failedBody:
+      "Inténtalo de nuevo. Si vuelve a fallar, la guía de abajo muestra cómo instalarlo a mano.",
+    install: "Instalarlo a mano",
     openFailed: "No se pudo abrir el enlace",
   },
   signIn: {

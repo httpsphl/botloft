@@ -58,6 +58,11 @@ export class FakeHost implements Host {
   signInResult: boolean | Error = true;
   /** Runs when a sign-in ends, before it resolves (e.g. to sign the fake daemon in). */
   onSignIn: () => void = () => {};
+  /** How many times `installClaude` ran, and what it answers. */
+  claudeInstalls = 0;
+  installResult: boolean | Error = true;
+  /** Runs when an install ends, before it resolves (e.g. to give the fake daemon Claude Code). */
+  onInstall: () => void = () => {};
   /** What `checkForUpdate` finds, or its error. */
   update: AppUpdate | null | Error = null;
   updateChecks = 0;
@@ -135,6 +140,15 @@ export class FakeHost implements Host {
     }
     this.onSignIn();
     return Promise.resolve(this.signInResult);
+  }
+
+  installClaude(): Promise<boolean> {
+    this.claudeInstalls += 1;
+    if (this.installResult instanceof Error) {
+      return Promise.reject(this.installResult);
+    }
+    this.onInstall();
+    return Promise.resolve(this.installResult);
   }
 
   setZoom(factor: number): Promise<void> {
