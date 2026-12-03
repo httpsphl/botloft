@@ -82,9 +82,14 @@ function GateSetup({ cloud, onDone }: { cloud: Cloud; onDone(): void }) {
       </p>
     );
   }
+  // The Drive keeps the key of a Google account, unless the owner did not
+  // give Botloft its folder: then a recovery code, as for an e-mail account.
+  const noDrive = status.withGoogle === true && status.keyInDrive === false;
   keyStep.current ??=
     status.key === "missing" ||
-    (status.key === "ready" && status.recovery === false && status.withGoogle !== true);
+    (status.key === "ready" &&
+      status.recovery === false &&
+      (status.withGoogle !== true || noDrive));
   if (keyStep.current && !keyDone) {
     return (
       <>
@@ -93,7 +98,11 @@ function GateSetup({ cloud, onDone }: { cloud: Cloud; onDone(): void }) {
             {status.key === "missing" ? g.keyTitle : g.recoveryTitle}
           </h1>
           <p className="text-ink-soft text-sm leading-relaxed">
-            {status.key === "missing" ? g.keyIntro : g.recoveryIntro}
+            {status.key === "missing"
+              ? g.keyIntro
+              : noDrive
+                ? g.recoveryIntroNoDrive
+                : g.recoveryIntro}
           </p>
         </header>
         <CloudKey status={status} refresh={cloud.refresh} />

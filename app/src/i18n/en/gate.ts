@@ -10,6 +10,8 @@ export const gate = {
   recoveryTitle: "Keep a recovery code",
   recoveryIntro:
     "With it, a new computer opens your copies even when no other is at hand. Keep it somewhere safe, away from this computer.",
+  recoveryIntroNoDrive:
+    "Botloft did not get your Google Drive, so the key of your copies is only on this computer. With a recovery code, a new computer opens them even when no other is at hand. Keep it somewhere safe, away from this computer.",
   reading: "Reading your account…",
   next: "Continue",
   later: "Do this later",

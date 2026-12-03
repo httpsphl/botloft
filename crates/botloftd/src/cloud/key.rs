@@ -69,8 +69,15 @@ impl Cloud {
                 None => KeyState::Missing,
             },
         };
-        if let (KeyState::Ready(key), Some(Drive(token))) = (&state, drive) {
-            store_in_drive(self, token, key).await;
+        // What the Drive keeps now: the key, or nothing this computer could
+        // use (then the key comes another way, and lives outside the Drive).
+        match (&state, drive) {
+            (KeyState::Ready(key), Some(Drive(token))) => {
+                let kept = store_in_drive(self, token, key).await;
+                creds::remember_drive(secrets, kept);
+            }
+            (KeyState::Missing, Some(_)) => creds::remember_drive(secrets, false),
+            _ => {}
         }
         Ok(state)
     }
@@ -137,16 +144,20 @@ pub(super) fn keep(
 
 /// The key in the owner's Drive, so the next computer finds it; a failure
 /// here only costs that comfort, so it is noted and passed over.
-async fn store_in_drive(cloud: &Cloud, token: &str, key: &CopyKey) {
+async fn store_in_drive(cloud: &Cloud, token: &str, key: &CopyKey) -> bool {
     let google = &cloud.settings.google;
     let kept = drive::read(google, token).await;
     if matches!(&kept, Ok(Some(found)) if found == key) {
-        return;
+        return true;
     }
-    if let Err(err) = drive::write(google, token, key).await {
-        tracing::warn!(
-            "could not keep the copy key in Google Drive: {}",
-            err.reason
-        );
+    match drive::write(google, token, key).await {
+        Ok(()) => true,
+        Err(err) => {
+            tracing::warn!(
+                "could not keep the copy key in Google Drive: {}",
+                err.reason
+            );
+            false
+        }
     }
 }

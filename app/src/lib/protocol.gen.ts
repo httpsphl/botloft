@@ -2515,7 +2515,13 @@ photoAt?: number,
  * The account signs in with Google, whose Drive keeps the copy key
  * (47.4), when the server answered.
  */
-withGoogle?: boolean, };
+withGoogle?: boolean, 
+/**
+ * Whether the owner's Drive keeps the copy key, as the last Google
+ * sign-in on this computer saw it; `false` when the owner did not give
+ * Botloft the Drive folder, and the app then asks for a recovery code.
+ */
+keyInDrive?: boolean, };
 
 /**
  * `cloud.signin`: the e-mail the link goes to.

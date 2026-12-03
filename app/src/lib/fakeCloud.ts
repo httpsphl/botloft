@@ -32,6 +32,8 @@ interface CloudState {
   google: boolean;
   /** The account signs in with Google (spec 47.3). */
   withGoogle: boolean;
+  /** The owner's Drive keeps the key, as the last Google sign-in here saw it. */
+  keyInDrive: boolean | null;
   /** This computer has the account's key (spec 47.2). */
   key: "ready" | "missing";
   /** The account keeps the key sealed with a recovery code. */
@@ -51,6 +53,7 @@ function stateOf(fake: FakeBotloft): CloudState {
       pending: null,
       google: false,
       withGoogle: false,
+      keyInDrive: null,
       key: "ready",
       recovery: false,
       copies: [],
@@ -120,11 +123,17 @@ export function addFakeCloudCopy(fake: FakeBotloft, { old = false, here = false 
   return made;
 }
 
-/** The owner picks their Google account on Google's page. */
-export function finishFakeGoogle(fake: FakeBotloft, email = "ana@exemplo.com"): void {
+/** The owner picks their Google account on Google's page; `drive: false`,
+ * they untick the Drive folder there. */
+export function finishFakeGoogle(
+  fake: FakeBotloft,
+  email = "ana@exemplo.com",
+  { drive = true } = {},
+): void {
   const state = stateOf(fake);
   if (!state.google) return;
   state.withGoogle = true;
+  state.keyInDrive = drive;
   signIn(fake, state, email);
 }
 
@@ -161,6 +170,7 @@ export function cloudHandlers(fake: FakeBotloft): Pick<Handlers, CloudMethods> {
         status.key = state.key;
         status.recovery = state.recovery;
         status.withGoogle = state.withGoogle;
+        if (state.keyInDrive !== null) status.keyInDrive = state.keyInDrive;
         const profile = fakeProfile(fake);
         if (profile.name) status.name = profile.name;
         if (profile.photoAt !== null) status.photoAt = profile.photoAt;

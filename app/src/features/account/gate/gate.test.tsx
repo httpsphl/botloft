@@ -61,6 +61,24 @@ describe("the agents come back after signing in", () => {
     expect(calls(fake, "backup.confirm")).toHaveLength(1);
   });
 
+  test("a Google sign-in without the Drive asks for a recovery code", async () => {
+    const { fake, gate } = await atTheGate(false);
+    fireEvent.click(within(gate).getByRole("button", { name: "Continue with Google" }));
+    await within(gate).findByText(/Finish signing in on Google's page/);
+    act(() => finishFakeGoogle(fake, "ana@exemplo.com", { drive: false }));
+    const step = await screen.findByRole("region", { name: "Keep a recovery code" });
+    expect(within(step).getByText(/only on this computer/)).toBeDefined();
+  });
+
+  test("a Google sign-in with the Drive goes on without a code", async () => {
+    const { fake, gate } = await atTheGate(false);
+    await withGoogle(fake, gate);
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Sign in to Botloft" })).toBeNull(),
+    );
+    expect(screen.queryByRole("region", { name: "Keep a recovery code" })).toBeNull();
+  });
+
   test("a copy this computer sent itself is never offered back", async () => {
     const { fake, host, gate } = await atTheGate(true);
     const other = addFakeCloudCopy(fake);
