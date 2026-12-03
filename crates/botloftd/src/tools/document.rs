@@ -28,7 +28,9 @@ pub(super) fn tool() -> Value {
             "Shows the owner a document to read: a plan, a decision between options, a \
              report, a proposal, research or a form to fill in. Botloft draws it in its own \
              clean look and the owner reads it in a panel beside your chat, so use it instead \
-             of writing a markdown file for them. Begin with the summary; then use heading \
+             of a markdown file and instead of a long reply: an answer that would need \
+             headings, a table or more than a few short paragraphs is a document, and your \
+             reply then says in a line what you showed. Begin with the summary; then use heading \
              blocks for the sections, stats for the numbers that matter, steps for a plan, \
              options for a decision (mark the one you recommend, and give each an id so the \
              owner can choose it), a callout for a risk or a warning, image for a picture \
