@@ -3,6 +3,7 @@
 // with the computer's, and waits for the owner to accept there.
 
 import { useState } from "react";
+import { BrandMark } from "../features/bots/BrandMark";
 import { useT } from "../i18n";
 import { Callout } from "../ui/Callout";
 import { type Pair, PairError, type PairFailure } from "./pair";
@@ -59,6 +60,7 @@ export function PairScreen({
 
   return (
     <main className="mx-auto flex min-h-full w-full max-w-md flex-col gap-4 px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
+      <BrandMark size={48} />
       <h1 className="font-semibold text-xl">{p.title}</h1>
       {!pair ? (
         <p className="text-ink-soft">{p.notALink}</p>
