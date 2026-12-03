@@ -73,8 +73,9 @@ fn progress(daemon: &Daemon, direction: CloudDirection) -> Progress {
     })
 }
 
-/// `cloud.status`
-pub fn status(daemon: &Daemon) -> ApiResult<CloudStatus> {
+/// What this computer knows of the account without asking the server: the
+/// sign-in kept here and the profile last seen (spec 47.7).
+fn here(daemon: &Daemon) -> (CloudStatus, Option<Credentials>) {
     let mut status = CloudStatus {
         url: daemon.cloud.url().to_owned(),
         signed_in: false,
@@ -89,11 +90,31 @@ pub fn status(daemon: &Daemon) -> ApiResult<CloudStatus> {
         photo_at: None,
         with_google: None,
     };
-    let Some(credentials) = daemon.cloud.credentials(&daemon.paths.secrets()) else {
+    let credentials = daemon.cloud.credentials(&daemon.paths.secrets());
+    if let Some(credentials) = &credentials {
+        status.signed_in = true;
+        status.email = Some(credentials.email.clone());
+        let seen = crate::cloud::profile::cached(&daemon.paths.home);
+        status.name = seen.name;
+        status.photo_at = seen.photo_at;
+    }
+    (status, credentials)
+}
+
+/// `cloud.status_quick`: `cloud.status` from what this computer keeps, with
+/// nothing from the server (no space used, no key state). The app decides
+/// between the gate and Botloft on it, so a slow server never holds the
+/// window (spec 47.7).
+pub fn status_quick(daemon: &Daemon) -> CloudStatus {
+    here(daemon).0
+}
+
+/// `cloud.status`
+pub fn status(daemon: &Daemon) -> ApiResult<CloudStatus> {
+    let (mut status, credentials) = here(daemon);
+    let Some(credentials) = credentials else {
         return Ok(status);
     };
-    status.signed_in = true;
-    status.email = Some(credentials.email.clone());
     let Ok(server) = daemon.cloud.server() else {
         return Ok(status);
     };

@@ -42,6 +42,11 @@ pub(super) fn methods(out: &mut Out) {
         &out.name::<CloudStatus>(),
     );
     out.method(
+        method::CLOUD_STATUS_QUICK,
+        "undefined",
+        &out.name::<CloudStatus>(),
+    );
+    out.method(
         method::CLOUD_SIGNIN,
         &out.name::<CloudSigninParams>(),
         &out.name::<CloudSigninStarted>(),

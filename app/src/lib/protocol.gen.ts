@@ -4427,6 +4427,7 @@ export interface RpcMethods {
   "backup.confirm": { params: undefined; result: null };
   "backup.cancel": { params: undefined; result: null };
   "cloud.status": { params: undefined; result: CloudStatus };
+  "cloud.status_quick": { params: undefined; result: CloudStatus };
   "cloud.signin": { params: CloudSigninParams; result: CloudSigninStarted };
   "cloud.signin_google": { params: CloudSigninGoogleParams; result: CloudSigninGoogle };
   "cloud.signin_cancel": { params: undefined; result: null };

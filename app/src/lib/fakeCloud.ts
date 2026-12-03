@@ -165,6 +165,21 @@ export function cloudHandlers(fake: FakeBotloft): Pick<Handlers, CloudMethods> {
       }
       return status;
     },
+    "cloud.status_quick": () => {
+      const status: CloudStatus = {
+        url: URL,
+        signedIn: state.signedIn,
+        pending: state.pending !== null || state.google,
+        google: true,
+      };
+      if (state.signedIn && state.email) {
+        status.email = state.email;
+        const profile = fakeProfile(fake);
+        if (profile.name) status.name = profile.name;
+        if (profile.photoAt !== null) status.photoAt = profile.photoAt;
+      }
+      return status;
+    },
     "cloud.signin": ({ email }) => {
       if (!email.includes("@")) throw refused("bad_email", "that is not an e-mail address");
       state.pending = email.trim().toLowerCase();

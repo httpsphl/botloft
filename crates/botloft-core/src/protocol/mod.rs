@@ -276,6 +276,7 @@ pub mod method {
     pub const UPLOADS_FINISH: &str = "uploads.finish";
     pub const UPLOADS_CANCEL: &str = "uploads.cancel";
     pub const CLOUD_STATUS: &str = "cloud.status";
+    pub const CLOUD_STATUS_QUICK: &str = "cloud.status_quick";
     pub const CLOUD_SIGNIN: &str = "cloud.signin";
     pub const CLOUD_SIGNIN_GOOGLE: &str = "cloud.signin_google";
     pub const CLOUD_SIGNIN_CANCEL: &str = "cloud.signin_cancel";

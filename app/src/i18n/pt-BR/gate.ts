@@ -12,6 +12,7 @@ export const gate: Messages["gate"] = {
   recoveryTitle: "Guarde um código de recuperação",
   recoveryIntro:
     "Com ele, um computador novo abre suas cópias mesmo sem outro à mão. Guarde num lugar seguro, fora deste computador.",
+  reading: "Lendo a sua conta…",
   next: "Continuar",
   later: "Fazer isso depois",
   looking: "Procurando seus agentes…",

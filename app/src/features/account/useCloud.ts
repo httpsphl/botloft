@@ -1,5 +1,8 @@
 // What the Settings screen knows of the account (spec 27.6): its status,
 // kept current by the daemon's notifications, and how a transfer is going.
+// What this computer keeps comes at once (`cloud.status_quick`), what the
+// server says a moment later (`cloud.status`), so a slow server never holds
+// the screen or the gate (spec 47.7).
 
 import { useCallback, useEffect, useState } from "react";
 import type { CloudDirection, CloudProgress, CloudStatus } from "../../lib/protocol.gen";
@@ -8,6 +11,8 @@ import { useApi } from "../../store/context";
 export function useCloud() {
   const api = useApi();
   const [status, setStatus] = useState<CloudStatus | null>(null);
+  /** The status is the server's, not only this computer's. */
+  const [fresh, setFresh] = useState(false);
   const [expired, setExpired] = useState(false);
   /** Why the last Google sign-in failed (spec 47.3). */
   const [failure, setFailure] = useState<string | null>(null);
@@ -15,14 +20,22 @@ export function useCloud() {
   const refresh = useCallback(async () => {
     try {
       setStatus(await api.call("cloud.status"));
+      setFresh(true);
     } catch {
       // The screen keeps what it had.
     }
   }, [api]);
 
   useEffect(() => {
+    let live = true;
+    api
+      .call("cloud.status_quick")
+      // The server's answer, if it came first, stays.
+      .then((quick) => live && setStatus((now) => now ?? quick))
+      // An older Botloft has no quick answer: the full one comes anyway.
+      .catch(() => {});
     void refresh();
-    return api.subscribe((event) => {
+    const off = api.subscribe((event) => {
       if (event.name === "cloud.signed_in") {
         setExpired(false);
         setFailure(null);
@@ -37,10 +50,15 @@ export function useCloud() {
         void refresh();
       }
     });
+    return () => {
+      live = false;
+      off();
+    };
   }, [api, refresh]);
 
   return {
     status,
+    fresh,
     refresh,
     expired,
     forgetExpired: () => setExpired(false),

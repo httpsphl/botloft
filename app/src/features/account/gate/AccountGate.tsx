@@ -3,7 +3,7 @@
 // owner's Drive, another computer, or the recovery code) and, on a computer
 // with no agents yet, the agents come back by themselves.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "../../../i18n";
 import { useHost } from "../../../store/context";
 import { Button } from "../../../ui/Button";
@@ -71,20 +71,21 @@ export function AccountGate({
 function GateSetup({ cloud, onDone }: { cloud: Cloud; onDone(): void }) {
   const g = useT().gate;
   const [keyDone, setKeyDone] = useState(false);
-  // Decided once, as the owner arrives: making the recovery code changes
+  // Decided once, on the server's answer: making the recovery code changes
   // the status, and the code must stay on screen until they kept it.
-  const [keyStep] = useState(() => {
-    const now = cloud.status;
-    return (
-      now?.key === "missing" ||
-      (now?.key === "ready" && now.recovery === false && now.withGoogle !== true)
-    );
-  });
+  const keyStep = useRef<boolean | null>(null);
   const status = cloud.status;
-  if (!status) {
-    return null;
+  if (!status || !cloud.fresh) {
+    return (
+      <p id="gate-title" role="status" className="text-muted text-sm">
+        {g.reading}
+      </p>
+    );
   }
-  if (keyStep && !keyDone) {
+  keyStep.current ??=
+    status.key === "missing" ||
+    (status.key === "ready" && status.recovery === false && status.withGoogle !== true);
+  if (keyStep.current && !keyDone) {
     return (
       <>
         <header className="flex flex-col gap-1.5">

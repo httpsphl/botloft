@@ -17,6 +17,8 @@ import {
   signOutFakeCloud,
 } from "../../../lib/fakeCloud";
 import { FakeHost } from "../../../lib/fakeHost";
+import { RpcErrorCode } from "../../../lib/protocol.gen";
+import { RpcError } from "../../../lib/rpc";
 import { crewOpened, renderApp } from "../../../test/app";
 
 afterEach(cleanup);
@@ -91,7 +93,23 @@ describe("the agents come back after signing in", () => {
     await crewOpened("Ops");
   });
 
-  test("a server, or a Botloft with no cloud, never shows the gate", async () => {
+  test("Botloft or the gate opens on this computer's answer, without waiting for the server", async () => {
+    // The server's answer fails: what this computer keeps decides.
+    const fake = new FakeBotloft();
+    fake.addBot(fake.addCrew("Ops").id, "Scout");
+    fake.failNext("cloud.status", new RpcError(RpcErrorCode.validation, "offline", "offline"));
+    renderApp(fake);
+    await crewOpened("Ops");
+    cleanup();
+
+    const out = new FakeBotloft();
+    signOutFakeCloud(out);
+    out.failNext("cloud.status", new RpcError(RpcErrorCode.validation, "offline", "offline"));
+    renderApp(out);
+    expect(await screen.findByRole("region", { name: "Sign in to Botloft" })).toBeDefined();
+  });
+
+  test("a computer already in the account never shows the gate", async () => {
     const fake = new FakeBotloft();
     fake.addBot(fake.addCrew("Ops").id, "Scout");
     renderApp(fake);

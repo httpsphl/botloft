@@ -10,6 +10,7 @@ export const gate = {
   recoveryTitle: "Keep a recovery code",
   recoveryIntro:
     "With it, a new computer opens your copies even when no other is at hand. Keep it somewhere safe, away from this computer.",
+  reading: "Reading your account…",
   next: "Continue",
   later: "Do this later",
   looking: "Looking for your agents…",
