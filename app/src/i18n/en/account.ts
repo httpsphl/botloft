@@ -174,6 +174,12 @@ export const account = {
       title: "The key of your copies",
       missing:
         "This computer does not have the key of your copies yet. It is on your other computer, in your Google Drive if you sign in with Google, and in your recovery code.",
+      ask: "Approve on my other computer",
+      askShown:
+        "Open Botloft on your other computer and approve the request there. It shows this code:",
+      askWait: "Waiting for the other computer…",
+      askRefused: "The other computer said no.",
+      askExpired: "Nobody answered in time. Ask again.",
       codeLabel: "Recovery code",
       useCode: "Use the code",
       using: "Opening…",

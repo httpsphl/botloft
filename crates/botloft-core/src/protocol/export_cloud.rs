@@ -15,6 +15,12 @@ pub(super) fn decls(out: &mut Out) {
     out.decl::<CloudKeyState>();
     out.decl::<CloudRecoveryCode>();
     out.decl::<CloudRecoveryUseParams>();
+    out.decl::<CloudKeyAsk>();
+    out.decl::<CloudKeyAskState>();
+    out.decl::<CloudKeyAskCheck>();
+    out.decl::<CloudKeyRequest>();
+    out.decl::<CloudKeyRequests>();
+    out.decl::<CloudKeyRequestParams>();
     out.decl::<CloudCopy>();
     out.decl::<CloudCopies>();
     out.decl::<CloudCopyParams>();
@@ -55,6 +61,32 @@ pub(super) fn methods(out: &mut Out) {
         "null",
     );
     out.method(method::CLOUD_KEY_RESET, "undefined", "null");
+    out.method(
+        method::CLOUD_KEY_ASK,
+        "undefined",
+        &out.name::<CloudKeyAsk>(),
+    );
+    out.method(
+        method::CLOUD_KEY_ASK_CHECK,
+        "undefined",
+        &out.name::<CloudKeyAskCheck>(),
+    );
+    out.method(method::CLOUD_KEY_ASK_CANCEL, "undefined", "null");
+    out.method(
+        method::CLOUD_KEY_REQUESTS,
+        "undefined",
+        &out.name::<CloudKeyRequests>(),
+    );
+    out.method(
+        method::CLOUD_KEY_APPROVE,
+        &out.name::<CloudKeyRequestParams>(),
+        "null",
+    );
+    out.method(
+        method::CLOUD_KEY_REFUSE,
+        &out.name::<CloudKeyRequestParams>(),
+        "null",
+    );
     out.method(
         method::CLOUD_COPIES,
         "undefined",
@@ -97,6 +129,12 @@ pub(super) fn notifications(out: &mut Out) {
         out.text,
         "  \"{}\": {failed};",
         notification::CLOUD_SIGNIN_FAILED
+    );
+    let requests = out.name::<CloudKeyRequests>();
+    let _ = writeln!(
+        out.text,
+        "  \"{}\": {requests};",
+        notification::CLOUD_KEY_REQUESTS
     );
     let changed = out.name::<AutoBackupStatus>();
     let _ = writeln!(

@@ -27,6 +27,13 @@ export const home = {
     messages: "Messages between agents",
     busiest: "Worked the most",
   },
+  keyRequest: {
+    title: (device: string) => `${device} wants to bring your agents`,
+    body: "It asks for the key of your copies. Approve only if it was you and its screen shows this code:",
+    approve: "Approve",
+    refuse: "It was not me",
+    failed: "Could not answer",
+  },
   empty: {
     title: "Nothing waits for you",
     body: "When an agent asks for your OK, a decision or a key, it shows up here, from every crew.",

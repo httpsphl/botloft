@@ -21,6 +21,7 @@ import { useCrewOrder } from "../crews/useCrewOrder";
 import { actionableDead } from "../messages/FailedDeliveries";
 import { Shortcuts } from "../routines/Shortcuts";
 import { BotLines, useUnread, useWorking } from "./BotLines";
+import { KeyRequests } from "./KeyRequests";
 import { NeedsYou } from "./NeedsYou";
 import { signedOut, usePendingCards, usePendingCount } from "./pending";
 import { Today } from "./Today";
@@ -65,6 +66,7 @@ export function HomeView() {
               <Hand aria-hidden size={14} className="text-warn" />
               {words.needsYou}
             </h2>
+            <KeyRequests />
             {requests && (
               <NeedsYou
                 requests={requests}

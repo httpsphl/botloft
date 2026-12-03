@@ -2556,6 +2556,56 @@ export type CloudRecoveryCode = { code: string, };
 export type CloudRecoveryUseParams = { code: string, };
 
 /**
+ * `cloud.key_ask`: this computer's request, and the code both screens show.
+ */
+export type CloudKeyAsk = { id: string, 
+/**
+ * Six digits.
+ */
+code: string, 
+/**
+ * Unix time in milliseconds.
+ */
+expiresAt: number, };
+
+/**
+ * Where this computer's request stands.
+ */
+export type CloudKeyAskState = "waiting" | "ready" | "refused" | "expired";
+
+/**
+ * `cloud.key_ask_check`
+ */
+export type CloudKeyAskCheck = { state: CloudKeyAskState, };
+
+/**
+ * Another computer of the account asking for the key.
+ */
+export type CloudKeyRequest = { id: string, 
+/**
+ * The name of the computer that asks.
+ */
+device: string, 
+/**
+ * The six digits its screen shows.
+ */
+code: string, 
+/**
+ * Unix time in milliseconds.
+ */
+createdAt: number, };
+
+/**
+ * `cloud.key_requests` and the notification of the same name.
+ */
+export type CloudKeyRequests = { requests: Array<CloudKeyRequest>, };
+
+/**
+ * `cloud.key_approve` and `cloud.key_refuse`: which request.
+ */
+export type CloudKeyRequestParams = { id: string, };
+
+/**
  * A copy the account keeps.
  */
 export type CloudCopy = { id: string, 
@@ -4348,6 +4398,12 @@ export interface RpcMethods {
   "cloud.recovery_create": { params: undefined; result: CloudRecoveryCode };
   "cloud.recovery_use": { params: CloudRecoveryUseParams; result: null };
   "cloud.key_reset": { params: undefined; result: null };
+  "cloud.key_ask": { params: undefined; result: CloudKeyAsk };
+  "cloud.key_ask_check": { params: undefined; result: CloudKeyAskCheck };
+  "cloud.key_ask_cancel": { params: undefined; result: null };
+  "cloud.key_requests": { params: undefined; result: CloudKeyRequests };
+  "cloud.key_approve": { params: CloudKeyRequestParams; result: null };
+  "cloud.key_refuse": { params: CloudKeyRequestParams; result: null };
   "cloud.copies": { params: undefined; result: CloudCopies };
   "cloud.download": { params: CloudCopyParams; result: CloudDownloaded };
   "cloud.delete": { params: CloudCopyParams; result: null };
@@ -4446,6 +4502,7 @@ export interface RpcNotifications {
   "cloud.progress": CloudProgress;
   "cloud.signin_expired": null;
   "cloud.signin_failed": CloudSigninFailed;
+  "cloud.key_requests": CloudKeyRequests;
   "autobackup.changed": AutoBackupStatus;
   "mobile.changed": MobileStatus;
   "mobile.pair_request": MobilePairRequest;

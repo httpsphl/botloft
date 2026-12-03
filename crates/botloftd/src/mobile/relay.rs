@@ -15,7 +15,7 @@ use tokio_tungstenite::tungstenite::Message;
 use tracing::debug;
 
 use super::identity;
-use crate::state::Daemon;
+use crate::state::{Daemon, Event};
 
 /// How long the server has to answer the hello.
 const READY_WAIT: Duration = Duration::from_secs(10);
@@ -78,6 +78,8 @@ async fn session(daemon: &Arc<Daemon>) -> bool {
         return false;
     };
 
+    // Requests made while this computer was away.
+    announce_key_requests(daemon);
     let (out, mut outgoing) = mpsc::unbounded_channel::<String>();
     let listed: Vec<(String, bool)> = ready["phones"]
         .as_array()
@@ -155,6 +157,19 @@ async fn session(daemon: &Arc<Daemon>) -> bool {
     true
 }
 
+/// Tells the apps which computers ask for the copy key now.
+fn announce_key_requests(daemon: &Arc<Daemon>) {
+    let daemon = Arc::clone(daemon);
+    tokio::spawn(async move {
+        let secrets = daemon.paths.secrets();
+        if let Ok(requests) = daemon.cloud.key_requests(&secrets).await {
+            daemon.emit(Event::CloudKeyRequests(
+                crate::service::cloud_key::requests_of(requests),
+            ));
+        }
+    });
+}
+
 /// A frame from the server.
 async fn handle(daemon: &Arc<Daemon>, text: &str) {
     let mobile = &daemon.mobile;
@@ -186,6 +201,8 @@ async fn handle(daemon: &Arc<Daemon>, text: &str) {
                 mobile.revoked(daemon, device);
             }
         }
+        // Another computer asks for the copy key (spec 47.4).
+        Some("key_request" | "key_answer") => announce_key_requests(daemon),
         Some("error") => debug!(
             reason = field("reason").unwrap_or_default(),
             "the relay refused a frame"

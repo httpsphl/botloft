@@ -82,6 +82,8 @@ pub enum Event {
     CloudSigninExpired,
     /// A Google sign-in did not end in the account (spec 47.3).
     CloudSigninFailed(CloudSigninFailed),
+    /// The account's other computers asking for the copy key (spec 47.4).
+    CloudKeyRequests(botloft_core::protocol::CloudKeyRequests),
     AutoBackupChanged(AutoBackupStatus),
     MobileChanged(MobileStatus),
     MobilePairRequest(MobilePairRequest),

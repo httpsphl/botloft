@@ -24,6 +24,13 @@ export const home: Messages["home"] = {
     messages: "Mensagens entre agentes",
     busiest: "Mais trabalhou",
   },
+  keyRequest: {
+    title: (device: string) => `${device} quer trazer seus agentes`,
+    body: "Ele pede a chave das suas cópias. Aprove só se foi você e se a tela dele mostra este código:",
+    approve: "Aprovar",
+    refuse: "Não fui eu",
+    failed: "Não deu para responder",
+  },
   empty: {
     title: "Nada esperando você",
     body: "Quando um agente pedir sua permissão, uma decisão ou uma chave, aparece aqui, de todas as crews.",

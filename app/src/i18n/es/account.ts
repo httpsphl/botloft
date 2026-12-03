@@ -174,6 +174,12 @@ export const account: Messages["account"] = {
       title: "La llave de tus copias",
       missing:
         "Este ordenador aún no tiene la llave de tus copias. Está en tu otro ordenador, en tu Google Drive si entras con Google, y en tu código de recuperación.",
+      ask: "Aprobar en mi otro ordenador",
+      askShown:
+        "Abre Botloft en tu otro ordenador y aprueba la solicitud allí. Muestra este código:",
+      askWait: "Esperando al otro ordenador…",
+      askRefused: "El otro ordenador dijo que no.",
+      askExpired: "Nadie respondió a tiempo. Pídelo de nuevo.",
       codeLabel: "Código de recuperación",
       useCode: "Usar el código",
       using: "Abriendo…",

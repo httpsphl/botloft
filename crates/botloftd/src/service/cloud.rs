@@ -110,6 +110,8 @@ pub fn status(daemon: &Daemon) -> ApiResult<CloudStatus> {
             } else {
                 CloudKeyState::Missing
             });
+            // With the key here, the relay hears the other computers (47.4).
+            daemon.mobile.wake();
         }
         // Revoked from another computer.
         Err(err) if err.reason == "unauthorized" => {

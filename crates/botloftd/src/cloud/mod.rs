@@ -2,8 +2,11 @@
 //! to the server: the app never sees the token. Nothing here runs until the
 //! owner asks, and nothing of it goes in the log but the kind of failure.
 
+pub(crate) mod approve;
+mod approve_seal;
 mod client;
 mod client_keys;
+mod client_requests;
 mod creds;
 mod drive;
 pub(crate) mod google;
@@ -120,6 +123,14 @@ impl CloudError {
         }
     }
 
+    /// A key that is not the account's, or does not open its copies.
+    pub(crate) fn wrong_key() -> Self {
+        Self {
+            reason: "wrong_key",
+            message: "that key is not the one of the account's copies".to_owned(),
+        }
+    }
+
     /// The recovery code typed does not open the key.
     pub(crate) fn wrong_code() -> Self {
         Self {
@@ -192,6 +203,8 @@ pub struct Cloud {
     pending: Arc<Mutex<Option<AbortHandle>>>,
     /// A sign-in waiting for Google to come back (spec 47.3).
     google: Mutex<Option<google::GoogleFlow>>,
+    /// This computer's request for the copy key, while it waits (47.4).
+    asking: Mutex<Option<approve::Asking>>,
     /// One copy goes up at a time: a manual one and an automatic one share
     /// the folder the sealed file is made in.
     sending: Mutex<()>,
@@ -203,6 +216,7 @@ impl Cloud {
             settings,
             pending: Arc::default(),
             google: Mutex::new(None),
+            asking: Mutex::new(None),
             sending: Mutex::new(()),
         }
     }

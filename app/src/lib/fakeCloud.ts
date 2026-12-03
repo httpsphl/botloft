@@ -5,6 +5,7 @@
 
 import type { FakeBotloft, Handlers } from "./fake";
 import { fakeAutoBackupOn, fakeAutoBackupSent } from "./fakeAutoBackup";
+import { keyRequestHandlers } from "./fakeCloudKey";
 import { forgetFakePhones } from "./fakeMobile";
 import { type CloudCopy, type CloudStatus, RpcErrorCode } from "./protocol.gen";
 import { RpcError } from "./rpc";
@@ -220,6 +221,7 @@ export function cloudHandlers(fake: FakeBotloft): Pick<Handlers, CloudMethods> {
       state.copies = state.copies.filter((copy) => copy.id !== id);
       return null;
     },
+    ...keyRequestHandlers(fake),
     "cloud.delete_account": () => {
       signedIn(state);
       return null;

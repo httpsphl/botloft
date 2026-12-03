@@ -22,7 +22,7 @@ pub enum KeyState {
 pub struct Drive<'a>(pub &'a str);
 
 impl Cloud {
-    fn signed(&self, secrets: &Path) -> Result<(Server, Credentials), CloudError> {
+    pub(super) fn signed(&self, secrets: &Path) -> Result<(Server, Credentials), CloudError> {
         let credentials = self
             .credentials(secrets)
             .ok_or_else(CloudError::not_signed_in)?;
@@ -122,7 +122,11 @@ impl Cloud {
 }
 
 /// Keeps `key` with the sign-in on this computer.
-fn keep(secrets: &Path, credentials: &Credentials, key: &CopyKey) -> Result<(), CloudError> {
+pub(super) fn keep(
+    secrets: &Path,
+    credentials: &Credentials,
+    key: &CopyKey,
+) -> Result<(), CloudError> {
     let with_key = Credentials {
         key: Some(key.to_text()),
         ..credentials.clone()
