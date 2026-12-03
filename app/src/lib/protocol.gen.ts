@@ -3811,6 +3811,11 @@ export type DocumentPdf = {
 data: string, };
 
 /**
+ * `documents.list`: a bot's documents, newest first (spec 48.5).
+ */
+export type DocumentsListParams = { botId: BotId, };
+
+/**
  * What a chat item holds, by `kind`.
  */
 export type ChatBody = { "kind": "inbound" } & InboundItem | { "kind": "reply" } & ReplyItem | { "kind": "tool" } & ToolItem | { "kind": "approval" } & ApprovalItem | { "kind": "question" } & QuestionItem | { "kind": "turn" } & TurnItem | { "kind": "notice" } & NoticeItem | { "kind": "key_request" } & KeyRequestItem | { "kind": "card" } & CardItem;
@@ -4461,6 +4466,7 @@ export interface RpcMethods {
   "versions.restore": { params: VersionsRestoreParams; result: TextVersion };
   "chat.act": { params: ChatActParams; result: ChatItem };
   "documents.pdf": { params: DocumentPdfParams; result: DocumentPdf };
+  "documents.list": { params: DocumentsListParams; result: Array<ChatItem> };
   "rules.list": { params: RulesListParams; result: Array<AllowRule> };
   "rules.delete": { params: RuleIdParams; result: BotRules };
   "desktop.grants": { params: DesktopGrantsParams; result: Array<DesktopGrant> };

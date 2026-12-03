@@ -153,3 +153,14 @@ pub struct DocumentPdf {
     /// The PDF, base64.
     pub data: String,
 }
+
+/// Most documents `documents.list` gives back.
+pub const DOCUMENTS_LIST_MAX: u32 = 50;
+
+/// `documents.list`: a bot's documents, newest first (spec 48.5).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct DocumentsListParams {
+    pub bot_id: crate::ids::BotId,
+}

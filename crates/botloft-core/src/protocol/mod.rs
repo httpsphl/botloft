@@ -267,6 +267,8 @@ pub mod method {
     pub const CHAT_ACT: &str = "chat.act";
     /// A document the app built, printed to PDF (spec 48.6).
     pub const DOCUMENTS_PDF: &str = "documents.pdf";
+    /// A bot's documents, to find one again (spec 48.5).
+    pub const DOCUMENTS_LIST: &str = "documents.list";
     pub const APPROVALS_ANSWER: &str = "approvals.answer";
     pub const RULES_LIST: &str = "rules.list";
     pub const RULES_DELETE: &str = "rules.delete";

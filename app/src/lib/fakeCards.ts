@@ -75,8 +75,15 @@ export class FakeCards {
     return body;
   }
 
-  handlers(): Pick<Handlers, "chat.act" | "documents.pdf"> {
+  handlers(): Pick<Handlers, "chat.act" | "documents.pdf" | "documents.list"> {
     return {
+      "documents.list": ({ botId }) => {
+        this.fake.bot(botId);
+        return this.fake.chat.items
+          .filter((item) => item.botId === botId && item.body.kind === "card" && item.body.document)
+          .reverse()
+          .slice(0, 50);
+      },
       "documents.pdf": ({ html }) => {
         if (this.noBrowser) {
           throw new RpcError(

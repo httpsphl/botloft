@@ -48,4 +48,12 @@ export const documents: typeof en = {
   noBrowser:
     "Botloft hace el PDF con Microsoft Edge o Google Chrome, y no encontró ninguno en este equipo. Guárdalo como página web.",
   madeBy: (bot, date) => `Hecho por ${bot} en Botloft · ${date}`,
+  show: "Mostrar documentos",
+  hide: "Ocultar documentos",
+  heading: "Documentos",
+  all: "Todos los documentos",
+  empty: (bot) => `${bot} todavía no te mostró ningún documento`,
+  emptyHint:
+    "Los planes, decisiones e informes que prepare para ti aparecen aquí, para leerlos de nuevo.",
+  loadFailed: "No se pudieron cargar los documentos",
 };

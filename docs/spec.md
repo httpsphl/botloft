@@ -4621,7 +4621,7 @@ Configuração nova, `[google]` em `cloud.toml`: `client_ids` (os clientes OAuth
 
 ## 48. Documentos do agente
 
-Status: **DO1 e DO2 implementados** (48.8). Pedido do dono em 2026-12-03.
+Status: **DO1, DO2 e DO3a implementados** (48.8). Pedido do dono em 2026-12-03.
 
 ### 48.1 O que é
 
@@ -4667,7 +4667,8 @@ O cartão (`show_card`) também aceita esses blocos, nos limites dele, e o app o
 
 - **No chat**, um cartão compacto, na largura dos cartões. Em cima, o ícone do tipo na cor dele e o nome do tipo; "Atualizado <hora>" aparece quando o documento foi mostrado de novo. Depois vêm o título, o resumo em até 3 linhas e, embaixo, "Abrir documento". Se ele pede uma resposta que ainda não veio, aparece também "Espera sua resposta". Respondido, o cartão ganha o rodapé dos cartões ("Você escolheu “…”"). Um clique no cartão abre o painel. Onde não há painel (o chat de uma conversa fora da tela do bot), o documento aparece inteiro no chat, como um cartão.
 - **O painel de leitura** ("Documento") fica no mesmo lugar dos outros painéis (15.1). É redimensionável (`botloft.panel.document`, 600 px de início) e tem o botão de alargar. No alto ficam o tipo e o X. Abaixo vêm o título grande, o nome do bot e a hora, o resumo numa faixa com a cor do tipo, o índice "Neste documento" (com três seções ou mais; um clique rola até a seção) e os blocos, numa coluna de leitura de até 720 px. Botões, opções e formulário respondem dali, e o rodapé mostra a resposta. Uma versão nova chega na hora ao painel aberto (`chat.item`).
-- O app guarda, por bot e até fechar, o documento aberto: trocar de bot e voltar o mostra de novo. Um painel de documento sem documento (o app acabou de abrir) não volta.
+- **A lista** (DO3a): no cabeçalho do agente, no grupo dos painéis, o botão **Documentos** abre o mesmo painel com os documentos do agente, do mais novo ao mais antigo (`documents.list {botId}`: os itens `card` com `document`, até 50, também os de um agente arquivado). Cada linha tem o ícone do tipo, o título, o resumo em até 2 linhas, o tipo, "há 5 min" e, se ele pede resposta que ainda não veio, "Espera sua resposta". Um clique abre o documento; no alto dele, a seta "Todos os documentos" volta à lista. Um documento novo ou mudado entra na lista na hora (`chat.item`). Sem nenhum: o mascote e "<agente> ainda não mostrou nenhum documento". O mesmo botão fecha o painel.
+- O app guarda, por bot e até fechar, o documento aberto ou a lista: trocar de bot e voltar mostra de novo o que estava lá. Um painel de documento que volta sem documento (o app acabou de abrir) mostra a lista.
 - **Os blocos:**
   - o destaque tem o ícone e a borda do tom;
   - os números ficam em blocos lado a lado, com o valor grande;
@@ -4695,4 +4696,7 @@ O `botloft.md` ganha a regra: quando o agente entrega ao dono algo para ler (um 
 |---|---|---|---|
 | **DO1** Documento | a tool, os blocos (48.3), o item e a linha da conversa, a troca das chaves, o celular em markdown, as regras (48.7), o cartão no chat e o painel de leitura | core: validação, resposta pela opção, markdown; daemon: `tests/agent_documents.rs` (mostrar, mostrar de novo, responder pela opção, erros); app: `FakeBotloft` (cartão, painel, índice, responder, versão nova) | sim: um agente pede um plano e uma decisão e chama `show_document` sozinho |
 | **DO2** Salvar | 48.6 | app: a página gerada (sem botões, com a resposta, o estilo da página e a CSP) e os dois salvamentos com o `FakeBotloft`; daemon: `tests/document_pdf.rs` com o navegador de verdade (pulado sem navegador) e os limites | não: o PDF vem do navegador, não do Claude Code |
-| **DO3** Mais | a lista "Documentos" do agente no cabeçalho, imagens do agente no documento (`image {path}`, a mesma regra de `share_file`), as fichas do catálogo (26) falando de `show_document` e o documento no celular com a cara de documento | | |
+| **DO3a** Lista | o botão Documentos e a lista no painel, `documents.list` | daemon: `tests/agent_documents.rs` (só documentos, do mais novo, agente que não existe); app: `FakeBotloft` (lista, abrir, voltar, vazio, novo no alto, fechar) | não |
+| **DO3b** Imagens | imagens do agente no documento (`image {path}`, a mesma regra de `share_file`) | | |
+| **DO3c** Fichas | as fichas do catálogo (26) falando de `show_document` | | |
+| **DO3d** Celular | o documento no celular (28) com a cara de documento | | |

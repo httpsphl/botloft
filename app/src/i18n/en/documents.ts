@@ -59,4 +59,12 @@ export const documents = {
     "Botloft makes the PDF with Microsoft Edge or Google Chrome, and found neither on this computer. Save it as a web page instead.",
   /** The last line of a saved page. */
   madeBy: (bot: string, date: string) => `Made by ${bot} in Botloft · ${date}`,
+  /** The documents of an agent, to find one again (spec 48.5). */
+  show: "Show documents",
+  hide: "Hide documents",
+  heading: "Documents",
+  all: "All documents",
+  empty: (bot: string) => `${bot} has not shown you any document yet`,
+  emptyHint: "Plans, decisions and reports it puts together for you show up here, to read again.",
+  loadFailed: "Could not load the documents",
 };

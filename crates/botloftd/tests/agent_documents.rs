@@ -160,3 +160,41 @@ async fn a_document_shown_again_stays_a_document() {
     let err = mcp.tool("show_document", kind).await.expect_err("no kind");
     assert!(err.contains("poem"), "{err}");
 }
+
+#[tokio::test]
+async fn the_bots_documents_are_listed_newest_first() {
+    let (_t, mut app, bot, _process, mut mcp) = one_bot().await;
+    let first = mcp.tool("show_document", decision()).await.expect("first");
+    mcp.tool(
+        "show_card",
+        json!({ "title": "Not a document", "blocks": [{ "type": "text", "text": "Hi" }] }),
+    )
+    .await
+    .expect("a card");
+    let mut plan = decision();
+    plan["kind"] = json!("plan");
+    plan["title"] = json!("Launch plan");
+    let second = mcp.tool("show_document", plan).await.expect("second");
+
+    let listed = app
+        .call("documents.list", json!({ "botId": bot["id"] }))
+        .await
+        .expect("listed");
+    let ids: Vec<_> = listed
+        .as_array()
+        .expect("items")
+        .iter()
+        .map(|item| item["id"].clone())
+        .collect();
+    assert_eq!(ids, [second["card_id"].clone(), first["card_id"].clone()]);
+    assert_eq!(listed[0]["body"]["document"]["kind"], "plan");
+
+    let unknown = app
+        .call(
+            "documents.list",
+            json!({ "botId": "bot_01JAAAAAAAAAAAAAAAAAAAAAAA" }),
+        )
+        .await
+        .expect_err("no such bot");
+    assert_eq!(unknown.code, -32002);
+}

@@ -1,11 +1,15 @@
-//! `documents.pdf` (spec 48.6): a document's page, as the app built it,
-//! printed to PDF by the agents' browser. It waits for the browser: the
-//! connection answers it aside.
+//! A bot's documents (spec 48): `documents.list`, to find one again, and
+//! `documents.pdf`, a document's page, as the app built it, printed to PDF
+//! by the agents' browser. That one waits for the browser: the connection
+//! answers it aside.
 
-use botloft_core::protocol::{DOCUMENT_PDF_HTML_MAX, DocumentPdf, DocumentPdfParams};
+use botloft_core::protocol::{
+    ChatItem, DOCUMENT_PDF_HTML_MAX, DOCUMENTS_LIST_MAX, DocumentPdf, DocumentPdfParams,
+    DocumentsListParams,
+};
 use botloft_core::validate::ValidationError;
 
-use super::{ApiError, ApiResult};
+use super::{ApiError, ApiResult, bots};
 use crate::browser::BrowserError;
 use crate::state::Daemon;
 
@@ -28,4 +32,12 @@ pub fn pdf(daemon: &Daemon, params: DocumentPdfParams) -> ApiResult<DocumentPdf>
             "could not print the document: {err}"
         ))),
     }
+}
+
+/// The bot's documents, newest first, at most [`DOCUMENTS_LIST_MAX`]; also
+/// an archived bot's, whose chat stays readable.
+pub fn list(daemon: &Daemon, params: DocumentsListParams) -> ApiResult<Vec<ChatItem>> {
+    let store = daemon.store();
+    bots::find(&store, &params.bot_id)?;
+    Ok(store.documents(&params.bot_id, DOCUMENTS_LIST_MAX)?)
 }
