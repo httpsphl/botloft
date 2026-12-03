@@ -18,6 +18,7 @@ import { crews } from "./crews";
 import { crewTemplates } from "./crewTemplates";
 import { desktop } from "./desktop";
 import { files } from "./files";
+import { gate } from "./gate";
 import { home } from "./home";
 import { instructions } from "./instructions";
 import { keys } from "./keys";
@@ -69,6 +70,7 @@ export const es: Messages = {
   desktop,
   files,
   home,
+  gate,
   instructions,
   versions,
   agentCards,

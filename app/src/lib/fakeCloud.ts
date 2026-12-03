@@ -1,7 +1,8 @@
-// The fake daemon's account and cloud copies (spec 27.5), all in memory. A
-// sign-in waits until `openFakeCloudLink` plays the owner opening the link in
-// the e-mail, or `finishFakeGoogle` the owner finishing on Google's page
-// (47.3). Nothing leaves the page.
+// The fake daemon's account and cloud copies (spec 27.5), all in memory. It
+// starts in the account, as every Botloft is (spec 47.7); `signOutFakeCloud`
+// plays a computer without one, whose sign-in waits until `openFakeCloudLink`
+// plays the owner opening the link in the e-mail, or `finishFakeGoogle` the
+// owner finishing on Google's page (47.3). Nothing leaves the page.
 
 import type { FakeBotloft, Handlers } from "./fake";
 import { fakeAutoBackupOn, fakeAutoBackupSent } from "./fakeAutoBackup";
@@ -29,6 +30,8 @@ interface CloudState {
   pending: string | null;
   /** A Google sign-in waits for Google's page. */
   google: boolean;
+  /** The account signs in with Google (spec 47.3). */
+  withGoogle: boolean;
   /** This computer has the account's key (spec 47.2). */
   key: "ready" | "missing";
   /** The account keeps the key sealed with a recovery code. */
@@ -43,10 +46,11 @@ function stateOf(fake: FakeBotloft): CloudState {
   let state = states.get(fake);
   if (!state) {
     state = {
-      signedIn: false,
-      email: null,
+      signedIn: true,
+      email: "ana@exemplo.com",
       pending: null,
       google: false,
+      withGoogle: false,
       key: "ready",
       recovery: false,
       copies: [],
@@ -86,6 +90,14 @@ function signIn(fake: FakeBotloft, state: CloudState, email: string): void {
   fake.emit({ name: "cloud.signed_in", params: { email } });
 }
 
+/** A computer without an account: the gate asks for one (spec 47.7). */
+export function signOutFakeCloud(fake: FakeBotloft): void {
+  const state = stateOf(fake);
+  state.signedIn = false;
+  state.email = null;
+  fakeAutoBackupOn(fake, false);
+}
+
 /** This computer has the account's key, or the account has one it lacks. */
 export function setFakeCloudKey(fake: FakeBotloft, key: "ready" | "missing"): void {
   const state = stateOf(fake);
@@ -110,6 +122,7 @@ export function addFakeCloudCopy(fake: FakeBotloft, { old = false } = {}): Cloud
 export function finishFakeGoogle(fake: FakeBotloft, email = "ana@exemplo.com"): void {
   const state = stateOf(fake);
   if (!state.google) return;
+  state.withGoogle = true;
   signIn(fake, state, email);
 }
 
@@ -145,6 +158,22 @@ export function cloudHandlers(fake: FakeBotloft): Pick<Handlers, CloudMethods> {
         status.quota = QUOTA;
         status.key = state.key;
         status.recovery = state.recovery;
+        status.withGoogle = state.withGoogle;
+        const profile = fakeProfile(fake);
+        if (profile.name) status.name = profile.name;
+        if (profile.photoAt !== null) status.photoAt = profile.photoAt;
+      }
+      return status;
+    },
+    "cloud.status_quick": () => {
+      const status: CloudStatus = {
+        url: URL,
+        signedIn: state.signedIn,
+        pending: state.pending !== null || state.google,
+        google: true,
+      };
+      if (state.signedIn && state.email) {
+        status.email = state.email;
         const profile = fakeProfile(fake);
         if (profile.name) status.name = profile.name;
         if (profile.photoAt !== null) status.photoAt = profile.photoAt;
@@ -174,6 +203,8 @@ export function cloudHandlers(fake: FakeBotloft): Pick<Handlers, CloudMethods> {
       state.email = null;
       state.pending = null;
       state.google = false;
+      state.withGoogle = false;
+      fake.emit({ name: "cloud.signed_out", params: null });
       return null;
     },
     "cloud.upload": () => {

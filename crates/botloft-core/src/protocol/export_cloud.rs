@@ -42,6 +42,11 @@ pub(super) fn methods(out: &mut Out) {
         &out.name::<CloudStatus>(),
     );
     out.method(
+        method::CLOUD_STATUS_QUICK,
+        "undefined",
+        &out.name::<CloudStatus>(),
+    );
+    out.method(
         method::CLOUD_SIGNIN,
         &out.name::<CloudSigninParams>(),
         &out.name::<CloudSigninStarted>(),
@@ -158,6 +163,7 @@ pub(super) fn notifications(out: &mut Out) {
         "  \"{}\": {profile};",
         notification::CLOUD_PROFILE
     );
+    let _ = writeln!(out.text, "  \"{}\": null;", notification::CLOUD_SIGNED_OUT);
     let changed = out.name::<AutoBackupStatus>();
     let _ = writeln!(
         out.text,

@@ -1,15 +1,6 @@
-import {
-  act,
-  cleanup,
-  configure,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { cleanup, configure, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
-import { openFakeCloudLink } from "../../lib/fakeCloud";
 import { FakeHost } from "../../lib/fakeHost";
 import { crewOpened, rail, renderApp } from "../../test/app";
 
@@ -31,13 +22,7 @@ async function signedIn() {
   fireEvent.click(screen.getByRole("menuitem", { name: "Settings" }));
   const dialog = screen.getByRole("region", { name: "Settings" });
   fireEvent.click(within(dialog).getByRole("tab", { name: "Account" }));
-  expect(within(dialog).queryByText("Your profile")).toBeNull();
-  fireEvent.change(await within(dialog).findByLabelText("Your e-mail"), {
-    target: { value: "ana@exemplo.com" },
-  });
-  fireEvent.click(within(dialog).getByRole("button", { name: "Send me the link" }));
-  await within(dialog).findByText(/We sent a link/);
-  act(() => openFakeCloudLink(fake));
+  // Every Botloft is in the account (spec 47.7).
   await within(dialog).findByText("Signed in as ana@exemplo.com");
   return { fake, dialog };
 }

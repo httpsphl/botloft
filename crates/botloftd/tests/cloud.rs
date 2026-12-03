@@ -253,3 +253,49 @@ async fn the_servers_own_refusals_reach_the_app_with_their_reason() {
     .await;
     assert_eq!(again.reason, "rate_limited");
 }
+
+#[tokio::test]
+async fn the_quick_status_answers_from_this_computer_while_the_server_is_silent() {
+    // A server that takes the connection and never answers: the full status
+    // would wait for it, the quick one must not (spec 47.7).
+    let silent = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind");
+    let url = format!("http://{}", silent.local_addr().expect("addr"));
+    let t = TestDaemon::start_with_cloud(&url).await;
+    let mut app = t.session().await;
+
+    let out = tokio::time::timeout(
+        Duration::from_secs(2),
+        app.call("cloud.status_quick", Value::Null),
+    )
+    .await
+    .expect("no wait")
+    .expect("status");
+    assert_eq!(out["signedIn"], false);
+    assert_eq!(out["url"], url.as_str());
+
+    fs::create_dir_all(t.paths.secrets()).expect("secrets");
+    let account = json!({ "url": url, "token": "t", "email": "ana@exemplo.com", "device": "d" });
+    fs::write(t.paths.secrets().join("cloud.json"), account.to_string()).expect("account");
+    fs::create_dir_all(t.paths.home.join("account")).expect("profile");
+    fs::write(
+        t.paths.home.join("account").join("profile.json"),
+        json!({ "name": "Ana", "photo_at": 5 }).to_string(),
+    )
+    .expect("profile");
+
+    let here = tokio::time::timeout(
+        Duration::from_secs(2),
+        app.call("cloud.status_quick", Value::Null),
+    )
+    .await
+    .expect("no wait")
+    .expect("status");
+    assert_eq!(here["signedIn"], true);
+    assert_eq!(here["email"], "ana@exemplo.com");
+    assert_eq!(here["name"], "Ana");
+    assert_eq!(here["photoAt"], 5);
+    assert!(here.get("used").is_none() && here.get("key").is_none());
+    drop(silent);
+}

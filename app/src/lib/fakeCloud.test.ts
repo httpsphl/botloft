@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { FakeBotloft } from "./fake";
-import { expireFakeCloudLink, openFakeCloudLink } from "./fakeCloud";
+import { expireFakeCloudLink, openFakeCloudLink, signOutFakeCloud } from "./fakeCloud";
 
 describe("the fake's account and cloud copies", () => {
   it("signs in when the link is opened, keeps copies and signs out", async () => {
     const fake = new FakeBotloft();
+    signOutFakeCloud(fake);
     const seen: string[] = [];
     fake.subscribe((event) => seen.push(event.name));
 
@@ -38,6 +39,7 @@ describe("the fake's account and cloud copies", () => {
 
   it("keeps only the newest five copies, and a link can run out", async () => {
     const fake = new FakeBotloft();
+    signOutFakeCloud(fake);
     await fake.call("cloud.signin", { email: "ana@exemplo.com" });
     expireFakeCloudLink(fake);
     expect((await fake.call("cloud.status")).pending).toBe(false);

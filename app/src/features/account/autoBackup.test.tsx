@@ -10,12 +10,7 @@ import {
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
 import { fakeAutoBackupSent, setFakeAutoBackup } from "../../lib/fakeAutoBackup";
-import {
-  addFakeCloudCopy,
-  FAKE_RECOVERY_CODE,
-  openFakeCloudLink,
-  setFakeCloudKey,
-} from "../../lib/fakeCloud";
+import { addFakeCloudCopy, FAKE_RECOVERY_CODE, setFakeCloudKey } from "../../lib/fakeCloud";
 import { FakeHost } from "../../lib/fakeHost";
 import { crewOpened, renderApp } from "../../test/app";
 
@@ -39,10 +34,7 @@ async function signedIn(key: "ready" | "missing" = "ready") {
   fireEvent.click(screen.getByRole("menuitem", { name: "Settings" }));
   const dialog = screen.getByRole("region", { name: "Settings" });
   fireEvent.click(within(dialog).getByRole("tab", { name: "Account" }));
-  type(await within(dialog).findByLabelText("Your e-mail"), "ana@exemplo.com");
-  fireEvent.click(within(dialog).getByRole("button", { name: "Send me the link" }));
-  await within(dialog).findByText(/We sent a link/);
-  act(() => openFakeCloudLink(fake));
+  // Every Botloft is in the account (spec 47.7).
   await within(dialog).findByText("Signed in as ana@exemplo.com");
   return { fake, dialog };
 }
