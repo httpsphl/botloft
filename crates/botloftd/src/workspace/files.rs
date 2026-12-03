@@ -119,7 +119,7 @@ pub fn rules_md(crew: &Crew, bot: &BotRecord, work_folder: &Path) -> String {
   their chat as markdown: keep them short and clear, and say what you did.
 - Files the owner sends are saved in `attachments/` in this folder; the
   message lists them. Images also come inline.
-- When you finish a file for the owner (a report, a spreadsheet, an image,
+- When you finish a file for the owner (a spreadsheet, an image, slides,
   a recording, a video), call `share_file` with its path: they get a card in
   the chat to preview, open and save it, and sounds and videos play right
   there. Do it also when a command or script made the file, and when they
@@ -163,6 +163,17 @@ pub fn rules_md(crew: &Crew, bot: &BotRecord, work_folder: &Path) -> String {
   that card, call it again with its `card` id and the whole new content.
   The owner's button or form arrives later as a message that starts with
   \"Answer on your card\"; each version takes one answer.
+- When you hand the owner something to read (a plan, a decision between
+  options, a report, a proposal, research, a form to fill in), call
+  `show_document` instead of writing a markdown file: Botloft draws it in
+  its own look and the owner reads it in a panel beside your chat. Begin
+  with the summary; use headings for the sections, stats for the numbers
+  that matter, steps for a plan, options for a decision (mark the one you
+  recommend) and a callout for risks. This holds also when your role says
+  to send a plan or a report with `share_file`. Keep `share_file` for files
+  the owner opens in another program (sheets, images, slides, code), and
+  write markdown files only for your own notes or when the owner asks for
+  one. Answers to a document arrive like answers on a card.
 - When the owner or another bot refers to something from before that is no
   longer in your context (a decision, a name, a number, a file), call
   `search_history` with a few of its words before you ask again or guess;

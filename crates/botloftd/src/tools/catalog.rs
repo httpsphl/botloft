@@ -31,6 +31,7 @@ pub fn tools(server: bool) -> Value {
             super::question::tool(),
             super::question::note_tool(),
             super::card::tool(),
+            super::document::tool(),
             super::history::tool(),
             super::key::tool(),
             super::plan::tool(),

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
-import type { Bot, BotFile, Crew } from "../../lib/protocol.gen";
+import type { Bot, BotFile, ChatItem, Crew } from "../../lib/protocol.gen";
 import { useWindowVisible } from "../../shell/visibility";
 import { routinesOf } from "../../store/app";
 import { useApp } from "../../store/context";
@@ -16,6 +16,9 @@ import { ChatView } from "../chat/ChatView";
 import { TurnFiles } from "../chat/turnFiles";
 import { DesktopPanel } from "../desktop/DesktopPanel";
 import { ShowDesktop } from "../desktop/showDesktop";
+import { DocumentPanel } from "../documents/DocumentPanel";
+import { ShowDocument } from "../documents/showDocument";
+import { useOpenDocument } from "../documents/useOpenDocument";
 import { FilesPanel } from "../files/FilesPanel";
 import { ShowFile } from "../files/showFile";
 import { useBotFiles } from "../files/useBotFiles";
@@ -152,6 +155,15 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
     }
     setSide("desktop");
   });
+  // A document's card in the chat opens it to read (spec 48.5).
+  const doc = useOpenDocument(bot.id);
+  const showDocument = useStable((item: ChatItem) => {
+    if (filesOpen) {
+      seen();
+    }
+    doc.show(item);
+    setSide("document");
+  });
   // The panel follows what the bot starts doing (spec 15.1), over the one
   // that came back too.
   useFollowBot({
@@ -229,9 +241,11 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
                 <ShowScreen.Provider value={showScreen}>
                   <ShowTerminal.Provider value={showTerminal}>
                     <ShowDesktop.Provider value={showDesktop}>
-                      <TurnFiles.Provider value={turnFiles}>
-                        <ChatView bot={bot} stopped={bot.paused || crew.paused} />
-                      </TurnFiles.Provider>
+                      <ShowDocument.Provider value={showDocument}>
+                        <TurnFiles.Provider value={turnFiles}>
+                          <ChatView bot={bot} stopped={bot.paused || crew.paused} />
+                        </TurnFiles.Provider>
+                      </ShowDocument.Provider>
                     </ShowDesktop.Provider>
                   </ShowTerminal.Provider>
                 </ShowScreen.Provider>
@@ -268,6 +282,9 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
                   onPath={setShown}
                   onClose={toggleFiles}
                 />
+              )}
+              {beside === "document" && doc.item && (
+                <DocumentPanel bot={bot} item={doc.item} onClose={() => setSide(null)} />
               )}
               {beside === "terminal" && <TerminalPanel bot={bot} onClose={() => setSide(null)} />}
               {beside === "desktop" && <DesktopPanel bot={bot} onClose={() => setSide(null)} />}

@@ -1,12 +1,17 @@
-//! A card as markdown, where it cannot be shown as itself (spec 8.11).
+//! A card as markdown, where it cannot be shown as itself (spec 8.11, 48.4).
 
-use crate::protocol::{CardBlock, CardItem};
+use crate::protocol::{CardBlock, CardItem, StepStatus};
 
 /// The card as markdown, for where it cannot be shown as itself (the
-/// phone): the title, the text and the tables, a chart as a table. Its
-/// buttons and form are left out.
+/// phone, the bot's history search): the title, a document's summary, the
+/// text and the tables, a chart as a table and the document blocks as
+/// headings and lists. Its buttons and form are left out. The marks are
+/// signs, not words, so they read the same in every language.
 pub fn as_markdown(card: &CardItem) -> String {
     let mut parts = vec![format!("**{}**", card.title)];
+    if let Some(document) = &card.document {
+        parts.push(format!("_{}_", document.summary));
+    }
     for block in &card.blocks {
         match block {
             CardBlock::Text { text } => parts.push(text.clone()),
@@ -37,9 +42,78 @@ pub fn as_markdown(card: &CardItem) -> String {
                 parts.push(markdown_table(&columns, &rows));
             }
             CardBlock::Buttons { .. } | CardBlock::Form { .. } => {}
+            other => parts.push(document_block(other)),
         }
     }
     parts.join("\n\n")
+}
+
+/// One of the blocks made for documents (spec 48.3).
+fn document_block(block: &CardBlock) -> String {
+    match block {
+        CardBlock::Heading { text } => format!("### {text}"),
+        CardBlock::Callout { title, text, .. } => {
+            let text = match title {
+                Some(title) => format!("**{title}** {text}"),
+                None => text.clone(),
+            };
+            quoted(&text)
+        }
+        CardBlock::Stats { items } => items
+            .iter()
+            .map(|one| match &one.note {
+                Some(note) => format!("- **{}:** {} ({note})", one.label, one.value),
+                None => format!("- **{}:** {}", one.label, one.value),
+            })
+            .collect::<Vec<_>>()
+            .join("\n"),
+        CardBlock::Steps { items } => items
+            .iter()
+            .enumerate()
+            .map(|(at, one)| {
+                let done = if one.status == Some(StepStatus::Done) {
+                    " ✓"
+                } else {
+                    ""
+                };
+                match &one.text {
+                    Some(text) => format!("{}. **{}**{done}: {}", at + 1, one.title, flat(text)),
+                    None => format!("{}. **{}**{done}", at + 1, one.title),
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n"),
+        CardBlock::Checklist { items } => items
+            .iter()
+            .map(|one| format!("- [{}] {}", if one.done { "x" } else { " " }, one.text))
+            .collect::<Vec<_>>()
+            .join("\n"),
+        CardBlock::Options { items } => items
+            .iter()
+            .map(|one| {
+                let star = if one.recommended { " ★" } else { "" };
+                let mut lines = vec![format!("**{}**{star}", one.title)];
+                lines.extend(one.text.iter().map(|text| flat(text)));
+                lines.extend(one.pros.iter().map(|pro| format!("- + {pro}")));
+                lines.extend(one.cons.iter().map(|con| format!("- − {con}")));
+                lines.join("\n")
+            })
+            .collect::<Vec<_>>()
+            .join("\n\n"),
+        _ => String::new(),
+    }
+}
+
+/// Text inside a list or a line: its own line breaks as spaces.
+fn flat(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn quoted(text: &str) -> String {
+    text.lines()
+        .map(|line| format!("> {line}"))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 fn markdown_table(columns: &[String], rows: &[Vec<String>]) -> String {

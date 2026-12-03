@@ -16,6 +16,7 @@ import { crewIcons } from "./crewIcons";
 import { crews } from "./crews";
 import { crewTemplates } from "./crewTemplates";
 import { desktop } from "./desktop";
+import { documents } from "./documents";
 import { files } from "./files";
 import { gate } from "./gate";
 import { home } from "./home";
@@ -67,6 +68,7 @@ export const en = {
   crewIcons,
   crewTemplates,
   desktop,
+  documents,
   files,
   home,
   gate,

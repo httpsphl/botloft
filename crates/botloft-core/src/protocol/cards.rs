@@ -7,6 +7,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use super::documents::info_tone;
+use super::{CalloutTone, CardCheck, CardDocument, CardOption, CardStat, CardStep};
 use crate::ids::ChatItemId;
 
 /// Longest title, in characters.
@@ -45,6 +47,10 @@ pub struct CardItem {
     pub blocks: Vec<CardBlock>,
     /// The owner's answer to this version; `null` until they answer.
     pub answer: Option<CardAnswer>,
+    /// Set when the card is a document, read in its own panel (spec 48).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub document: Option<CardDocument>,
 }
 
 /// One part of a card, by `type`.
@@ -79,6 +85,33 @@ pub enum CardBlock {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         submit: Option<String>,
+    },
+    // The blocks made for documents (spec 48.3), which cards take too.
+    /// A section's title; three or more give a document its contents.
+    Heading {
+        text: String,
+    },
+    /// A highlight; `text` is markdown.
+    Callout {
+        #[serde(default = "info_tone")]
+        tone: CalloutTone,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        title: Option<String>,
+        text: String,
+    },
+    Stats {
+        items: Vec<CardStat>,
+    },
+    Steps {
+        items: Vec<CardStep>,
+    },
+    Checklist {
+        items: Vec<CardCheck>,
+    },
+    /// Options to decide between, side by side.
+    Options {
+        items: Vec<CardOption>,
     },
 }
 

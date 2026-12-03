@@ -71,6 +71,8 @@ export function activityLine(
     case "card":
       kind = "card";
       text = body.title;
+      // A document says so on its line (spec 48.4).
+      tool = body.document ? "show_document" : null;
       break;
     case "notice":
       // A compaction is housekeeping, not news about the conversation.

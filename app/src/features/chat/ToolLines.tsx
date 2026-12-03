@@ -80,6 +80,7 @@ const ICONS: Record<string, LucideIcon> = {
   browser_ask_owner: Hand,
   tell_owner: StickyNote,
   show_card: LayoutDashboard,
+  show_document: FileText,
   search_history: History,
   wait_for: Hourglass,
 };

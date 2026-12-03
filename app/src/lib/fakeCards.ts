@@ -1,10 +1,18 @@
 // The fake daemon's agent cards (spec 8.11): `show` plays a bot calling
-// `show_card`, and `chat.act` answers one version like the daemon does,
-// the answer going to the bot as the owner's message on the card.
+// `show_card`, `document` one calling `show_document` (spec 48), and
+// `chat.act` answers one version like the daemon does, the answer going to
+// the bot as the owner's message on the card.
 
 import type { FakeBotloft, Handlers } from "./fake";
 import { conflict, invalid, notFound } from "./fakeRules";
-import type { BotId, CardBlock, CardItem, ChatItem, ChatItemId } from "./protocol.gen";
+import type {
+  BotId,
+  CardBlock,
+  CardDocument,
+  CardItem,
+  ChatItem,
+  ChatItemId,
+} from "./protocol.gen";
 
 export class FakeCards {
   constructor(private readonly fake: FakeBotloft) {}
@@ -22,6 +30,21 @@ export class FakeCards {
       });
     }
     return this.fake.chat.add(botId, { kind: "card", version: 1, title, blocks, answer: null });
+  }
+
+  /** The bot shows a document, or `card` again as its next version. */
+  document(
+    botId: BotId,
+    document: CardDocument,
+    title: string,
+    blocks: CardBlock[],
+    card?: ChatItemId,
+  ): ChatItem {
+    const body = { kind: "card" as const, title, blocks, answer: null, document };
+    if (card) {
+      return this.fake.chat.update(card, { ...body, version: this.card(card).version + 1 });
+    }
+    return this.fake.chat.add(botId, { ...body, version: 1 });
   }
 
   private item(id: string): ChatItem {
@@ -84,6 +107,13 @@ function pressed(card: CardItem, id: string): string {
       const found = block.buttons.find((button) => button.id === id);
       if (found) {
         return found.label;
+      }
+    }
+    // An option with an id is a button too, answered with its title (spec 48.3).
+    if (block.type === "options") {
+      const found = block.items.find((option) => option.id === id);
+      if (found) {
+        return found.title;
       }
     }
   }

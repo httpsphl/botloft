@@ -27,6 +27,7 @@ fn card(blocks: Vec<CardBlock>) -> CardItem {
         title,
         blocks,
         answer: None,
+        document: None,
     }
 }
 

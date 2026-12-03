@@ -117,6 +117,7 @@ pub(super) fn show(daemon: &Daemon, bot: &Seat, args: ShowArgs) -> Result<Value,
             card,
             title: args.title,
             blocks,
+            document: None,
         },
     )
     .map_err(explain)?;
@@ -132,7 +133,7 @@ pub(super) fn show(daemon: &Daemon, bot: &Seat, args: ShowArgs) -> Result<Value,
 }
 
 /// A table's numbers, yes/no and blanks, as the text the card keeps.
-fn cells_as_text(mut block: Value) -> Value {
+pub(super) fn cells_as_text(mut block: Value) -> Value {
     if block.get("type").and_then(Value::as_str) != Some("table") {
         return block;
     }

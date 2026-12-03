@@ -16,6 +16,7 @@ import { ListAvatar } from "../bots/ListAvatar";
 import { START_PLAN_TOOL } from "../chat/StartPlanCard";
 import { progressOf, stepText } from "../chat/todos";
 import { toolAction, toolTitle } from "../chat/toolNames";
+import { DOCUMENT_TOOL } from "../documents/kinds";
 import { SidebarConversations } from "./SidebarConversations";
 import { row } from "./SidebarPages";
 
@@ -127,7 +128,8 @@ export function activityText(activity: Activity, t: Messages): string {
     case "note":
       return t.questions.noteActivity(plainText(text));
     case "card":
-      return t.agentCards.activity(text);
+      // A document says so on its line (spec 48.4).
+      return tool === DOCUMENT_TOOL ? t.documents.activity(text) : t.agentCards.activity(text);
     case "tool": {
       if (!tool) {
         return text;

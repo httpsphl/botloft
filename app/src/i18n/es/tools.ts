@@ -51,6 +51,7 @@ export const tools: Messages["tools"] = {
     ask_owner: "Hacerte una pregunta",
     tell_owner: "Dejarte una nota",
     show_card: "Mostrarte una tarjeta",
+    show_document: "Mostrarte un documento",
     wait_for: "Esperar algo",
     search_history: "Buscar en conversaciones anteriores",
     ask_key: "Pedirte una clave",

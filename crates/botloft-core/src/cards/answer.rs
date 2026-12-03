@@ -14,15 +14,8 @@ pub fn answer(
     form: Option<&BTreeMap<String, String>>,
 ) -> Result<(Option<String>, String), ValidationError> {
     match (button, form) {
-        (Some(pressed), None) => card
-            .blocks
-            .iter()
-            .flat_map(|block| match block {
-                CardBlock::Buttons { buttons } => buttons.as_slice(),
-                _ => &[],
-            })
-            .find(|one| one.id == pressed)
-            .map(|one| (Some(one.id.clone()), one.label.clone()))
+        (Some(pressed), None) => pressed_label(card, pressed)
+            .map(|label| (Some(pressed.to_owned()), label))
             .ok_or_else(|| fail(format!("the card has no button \"{pressed}\""))),
         (None, Some(values)) => {
             let fields = card
@@ -47,6 +40,22 @@ pub fn answer(
         }
         _ => Err(fail("press one button or send the form")),
     }
+}
+
+/// What the button `id` says: its label, or the title of the option it
+/// chooses (spec 48.3).
+fn pressed_label(card: &CardItem, id: &str) -> Option<String> {
+    card.blocks.iter().find_map(|block| match block {
+        CardBlock::Buttons { buttons } => buttons
+            .iter()
+            .find(|one| one.id == id)
+            .map(|one| one.label.clone()),
+        CardBlock::Options { items } => items
+            .iter()
+            .find(|one| one.id.as_deref() == Some(id))
+            .map(|one| one.title.clone()),
+        _ => None,
+    })
 }
 
 /// "Label: value" for one field; "—" for one left empty.

@@ -17,6 +17,7 @@ use tracing::warn;
 use super::Failure;
 use super::card::{self, SHOW_CARD};
 use super::catalog::{COMPLETE_TASK, CREW_ROSTER, MY_TASKS, SEND_MESSAGE};
+use super::document::{self, SHOW_DOCUMENT};
 use super::key::{self, ASK_KEY};
 use super::question::{self, ASK_OWNER, TELL_OWNER};
 use super::share::{self, SHARE_FILE};
@@ -54,6 +55,7 @@ pub(super) fn call(daemon: &Daemon, bot: &Seat, params: &Value) -> Result<Value,
             ASK_OWNER => parse(arguments).and_then(|args| question::ask(daemon, bot, args)),
             TELL_OWNER => parse(arguments).and_then(|args| question::tell(daemon, bot, args)),
             SHOW_CARD => parse(arguments).and_then(|args| card::show(daemon, bot, args)),
+            SHOW_DOCUMENT => parse(arguments).and_then(|args| document::show(daemon, bot, args)),
             history::SEARCH_HISTORY => {
                 parse(arguments).and_then(|args| history::call(daemon, bot, args))
             }
