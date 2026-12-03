@@ -48,7 +48,17 @@ pub fn set(daemon: &Daemon, params: LinksSetParams) -> ApiResult<Vec<CrewLink>> 
             read: params.read || params.edit,
             edit: params.edit,
         };
-        store.set_crew_link(&params.from, &params.to, kinds, daemon.clock.now_ms())?;
+        let now = daemon.clock.now_ms();
+        let (from, to) = (
+            by_agent(&store, params.from.clone())?,
+            by_agent(&store, params.to.clone())?,
+        );
+        // A link kept by the hidden crew before, as the page sends it back,
+        // gives way to the assistant's: changing it or taking it away works.
+        if (&from, &to) != (&params.from, &params.to) {
+            store.set_crew_link(&params.from, &params.to, AccessKinds::default(), now)?;
+        }
+        store.set_crew_link(&from, &to, kinds, now)?;
     }
     info!("the owner changed a link between crews");
     let links = list(daemon)?;
@@ -93,6 +103,20 @@ fn crew_of(store: &Store, end: &LinkEnd) -> ApiResult<CrewId> {
 
 fn is_maker(crew: &Crew) -> bool {
     crew.system.as_deref() == Some(MAKER_CREW)
+}
+
+/// An end as a link keeps it: an assistant's hidden crew (spec 46) is the
+/// assistant itself, so the link follows it if it moves to a crew.
+pub(crate) fn by_agent(store: &Store, end: LinkEnd) -> ApiResult<LinkEnd> {
+    if let LinkEnd::Crew { crew_id } = &end
+        && store.crew(crew_id)?.is_some_and(|crew| crew.is_solo())
+        && let Some(assistant) = store.bots(Some(crew_id), false)?.into_iter().next()
+    {
+        return Ok(LinkEnd::Bot {
+            bot_id: assistant.id,
+        });
+    }
+    Ok(end)
 }
 
 /// The other crews `me` reaches, for its `crew_roster`: for each one, the

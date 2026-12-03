@@ -30,6 +30,8 @@ export const links = {
   heardBy: "Reached by",
   nobody: "Nobody yet.",
   /** The crew's agents, each of which can be linked alone. */
+  /** The band of the map where the assistants are (spec 46). */
+  assistants: "Assistants",
   members: "Its agents",
   linkTo: "Link to…",
   /** The choice of what to link to, and the button that opens it for one agent. */
