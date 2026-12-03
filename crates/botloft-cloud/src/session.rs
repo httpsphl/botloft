@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use crate::app::AppState;
 use crate::devices::{self, Kind, Removed, Who};
 use crate::error::ApiError;
-use crate::{copy_rows, file_rows, tokens};
+use crate::{copy_rows, file_rows, profile, tokens};
 
 /// The device behind a request, whatever it is.
 pub struct Authed(pub Who);
@@ -73,14 +73,18 @@ impl FromRequestParts<AppState> for Phone {
     }
 }
 
-/// `GET /v1/me`. A phone sees only whose it is and which computer it serves.
+/// `GET /v1/me`. A phone sees only whose it is, the profile, and which
+/// computer it serves.
 pub async fn me(
     State(state): State<AppState>,
     Authed(who): Authed,
 ) -> Result<Json<Value>, ApiError> {
+    let profile = state.db.run(|conn| profile::read(conn, who.account_id))?;
     if who.kind == Kind::Phone {
         return Ok(Json(json!({
             "email": who.email,
+            "name": profile.name,
+            "photo_at": profile.photo_at,
             "kind": who.kind.tag(),
             "device": who.device_id,
             "peer": who.peer,
@@ -108,6 +112,12 @@ pub async fn me(
         .collect();
     Ok(Json(json!({
         "email": who.email,
+        "name": profile.name,
+        "photo_at": profile.photo_at,
+        "google": profile.google,
+        "key_id": profile.key_id,
+        "recovery": profile.recovery,
+        "device": who.device_id,
         "used": used,
         "quota": state.config.quota_bytes,
         "devices": devices,

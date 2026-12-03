@@ -12,9 +12,13 @@ use serde_json::{Value, json};
 use crate::app::AppState;
 use crate::copy_rows::{self, Copy, blob_key};
 use crate::error::ApiError;
+use crate::keys::valid_key_id;
 use crate::session::Computer;
-use crate::tokens;
 use crate::upload::{self, header_text};
+use crate::{devices, tokens};
+
+/// The id of the key that sealed an upload (spec 47.5).
+const KEY_HEADER: &str = "x-botloft-key";
 
 /// `PUT /v1/copies`
 pub async fn put(
@@ -27,6 +31,12 @@ pub async fn put(
     if declared > state.config.max_copy_bytes {
         return Err(ApiError::too_big());
     }
+    // Which key sealed it (spec 47.5); a copy sealed with a passphrase says none.
+    let key_id = match header_text(&headers, KEY_HEADER) {
+        Some(id) if valid_key_id(id) => Some(id.to_owned()),
+        Some(_) => return Err(ApiError::bad_key()),
+        None => None,
+    };
     let (keep, quota) = (state.config.keep, state.config.quota_bytes);
     let room = state
         .db
@@ -39,11 +49,16 @@ pub async fn put(
     let id = format!("cpy_{}", &tokens::random()?[..16]);
     let key = blob_key(who.account_id, &id);
     state.store.put_file(&key, temp.path(), declared).await?;
+    let device = state
+        .db
+        .run(|conn| devices::name_of(conn, &who.device_id))?;
     let copy = Copy {
         id,
         size: declared as i64,
         sha256: wanted,
         created_at: state.clock.now(),
+        device,
+        key_id,
     };
     let pruned = state
         .db
@@ -73,7 +88,15 @@ pub async fn list(
     let copies = state.db.run(|conn| copy_rows::list(conn, who.account_id))?;
     let copies: Vec<Value> = copies
         .into_iter()
-        .map(|copy| json!({ "id": copy.id, "size": copy.size, "created": copy.created_at }))
+        .map(|copy| {
+            json!({
+                "id": copy.id,
+                "size": copy.size,
+                "created": copy.created_at,
+                "device": copy.device,
+                "key_id": copy.key_id,
+            })
+        })
         .collect();
     Ok(Json(json!({ "copies": copies })))
 }

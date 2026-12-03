@@ -166,6 +166,86 @@ impl ApiError {
         )
     }
 
+    pub fn no_google() -> Self {
+        Self::new(
+            StatusCode::NOT_FOUND,
+            "no_google",
+            "This server does not take Google sign-in.",
+        )
+    }
+
+    pub fn bad_google() -> Self {
+        Self::new(
+            StatusCode::UNAUTHORIZED,
+            "bad_google",
+            "Google did not confirm this sign-in. Try again.",
+        )
+    }
+
+    pub fn email_unverified() -> Self {
+        Self::new(
+            StatusCode::FORBIDDEN,
+            "email_unverified",
+            "This Google account has no confirmed e-mail address.",
+        )
+    }
+
+    pub fn google_down() -> Self {
+        Self::new(
+            StatusCode::BAD_GATEWAY,
+            "google_down",
+            "Google could not be reached. Try again in a moment.",
+        )
+    }
+
+    pub fn bad_key() -> Self {
+        Self::new(
+            StatusCode::BAD_REQUEST,
+            "bad_key",
+            "That is not a valid key, or sealed key.",
+        )
+    }
+
+    pub fn key_exists() -> Self {
+        Self::new(
+            StatusCode::CONFLICT,
+            "key_exists",
+            "This account already seals its copies with another key.",
+        )
+    }
+
+    pub fn key_changed() -> Self {
+        Self::new(
+            StatusCode::CONFLICT,
+            "key_changed",
+            "The account's key is not that one any more.",
+        )
+    }
+
+    pub fn request_gone() -> Self {
+        Self::new(
+            StatusCode::GONE,
+            "request_expired",
+            "This request was answered, or has run out.",
+        )
+    }
+
+    pub fn bad_photo() -> Self {
+        Self::new(
+            StatusCode::BAD_REQUEST,
+            "bad_photo",
+            "A picture must be a PNG, JPEG or WebP.",
+        )
+    }
+
+    pub fn photo_too_big() -> Self {
+        Self::new(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "too_big",
+            "A picture may be 512 KB at most.",
+        )
+    }
+
     pub fn internal() -> Self {
         Self::new(
             StatusCode::INTERNAL_SERVER_ERROR,

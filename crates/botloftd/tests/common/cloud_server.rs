@@ -4,7 +4,8 @@
 use std::sync::Arc;
 
 use botloft_cloud::{
-    AppState, Clock, Config, CopyStore, Db, Hub, Mailer, Outbox, Pusher, Releases, router,
+    AppState, Clock, Config, CopyStore, Db, GoogleKeys, Hub, Mailer, Outbox, Pusher, Releases,
+    router,
 };
 use serde_json::json;
 use tokio::net::TcpListener;
@@ -58,6 +59,7 @@ async fn launch(
         hub: hub.clone(),
         push,
         releases: Releases::new().expect("releases"),
+        google: GoogleKeys::default(),
     };
     tokio::spawn(async move {
         axum::serve(listener, router(state)).await.expect("serve");

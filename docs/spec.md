@@ -2645,6 +2645,7 @@ Um binário, `botloft-cloud serve --config cloud.toml`, com `axum` e SQLite pró
 | `behind_proxy` | `true` | o proxy põe o endereço de quem chama em `X-Forwarded-For`, e vale o último valor (para os freios de 27.3) |
 | (variável) | — | `BOTLOFT_CLOUD_CONFIG`, o `cloud.toml` inteiro como texto, para plataformas que guardam configuração e não arquivos (o arquivo então não é lido) |
 | `smtp` | (obrigatória) | `host`, `port`, `user`, `from`, e a senha: `password_file` ou a variável `BOTLOFT_CLOUD_SMTP_PASSWORD` (a variável vale mais) |
+| `google` | (sem ela, só o link) | `client_ids` e `jwks_url`: entrar com Google (47.3, 47.9) |
 
 **Onde as cópias ficam.** Atrás de uma interface (`CopyStore`), com `disk` e `bucket`. Com `bucket`, a VPS guarda só o `cloud.db` e um arquivo temporário de até `max_copy_bytes` por envio em andamento; os bytes das cópias vão para o bucket, que também as replica. As cópias já saem seladas pelo dono (27.1), então o bucket guarda bytes que ninguém consegue abrir. O endereço do bucket e as chaves nunca saem do servidor: o app só fala com o servidor.
 
@@ -2652,19 +2653,19 @@ O envio de e-mail passa por uma interface (`Mailer`): o serviço usa SMTP, e os 
 
 ### 27.3 Entrar (link mágico)
 
-Sem senha. O fluxo é o de "entrar em outro aparelho", que não precisa de endereço do app para o link voltar:
+Sem senha (entrar com Google está em 47.3). O fluxo é o de "entrar em outro aparelho", que não precisa de endereço do app para o link voltar:
 
 1. O app chama `POST /v1/login {email, device_name, locale}`. A resposta é sempre `202 {request, wait}` (`request` é um segredo de 32 bytes em base64 url-safe; `wait` é 600 s), exista ou não a conta: ninguém descobre por aqui quem tem conta. O servidor guarda só o SHA-256 do `request`.
 2. O e-mail leva um link `<public_url>/v1/login/confirm?code=<outro segredo>`, de uso único e válido por 10 minutos. Abri-lo, em qualquer aparelho, mostra uma página com o nome do aparelho e o botão "Entrar"; só o botão (`POST /v1/login/confirm`) aprova o pedido e mostra "Pode voltar ao Botloft", porque programas de e-mail abrem os links sozinhos e não podem entrar por ninguém. A conta nasce nesse momento, se for a primeira vez. Link usado ou vencido mostra uma página de "este link não vale mais" (`410`).
 3. O app consulta `GET /v1/login/<request>` a cada 2 s: `{status: "pending"}`, `"expired"` ou `"approved"`. Na primeira consulta depois da aprovação vem `{status: "approved", token, device, email}` e o pedido deixa de existir. Quem só tem o link não tem o `request`, e quem o intercepta não tem o link.
 4. O `token` (32 bytes) identifica o aparelho em todas as outras chamadas (`Authorization: Bearer`). O servidor guarda só o SHA-256, como o Botloft faz com os tokens dos bots (13). Fica no computador em `secrets\cloud.json` (ACL do usuário, 5 e 13).
 
-Freios: 5 pedidos por hora por e-mail e 20 por hora por IP (`429` com `retry_after`); um segundo e-mail para a mesma pessoa em menos de 60 s também dá `429`, sem enviar nada. Um endereço que não é de e-mail dá `400` `bad_email`, e um e-mail que o servidor de e-mail não aceita dá `502` `mail_failed`, sem deixar o pedido para trás. `POST /v1/logout` apaga o token deste aparelho; `GET /v1/me` devolve `{email, used, quota, devices}`; `DELETE /v1/devices/<id>` tira outro aparelho. **Apagar a conta:** `POST /v1/account/delete` (com `{locale}` opcional) responde `202` e manda um link ao e-mail, que abre uma página com o e-mail da conta e o botão "Apagar tudo" (`POST /v1/account/delete/confirm`, uma vez, em 10 minutos, com os mesmos freios); o botão apaga a conta, os aparelhos e todas as cópias de uma vez, e os bytes por último; `DELETE /v1/account` não existe sem essa confirmação.
+Freios: 5 pedidos por hora por e-mail e 20 por hora por IP (`429` com `retry_after`); um segundo e-mail para a mesma pessoa em menos de 60 s também dá `429`, sem enviar nada. Um endereço que não é de e-mail dá `400` `bad_email`, e um e-mail que o servidor de e-mail não aceita dá `502` `mail_failed`, sem deixar o pedido para trás. `POST /v1/logout` apaga o token deste aparelho; `GET /v1/me` devolve `{email, used, quota, devices}` e o que 47.6 acrescenta; `DELETE /v1/devices/<id>` tira outro aparelho. **Apagar a conta:** `POST /v1/account/delete` (com `{locale}` opcional) responde `202` e manda um link ao e-mail, que abre uma página com o e-mail da conta e o botão "Apagar tudo" (`POST /v1/account/delete/confirm`, uma vez, em 10 minutos, com os mesmos freios); o botão apaga a conta, os aparelhos e todas as cópias de uma vez, e os bytes por último; `DELETE /v1/account` não existe sem essa confirmação.
 
 ### 27.4 As cópias
 
 - `PUT /v1/copies` envia o arquivo `.botloft` inteiro, em fluxo, com `Content-Length` e `X-Botloft-Sha256`. O servidor grava num arquivo temporário, confere o tamanho e o hash enquanto grava e só então o passa ao `CopyStore` e o torna a cópia mais nova; falha, corte ou hash diferente não deixam nada. Responde `201 {id, size, created}`. Recusa com `411` `length_required` (sem `Content-Length`), `413` `too_big` (acima de `max_copy_bytes`) ou `quota` (a conta não cabe, contando só o que fica depois de sair a mais antiga além de `keep`), `400` `bad_length` (o corpo não tem o tamanho dito) e `400` `bad_hash`. Depois de gravar uma cópia nova e só então, apaga as mais antigas além de `keep`.
-- `GET /v1/copies` lista `{copies: [{id, size, created}]}`, da mais nova para a mais antiga. `GET /v1/copies/<id>` baixa, com `Range` para retomar. `DELETE /v1/copies/<id>` apaga uma.
+- `GET /v1/copies` lista `{copies: [{id, size, created, device, key_id}]}`, da mais nova para a mais antiga (`device` e `key_id`, 47.5, vazios nas cópias com senha). `GET /v1/copies/<id>` baixa, com `Range` para retomar. `DELETE /v1/copies/<id>` apaga uma.
 - O servidor não abre o arquivo: não confere o lacre nem o manifesto. Se o cliente enviou lixo, a restauração falha no app com `not_a_backup` (14.2), sem mudar nada.
 - Erros vêm como `{reason, message}`; os `reason` são `unauthorized`, `not_found`, `bad_email`, `rate_limited`, `mail_failed`, `length_required`, `bad_length`, `bad_hash`, `too_big`, `quota`, `bad_range` (`416`) e `internal`. Um pedido de entrada vencido não é erro: a consulta devolve `{status: "expired"}`.
 
@@ -2715,7 +2716,7 @@ Configurações, "Conta e celular" (15.1) tem o bloco **Conta**, e "Cópia de se
 
 ### 27.9 Fora desta etapa
 
-Conversas, anexos e pastas de trabalho na nuvem, envio automático no Linux e no macOS (pede um cofre de senhas de cada sistema), retomar um envio, cópias só do que mudou, plano pago e cotas por plano, login por Google ou GitHub, recuperar uma senha de cópia perdida, e trocar o servidor sem perder as cópias. O celular (o relay pelo servidor, a conexão por QR e o PWA com aprovações e perguntas) usa esta conta e está na seção 28.
+Conversas, anexos e pastas de trabalho na nuvem, envio automático no Linux e no macOS (pede um cofre de senhas de cada sistema), retomar um envio, cópias só do que mudou, plano pago e cotas por plano, login por GitHub, recuperar uma senha de cópia perdida, e trocar o servidor sem perder as cópias. O celular (o relay pelo servidor, a conexão por QR e o PWA com aprovações e perguntas) usa esta conta e está na seção 28.
 
 ### 27.10 Envio automático
 
@@ -4495,3 +4496,97 @@ Um **assistente** é um agente (7) que não pertence a nenhuma equipe do dono. C
 - **Conversa nova:** o Claude Code guarda a conversa pela pasta (19), então cada conversa do agente começa de novo, com `--session-id` novo, e o chat ganha o aviso `fresh_start`. O chat, a memória, as rotinas, as tarefas, as chaves, as ferramentas, os logins e o acesso que ele tinha a outras equipes vão junto.
 - **O que muda em volta:** um chefe que sai deixa a equipe sem chefe (10.2); numa equipe em modo automático, ele passa ao modo `auto` (7.4). As ligações (10.4) com ele, as dele e as que o têm como alvo, vão junto, porque uma ligação a um agente vale onde ele estiver; uma que passaria a ligá-lo à própria equipe nova sai. Quando ele sai dos Assistentes, a crew escondida sai junto: as mensagens, tarefas e perguntas dela passam à equipe nova, e uma ligação com ela (o "Sempre a equipe" do chat grava assim) passa a ser com ele. O app recebe `bot.changed` antes de `crew.deleted` e segue o agente aberto.
 - **No app:** "Mover para…" no menu do agente (menos no Criador) abre "Mover <nome>", com os Assistentes (se ele ainda não é um) e as outras equipes do dono, cada uma com a marca e quantos agentes tem; a primeira vem marcada. O texto diz que a pasta vai junto, com a memória, que ele começa uma conversa nova e que, enquanto trabalha, não muda de lugar; para um chefe, a linha "<equipe> fica sem chefe". O chat continua aberto, no lugar novo (`MoveBot.tsx`).
+
+## 47. Conta obrigatória, Google e a chave das cópias
+
+Decidido com o dono em 2026-12-02 (ADR 0005). Muda 27.1 (a conta deixa de ser opcional no app de mesa), 27.9 (Google sai de "fora") e 27.10 (o envio automático deixa de pedir senha). Entra em fatias (47.10); o que uma fatia ainda não trouxe vale como em 27.
+
+### 47.1 O que muda
+
+Hoje um PC novo precisa de quatro passos para ter os agentes de volta: entrar, baixar a cópia, digitar a senha da cópia e reiniciar. Com esta seção:
+
+- **A conta é obrigatória no app de mesa.** O Botloft abre pedindo para entrar (47.7), por "Continuar com Google" ou pelo link no e-mail (27.3). Fica de fora o modo servidor (42) e quem deixa `[cloud] url` vazio.
+- **Entrar basta para ter os agentes de volta.** A cópia leve (14.2: equipes, agentes, configurações, rotinas, logos e a memória de cada um) sobe sozinha, e um PC novo a traz no primeiro login.
+- **O servidor continua sem conseguir abrir as cópias.** O login por link ou por Google passa pelo servidor, que por isso sempre poderia se passar pelo dono; a chave das cópias fica, então, onde ele não chega (47.2, 47.4).
+
+### 47.2 A chave das cópias
+
+- Cada conta tem **uma chave**: 32 bytes aleatórios, criados pelo primeiro computador que entra. O servidor guarda só o **`key_id`**: os 8 primeiros bytes do SHA-256 da chave, em 16 caracteres hexadecimais.
+- O `key_id` é gravado uma vez (`PUT /v1/keys`): o mesmo id de novo é aceito, outro dá `409` `key_exists`. Assim dois computadores que entram ao mesmo tempo nunca selam com chaves diferentes; o que perdeu a corrida busca a chave do que ganhou (47.4).
+- **Começar do zero** troca a chave só com o id atual em `replace`. As cópias antigas continuam seladas com a chave antiga, e o código de recuperação (que selava a antiga) e os pedidos em aberto saem.
+- Cada computador guarda a chave em `secrets\cloud.json`, junto do token (ACL do usuário, 13).
+- **Formato v2 do lacre** (14.2): `BOTLOFTBAK`, versão 2, o `key_id` e o nonce, e o mesmo STREAM XChaCha20-Poly1305 em pedaços de 64 KiB, com a chave direto, sem Argon2. Um `key_id` que não é o da chave dá `wrong_key` antes de abrir. A versão 1 (com senha) continua: é o arquivo `.botloft` salvo à mão e as cópias antigas da nuvem.
+
+### 47.3 Entrar com Google
+
+O próprio daemon faz o login no Google, no computador do dono, como um app de mesa (OAuth com loopback e PKCE, cliente do tipo "Desktop app"):
+
+1. O app chama `cloud.signin_google`; o daemon abre no navegador a página do Google com `redirect_uri` `http://127.0.0.1:<porta do daemon>/google/done`, `code_challenge` (S256), `state`, `prompt=select_account`, `access_type=online` e os escopos `openid email profile https://www.googleapis.com/auth/drive.appdata`.
+2. O Google volta ao daemon, que confere o `state` e troca o código (com o `code_verifier`) por um ID token e um token de acesso. O token de acesso só serve ao Drive (47.4) e não é guardado: vale uma hora e some.
+3. O daemon manda ao servidor **só o ID token**: `POST /v1/login/google {id_token, device_name}`.
+4. O servidor confere o token: assinatura RS256 com uma das chaves que o Google publica (`jwks_url`, guardadas por uma hora; um `kid` desconhecido busca de novo, no máximo uma vez por minuto), `iss` do Google, `aud` entre os `client_ids` de `[google]`, `exp` e `iat` com 5 minutos de folga, e `email_verified`. Falhou: `401` `bad_google`; e-mail não confirmado: `403` `email_unverified`; Google fora do ar sem chave guardada: `502` `google_down`; sem `[google]`: `404` `no_google`. Conta no freio de 20 por hora por IP de 27.3.
+5. A conta é a que essa pessoa do Google (`sub`, que fica mesmo se o e-mail dela mudar) usou antes; senão a do mesmo e-mail, que passa a aceitar Google também; senão uma nova. O nome do Google vira o nome da conta se ela não tem um (47.6). A resposta é a mesma de 27.3, na hora: `{status: "approved", token, device, email, created}`.
+
+O ID token não pode ser usado por outro app: o `aud` é o do Botloft. O escopo `drive.appdata` é **não sensível** para o Google (a pasta escondida do app, que a pessoa não vê no Drive), então o app não passa pela verificação de escopos sensíveis.
+
+### 47.4 Trazer a chave para um computador novo
+
+Na ordem em que o daemon tenta:
+
+1. **Google Drive.** Quem entrou com Google tem a chave na pasta escondida do app no próprio Drive (`appDataFolder`, arquivo `botloft-copy-key.json`: `{v: 1, key_id, key}`). O daemon a lê com o token de acesso do login e confere o `key_id`. O primeiro computador grava o arquivo ao criar a chave; um computador que a recebeu de outro jeito o grava de novo se ele sumiu. O Google guarda a chave e não as cópias; o servidor, as cópias e não a chave.
+2. **Outro computador da conta.** O novo cria um par P-256 só para isso e manda a chave pública (`POST /v1/keys/requests {public_key}`, 65 bytes não comprimidos em base64 url-safe). O servidor avisa os outros computadores da conta pelo relay (`{t: "key_request", id}`, 28.4), que também a leem em `GET /v1/keys/requests`. As duas telas mostram o mesmo **código de 6 dígitos**, tirado do SHA-256 da chave pública: se o servidor trocasse a chave pública, os códigos não bateriam. O dono confere e aprova; o computador antigo sela a chave da conta para a chave pública (ECDH, HKDF e AES-256-GCM, os mesmos de 28.3) e responde (`POST /v1/keys/requests/<id>/answer {sealed}`). O novo lê a resposta uma vez (`GET /v1/keys/requests/<id>`: `pending`, `answered` com `sealed`, `refused` ou `expired`). "Não fui eu" recusa (`DELETE`, que para quem pediu é desistir). Um pedido vive 10 minutos, um computador tem um aberto por vez, e são no máximo 10 por hora. O relay passa a ficar aberto em todo computador com conta, não só com celular.
+3. **O celular.** Ao conectar um celular (28.3), o computador manda a chave a ele pelo canal selado, e o celular aprova pedidos como um computador.
+4. **O código de recuperação.** 20 bytes aleatórios, mostrados em 8 grupos de 4 letras e números (base32). O daemon sela a chave com uma chave tirada do código (HKDF-SHA256) e o servidor guarda só o selado (`PUT /v1/keys/recovery {key_id, sealed}`, que só aceita o `key_id` atual: `409` `key_changed`). Num PC novo, `GET /v1/keys/recovery` e o código abrem a chave. O código tem 160 bits, então quem tem o selado não o adivinha. Aparece ao criar a conta pelo e-mail (dá para deixar para depois: vira um aviso no Início) e fica em Configurações → Conta para todos.
+5. **Começar do zero** (47.2), com um aviso de que as cópias antigas não abrem mais.
+
+### 47.5 Cópias automáticas
+
+- **Sempre ligadas** com conta e chave: a cada 15 minutos o daemon compara a impressão digital da cópia leve (27.10) e envia se mudou, no máximo uma vez por hora. Sem senha, sem cofre do sistema, sem "todo dia ou toda semana"; por isso funcionam também no Linux e no macOS.
+- Cada envio diz qual chave selou (`X-Botloft-Key: <key_id>`, `400` `bad_key` se não for um id), e o servidor guarda o nome do computador que mandou (`device`, o de então, que fica mesmo se o computador sair da conta). `GET /v1/copies` devolve `device` e `key_id` em cada cópia; uma cópia sem `key_id` é das antigas, com senha.
+- A senha do envio automático antigo sai do cofre depois do primeiro envio v2. As cópias antigas continuam na lista ("com senha") e abrem com a senha, como em 27.5.
+
+### 47.6 Perfil: nome e foto
+
+- A conta tem um **nome** (até 60 caracteres, sem caracteres de controle; vazio é sem nome) e uma **foto** (PNG, JPEG ou WebP, reconhecida pelos primeiros bytes, até 512 KB; o app manda uma PNG de 256 px). `PUT /v1/me/profile {name}`, `PUT /v1/me/photo` (os bytes), `DELETE /v1/me/photo` e `GET /v1/me/photo` (com `X-Content-Type-Options: nosniff`). Mudar é só dos computadores; ver, de todos os aparelhos da conta.
+- `GET /v1/me` passa a trazer `name`, `photo_at`, `google` (se entra com Google), `key_id`, `recovery` (se há código de recuperação) e `device` (este aparelho); o do celular traz `name` e `photo_at`.
+- No primeiro login com Google, sem foto na conta, o daemon baixa a foto do Google (só de `https://*.googleusercontent.com`), a reduz como os logos (43) e a envia. A foto não é selada: é um perfil, visto só pelos aparelhos da conta.
+- No app, a foto fica no círculo do pé do trilho (15.1), no lugar da inicial; o nome da conta vale mais que o do Windows. Em Configurações, a página **Conta** tem a foto e o nome, "Entra com" (Google ou e-mail), o código de recuperação, os computadores e o celular, "Sair" e "Apagar minha conta"; o **Celular** vira página própria. A foto chega ao app como data URL (a CSP não carrega imagem de fora).
+
+### 47.7 O portão
+
+- Ligado ao Botloft, sem conta e com `[cloud] url`, o app mostra só o portão: o mascote, "Continuar com Google" (o botão principal) e o e-mail com "Receber link". Sem internet: uma frase e "Tentar de novo". Depois de entrar uma vez, o Botloft abre sem rede.
+- Depois de entrar: a chave (47.4) e, se a conta tem cópia, os agentes. Neste computador sem agentes, a cópia mais nova volta sozinha ("Trazendo seus agentes…", baixar, abrir com a chave, confirmar e reiniciar, 14.2). Com agentes aqui, o dono escolhe: "Trazer os do <PC> (salvos em …)" ou "Manter os deste computador".
+- Na abertura com o Windows (15.2), a janela não fica escondida quando o portão precisa aparecer. Sair da conta ou apagá-la volta ao portão; os agentes do computador ficam.
+
+### 47.8 Privacidade
+
+- O servidor vê o e-mail, o nome e a foto, a pessoa do Google (`sub`), os aparelhos, o tamanho e a data das cópias e de qual computador vieram, e o `key_id`. Não vê a chave, o código de recuperação, o que há nas cópias nem o Drive.
+- O Google vê o login e a chave (na pasta escondida do app), não as cópias.
+- Quem controla o servidor pode apagar ou recusar cópias, e pode entrar como o dono; ainda assim não abre as cópias, e um pedido de chave que ele inventasse ou alterasse mostraria um código que não bate (47.4).
+- Quem acessa o e-mail do dono entra na conta e baixa as cópias, mas só abre com outro computador do dono, o celular, o Drive (se for a mesma conta do Google) ou o código de recuperação.
+
+### 47.9 No servidor
+
+Configuração nova, `[google]` em `cloud.toml`: `client_ids` (os clientes OAuth do app; ao menos um) e `jwks_url` (padrão `https://www.googleapis.com/oauth2/v3/certs`, só https). Migration `0006_account_key.sql`: em `accounts`, `name`, `photo`, `photo_type`, `photo_at`, `key_id`, `recovery` e `recovery_at`; a tabela `identities (provider, subject, account_id)`; em `copies`, `device` e `key_id`; e `key_requests`. Os `reason` novos: `no_google`, `bad_google`, `email_unverified`, `google_down`, `bad_key`, `key_exists`, `key_changed`, `request_expired` (`410`), `bad_photo` e `too_big` (foto).
+
+| Rota | Quem | O que faz |
+|---|---|---|
+| `POST /v1/login/google` | qualquer um | 47.3 |
+| `PUT /v1/me/profile`, `PUT`/`DELETE /v1/me/photo` | computador | 47.6 |
+| `GET /v1/me/photo` | aparelho da conta | 47.6 |
+| `PUT /v1/keys` | computador | o `key_id` (47.2) |
+| `GET`/`PUT`/`DELETE /v1/keys/recovery` | computador | 47.4 |
+| `GET`/`POST /v1/keys/requests`, `GET`/`DELETE /v1/keys/requests/<id>`, `POST /v1/keys/requests/<id>/answer` | computador | 47.4 |
+
+### 47.10 Marcos
+
+| Marco | O que entra | Teste | Feito |
+|---|---|---|---|
+| **A1** Servidor | 47.3 (servidor), 47.6 (servidor), `key_id`, código de recuperação, pedidos de chave, cópias com computador e chave | unidade; Google falso com chave RSA de teste: conta nova, mesma pessoa, mesmo e-mail, `aud`/`iss`/`exp`/assinatura/`kid` errados, e-mail não confirmado, freio; perfil; `key_id` gravado uma vez; recuperação só da chave atual; pedido do começo ao fim com o relay, recusa, prazo | sim |
+| **A2** Google no app | 47.3 no daemon e no app (botão no bloco Conta de hoje), Drive, a página de privacidade do site (o Google a pede na tela de consentimento) | o daemon contra o servidor no processo e um Google falso | não |
+| **A3** Chave e envio automático | 47.2 no daemon, lacre v2, 47.5, código de recuperação no app | segundo daemon abre com a chave; v1 com senha ainda abre | não |
+| **A4** Aprovação por outro PC | 47.4 item 2 nos dois lados, aviso no Início | dois daemons: código certo, chave trocada falha | não |
+| **A5** Perfil | 47.6 no daemon e no app | `FakeBotloft`; foto no trilho | não |
+| **A6** Portão | 47.7; o princípio 5 (1) e 27.1 mudam aqui | `FakeBotloft`; volta dos agentes num PC vazio | não |
+| **A7** Celular aprova | 47.4 item 3 | celular de teste | não |
+| **A8** No ar | cliente OAuth do Google, `[google]` na VPS, teste real (19) | Google de verdade, dois PCs de teste | não |

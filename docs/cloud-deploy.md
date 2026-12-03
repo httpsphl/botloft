@@ -148,6 +148,21 @@ docker compose run --rm cloud vapid-key --to /config/vapid-key   # imprime a cha
 
 Depois descomente `[push]` no `cloud.toml` (ou no `BOTLOFT_CLOUD_CONFIG`): `subject` (um `mailto:` ou `https:` seu), `vapid_key_file` (ou a variável `BOTLOFT_CLOUD_VAPID_KEY`, para o Coolify) e, se quiser, `allow_hosts`. O servidor só chama os serviços de push dos navegadores (Chrome, Firefox, Edge, Safari) e manda uma chamada **vazia** e assinada: o texto do aviso é o da própria página, e nada de bot, comando ou pergunta passa por Google, Apple ou Mozilla. Guarde a chave privada como guarda a senha do SMTP: quem a tem pode mandar avisos em nome do seu servidor. Trocá-la obriga cada celular a ligar os avisos de novo.
 
+## Entrar com Google (opcional)
+
+Sem isto só se entra pelo link no e-mail. Para "Continuar com Google" (spec 47.3):
+
+1. No Google Cloud, crie um projeto e configure a tela de consentimento (público externo, nome do app, e-mail de suporte, a página inicial e a de privacidade do site). Escopos: `openid`, `email`, `profile` e `.../auth/drive.appdata`, todos não sensíveis.
+2. Publique a tela ("Em produção"). Em teste, o Google só aceita os e-mails da lista de testadores e corta o acesso em 7 dias.
+3. Crie um cliente OAuth do tipo **App para computador** ("Desktop app"). O id dele vai no app (o segredo desse tipo de cliente não é segredo: vai dentro de todo app instalado, e o PKCE protege o login) e em `client_ids`:
+
+```toml
+[google]
+client_ids = ["1234-abc.apps.googleusercontent.com"]
+```
+
+O servidor não fala com o Google a não ser para buscar as chaves públicas que assinam os logins (`https://www.googleapis.com/oauth2/v3/certs`, uma vez por hora). Ele nunca vê a chave das cópias: quem entra com Google a guarda no próprio Drive.
+
 ## Fotos e arquivos do celular
 
 O celular manda fotos e arquivos aos agentes (spec 28.14) por este servidor. Cada arquivo chega selado com uma chave que só o celular e o computador têm, fica no mesmo lugar das cópias (`<conta>/files/<id>`, fora da cota delas) até o computador pegá-lo, e some depois disso ou em 2 horas. Não há nada a configurar; só confira que o proxy na frente (Caddy, Cloudflare) deixa passar envios de 20 MB.

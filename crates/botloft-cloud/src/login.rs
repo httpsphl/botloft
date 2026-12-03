@@ -205,7 +205,7 @@ pub(crate) fn client_address(
 
 /// The address as it is stored: trimmed, lower case, one `@`, a domain with a
 /// dot, and none of the characters that could break a header or a link.
-fn clean_email(raw: &str) -> Option<String> {
+pub(crate) fn clean_email(raw: &str) -> Option<String> {
     let email = raw.trim().to_lowercase();
     let (local, domain) = email.split_once('@')?;
     let bad = |c: char| c.is_whitespace() || c.is_control() || "<>()[]\\,;:\"@".contains(c);

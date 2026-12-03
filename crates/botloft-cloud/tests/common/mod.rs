@@ -9,12 +9,14 @@ use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::http::{Request, StatusCode, header};
 use botloft_cloud::{
-    AppState, Clock, Config, CopyStore, Db, Hub, Mailer, Outbox, Pusher, Releases, router,
+    AppState, Clock, Config, CopyStore, Db, GoogleKeys, Hub, Mailer, Outbox, Pusher, Releases,
+    router,
 };
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tower::ServiceExt;
 
+pub mod google;
 pub mod mobile;
 
 pub struct Server {
@@ -57,7 +59,26 @@ pub fn server_with(change: impl FnOnce(&mut Config)) -> Server {
     build(Outbox::default(), config, Pusher::off())
 }
 
+/// A server that takes Google sign-in from `google`'s tokens (spec 47.3).
+pub fn server_google(google: &google::FakeGoogle) -> Server {
+    let mut config = Config::for_tests();
+    config.google = Some(botloft_cloud::Google {
+        client_ids: vec![google::CLIENT.to_owned()],
+        jwks_url: "https://www.googleapis.com/oauth2/v3/certs".to_owned(),
+    });
+    build_with(
+        Outbox::default(),
+        config,
+        Pusher::off(),
+        GoogleKeys::fixed(&google.jwks()),
+    )
+}
+
 fn build(outbox: Outbox, config: Config, push: Pusher) -> Server {
+    build_with(outbox, config, push, GoogleKeys::default())
+}
+
+fn build_with(outbox: Outbox, config: Config, push: Pusher, google: GoogleKeys) -> Server {
     let clock = Clock::default();
     let store = CopyStore::memory();
     let state = AppState {
@@ -69,6 +90,7 @@ fn build(outbox: Outbox, config: Config, push: Pusher) -> Server {
         hub: Hub::default(),
         push,
         releases: Releases::new().expect("releases"),
+        google,
     };
     Server {
         app: router(state),
@@ -226,6 +248,31 @@ impl Server {
         let polled = self.get(&format!("/v1/login/{request}")).await.json();
         assert_eq!(polled["status"], "approved", "{polled}");
         polled["token"].as_str().expect("token").to_owned()
+    }
+}
+
+impl Server {
+    /// `POST /v1/login/google` with `token` from `address`.
+    pub async fn google_login(&self, token: &str, address: &str) -> Reply {
+        let request = Request::post("/v1/login/google")
+            .header(header::CONTENT_TYPE, "application/json")
+            .header("x-forwarded-for", address)
+            .body(Body::from(
+                json!({ "id_token": token, "device_name": "PC novo" }).to_string(),
+            ))
+            .expect("request");
+        self.send(request).await
+    }
+
+    /// Another device of the same account, past the gap between two e-mails.
+    pub async fn sign_in_again(&self, email: &str, address: &str) -> String {
+        self.clock.advance(61_000);
+        self.sign_in(email, address).await
+    }
+
+    /// The seconds since 1970 by the server's clock.
+    pub fn now_s(&self) -> i64 {
+        self.clock.now() / 1000
     }
 }
 
