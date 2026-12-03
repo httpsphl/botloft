@@ -158,9 +158,10 @@ impl Default for BotsConfig {
 
 /// The server of the account unless `[cloud] url` says another one (spec 27).
 pub const DEFAULT_CLOUD_URL: &str = "https://botloft.comitium.com.br";
-/// The Botloft app's Google client ("Desktop app", spec 47.3); empty until the
-/// project's client exists, which leaves Google sign-in off.
-pub const DEFAULT_GOOGLE_CLIENT_ID: &str = "";
+/// The Botloft app's Google client ("Desktop app" in the `botloft` Google
+/// Cloud project, spec 47.3). Public: it is in every sign-in address.
+pub const DEFAULT_GOOGLE_CLIENT_ID: &str =
+    "602143526579-oge1nqqsoi3i0t5tmnrv1cfqqcu7k332.apps.googleusercontent.com";
 /// The "secret" of that client: Google hands one to every desktop client, and
 /// it goes in every installed app, so it guards nothing; PKCE does. It comes
 /// in when Botloft is built (`BOTLOFT_GOOGLE_CLIENT_SECRET`, a secret of the
