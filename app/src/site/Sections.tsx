@@ -18,11 +18,10 @@ export function Facts({ t }: { t: SiteMessages }) {
 
 type StepKey = keyof SiteMessages["steps"]["items"];
 
-/** Each step with a mascot of its own, in the crew's colors. */
-/** Each step's mascot: an agent on its engine, Botloft itself, a crew's chief. */
+/** Each step's mascot: Botloft itself, an agent on its engine, a crew's chief. */
 const STEPS: readonly { key: StepKey; mascot: Omit<MascotProps, "size" | "mood"> }[] = [
-  { key: "engine", mascot: { color: "#5ec8ff", shape: "square" } },
   { key: "app", mascot: { color: "#ff7a59", brand: true } },
+  { key: "engine", mascot: { color: "#5ec8ff", shape: "square" } },
   { key: "crew", mascot: { color: "#4ade5c", shape: "star", wear: CROWNED } },
 ];
 

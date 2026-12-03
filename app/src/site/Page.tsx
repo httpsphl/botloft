@@ -6,6 +6,7 @@
 import { Code, Download } from "lucide-react";
 import { BOTLOFT_COLOR } from "../features/bots/mascotMood";
 import type { SiteMessages } from "../i18n/en/site";
+import { Also } from "./Also";
 import { Cards } from "./Cards";
 import { GetButtons, Languages } from "./Controls";
 import { HeroDemo } from "./demos/HeroDemo";
@@ -36,6 +37,7 @@ export function Page({ locale }: { locale: SiteLocale }) {
       <main id="content">
         <Hero t={t} />
         <Cards t={t} />
+        <Also t={t} />
         <Steps t={t} />
         <Engines t={t} />
         <Privacy t={t} />
