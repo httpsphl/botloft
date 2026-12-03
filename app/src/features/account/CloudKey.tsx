@@ -12,6 +12,7 @@ import { Callout } from "../../ui/Callout";
 import { Confirm } from "../../ui/Confirm";
 import { TextField } from "../../ui/Field";
 import { backupError } from "./backupError";
+import { KeyAsk } from "./KeyAsk";
 
 export function CloudKey({ status, refresh }: { status: CloudStatus; refresh(): Promise<void> }) {
   const t = useT().account.cloud;
@@ -70,6 +71,7 @@ export function CloudKey({ status, refresh }: { status: CloudStatus; refresh(): 
       {status.key === "missing" ? (
         <>
           <p className="text-ink-soft text-sm leading-relaxed">{k.missing}</p>
+          <KeyAsk onReady={() => void refresh()} />
           <form
             className="flex items-end gap-3"
             onSubmit={(event) => {

@@ -6,6 +6,7 @@ import {
   Archive,
   Bell,
   Bot,
+  CircleUserRound,
   DatabaseBackup,
   Gauge,
   Info,
@@ -45,6 +46,7 @@ import { ArchivedSettings } from "./ArchivedSettings";
 import { BackupSettings } from "./BackupSettings";
 import { GeneralSettings } from "./GeneralSettings";
 import { HistorySettings } from "./HistorySettings";
+import { PhoneSettings } from "./PhoneSettings";
 import { ServerSettings } from "./ServerSettings";
 import { type Page, plain, search, settingsIndex } from "./settingsIndex";
 import { UsageSettings } from "./UsageSettings";
@@ -85,7 +87,8 @@ const GROUPS: { id: GroupId; pages: { id: Page; icon: LucideIcon }[] }[] = [
   {
     id: "groupAccount",
     pages: [
-      { id: "account", icon: Smartphone },
+      { id: "account", icon: CircleUserRound },
+      { id: "phone", icon: Smartphone },
       { id: "server", icon: Server },
       { id: "about", icon: Info },
     ],
@@ -112,6 +115,7 @@ export function SettingsPage() {
     agents: s.agents,
     maker: t.maker.settings.title,
     account: s.account,
+    phone: s.phone,
     server: s.server,
     usage: s.usage,
     tools: s.tools,
@@ -224,6 +228,7 @@ export function SettingsPage() {
                 {page === "agents" && <AgentsSettings />}
                 {page === "maker" && <MakerSettings />}
                 {page === "account" && <AccountSettings />}
+                {page === "phone" && <PhoneSettings />}
                 {page === "server" && <ServerSettings />}
                 {page === "tools" && <ToolsPage />}
                 {page === "logins" && <LoginsPage />}

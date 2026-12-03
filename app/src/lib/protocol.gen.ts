@@ -2502,7 +2502,15 @@ key?: CloudKeyState,
  * The account keeps the key sealed with a recovery code (47.4), when
  * the server answered.
  */
-recovery?: boolean, };
+recovery?: boolean, 
+/**
+ * The account's name (spec 47.6), as last seen.
+ */
+name?: string, 
+/**
+ * Unix time in milliseconds of the account's picture, when it has one.
+ */
+photoAt?: number, };
 
 /**
  * `cloud.signin`: the e-mail the link goes to.
@@ -2554,6 +2562,80 @@ export type CloudRecoveryCode = { code: string, };
  * `cloud.recovery_use`: the code as the owner typed it.
  */
 export type CloudRecoveryUseParams = { code: string, };
+
+/**
+ * `cloud.key_ask`: this computer's request, and the code both screens show.
+ */
+export type CloudKeyAsk = { id: string, 
+/**
+ * Six digits.
+ */
+code: string, 
+/**
+ * Unix time in milliseconds.
+ */
+expiresAt: number, };
+
+/**
+ * Where this computer's request stands.
+ */
+export type CloudKeyAskState = "waiting" | "ready" | "refused" | "expired";
+
+/**
+ * `cloud.key_ask_check`
+ */
+export type CloudKeyAskCheck = { state: CloudKeyAskState, };
+
+/**
+ * Another computer of the account asking for the key.
+ */
+export type CloudKeyRequest = { id: string, 
+/**
+ * The name of the computer that asks.
+ */
+device: string, 
+/**
+ * The six digits its screen shows.
+ */
+code: string, 
+/**
+ * Unix time in milliseconds.
+ */
+createdAt: number, };
+
+/**
+ * `cloud.key_requests` and the notification of the same name.
+ */
+export type CloudKeyRequests = { requests: Array<CloudKeyRequest>, };
+
+/**
+ * `cloud.key_approve` and `cloud.key_refuse`: which request.
+ */
+export type CloudKeyRequestParams = { id: string, };
+
+/**
+ * `cloud.profile_set`: an empty name clears it.
+ */
+export type CloudProfileParams = { name: string, };
+
+/**
+ * `cloud.photo_set`: any picture; Botloft keeps a 256 px PNG of it.
+ */
+export type CloudPhotoParams = { image: LogoImage, };
+
+/**
+ * `cloud.photo`: the picture as a data URL, when there is one.
+ */
+export type CloudPhoto = { url?: string, };
+
+/**
+ * `cloud.profile`: the name or the picture changed.
+ */
+export type CloudProfile = { name?: string, 
+/**
+ * Unix time in milliseconds of the picture; absent without one.
+ */
+photoAt?: number, };
 
 /**
  * A copy the account keeps.
@@ -4348,6 +4430,16 @@ export interface RpcMethods {
   "cloud.recovery_create": { params: undefined; result: CloudRecoveryCode };
   "cloud.recovery_use": { params: CloudRecoveryUseParams; result: null };
   "cloud.key_reset": { params: undefined; result: null };
+  "cloud.key_ask": { params: undefined; result: CloudKeyAsk };
+  "cloud.key_ask_check": { params: undefined; result: CloudKeyAskCheck };
+  "cloud.key_ask_cancel": { params: undefined; result: null };
+  "cloud.key_requests": { params: undefined; result: CloudKeyRequests };
+  "cloud.key_approve": { params: CloudKeyRequestParams; result: null };
+  "cloud.key_refuse": { params: CloudKeyRequestParams; result: null };
+  "cloud.profile_set": { params: CloudProfileParams; result: null };
+  "cloud.photo_set": { params: CloudPhotoParams; result: null };
+  "cloud.photo_clear": { params: undefined; result: null };
+  "cloud.photo": { params: undefined; result: CloudPhoto };
   "cloud.copies": { params: undefined; result: CloudCopies };
   "cloud.download": { params: CloudCopyParams; result: CloudDownloaded };
   "cloud.delete": { params: CloudCopyParams; result: null };
@@ -4446,6 +4538,8 @@ export interface RpcNotifications {
   "cloud.progress": CloudProgress;
   "cloud.signin_expired": null;
   "cloud.signin_failed": CloudSigninFailed;
+  "cloud.key_requests": CloudKeyRequests;
+  "cloud.profile": CloudProfile;
   "autobackup.changed": AutoBackupStatus;
   "mobile.changed": MobileStatus;
   "mobile.pair_request": MobilePairRequest;

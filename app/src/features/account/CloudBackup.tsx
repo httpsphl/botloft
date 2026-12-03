@@ -1,6 +1,6 @@
 // Settings, "Backup": the copies in the cloud (spec 27, 47.5): they go up by
 // themselves, one can be sent now, and any can come back. They need the
-// account and its key, which are in "Account and phone".
+// account and its key, which are in "Account".
 
 import { useState } from "react";
 import { useT } from "../../i18n";

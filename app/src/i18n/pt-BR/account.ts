@@ -114,6 +114,21 @@ export const account: Messages["account"] = {
       wrong_key: "Esta cópia foi trancada com outra chave da sua conta, então não abre aqui.",
     } as Record<string, string>,
   },
+  profile: {
+    title: "Seu perfil",
+    name: "Seu nome",
+    save: "Salvar",
+    saved: "Salvo.",
+    photo: "Foto do perfil",
+    add: "Pôr uma foto",
+    change: "Trocar a foto",
+    remove: "Tirar",
+    failed: "Não deu para mudar o perfil",
+    reasons: {
+      bad_photo: "Não deu para ler essa imagem. Use PNG, JPEG ou WebP.",
+      offline: "Não deu para falar com a nuvem. Confira a conexão e tente de novo.",
+    } as Record<string, string>,
+  },
   cloud: {
     title: "Conta",
     noCloud: "As cópias na nuvem ainda não estão configuradas neste Botloft.",
@@ -173,6 +188,12 @@ export const account: Messages["account"] = {
       title: "A chave das suas cópias",
       missing:
         "Este computador ainda não tem a chave das suas cópias. Ela está no seu outro computador, no seu Google Drive se você entra com Google, e no seu código de recuperação.",
+      ask: "Aprovar no meu outro computador",
+      askShown:
+        "Abra o Botloft no seu outro computador e aprove o pedido lá. Ele mostra este código:",
+      askWait: "Esperando o outro computador…",
+      askRefused: "O outro computador recusou.",
+      askExpired: "Ninguém respondeu a tempo. Peça de novo.",
       codeLabel: "Código de recuperação",
       useCode: "Usar o código",
       using: "Abrindo…",
@@ -225,7 +246,7 @@ export const account: Messages["account"] = {
     title: "Celular",
     intro:
       "Aprove os pedidos dos seus agentes, responda às perguntas deles e converse com eles de qualquer lugar. Os arquivos ficam só neste computador.",
-    needAccount: "Entre na conta acima para usar o celular.",
+    needAccount: "Entre na sua conta, em Configurações, Conta, para usar o celular.",
     warning:
       "Quem estiver com um celular conectado e desbloqueado pode ler as conversas dos seus agentes, escrever para eles e permitir pedidos até você desconectá-lo. Um PIN no celular ajuda; você liga nele.",
     connect: "Conectar um celular",

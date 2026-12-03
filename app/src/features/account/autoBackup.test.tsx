@@ -27,7 +27,7 @@ vi.setConfig({ testTimeout: 20_000 });
 
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
 
-/** Settings, "Account and phone", signed in; `key` says whether this computer has it. */
+/** Settings, "Account", signed in; `key` says whether this computer has it. */
 async function signedIn(key: "ready" | "missing" = "ready") {
   const fake = new FakeBotloft();
   const ops = fake.addCrew("Ops");
@@ -38,7 +38,7 @@ async function signedIn(key: "ready" | "missing" = "ready") {
   fireEvent.click(await screen.findByRole("button", { name: /Ana Lima/ }));
   fireEvent.click(screen.getByRole("menuitem", { name: "Settings" }));
   const dialog = screen.getByRole("region", { name: "Settings" });
-  fireEvent.click(within(dialog).getByRole("tab", { name: "Account and phone" }));
+  fireEvent.click(within(dialog).getByRole("tab", { name: "Account" }));
   type(await within(dialog).findByLabelText("Your e-mail"), "ana@exemplo.com");
   fireEvent.click(within(dialog).getByRole("button", { name: "Send me the link" }));
   await within(dialog).findByText(/We sent a link/);
@@ -144,7 +144,7 @@ describe("the key of the copies", () => {
       await within(dialog).findByText(/This computer does not have the key of your copies yet/),
     ).toBeDefined();
     expect(within(dialog).queryByRole("button", { name: "Send a copy now" })).toBeNull();
-    fireEvent.click(within(dialog).getByRole("tab", { name: "Account and phone" }));
+    fireEvent.click(within(dialog).getByRole("tab", { name: "Account" }));
     fireEvent.click(
       await within(dialog).findByRole("button", { name: "Start over with a new key…" }),
     );

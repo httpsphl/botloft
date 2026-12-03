@@ -25,7 +25,7 @@ async function openBackup() {
   fireEvent.click(await screen.findByRole("button", { name: /Ana Lima/ }));
   fireEvent.click(screen.getByRole("menuitem", { name: "Settings" }));
   const dialog = screen.getByRole("region", { name: "Settings" });
-  fireEvent.click(within(dialog).getByRole("tab", { name: "Account and phone" }));
+  fireEvent.click(within(dialog).getByRole("tab", { name: "Account" }));
   return { fake, host, dialog };
 }
 
@@ -106,7 +106,7 @@ describe("the account and the copies in the cloud", () => {
     const upload = fake.calls.find((each) => each.method === "cloud.upload");
     expect(upload?.params).toBeUndefined();
     expect(await within(dialog).findByText(/PC da Ana · .* · 47 KB/)).toBeDefined();
-    tab(dialog, "Account and phone");
+    tab(dialog, "Account");
     expect(await within(dialog).findByText(/47 KB of 200 MB used/)).toBeDefined();
     tab(dialog, "History and copies");
 

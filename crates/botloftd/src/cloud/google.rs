@@ -198,6 +198,8 @@ pub async fn finish(
     if let Err(err) = cloud.ensure_key(&finish.secrets, drive).await {
         tracing::warn!("the copy key after a Google sign-in: {}", err.reason);
     }
+    // The Google picture, if the account has none yet (47.6).
+    super::google_photo::adopt(&server, &credentials.token, &tokens.id_token).await;
     let _ = finish.events.send(Event::CloudSignedIn(CloudSignedIn {
         email: approved.email.clone(),
     }));

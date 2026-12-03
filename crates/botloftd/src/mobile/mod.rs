@@ -133,8 +133,18 @@ impl Mobile {
     /// Whether the relay should be open: signed in, and a phone connected or
     /// being connected.
     pub(crate) fn wanted(&self, daemon: &Daemon) -> bool {
-        daemon.cloud.credentials(&daemon.paths.secrets()).is_some()
-            && (!self.phones(daemon).is_empty() || self.lock().pairing.is_some())
+        let Some(credentials) = daemon.cloud.credentials(&daemon.paths.secrets()) else {
+            return false;
+        };
+        // A computer with the account's key hears the others ask for it
+        // (spec 47.4); a server never answers them.
+        let answers_keys = credentials.copy_key().is_some() && !daemon.server;
+        answers_keys || self.phone_wanted(daemon)
+    }
+
+    /// A phone is connected, or being connected.
+    fn phone_wanted(&self, daemon: &Daemon) -> bool {
+        !self.phones(daemon).is_empty() || self.lock().pairing.is_some()
     }
 
     pub fn status(&self, daemon: &Daemon) -> MobileStatus {
@@ -147,7 +157,7 @@ impl Mobile {
         {
             state.pairing = None;
         }
-        let phones = self
+        let phones: Vec<MobilePhone> = self
             .phones(daemon)
             .into_iter()
             .map(|phone| MobilePhone {
@@ -166,8 +176,14 @@ impl Mobile {
                 code: joined.code.clone(),
             }),
         });
+        // The relay is the phones' only while there are any (it also carries
+        // the account's key requests, 47.4).
+        let for_phones = !phones.is_empty() || pending.is_some();
         MobileStatus {
-            relay: state.relay.unwrap_or(MobileRelay::Off),
+            relay: state
+                .relay
+                .filter(|_| for_phones)
+                .unwrap_or(MobileRelay::Off),
             phones,
             pending,
         }

@@ -48,6 +48,8 @@ pub(super) fn to_notification(event: &Event) -> Option<String> {
         Event::CloudProgress(progress) => note(notification::CLOUD_PROGRESS, progress),
         Event::CloudSigninExpired => note(notification::CLOUD_SIGNIN_EXPIRED, &()),
         Event::CloudSigninFailed(failed) => note(notification::CLOUD_SIGNIN_FAILED, failed),
+        Event::CloudKeyRequests(requests) => note(notification::CLOUD_KEY_REQUESTS, requests),
+        Event::CloudProfile(profile) => note(notification::CLOUD_PROFILE, profile),
         Event::AutoBackupChanged(status) => note(notification::AUTOBACKUP_CHANGED, status),
         Event::MobileChanged(status) => note(notification::MOBILE_CHANGED, status),
         Event::MobilePairRequest(request) => note(notification::MOBILE_PAIR_REQUEST, request),

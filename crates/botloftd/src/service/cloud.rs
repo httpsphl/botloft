@@ -83,6 +83,8 @@ pub fn status(daemon: &Daemon) -> ApiResult<CloudStatus> {
         google: daemon.cloud.settings.google.available() && !daemon.server,
         key: None,
         recovery: None,
+        name: None,
+        photo_at: None,
     };
     let Some(credentials) = daemon.cloud.credentials(&daemon.paths.secrets()) else {
         return Ok(status);
@@ -94,10 +96,13 @@ pub fn status(daemon: &Daemon) -> ApiResult<CloudStatus> {
     };
     match run(server.me(&credentials.token, STATUS_WAIT)) {
         Ok(me) => {
-            status.email = Some(me.email);
+            status.email = Some(me.email.clone());
             status.used = Some(me.used);
             status.quota = Some(me.quota);
             status.recovery = Some(me.recovery);
+            status.name = me.name.clone();
+            status.photo_at = me.photo_at;
+            super::cloud_profile::seen(daemon, &server, &credentials.token, &me);
             let here = credentials.copy_key();
             let ready = match (&me.key_id, here) {
                 (Some(id), Some(key)) => key.id() == *id,
@@ -110,6 +115,8 @@ pub fn status(daemon: &Daemon) -> ApiResult<CloudStatus> {
             } else {
                 CloudKeyState::Missing
             });
+            // With the key here, the relay hears the other computers (47.4).
+            daemon.mobile.wake();
         }
         // Revoked from another computer.
         Err(err) if err.reason == "unauthorized" => {
@@ -173,6 +180,7 @@ pub fn signout(daemon: &Daemon) {
         let _ = run(server.logout(&credentials.token));
     }
     daemon.cloud.forget(&daemon.paths.secrets());
+    crate::cloud::profile::forget(&daemon.paths.home);
     // The phones go with the account (spec 28.6).
     daemon.mobile.forget(daemon);
     // Without the account there is nowhere to send the copies.

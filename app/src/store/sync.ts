@@ -159,6 +159,10 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
   };
 
   const unsubscribeEvents = api.subscribe((event) => {
+    // The account's name is the owner's name on the rail (spec 47.6).
+    if (event.name === "cloud.profile") {
+      refreshStatus();
+    }
     const change = applyEvent(store.getState(), event);
     if (change) {
       store.setState(change);

@@ -22,6 +22,7 @@ export type Page =
   | "backup"
   | "archived"
   | "account"
+  | "phone"
   | "server"
   | "about";
 
@@ -107,7 +108,15 @@ export function settingsIndex(t: ReturnType<typeof useT>): Entry[] {
       t.account.cloud.auto.title,
     ),
     ...entry("archived", s.archived),
-    ...entry("account", t.account.cloud.title, t.account.mobile.title, t.account.mobile.connect),
+    ...entry(
+      "account",
+      t.account.cloud.title,
+      t.account.profile.title,
+      t.account.profile.name,
+      t.account.profile.photo,
+      t.account.cloud.key.title,
+    ),
+    ...entry("phone", t.account.mobile.title, t.account.mobile.connect),
     ...entry(
       "server",
       t.server.where.title,

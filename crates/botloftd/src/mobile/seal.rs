@@ -57,7 +57,7 @@ impl Keypair {
         &self.public
     }
 
-    fn shared(&self, theirs: &[u8]) -> Result<Vec<u8>, SealError> {
+    pub(crate) fn shared(&self, theirs: &[u8]) -> Result<Vec<u8>, SealError> {
         let theirs = PublicKey::from_sec1_bytes(theirs).map_err(|_| SealError::Key)?;
         let shared =
             p256::ecdh::diffie_hellman(self.secret.to_nonzero_scalar(), theirs.as_affine());

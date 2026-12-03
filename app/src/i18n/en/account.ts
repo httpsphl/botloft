@@ -117,6 +117,21 @@ export const account = {
       wrong_key: "This copy was locked with another key of your account, so it does not open here.",
     } as Record<string, string>,
   },
+  profile: {
+    title: "Your profile",
+    name: "Your name",
+    save: "Save",
+    saved: "Saved.",
+    photo: "Profile picture",
+    add: "Add a picture",
+    change: "Change picture",
+    remove: "Remove",
+    failed: "Could not change the profile",
+    reasons: {
+      bad_photo: "That picture could not be read. Use PNG, JPEG or WebP.",
+      offline: "Could not reach the cloud. Check your connection and try again.",
+    } as Record<string, string>,
+  },
   cloud: {
     title: "Account",
     noCloud: "Cloud copies are not set up in this Botloft yet.",
@@ -174,6 +189,12 @@ export const account = {
       title: "The key of your copies",
       missing:
         "This computer does not have the key of your copies yet. It is on your other computer, in your Google Drive if you sign in with Google, and in your recovery code.",
+      ask: "Approve on my other computer",
+      askShown:
+        "Open Botloft on your other computer and approve the request there. It shows this code:",
+      askWait: "Waiting for the other computer…",
+      askRefused: "The other computer said no.",
+      askExpired: "Nobody answered in time. Ask again.",
       codeLabel: "Recovery code",
       useCode: "Use the code",
       using: "Opening…",
@@ -226,7 +247,7 @@ export const account = {
     title: "Phone",
     intro:
       "Approve your agents' requests, answer their questions and talk with them from anywhere. Files stay only on this computer.",
-    needAccount: "Sign in to the account above to use the phone.",
+    needAccount: "Sign in to your account, in Settings, Account, to use the phone.",
     warning:
       "Whoever holds a connected phone, unlocked, can read your agents' conversations, write to them and allow requests until you disconnect it. A PIN on the phone helps; you can turn it on there.",
     connect: "Connect a phone",

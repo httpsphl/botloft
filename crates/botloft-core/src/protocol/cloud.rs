@@ -36,6 +36,14 @@ pub struct CloudStatus {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub recovery: Option<bool>,
+    /// The account's name (spec 47.6), as last seen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub name: Option<String>,
+    /// Unix time in milliseconds of the account's picture, when it has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub photo_at: Option<i64>,
 }
 
 /// Where this computer stands with the account's copy key (spec 47.4).
@@ -233,6 +241,8 @@ mod tests {
             google: false,
             key: None,
             recovery: None,
+            name: None,
+            photo_at: None,
         };
         let json = serde_json::to_value(&out).expect("json");
         assert!(json.get("email").is_none() && json.get("used").is_none());
