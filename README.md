@@ -56,9 +56,9 @@ pass work to each other, and you decide what they may do.
   </tr>
 </table>
 
-You need [Claude Code](https://code.claude.com/docs/en/setup) installed and signed in once with your
-own account: your agents run on your plan. Open Botloft and it sets itself up, with nothing to
-configure, and it updates itself. Every file is also on the
+Open Botloft and it sets itself up, with nothing to configure, and it updates itself. If
+[Claude Code](https://code.claude.com/docs/en/setup) is not on your computer yet, one click installs
+it; then you sign in once with your own Claude account, and your agents run on your plan. Every file is also on the
 [releases page](https://github.com/httpsphl/botloft/releases/latest); [Get started](#get-started)
 has the details for each system.
 
@@ -168,6 +168,13 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
   an older one back.
 - **They remember what was said.** Agents can search their own past conversations, and when an
   agent's turn fails, its crew's chief hears of it and can have it try again.
+- **Assistants of your own.** An agent doesn't need a crew: keep a personal assistant for your own
+  tasks, and move it into a crew later if you like.
+- **Who talks to whom.** The Connections page draws your agents as a map. Drag from one to another
+  to link them, and choose whether each link carries messages, files or both.
+- **A live checklist.** While an agent works, its task list shows each step and ticks it off as it
+  goes, like Claude Code's own.
+- **Crews your way.** Give each crew an icon, and run a crew with or without a chief.
 
 </details>
 
@@ -375,10 +382,7 @@ was checked.
 
 ## Get started
 
-1. Install [Claude Code](https://code.claude.com/docs/en/setup) and sign in once with your own
-   account. (Antigravity and Codex work the same way, with their own accounts; see
-   [Engines](#engines).)
-2. Download Botloft for your computer, from the [Download](#download) links or the
+1. Download Botloft for your computer, from the [Download](#download) links or the
    [latest release](https://github.com/httpsphl/botloft/releases/latest):
    - **Windows 10 or 11 (64-bit):** `Botloft_<version>_x64-setup.exe`. It installs for your Windows
      user only, with no administrator prompt. The installer is not code-signed yet, so Windows
@@ -391,7 +395,11 @@ was checked.
 
    The [code signing policy](docs/code-signing-policy.md) says how releases are made and how to
    check your download.
-3. Open Botloft. It sets itself up; there is nothing to configure.
+2. Open Botloft. It sets itself up; there is nothing to configure.
+3. If Claude Code is missing, click **Install Claude Code** on the welcome screen. A window runs
+   Claude Code's official installer and closes, and then Claude's sign-in opens: sign in once with
+   your own account. (You can also [install it by hand](https://code.claude.com/docs/en/setup).
+   Antigravity and Codex work with their own accounts; see [Engines](#engines).)
 4. Create your first crew and tell it what it is for, or ask the Maker for one.
 
 When a new version is out, an **Update available** button shows in the title bar.
