@@ -19,6 +19,7 @@ export function CardBlockView({
   disabled,
   chosen,
   act,
+  still = false,
   headingId,
 }: {
   block: CardBlock;
@@ -26,6 +27,8 @@ export function CardBlockView({
   /** The button or option the owner pressed on this version. */
   chosen: string | null;
   act(choice: CardAct): void;
+  /** A saved page (spec 48.6): no buttons nor form, nothing to press. */
+  still?: boolean | undefined;
   /** Where the document's contents scroll to, for a heading. */
   headingId?: string | undefined;
 }) {
@@ -37,7 +40,7 @@ export function CardBlockView({
     case "chart":
       return <CardChart chart={block} />;
     case "buttons":
-      return (
+      return still ? null : (
         <div className="flex flex-wrap gap-2">
           {block.buttons.map((button) => (
             <Button key={button.id} disabled={disabled} onClick={() => act({ button: button.id })}>
@@ -47,7 +50,7 @@ export function CardBlockView({
         </div>
       );
     case "form":
-      return (
+      return still ? null : (
         <CardForm
           fields={block.fields}
           submit={block.submit}
@@ -78,6 +81,7 @@ export function CardBlockView({
           items={block.items}
           disabled={disabled}
           chosen={chosen}
+          still={still}
           onChoose={(id) => act({ button: id })}
         />
       );

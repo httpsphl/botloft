@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 /// The bot's tool that shows a document; also the `tool` of a document's
 /// conversation-list line, which tells it from a card's.
 pub const SHOW_DOCUMENT_TOOL: &str = "show_document";
+/// Largest page `documents.pdf` prints, in bytes.
+pub const DOCUMENT_PDF_HTML_MAX: usize = 4 * 1024 * 1024;
 /// Most blocks in one document.
 pub const DOCUMENT_BLOCKS_MAX: usize = 60;
 /// Largest document, as JSON.
@@ -133,4 +135,32 @@ pub struct CardOption {
     /// The bot's pick; one at most.
     #[serde(default)]
     pub recommended: bool,
+}
+
+/// `documents.pdf`: the page of a document, as the app built it, to print.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct DocumentPdfParams {
+    /// A whole HTML page, at most [`DOCUMENT_PDF_HTML_MAX`] bytes.
+    pub html: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct DocumentPdf {
+    /// The PDF, base64.
+    pub data: String,
+}
+
+/// Most documents `documents.list` gives back.
+pub const DOCUMENTS_LIST_MAX: u32 = 50;
+
+/// `documents.list`: a bot's documents, newest first (spec 48.5).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct DocumentsListParams {
+    pub bot_id: crate::ids::BotId,
 }

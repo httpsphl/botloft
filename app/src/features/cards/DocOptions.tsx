@@ -14,12 +14,15 @@ export function DocOptions({
   items,
   disabled,
   chosen,
+  still = false,
   onChoose,
 }: {
   items: CardOption[];
   disabled: boolean;
   /** The id the owner chose on this version, if they did. */
   chosen: string | null;
+  /** A saved page: the owner's choice shows, with no button to press. */
+  still?: boolean;
   onChoose(id: string): void;
 }) {
   const t = useT().documents;
@@ -45,6 +48,11 @@ export function DocOptions({
                   {t.recommended}
                 </Badge>
               )}
+              {still && picked && (
+                <Badge tone="ok" icon={Check}>
+                  {t.chosen}
+                </Badge>
+              )}
             </header>
             {option.text && (
               <div className="mt-1.5 text-ink-soft text-sm">
@@ -53,7 +61,7 @@ export function DocOptions({
             )}
             <Points label={t.pros} lines={option.pros} sign="pro" />
             <Points label={t.cons} lines={option.cons} sign="con" />
-            {option.id !== undefined && (
+            {option.id !== undefined && !still && (
               <div className="mt-auto pt-3">
                 <Button
                   size="sm"

@@ -159,6 +159,8 @@ const ASIDE: &[&str] = &[
     method::USAGE_TOKENS,
     method::USAGE_COSTS,
     method::CHAT_SEARCH,
+    // It waits for a browser to start and print (spec 48.6).
+    method::DOCUMENTS_PDF,
     // It waits for the agent to stop and its folder to move (spec 46.8).
     method::BOTS_MOVE,
     // Reading the owner's whole history takes a while (spec 36.7).

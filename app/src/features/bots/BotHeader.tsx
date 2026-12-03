@@ -1,4 +1,5 @@
 import {
+  BookOpenText,
   Ellipsis,
   Files,
   Globe,
@@ -42,6 +43,8 @@ export function BotHeader({
   screensOpen,
   drawing,
   onToggleScreens,
+  documentsOpen,
+  onToggleDocuments,
 }: {
   bot: Bot;
   crew: Crew;
@@ -63,6 +66,9 @@ export function BotHeader({
   /** The bot is writing a screen (spec 22.5). */
   drawing: boolean;
   onToggleScreens(): void;
+  /** The bot's documents, or one of them, beside the chat (spec 48.5). */
+  documentsOpen: boolean;
+  onToggleDocuments(): void;
 }) {
   const t = useT();
   const words = t.bots.header;
@@ -174,6 +180,14 @@ export function BotHeader({
             />
           )}
         </span>
+        <Button
+          size="sm"
+          variant={documentsOpen ? "secondary" : "ghost"}
+          icon={BookOpenText}
+          label={documentsOpen ? t.documents.hide : t.documents.show}
+          aria-pressed={documentsOpen}
+          onClick={onToggleDocuments}
+        />
         <span className="relative">
           <Button
             size="sm"

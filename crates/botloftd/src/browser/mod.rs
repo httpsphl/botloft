@@ -16,6 +16,7 @@ mod lesson;
 mod moves;
 mod owner_open;
 mod page;
+mod pdf;
 mod program;
 mod read;
 mod rest;
@@ -144,6 +145,8 @@ pub struct Browsers {
     slots: Slots,
     starts: std::sync::atomic::AtomicU64,
     holds: std::sync::atomic::AtomicU64,
+    /// One document printed to PDF at a time (spec 48.6).
+    printing: tokio::sync::Mutex<()>,
 }
 
 impl Browsers {
@@ -162,6 +165,7 @@ impl Browsers {
             slots: Slots::default(),
             starts: std::sync::atomic::AtomicU64::new(1),
             holds: std::sync::atomic::AtomicU64::new(1),
+            printing: tokio::sync::Mutex::new(()),
         }
     }
 
