@@ -1,5 +1,5 @@
-// Settings, "Backup", the account block (spec 27.6): sign in with an e-mail
-// link, then send light copies to the cloud and bring them back.
+// Settings, "Backup", the account block (spec 27.6): sign in with Google or an
+// e-mail link (47.3), then send light copies to the cloud and bring them back.
 
 import { useT } from "../../i18n";
 import { CloudSignedIn } from "./CloudSignedIn";
@@ -8,7 +8,7 @@ import { useCloud } from "./useCloud";
 
 export function CloudAccount() {
   const t = useT().account.cloud;
-  const { status, refresh, expired, forgetExpired } = useCloud();
+  const { status, refresh, expired, forgetExpired, failure, forgetFailure } = useCloud();
   if (!status) {
     return null;
   }
@@ -24,6 +24,8 @@ export function CloudAccount() {
       refresh={refresh}
       expired={expired}
       forgetExpired={forgetExpired}
+      failure={failure}
+      forgetFailure={forgetFailure}
     />
   );
 }

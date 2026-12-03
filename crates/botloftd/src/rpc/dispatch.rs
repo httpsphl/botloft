@@ -130,6 +130,7 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::BACKUP_CANCEL => reply(backup::cancel(daemon).map(|()| Value::Null)),
         method::CLOUD_STATUS => reply(cloud::status(daemon)),
         method::CLOUD_SIGNIN => reply(cloud::signin(daemon, parse(params)?)),
+        method::CLOUD_SIGNIN_GOOGLE => reply(cloud::signin_google(daemon, parse(params)?)),
         method::CLOUD_SIGNIN_CANCEL => {
             cloud::signin_cancel(daemon);
             Ok(Value::Null)

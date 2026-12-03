@@ -4,6 +4,8 @@
 
 mod client;
 mod creds;
+pub(crate) mod google;
+pub(crate) mod google_page;
 mod pairing;
 pub(crate) mod signin;
 mod transfer;
@@ -16,6 +18,7 @@ use tokio::task::AbortHandle;
 
 pub use client::{Me, Server};
 pub use creds::Credentials;
+pub use google::GoogleSettings;
 pub use pairing::Seen;
 pub use transfer::{Progress, download, upload};
 
@@ -32,6 +35,8 @@ pub struct CloudSettings {
     pub auto_tick: Duration,
     /// How soon the phone relay tries again after losing the server.
     pub relay_retry: crate::mobile::Retry,
+    /// Signing in with Google (spec 47.3).
+    pub google: GoogleSettings,
 }
 
 impl Default for CloudSettings {
@@ -41,6 +46,7 @@ impl Default for CloudSettings {
             poll: Duration::from_secs(2),
             auto_tick: crate::autobackup::DEFAULT_TICK,
             relay_retry: crate::mobile::Retry::default(),
+            google: GoogleSettings::default(),
         }
     }
 }
@@ -52,6 +58,7 @@ impl CloudSettings {
             poll: Duration::from_millis(config.cloud.poll_ms),
             auto_tick: crate::autobackup::DEFAULT_TICK,
             relay_retry: crate::mobile::Retry::default(),
+            google: GoogleSettings::from_config(config),
         }
     }
 }
@@ -85,6 +92,22 @@ impl CloudError {
         }
     }
 
+    /// This Botloft has no Google client to sign in with (spec 47.3).
+    pub(crate) fn no_google() -> Self {
+        Self {
+            reason: "no_google",
+            message: "signing in with Google is not set up".to_owned(),
+        }
+    }
+
+    /// Google did not give the sign-in back.
+    pub(crate) fn google_failed(message: &str) -> Self {
+        Self {
+            reason: "google_failed",
+            message: message.to_owned(),
+        }
+    }
+
     pub(crate) fn other(message: String) -> Self {
         Self {
             reason: "cloud_error",
@@ -94,7 +117,7 @@ impl CloudError {
 
     /// The server's own `reason`; one this build does not know stays generic.
     pub(crate) fn from_server(reason: &str, message: String) -> Self {
-        const KNOWN: [&str; 14] = [
+        const KNOWN: [&str; 18] = [
             "unauthorized",
             "not_found",
             "bad_email",
@@ -109,6 +132,10 @@ impl CloudError {
             "wrong_device",
             "bad_pairing",
             "pair_expired",
+            "no_google",
+            "bad_google",
+            "email_unverified",
+            "google_down",
         ];
         Self {
             reason: KNOWN
@@ -131,6 +158,8 @@ impl std::fmt::Display for CloudError {
 pub struct Cloud {
     pub(crate) settings: CloudSettings,
     pending: Arc<Mutex<Option<AbortHandle>>>,
+    /// A sign-in waiting for Google to come back (spec 47.3).
+    google: Mutex<Option<google::GoogleFlow>>,
     /// One copy goes up at a time: a manual one and an automatic one share
     /// the folder the sealed file is made in.
     sending: Mutex<()>,
@@ -141,6 +170,7 @@ impl Cloud {
         Self {
             settings,
             pending: Arc::default(),
+            google: Mutex::new(None),
             sending: Mutex::new(()),
         }
     }
@@ -170,12 +200,14 @@ impl Cloud {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    /// A sign-in waits for the link.
+    /// A sign-in waits for the link, or for Google.
     pub fn is_pending(&self) -> bool {
-        self.pending
+        let by_mail = self
+            .pending
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .is_some()
+            .is_some();
+        by_mail || self.google_waiting()
     }
 
     pub fn cancel_signin(&self) {
@@ -187,5 +219,12 @@ impl Cloud {
         {
             handle.abort();
         }
+        self.google_flow().take();
+    }
+
+    fn google_flow(&self) -> std::sync::MutexGuard<'_, Option<google::GoogleFlow>> {
+        self.google
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 }

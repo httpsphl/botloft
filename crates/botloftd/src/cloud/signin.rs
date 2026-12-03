@@ -21,7 +21,7 @@ pub struct Signin {
 }
 
 /// The name of this computer, for the list of devices.
-fn device_name() -> String {
+pub(super) fn device_name() -> String {
     crate::platform::computer_name().unwrap_or_else(|| "Botloft".to_owned())
 }
 

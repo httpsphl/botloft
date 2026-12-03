@@ -188,6 +188,8 @@ max_open = 4
 [cloud]                       # conta e cópias na nuvem (seção 27)
 url = "https://botloft.comitium.com.br"  # o servidor da conta; vazio = sem servidor, e a conta fica desligada
 poll_ms = 2000               # de quanto em quanto um pedido de entrada vê se o link foi aberto
+google_client_id = ""        # o cliente OAuth "Desktop app" do Botloft (47.3); vazio desliga o Google
+google_client_secret = ""    # o "segredo" desse cliente, que vai em todo app instalado e não guarda nada
 
 [tasks]
 max_hops = 4
@@ -2675,9 +2677,10 @@ Só o daemon fala com o servidor; o app nunca vê o token. O cliente (`reqwest` 
 
 | Método | O que faz |
 |---|---|
-| `cloud.status` | `{url, signedIn, email?, used?, quota?, pending}`; `used` e `quota` vêm do servidor e faltam se ele não responde em 5 s (a tela ainda mostra quem entrou) |
+| `cloud.status` | `{url, signedIn, email?, used?, quota?, pending, google}` (`google`: este Botloft entra com Google, 47.3); `used` e `quota` vêm do servidor e faltam se ele não responde em 5 s (a tela ainda mostra quem entrou) |
 | `cloud.signin {email, locale?}` | começa o pedido (27.3) e devolve `{wait}`; o resto acontece em segundo plano. `locale` é o idioma do app, para o e-mail; sem ele vale o do `session.hello` |
-| `cloud.signin_cancel` | desiste do pedido |
+| `cloud.signin_google {locale?}` | a página do Google para o app abrir, `{url}` (47.3); o resto acontece quando o Google devolve o navegador ao daemon |
+| `cloud.signin_cancel` | desiste do pedido, por e-mail ou pelo Google |
 | `cloud.signout` | `POST /v1/logout` (se não conseguir, apaga o token local do mesmo jeito) |
 | `cloud.upload {passphrase}` | `backup.export` com `scope: "light"` (14.2), numa pasta própria (`cloud-upload`, para não trocar um arquivo completo que o dono ainda não salvou), e envia; o arquivo selado não fica no disco depois. Devolve `{id, size, created}` |
 | `cloud.copies` | a lista de 27.4 |
@@ -2685,7 +2688,7 @@ Só o daemon fala com o servidor; o app nunca vê o token. O cliente (`reqwest` 
 | `cloud.delete {id}` | apaga uma cópia |
 | `cloud.delete_account` | pede o link de apagar a conta (27.3) |
 
-Notificações: `cloud.signed_in {email}`, `cloud.progress {direction, sent, total}` (`upload` ou `download`, no máximo a cada 100 ms) e `cloud.signin_expired` (o link venceu ou o servidor o recusou). Erros que o dono resolve levam `reason` (20.8): os de 27.4 mais `no_server` (sem endereço, ou um que não é https), `offline`, `not_signed_in`, `signed_out` (o servidor recusou o token: outro computador o tirou da conta, e este esquece a entrada) e `short_passphrase`. O envio de uma cópia que falhou recomeça do início (retomar o envio fica para depois). Nunca se loga e-mail, token nem endereço de cópia em `info`.
+Notificações: `cloud.signed_in {email}`, `cloud.progress {direction, sent, total}` (`upload` ou `download`, no máximo a cada 100 ms), `cloud.signin_expired` (o link venceu ou o servidor o recusou) e `cloud.signin_failed {reason}` (um login com Google que não terminou na conta, 47.3). Erros que o dono resolve levam `reason` (20.8): os de 27.4 mais `no_server` (sem endereço, ou um que não é https), `offline`, `not_signed_in`, `signed_out` (o servidor recusou o token: outro computador o tirou da conta, e este esquece a entrada) e `short_passphrase`. O envio de uma cópia que falhou recomeça do início (retomar o envio fica para depois). Nunca se loga e-mail, token nem endereço de cópia em `info`.
 
 ### 27.6 No app
 
@@ -4527,6 +4530,10 @@ O próprio daemon faz o login no Google, no computador do dono, como um app de m
 4. O servidor confere o token: assinatura RS256 com uma das chaves que o Google publica (`jwks_url`, guardadas por uma hora; um `kid` desconhecido busca de novo, no máximo uma vez por minuto), `iss` do Google, `aud` entre os `client_ids` de `[google]`, `exp` e `iat` com 5 minutos de folga, e `email_verified`. Falhou: `401` `bad_google`; e-mail não confirmado: `403` `email_unverified`; Google fora do ar sem chave guardada: `502` `google_down`; sem `[google]`: `404` `no_google`. Conta no freio de 20 por hora por IP de 27.3.
 5. A conta é a que essa pessoa do Google (`sub`, que fica mesmo se o e-mail dela mudar) usou antes; senão a do mesmo e-mail, que passa a aceitar Google também; senão uma nova. O nome do Google vira o nome da conta se ela não tem um (47.6). A resposta é a mesma de 27.3, na hora: `{status: "approved", token, device, email, created}`.
 
+A volta do Google (`GET /google/done?state&code`, ou `error`) só vale para o `state` do login em andamento, uma vez e por 10 minutos; ela responde uma página sem script (`Content-Security-Policy: default-src 'none'`) no idioma do app: "Pronto, pode fechar esta aba", "Login cancelado" (`error=access_denied`, `cloud.signin_failed` com `google_refused`), "Não deu para entrar" (`google_failed`, `offline` ou o `reason` do servidor) ou "Este login não vale mais". O cliente do Google fica em `[cloud] google_client_id` e `google_client_secret` (6); vazio, o Google não aparece (`cloud.status.google` falso, `cloud.signin_google` dá `no_google`), e no modo servidor também não, porque o Google voltaria ao computador do dono e não ao servidor.
+
+No app, o bloco Conta (27.6) mostra "Continuar com Google" acima do e-mail ("Ou receba um link de entrada por e-mail"). O clique abre a página no navegador e o bloco diz "Termine o login na página do Google, no seu navegador", com "Abrir a página de novo" e "Cancelar"; uma falha diz o porquê, e os dois caminhos voltam.
+
 O ID token não pode ser usado por outro app: o `aud` é o do Botloft. O escopo `drive.appdata` é **não sensível** para o Google (a pasta escondida do app, que a pessoa não vê no Drive), então o app não passa pela verificação de escopos sensíveis.
 
 ### 47.4 Trazer a chave para um computador novo
@@ -4583,10 +4590,10 @@ Configuração nova, `[google]` em `cloud.toml`: `client_ids` (os clientes OAuth
 | Marco | O que entra | Teste | Feito |
 |---|---|---|---|
 | **A1** Servidor | 47.3 (servidor), 47.6 (servidor), `key_id`, código de recuperação, pedidos de chave, cópias com computador e chave | unidade; Google falso com chave RSA de teste: conta nova, mesma pessoa, mesmo e-mail, `aud`/`iss`/`exp`/assinatura/`kid` errados, e-mail não confirmado, freio; perfil; `key_id` gravado uma vez; recuperação só da chave atual; pedido do começo ao fim com o relay, recusa, prazo | sim |
-| **A2** Google no app | 47.3 no daemon e no app (botão no bloco Conta de hoje), Drive, a página de privacidade do site (o Google a pede na tela de consentimento) | o daemon contra o servidor no processo e um Google falso | não |
-| **A3** Chave e envio automático | 47.2 no daemon, lacre v2, 47.5, código de recuperação no app | segundo daemon abre com a chave; v1 com senha ainda abre | não |
+| **A2** Google no app | 47.3 no daemon e no app (botão no bloco Conta de hoje) | o daemon contra o servidor no processo e um Google falso (página de tokens que confere o PKCE): entrar, `access_denied`, código falso, `state` de outro, sem cliente; o bloco com o `FakeBotloft` | sim |
+| **A3** Chave e envio automático | 47.2 no daemon, lacre v2, o Drive (47.4 item 1), 47.5, código de recuperação no app | segundo daemon abre com a chave; v1 com senha ainda abre | não |
 | **A4** Aprovação por outro PC | 47.4 item 2 nos dois lados, aviso no Início | dois daemons: código certo, chave trocada falha | não |
 | **A5** Perfil | 47.6 no daemon e no app | `FakeBotloft`; foto no trilho | não |
 | **A6** Portão | 47.7; o princípio 5 (1) e 27.1 mudam aqui | `FakeBotloft`; volta dos agentes num PC vazio | não |
 | **A7** Celular aprova | 47.4 item 3 | celular de teste | não |
-| **A8** No ar | cliente OAuth do Google, `[google]` na VPS, teste real (19) | Google de verdade, dois PCs de teste | não |
+| **A8** No ar | a página de privacidade do site (o Google a pede na tela de consentimento; texto revisado pelo dono), cliente OAuth do Google e o id dele no app, `[google]` na VPS, teste real (19) | Google de verdade, dois PCs de teste | não |

@@ -124,6 +124,11 @@ export const account: Messages["account"] = {
     linkWaiting:
       "Enviamos um link para você. Abra o e-mail, aperte o botão que está lá e volte aqui.",
     resend: "Enviar de novo",
+    google: "Continuar com Google",
+    orEmail: "Ou receba um link de entrada por e-mail:",
+    googleWaiting:
+      "Termine o login na página do Google, no seu navegador. O Botloft percebe sozinho.",
+    googleOpenAgain: "Abrir a página de novo",
     cancel: "Cancelar",
     expired: "O link venceu. Peça outro.",
     signedInAs: (email: string) => `Conectado como ${email}`,
@@ -186,6 +191,12 @@ export const account: Messages["account"] = {
       not_found: "Essa cópia não está mais lá.",
       bad_hash: "A cópia se danificou no caminho. Tente de novo.",
       cloud_error: "Algo deu errado com a nuvem. Tente de novo daqui a pouco.",
+      no_google: "Entrar com Google não está disponível neste Botloft.",
+      google_refused: "O login foi cancelado na página do Google.",
+      google_failed: "O Google não terminou o login. Tente de novo.",
+      bad_google: "O Google não confirmou este login. Tente de novo.",
+      email_unverified: "Esta conta do Google não tem e-mail confirmado.",
+      google_down: "Não deu para falar com o Google. Tente de novo daqui a pouco.",
       no_keystore: "Este computador não tem onde guardar a senha com segurança.",
       no_passphrase:
         "A senha sumiu deste computador, então as cópias automáticas pararam. Ligue de novo.",

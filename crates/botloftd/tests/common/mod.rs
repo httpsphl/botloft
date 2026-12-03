@@ -10,6 +10,7 @@ pub mod context;
 pub mod conversations;
 #[cfg(windows)]
 pub mod desktop;
+pub mod google;
 pub mod maker;
 pub mod mcp;
 pub mod mobile;
@@ -248,6 +249,36 @@ impl TestDaemon {
             ..Default::default()
         };
         Self::launch_with(false, APPROVAL_WAIT, cloud, secrets, false).await
+    }
+
+    /// Server only, with an account server and a Google whose token address
+    /// is `token_url` (spec 47.3).
+    pub async fn start_with_google(url: &str, token_url: &str) -> Self {
+        let cloud = botloftd::cloud::CloudSettings {
+            url: url.to_owned(),
+            poll: Duration::from_millis(50),
+            relay_retry: fast_retry(),
+            google: botloftd::cloud::GoogleSettings {
+                client_id: google::CLIENT.to_owned(),
+                client_secret: "not-a-secret".to_owned(),
+                token_url: token_url.to_owned(),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        Self::launch_with(
+            false,
+            APPROVAL_WAIT,
+            cloud,
+            Arc::new(MemorySecrets::new()),
+            false,
+        )
+        .await
+    }
+
+    /// The daemon's own address, as a browser reaches it.
+    pub fn http(&self) -> String {
+        format!("http://{}", self.addr)
     }
 
     /// Server, supervisor and courier, with an account server to talk to.
