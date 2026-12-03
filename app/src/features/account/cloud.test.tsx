@@ -1,7 +1,6 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
-import { FAKE_PASSPHRASE } from "../../lib/fakeBackup";
 import {
   expireFakeCloudLink,
   failFakeGoogle,
@@ -44,12 +43,8 @@ async function signIn(fake: FakeBotloft, dialog: HTMLElement) {
 const tab = (dialog: HTMLElement, name: string) =>
   fireEvent.click(within(dialog).getByRole("tab", { name }));
 
-/** Types the passphrase twice in the cloud block, the first pair of fields. */
+/** Sends a copy now: it is sealed with the account's key, no passphrase. */
 function sendCopy(dialog: HTMLElement) {
-  const [first] = within(dialog).getAllByLabelText("Passphrase");
-  const [again] = within(dialog).getAllByLabelText("Passphrase again");
-  type(first as HTMLElement, "correct horse");
-  type(again as HTMLElement, "correct horse");
   fireEvent.click(within(dialog).getByRole("button", { name: "Send a copy now" }));
 }
 
@@ -100,7 +95,7 @@ describe("the account and the copies in the cloud", () => {
     expect(within(dialog).getByRole("button", { name: "Send me the link" })).toBeDefined();
   });
 
-  test("a copy goes up, is listed, and comes back with its passphrase as a light one", async () => {
+  test("a copy goes up, is listed, and comes back with the account's key as a light one", async () => {
     const { fake, host, dialog } = await openBackup();
     await signIn(fake, dialog);
     tab(dialog, "History and copies");
@@ -109,17 +104,15 @@ describe("the account and the copies in the cloud", () => {
     sendCopy(dialog);
     expect(await within(dialog).findByText("Copy sent (47 KB).")).toBeDefined();
     const upload = fake.calls.find((each) => each.method === "cloud.upload");
-    expect(upload?.params).toEqual({ passphrase: "correct horse" });
-    expect(await within(dialog).findByText(/47 KB$/)).toBeDefined();
+    expect(upload?.params).toBeUndefined();
+    expect(await within(dialog).findByText(/PC da Ana · .* · 47 KB/)).toBeDefined();
     tab(dialog, "Account and phone");
     expect(await within(dialog).findByText(/47 KB of 200 MB used/)).toBeDefined();
     tab(dialog, "History and copies");
 
     fireEvent.click(await within(dialog).findByRole("button", { name: "Restore" }));
-    const field = await within(dialog).findByLabelText("The copy's passphrase");
-    type(field, FAKE_PASSPHRASE);
-    fireEvent.click(within(dialog).getByRole("button", { name: "Open" }));
     expect(await within(dialog).findByText("Ops: 2 agents")).toBeDefined();
+    expect(within(dialog).queryByLabelText("The copy's passphrase")).toBeNull();
     expect(within(dialog).getByText(/The chats and files are not in it/)).toBeDefined();
     fireEvent.click(within(dialog).getByRole("button", { name: "Restore and restart" }));
     await waitFor(() => expect(host.installs).toContain("restart"));

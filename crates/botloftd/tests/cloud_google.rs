@@ -47,7 +47,7 @@ async fn google_page(app: &mut common::Client) -> Url {
 async fn the_owner_signs_in_with_google_and_the_server_gets_only_the_id_token() {
     let google = FakeGoogle::start().await;
     let cloud = cloud_server_google(&google.jwks()).await;
-    let t = TestDaemon::start_with_google(&cloud.url, &google.token_url).await;
+    let t = TestDaemon::start_with_google(&cloud.url, &google.base).await;
     let mut app = t.session().await;
 
     let status = app.call("cloud.status", Value::Null).await.expect("status");
@@ -87,7 +87,7 @@ async fn the_owner_signs_in_with_google_and_the_server_gets_only_the_id_token() 
 async fn a_no_on_googles_page_or_a_bad_code_ends_without_an_account() {
     let google = FakeGoogle::start().await;
     let cloud = cloud_server_google(&google.jwks()).await;
-    let t = TestDaemon::start_with_google(&cloud.url, &google.token_url).await;
+    let t = TestDaemon::start_with_google(&cloud.url, &google.base).await;
     let mut app = t.session().await;
 
     let page = google_page(&mut app).await;

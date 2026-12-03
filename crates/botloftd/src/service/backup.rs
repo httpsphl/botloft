@@ -7,7 +7,8 @@ use botloft_core::protocol::{
 use tracing::info;
 
 use super::{ApiError, ApiResult};
-use crate::backup::{export, restore, seal::SealError};
+use crate::backup::seal::{Lock, SealError, SealedWith, sealed_with};
+use crate::backup::{export, restore};
 use crate::state::Daemon;
 
 /// A problem the owner can fix, with a `reason` the app words (spec 20.8).
@@ -18,6 +19,9 @@ pub(crate) fn api(err: SealError) -> ApiError {
         SealError::Newer => "newer_backup",
         SealError::WrongPassphrase => "wrong_passphrase",
         SealError::ShortPassphrase => "short_passphrase",
+        SealError::NeedsKey => "needs_key",
+        SealError::NeedsPassphrase => "needs_passphrase",
+        SealError::WrongKey => "wrong_key",
     };
     ApiError::Rule {
         reason,
@@ -28,7 +32,8 @@ pub(crate) fn api(err: SealError) -> ApiError {
 /// `backup.export`: seals a backup and says where it is.
 pub fn export(daemon: &Daemon, params: BackupExportParams) -> ApiResult<BackupExported> {
     let scope = params.scope.unwrap_or_default();
-    let exported = export::export(daemon, &params.passphrase, scope).map_err(api)?;
+    let exported =
+        export::export(daemon, Lock::Passphrase(&params.passphrase), scope).map_err(api)?;
     info!(bytes = exported.size, "backup exported");
     Ok(exported)
 }
@@ -43,7 +48,29 @@ pub fn stage(daemon: &Daemon, params: BackupStageParams) -> ApiResult<BackupMani
             params.path
         )));
     }
-    restore::stage(&daemon.paths, file, &params.passphrase).map_err(api)
+    // A cloud copy of the account's key opens with it; any other with the
+    // passphrase the owner typed (spec 47.2).
+    let header = std::fs::File::open(file)
+        .map_err(SealError::Io)
+        .and_then(|mut opened| sealed_with(&mut opened))
+        .map_err(api)?;
+    let key = match header {
+        SealedWith::Key(id) => Some(
+            daemon
+                .cloud
+                .credentials(&daemon.paths.secrets())
+                .and_then(|credentials| credentials.copy_key())
+                .filter(|key| key.id() == id)
+                .ok_or_else(|| api(SealError::WrongKey))?,
+        ),
+        SealedWith::Passphrase => None,
+    };
+    let lock = match (&key, params.passphrase.as_deref()) {
+        (Some(key), _) => Lock::Key(key),
+        (None, Some(passphrase)) => Lock::Passphrase(passphrase),
+        (None, None) => return Err(api(SealError::NeedsPassphrase)),
+    };
+    restore::stage(&daemon.paths, file, lock).map_err(api)
 }
 
 /// `backup.confirm`: the staged backup replaces everything when Botloft

@@ -1,8 +1,21 @@
-import { act, cleanup, configure, fireEvent, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  configure,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
 import { fakeAutoBackupSent, setFakeAutoBackup } from "../../lib/fakeAutoBackup";
-import { openFakeCloudLink } from "../../lib/fakeCloud";
+import {
+  addFakeCloudCopy,
+  FAKE_RECOVERY_CODE,
+  openFakeCloudLink,
+  setFakeCloudKey,
+} from "../../lib/fakeCloud";
 import { FakeHost } from "../../lib/fakeHost";
 import { crewOpened, renderApp } from "../../test/app";
 
@@ -14,11 +27,12 @@ vi.setConfig({ testTimeout: 20_000 });
 
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
 
-/** Settings, Backup, signed in to the account. */
-async function signedIn() {
+/** Settings, "Account and phone", signed in; `key` says whether this computer has it. */
+async function signedIn(key: "ready" | "missing" = "ready") {
   const fake = new FakeBotloft();
   const ops = fake.addCrew("Ops");
   fake.addBot(ops.id, "Scout");
+  setFakeCloudKey(fake, key);
   renderApp(fake, new FakeHost());
   await crewOpened("Ops");
   fireEvent.click(await screen.findByRole("button", { name: /Ana Lima/ }));
@@ -30,70 +44,35 @@ async function signedIn() {
   await within(dialog).findByText(/We sent a link/);
   act(() => openFakeCloudLink(fake));
   await within(dialog).findByText("Signed in as ana@exemplo.com");
-  fireEvent.click(within(dialog).getByRole("tab", { name: "History and copies" }));
-  // The block asks the daemon for its status, so it is there a moment later.
-  await within(dialog).findByText("Automatic copies");
   return { fake, dialog };
 }
 
-/** The passphrase fields of the automatic block: the second pair, after the upload's. */
-function typePassphrase(dialog: HTMLElement, value: string) {
-  const first = within(dialog).getAllByLabelText("Passphrase")[1] as HTMLElement;
-  const again = within(dialog).getAllByLabelText("Passphrase again")[1] as HTMLElement;
-  type(first, value);
-  type(again, value);
-}
+const history = (dialog: HTMLElement) =>
+  fireEvent.click(within(dialog).getByRole("tab", { name: "History and copies" }));
 
 const calls = (fake: FakeBotloft, method: string) =>
   fake.calls.filter((call) => call.method === method);
 
-describe("automatic copies", () => {
-  test("it is off until the owner turns it on with a passphrase and how often", async () => {
+describe("copies that go up by themselves", () => {
+  test("they are on with the account, show the last copy and send one now without a passphrase", async () => {
     const { fake, dialog } = await signedIn();
-    expect(await within(dialog).findByText("Automatic copies")).toBeDefined();
-    const turnOn = within(dialog).getByRole("button", { name: "Turn on" });
-    expect(turnOn).toHaveProperty("disabled", true);
-
-    typePassphrase(dialog, "correct horse");
-    expect(turnOn).toHaveProperty("disabled", false);
-    fireEvent.click(within(dialog).getByRole("button", { name: "How often: Every day" }));
-    fireEvent.click(await screen.findByRole("option", { name: "Every week" }));
-    fireEvent.click(turnOn);
-
+    history(dialog);
     expect(
-      await within(dialog).findByText("On: a copy every week, if something changed."),
+      await within(dialog).findByText(
+        "On: a copy goes up when something changed, at most once an hour.",
+      ),
     ).toBeDefined();
-    expect(calls(fake, "autobackup.enable").at(-1)?.params).toEqual({
-      passphrase: "correct horse",
-      every: "weekly",
-    });
-    // The passphrase is not kept on the screen once it is on.
-    expect(within(dialog).queryByRole("button", { name: "Turn on" })).toBeNull();
-  });
+    expect(await within(dialog).findByText(/No copy sent yet\./)).toBeDefined();
 
-  test("it shows the last copy, the next look and changes how often", async () => {
-    const { fake, dialog } = await signedIn();
-    typePassphrase(dialog, "correct horse");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Turn on" }));
-    await within(dialog).findByText(/On: a copy every day/);
-    expect(within(dialog).getByText(/No copy sent yet\./)).toBeDefined();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Send a copy now" }));
+    expect(await within(dialog).findByText(/Copy sent/)).toBeDefined();
+    expect(calls(fake, "cloud.upload").at(-1)?.params).toBeUndefined();
+    expect(within(dialog).getByText(/Last copy sent:/)).toBeDefined();
+    expect(within(dialog).getByText(/Next look:/)).toBeDefined();
+    // The copy says which computer sent it.
+    expect(await within(dialog).findByText(/PC da Ana/)).toBeDefined();
 
     act(() => fakeAutoBackupSent(fake));
-    expect(await within(dialog).findByText(/Last copy sent:/)).toBeDefined();
-    expect(within(dialog).getByText(/Next look:/)).toBeDefined();
-
-    fireEvent.click(within(dialog).getByRole("button", { name: "How often: Every day" }));
-    fireEvent.click(await screen.findByRole("option", { name: "Every week" }));
-    await within(dialog).findByText(/On: a copy every week/);
-    expect(calls(fake, "autobackup.set_every").at(-1)?.params).toEqual({ every: "weekly" });
-  });
-
-  test("a failed try says why, in words", async () => {
-    const { fake, dialog } = await signedIn();
-    typePassphrase(dialog, "correct horse");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Turn on" }));
-    await within(dialog).findByText(/On: a copy every day/);
-
     act(() => setFakeAutoBackup(fake, { lastError: "offline" }));
     expect(await within(dialog).findByText("The last try failed")).toBeDefined();
     expect(
@@ -101,34 +80,78 @@ describe("automatic copies", () => {
     ).toBeDefined();
   });
 
-  test("turning it off brings back the passphrase fields", async () => {
+  test("a copy of the account's key comes back with no passphrase; an old one asks for it", async () => {
     const { fake, dialog } = await signedIn();
-    typePassphrase(dialog, "correct horse");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Turn on" }));
-    await within(dialog).findByText(/On: a copy every day/);
+    act(() => {
+      addFakeCloudCopy(fake, { old: true });
+      addFakeCloudCopy(fake);
+    });
+    history(dialog);
+    const [newest, old] = await within(dialog).findAllByRole("button", { name: "Restore" });
+    expect(within(dialog).getAllByText(/with a passphrase/).length).toBeGreaterThan(0);
 
-    fireEvent.click(within(dialog).getByRole("button", { name: "Turn off" }));
-    expect(await within(dialog).findByRole("button", { name: "Turn on" })).toBeDefined();
-    expect(calls(fake, "autobackup.disable")).toHaveLength(1);
+    fireEvent.click(newest as HTMLElement);
+    await within(dialog).findByText(/is replaced/);
+    expect(calls(fake, "backup.stage").at(-1)?.params).toEqual({
+      path: expect.stringContaining("cloud-download"),
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(within(dialog).queryByText(/is replaced/)).toBeNull());
+
+    fireEvent.click(old as HTMLElement);
+    expect(await within(dialog).findByLabelText("The copy's passphrase")).toBeDefined();
+  });
+});
+
+describe("the key of the copies", () => {
+  test("a recovery code is made once and shown only then", async () => {
+    const { fake, dialog } = await signedIn();
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Make a recovery code" }));
+    expect(await within(dialog).findByText(FAKE_RECOVERY_CODE)).toBeDefined();
+    fireEvent.click(within(dialog).getByRole("button", { name: "I kept it" }));
+    expect(within(dialog).queryByText(FAKE_RECOVERY_CODE)).toBeNull();
+    expect(await within(dialog).findByRole("button", { name: "Make a new code" })).toBeDefined();
+    expect(calls(fake, "cloud.recovery_create")).toHaveLength(1);
   });
 
-  test("where the computer has no credential store it says so and offers nothing", async () => {
-    const { fake, dialog } = await signedIn();
-    act(() => setFakeAutoBackup(fake, { available: false }));
+  test("a computer without the key brings it with the code", async () => {
+    const { fake, dialog } = await signedIn("missing");
     expect(
-      await within(dialog).findByText("Automatic copies work only on Windows for now."),
+      await within(dialog).findByText(/This computer does not have the key of your copies yet/),
     ).toBeDefined();
-    expect(within(dialog).queryByRole("button", { name: "Turn on" })).toBeNull();
+    // The account has a code, made on the other computer.
+    await act(async () => {
+      setFakeCloudKey(fake, "ready");
+      await fake.call("cloud.recovery_create");
+      setFakeCloudKey(fake, "missing");
+    });
+    const field = within(dialog).getByLabelText("Recovery code");
+    type(field, "0000-0000-0000-0000-0000-0000-0000-0000");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Use the code" }));
+    expect(await within(dialog).findByText(/does not open the key/)).toBeDefined();
+
+    type(field, FAKE_RECOVERY_CODE.toLowerCase());
+    fireEvent.click(within(dialog).getByRole("button", { name: "Use the code" }));
+    expect(await within(dialog).findByRole("button", { name: "Make a new code" })).toBeDefined();
+    history(dialog);
+    expect(await within(dialog).findByRole("button", { name: "Send a copy now" })).toBeDefined();
   });
 
-  test("a short passphrase keeps the button off", async () => {
-    const { fake, dialog } = await signedIn();
-    // The screen already holds back a short one; the fake refuses it too.
-    typePassphrase(dialog, "short");
-    expect(within(dialog).getByRole("button", { name: "Turn on" })).toHaveProperty(
-      "disabled",
-      true,
+  test("starting over asks first and makes a new key", async () => {
+    const { fake, dialog } = await signedIn("missing");
+    history(dialog);
+    expect(
+      await within(dialog).findByText(/This computer does not have the key of your copies yet/),
+    ).toBeDefined();
+    expect(within(dialog).queryByRole("button", { name: "Send a copy now" })).toBeNull();
+    fireEvent.click(within(dialog).getByRole("tab", { name: "Account and phone" }));
+    fireEvent.click(
+      await within(dialog).findByRole("button", { name: "Start over with a new key…" }),
     );
-    expect(calls(fake, "autobackup.enable")).toHaveLength(0);
+    fireEvent.click(await screen.findByRole("button", { name: "Make a new key" }));
+    expect(
+      await within(dialog).findByRole("button", { name: "Make a recovery code" }),
+    ).toBeDefined();
+    expect(calls(fake, "cloud.key_reset")).toHaveLength(1);
   });
 });

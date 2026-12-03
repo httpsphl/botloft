@@ -21,10 +21,10 @@ describe("the fake's account and cloud copies", () => {
     expect(status).toMatchObject({ signedIn: true, email: "ana@exemplo.com", pending: false });
     expect(seen).toContain("cloud.signed_in");
 
-    await expect(fake.call("cloud.upload", { passphrase: "short" })).rejects.toMatchObject({
-      reason: "short_passphrase",
+    await expect(fake.call("cloud.recovery_use", { code: "nope" })).rejects.toMatchObject({
+      reason: "no_recovery",
     });
-    const copy = await fake.call("cloud.upload", { passphrase: "correct horse" });
+    const copy = await fake.call("cloud.upload");
     expect((await fake.call("cloud.copies")).copies).toEqual([copy]);
     expect((await fake.call("cloud.status")).used).toBe(copy.size);
     expect(seen).toContain("cloud.progress");
@@ -45,7 +45,7 @@ describe("the fake's account and cloud copies", () => {
     await fake.call("cloud.signin", { email: "ana@exemplo.com" });
     openFakeCloudLink(fake);
     for (let n = 0; n < 6; n++) {
-      await fake.call("cloud.upload", { passphrase: "correct horse" });
+      await fake.call("cloud.upload");
     }
     const { copies } = await fake.call("cloud.copies");
     expect(copies).toHaveLength(5);

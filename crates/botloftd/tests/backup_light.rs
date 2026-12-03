@@ -7,6 +7,7 @@ use std::fs::{self, File};
 use std::io::Read;
 
 use botloft_store::Store;
+use botloftd::backup::seal::Lock;
 use botloftd::backup::{restore, seal};
 use botloftd::paths::Paths;
 use common::TestDaemon;
@@ -121,8 +122,12 @@ async fn the_light_copy_carries_memory_and_routines_but_not_chats_or_files() {
     let paths = Paths::new(other.path().join("Data"), other.path().join("Bots"));
     fs::create_dir_all(&paths.home).expect("home");
     drop(Store::open(&paths.db()).expect("its own database"));
-    let manifest =
-        restore::stage(&paths, std::path::Path::new(path), "correct horse").expect("stage");
+    let manifest = restore::stage(
+        &paths,
+        std::path::Path::new(path),
+        Lock::Passphrase("correct horse"),
+    )
+    .expect("stage");
     assert_eq!(manifest.scope, botloft_core::protocol::BackupScope::Light);
     restore::confirm(&paths).expect("confirm");
     restore::apply_pending(&paths, "t1")

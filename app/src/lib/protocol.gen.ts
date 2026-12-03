@@ -2462,7 +2462,11 @@ size: number, manifest: BackupManifest, };
 /**
  * `backup.stage`: a backup file the owner picked, and its passphrase.
  */
-export type BackupStageParams = { path: string, passphrase: string, };
+export type BackupStageParams = { path: string, 
+/**
+ * Absent for a cloud copy sealed with the account's key (spec 47.2).
+ */
+passphrase?: string, };
 
 /**
  * `cloud.status`: where the owner stands with the account.
@@ -2488,7 +2492,17 @@ pending: boolean,
 /**
  * This Botloft can sign in with Google (spec 47.3).
  */
-google: boolean, };
+google: boolean, 
+/**
+ * Whether this computer has the account's copy key (spec 47.2), when
+ * the server answered.
+ */
+key?: CloudKeyState, 
+/**
+ * The account keeps the key sealed with a recovery code (47.4), when
+ * the server answered.
+ */
+recovery?: boolean, };
 
 /**
  * `cloud.signin`: the e-mail the link goes to.
@@ -2526,9 +2540,20 @@ export type CloudSigninFailed = {
 reason: string, };
 
 /**
- * `cloud.upload`: the passphrase seals the copy, and never leaves here.
+ * Where this computer stands with the account's copy key (spec 47.4).
  */
-export type CloudUploadParams = { passphrase: string, };
+export type CloudKeyState = "ready" | "missing";
+
+/**
+ * `cloud.recovery_create`: the new recovery code, shown to the owner once
+ * (spec 47.4).
+ */
+export type CloudRecoveryCode = { code: string, };
+
+/**
+ * `cloud.recovery_use`: the code as the owner typed it.
+ */
+export type CloudRecoveryUseParams = { code: string, };
 
 /**
  * A copy the account keeps.
@@ -2541,7 +2566,16 @@ size: number,
 /**
  * Unix time in milliseconds.
  */
-created: number, };
+created: number, 
+/**
+ * The computer that sent it (spec 47.5).
+ */
+device?: string, 
+/**
+ * The id of the account's key that sealed it; none on a copy sealed
+ * with a passphrase.
+ */
+keyId?: string, };
 
 /**
  * `cloud.copies`, newest first.
@@ -2574,18 +2608,15 @@ export type CloudDirection = "upload" | "download";
 export type CloudProgress = { direction: CloudDirection, sent: number, total: number, };
 
 /**
- * How often the automatic backup looks for something new to send (spec 27.10).
- */
-export type AutoBackupEvery = "daily" | "weekly";
-
-/**
- * `autobackup.status` and the `autobackup.changed` notification.
+ * `autobackup.status` and the `autobackup.changed` notification (spec
+ * 47.5): the copies go up by themselves while the account and its key are
+ * here.
  */
 export type AutoBackupStatus = { 
 /**
- * This computer can keep the passphrase safely (Windows today).
+ * Signed in, with the account's key on this computer.
  */
-available: boolean, enabled: boolean, every: AutoBackupEvery, 
+enabled: boolean, 
 /**
  * Unix time in milliseconds of the last copy it sent.
  */
@@ -2595,20 +2626,9 @@ lastOkAt?: number,
  */
 nextAt?: number, 
 /**
- * Why the last try failed (a `reason` of 27.5, or `no_passphrase`).
+ * Why the last try failed (a `reason` of 27.5).
  */
 lastError?: string, };
-
-/**
- * `autobackup.enable`: the passphrase is kept in the system's credential
- * store, and never leaves this computer.
- */
-export type AutoBackupEnableParams = { passphrase: string, every: AutoBackupEvery, };
-
-/**
- * `autobackup.set_every`
- */
-export type AutoBackupEveryParams = { every: AutoBackupEvery, };
 
 /**
  * Whether the computer's connection to the relay is up.
@@ -4324,15 +4344,15 @@ export interface RpcMethods {
   "cloud.signin_google": { params: CloudSigninGoogleParams; result: CloudSigninGoogle };
   "cloud.signin_cancel": { params: undefined; result: null };
   "cloud.signout": { params: undefined; result: null };
-  "cloud.upload": { params: CloudUploadParams; result: CloudCopy };
+  "cloud.upload": { params: undefined; result: CloudCopy };
+  "cloud.recovery_create": { params: undefined; result: CloudRecoveryCode };
+  "cloud.recovery_use": { params: CloudRecoveryUseParams; result: null };
+  "cloud.key_reset": { params: undefined; result: null };
   "cloud.copies": { params: undefined; result: CloudCopies };
   "cloud.download": { params: CloudCopyParams; result: CloudDownloaded };
   "cloud.delete": { params: CloudCopyParams; result: null };
   "cloud.delete_account": { params: undefined; result: null };
   "autobackup.status": { params: undefined; result: AutoBackupStatus };
-  "autobackup.enable": { params: AutoBackupEnableParams; result: AutoBackupStatus };
-  "autobackup.set_every": { params: AutoBackupEveryParams; result: AutoBackupStatus };
-  "autobackup.disable": { params: undefined; result: AutoBackupStatus };
   "mobile.status": { params: undefined; result: MobileStatus };
   "mobile.pair_start": { params: undefined; result: MobilePairStarted };
   "mobile.pair_cancel": { params: MobilePairIdParams; result: null };

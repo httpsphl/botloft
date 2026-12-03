@@ -1101,7 +1101,7 @@ Formatar o computador ou perder a pasta do Botloft não pode levar as equipes ju
 - **O que vai:** uma cópia consistente do banco (`VACUUM INTO`, feita numa conexão só de leitura e não na do daemon: o banco está em WAL, então a cópia lê um momento fixo enquanto os bots, as tools e o app seguem gravando): equipes, bots, conversas, rotinas, regras de "permitir sempre", acessos entre equipes e o uso. E a pasta de cada equipe em `workspaces_root`, arquivadas inclusive: a memória (`CLAUDE.md`) e as regras de cada bot, os anexos e a `shared`. Vai também um `manifest.json` com o formato (1), a data, a versão do Botloft e as equipes, com os nomes dos bots.
 - **O que fica:** o que o Botloft escreve de novo a cada início (`.botloft\` e `.claude\settings.json` de cada bot, 7.5); os segredos, os logs e os perfis dos navegadores dos bots, que estão na pasta de dados e não em `workspaces_root`; e as pastas de trabalho que o dono escolheu fora do Botloft (5), que são dele. O manifesto lista essas pastas, para a importação avisar. O login do Claude também é de cada computador e se faz de novo.
 - **Cópia leve (`scope: "light"`):** o que vai para a nuvem (27) é só o que dá trabalho refazer e pesa pouco: a **estrutura** (equipes, bots com papel, modelo e modo, `settings`, acessos entre equipes, ferramentas conectadas e sites liberados, sem os segredos), os **logos** das equipes (43), as **rotinas** e a **memória** de cada bot (o `CLAUDE.md`, os tópicos em `memory\` e as regras em `.claude\rules` da pasta dele). Ficam de fora as conversas (mensagens, entregas, tarefas, itens do chat, aprovações, perguntas, reações), as execuções das rotinas, o custo dos bots (`turn_costs`), as permissões do computador (`desktop_grants`), e das pastas os anexos, a `shared` e tudo o mais. O banco da cópia é o mesmo `VACUUM INTO` com essas tabelas esvaziadas. O manifesto leva `scope` (`full` quando falta, como nas cópias de antes) e a restauração avisa que as conversas não vêm: os bots voltam com a memória e começam conversas novas. `backup.export {passphrase, scope?}` aceita os dois, `full` por padrão: "Salvar uma cópia" no app continua levando tudo.
-- **Lacre:** o arquivo começa com `BOTLOFTBAK`, um byte de versão (1), o sal do Argon2id (16 bytes), os custos (64 MiB, 3 passadas, 1 faixa, em `u32` little-endian) e o nonce (19 bytes). Depois vem o zip, em blocos de 64 KiB cifrados com XChaCha20-Poly1305 na construção STREAM (contador big-endian de 32 bits e marca do último bloco), com a chave de 32 bytes que o Argon2id tira da senha. Senha errada, arquivo cortado ou blocos trocados não abrem, e nada de um bloco que não abre é escrito. A senha tem ao menos 8 caracteres e nunca é guardada nem vai para o log: quem a perde perde a cópia.
+- **Lacre:** o arquivo começa com `BOTLOFTBAK`, um byte de versão (1), o sal do Argon2id (16 bytes), os custos (64 MiB, 3 passadas, 1 faixa, em `u32` little-endian) e o nonce (19 bytes). Depois vem o zip, em blocos de 64 KiB cifrados com XChaCha20-Poly1305 na construção STREAM (contador big-endian de 32 bits e marca do último bloco), com a chave de 32 bytes que o Argon2id tira da senha. Senha errada, arquivo cortado ou blocos trocados não abrem, e nada de um bloco que não abre é escrito. A senha tem ao menos 8 caracteres e nunca é guardada nem vai para o log: quem a perde perde a cópia. As cópias da nuvem usam a versão 2, selada com a chave da conta e não com uma senha (47.2); `backup.stage {path, passphrase?}` lê o cabeçalho e abre uma cópia da versão 2 com a chave que o computador tem (`needs_passphrase`, `wrong_key`).
 - **Exportar:** `backup.export {passphrase}` fecha a cópia em `<home>\exports\botloft-AAAA-MM-DD-HHMM.botloft` (só a mais nova fica ali) e devolve `{path, size, manifest}`. O app então oferece "Salvar como…" (`save_file_as`, 15.2) para o dono guardar onde quiser. Os erros que o dono resolve vêm com `reason` (20.8): `short_passphrase`, `wrong_passphrase`, `not_a_backup` e `newer_backup`.
 - **Importar:** em duas etapas, para nada mudar com o Botloft rodando. `backup.stage {path, passphrase}` abre o arquivo com a senha em `<home>\restore\staged.zip`, confere o manifesto (formato 1, de um Botloft que não é mais novo) e o banco, e devolve o manifesto para o app mostrar o que vem. Senha errada ou arquivo que não é cópia não deixam nada. `backup.cancel` desiste. `backup.confirm` marca a cópia para o próximo início, e o app reinicia o Botloft (`restartDaemon`).
 - **Demora:** com pastas de equipe grandes, fechar ou abrir a cópia leva minutos. `backup.export` e `backup.stage` correm por fora da fila da conexão (11.1), e o app espera por eles até 30 minutos (`SLOW_MS` em `rpc.ts`). Na fila, a conexão não respondia ao `session.ping` do app enquanto a cópia era feita; o app dava a conexão por perdida depois de 30 s, recarregava a tela e a cópia falhava, toda vez (visto num Mac em 2026-11-24). Uma cópia de cada vez: um segundo `backup.export` (ou a cópia leve da nuvem) espera o primeiro, e `backup.stage`, `backup.confirm` e `backup.cancel` também esperam um pelo outro.
@@ -2682,7 +2682,10 @@ Só o daemon fala com o servidor; o app nunca vê o token. O cliente (`reqwest` 
 | `cloud.signin_google {locale?}` | a página do Google para o app abrir, `{url}` (47.3); o resto acontece quando o Google devolve o navegador ao daemon |
 | `cloud.signin_cancel` | desiste do pedido, por e-mail ou pelo Google |
 | `cloud.signout` | `POST /v1/logout` (se não conseguir, apaga o token local do mesmo jeito) |
-| `cloud.upload {passphrase}` | `backup.export` com `scope: "light"` (14.2), numa pasta própria (`cloud-upload`, para não trocar um arquivo completo que o dono ainda não salvou), e envia; o arquivo selado não fica no disco depois. Devolve `{id, size, created}` |
+| `cloud.upload` | `backup.export` com `scope: "light"` (14.2), selado com a chave da conta (47.2), numa pasta própria (`cloud-upload`, para não trocar um arquivo completo que o dono ainda não salvou), e envia com `X-Botloft-Key`; o arquivo selado não fica no disco depois. Devolve `{id, size, created, device?, keyId?}`; sem a chave, `no_key` |
+| `cloud.recovery_create` | um código de recuperação novo, `{code}`, mostrado uma vez (47.4) |
+| `cloud.recovery_use {code}` | traz a chave com o código digitado (`wrong_code`, `no_recovery`) |
+| `cloud.key_reset` | começa do zero com uma chave nova (47.2) |
 | `cloud.copies` | a lista de 27.4 |
 | `cloud.download {id}` | baixa para `<home>\cloud-download\copy.botloft` (não pode ser `restore`: o `backup.stage` esvazia essa pasta) e devolve o caminho; o SHA-256 é conferido, e uma cópia que não bate não deixa arquivo; o app segue com `backup.stage {path, passphrase}` e `backup.confirm`, como numa cópia de arquivo |
 | `cloud.delete {id}` | apaga uma cópia |
@@ -2719,9 +2722,11 @@ Configurações, "Conta e celular" (15.1) tem o bloco **Conta**, e "Cópia de se
 
 ### 27.9 Fora desta etapa
 
-Conversas, anexos e pastas de trabalho na nuvem, envio automático no Linux e no macOS (pede um cofre de senhas de cada sistema), retomar um envio, cópias só do que mudou, plano pago e cotas por plano, login por GitHub, recuperar uma senha de cópia perdida, e trocar o servidor sem perder as cópias. O celular (o relay pelo servidor, a conexão por QR e o PWA com aprovações e perguntas) usa esta conta e está na seção 28.
+Conversas, anexos e pastas de trabalho na nuvem, retomar um envio, cópias só do que mudou, plano pago e cotas por plano, login por GitHub, recuperar uma senha de cópia perdida, e trocar o servidor sem perder as cópias. O celular (o relay pelo servidor, a conexão por QR e o PWA com aprovações e perguntas) usa esta conta e está na seção 28.
 
 ### 27.10 Envio automático
+
+**Substituído pela 47.5 desde o marco A3.** As cópias automáticas agora sobem sozinhas com a chave da conta, sem senha, sem cofre e sem escolher dia ou semana; o que segue é o desenho anterior, que vale só para entender os arquivos antigos (`autobackup.json` com `enabled` e `every`, ignorados, e a senha no cofre, apagada depois do primeiro envio com a chave).
 
 O dono liga uma vez, e o Botloft passa a mandar uma cópia leve (14.2) sozinho, todo dia ou toda semana (ele escolhe), **só quando algo que ele fez mudou**. Nada de conversa ou arquivo vai: é a mesma cópia leve do botão.
 
@@ -2736,10 +2741,7 @@ Métodos novos do protocolo (11), todos só do dono:
 
 | Método | O que faz |
 |---|---|
-| `autobackup.status` | `{available, enabled, every, lastOkAt?, nextAt?, lastError?}` |
-| `autobackup.enable {passphrase, every}` | `every` é `daily` ou `weekly`. Exige conta (`not_signed_in`), cofre (`no_keystore`) e senha de 8 caracteres ou mais (`short_passphrase`). Guarda a senha no cofre, liga e olha na hora. Devolve o status |
-| `autobackup.set_every {every}` | muda o período e olha de novo logo, contando o novo período dali |
-| `autobackup.disable` | desliga e apaga a senha do cofre |
+| `autobackup.status` | desde a 47.5: `{enabled, lastOkAt?, nextAt?, lastError?}`; `enabled` é ter a conta e a chave neste computador. `autobackup.enable`, `set_every` e `disable` saíram |
 
 Notificação: `autobackup.changed`, com o status, depois de cada olhada e de cada mudança.
 
@@ -4548,7 +4550,9 @@ Na ordem em que o daemon tenta:
 
 ### 47.5 Cópias automáticas
 
-- **Sempre ligadas** com conta e chave: a cada 15 minutos o daemon compara a impressão digital da cópia leve (27.10) e envia se mudou, no máximo uma vez por hora. Sem senha, sem cofre do sistema, sem "todo dia ou toda semana"; por isso funcionam também no Linux e no macOS.
+- **Sempre ligadas** com conta e chave: a cada 15 minutos o daemon compara a impressão digital da cópia leve (27.10) e envia se mudou, no máximo uma vez por hora. Sem senha, sem cofre do sistema, sem "todo dia ou toda semana"; por isso funcionam também no Linux e no macOS. Um computador que entrou antes da chave existir a cria na primeira passada. Falhas: `offline`, `cloud_error` e `rate_limited` tentam de novo em 15 minutos; `quota` e `too_big` em um dia; o resto, como `no_key`, em uma hora. Uma cópia mandada à mão ("Enviar uma cópia agora") conta como a automática.
+- **No app** (Configurações, "Histórico e cópias"): "Ligado: uma cópia sobe quando algo muda, no máximo uma por hora", a última cópia, a próxima olhada, a última falha em palavras e "Enviar uma cópia agora"; cada cópia diz o computador que a mandou, e as antigas dizem "com senha". Uma cópia da chave volta sem pedir senha. Sem a chave neste computador, a página diz isso e leva à conta.
+- **Na conta** ("A chave das suas cópias"): criar o código de recuperação (mostrado uma vez, com "Copiar" e "Guardei") ou criar outro; sem a chave, o campo do código e "Começar do zero com uma chave nova…", com uma confirmação que diz que as cópias antigas não abrem mais.
 - Cada envio diz qual chave selou (`X-Botloft-Key: <key_id>`, `400` `bad_key` se não for um id), e o servidor guarda o nome do computador que mandou (`device`, o de então, que fica mesmo se o computador sair da conta). `GET /v1/copies` devolve `device` e `key_id` em cada cópia; uma cópia sem `key_id` é das antigas, com senha.
 - A senha do envio automático antigo sai do cofre depois do primeiro envio v2. As cópias antigas continuam na lista ("com senha") e abrem com a senha, como em 27.5.
 
@@ -4591,7 +4595,7 @@ Configuração nova, `[google]` em `cloud.toml`: `client_ids` (os clientes OAuth
 |---|---|---|---|
 | **A1** Servidor | 47.3 (servidor), 47.6 (servidor), `key_id`, código de recuperação, pedidos de chave, cópias com computador e chave | unidade; Google falso com chave RSA de teste: conta nova, mesma pessoa, mesmo e-mail, `aud`/`iss`/`exp`/assinatura/`kid` errados, e-mail não confirmado, freio; perfil; `key_id` gravado uma vez; recuperação só da chave atual; pedido do começo ao fim com o relay, recusa, prazo | sim |
 | **A2** Google no app | 47.3 no daemon e no app (botão no bloco Conta de hoje) | o daemon contra o servidor no processo e um Google falso (página de tokens que confere o PKCE): entrar, `access_denied`, código falso, `state` de outro, sem cliente; o bloco com o `FakeBotloft` | sim |
-| **A3** Chave e envio automático | 47.2 no daemon, lacre v2, o Drive (47.4 item 1), 47.5, código de recuperação no app | segundo daemon abre com a chave; v1 com senha ainda abre | não |
+| **A3** Chave e envio automático | 47.2 no daemon, lacre v2, o Drive (47.4 item 1), 47.5, código de recuperação no app | o lacre v2 com outra chave, senha ou um byte trocado; o código lido de qualquer jeito; dois daemons contra o servidor no processo: o segundo traz a chave pelo código, pelo Drive (um Google falso com a pasta escondida) e começa do zero; o envio sozinho (uma por hora, olhada a cada 15 min, cópia à mão, offline, a senha antiga sai do cofre); as telas com o `FakeBotloft` | sim |
 | **A4** Aprovação por outro PC | 47.4 item 2 nos dois lados, aviso no Início | dois daemons: código certo, chave trocada falha | não |
 | **A5** Perfil | 47.6 no daemon e no app | `FakeBotloft`; foto no trilho | não |
 | **A6** Portão | 47.7; o princípio 5 (1) e 27.1 mudam aqui | `FakeBotloft`; volta dos agentes num PC vazio | não |

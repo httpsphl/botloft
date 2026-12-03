@@ -62,7 +62,10 @@ pub struct BackupExportParams {
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct BackupStageParams {
     pub path: String,
-    pub passphrase: String,
+    /// Absent for a cloud copy sealed with the account's key (spec 47.2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub passphrase: Option<String>,
 }
 
 /// A backup written and ready for the owner to save elsewhere.

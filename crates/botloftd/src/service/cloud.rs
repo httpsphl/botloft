@@ -7,14 +7,16 @@ use std::time::{Duration, Instant};
 
 use botloft_core::protocol::{
     BackupScope, CloudCopies, CloudCopy, CloudCopyParams, CloudDirection, CloudDownloaded,
-    CloudProgress, CloudSigninGoogle, CloudSigninGoogleParams, CloudSigninParams,
-    CloudSigninStarted, CloudStatus, CloudUploadParams,
+    CloudKeyState, CloudProgress, CloudSigninGoogle, CloudSigninGoogleParams, CloudSigninParams,
+    CloudSigninStarted, CloudStatus,
 };
 use tracing::info;
 
 use super::{ApiError, ApiResult, backup};
+use crate::backup::copy_key::CopyKey;
 use crate::backup::export;
 use crate::backup::fingerprint::light_fingerprint;
+use crate::backup::seal::Lock;
 use crate::cloud::signin::Signin;
 use crate::cloud::{self, CloudError, Credentials, Progress, Server};
 use crate::state::{Daemon, Event};
@@ -23,7 +25,7 @@ use crate::state::{Daemon, Event};
 const STATUS_WAIT: Duration = Duration::from_secs(5);
 
 /// The service runs on the blocking pool, where the network waits belong.
-fn run<T>(work: impl Future<Output = T>) -> T {
+pub(super) fn run<T>(work: impl Future<Output = T>) -> T {
     tokio::runtime::Handle::current().block_on(work)
 }
 
@@ -79,6 +81,8 @@ pub fn status(daemon: &Daemon) -> ApiResult<CloudStatus> {
         quota: None,
         pending: daemon.cloud.is_pending(),
         google: daemon.cloud.settings.google.available() && !daemon.server,
+        key: None,
+        recovery: None,
     };
     let Some(credentials) = daemon.cloud.credentials(&daemon.paths.secrets()) else {
         return Ok(status);
@@ -93,6 +97,19 @@ pub fn status(daemon: &Daemon) -> ApiResult<CloudStatus> {
             status.email = Some(me.email);
             status.used = Some(me.used);
             status.quota = Some(me.quota);
+            status.recovery = Some(me.recovery);
+            let here = credentials.copy_key();
+            let ready = match (&me.key_id, here) {
+                (Some(id), Some(key)) => key.id() == *id,
+                // The account has no key yet: this computer makes it.
+                (None, _) => make_key(daemon).is_ok(),
+                (Some(_), None) => false,
+            };
+            status.key = Some(if ready {
+                CloudKeyState::Ready
+            } else {
+                CloudKeyState::Missing
+            });
         }
         // Revoked from another computer.
         Err(err) if err.reason == "unauthorized" => {
@@ -159,40 +176,43 @@ pub fn signout(daemon: &Daemon) {
     // The phones go with the account (spec 28.6).
     daemon.mobile.forget(daemon);
     // Without the account there is nowhere to send the copies.
-    daemon.autobackup.turn_off();
-    daemon.emit(Event::AutoBackupChanged(daemon.autobackup.status()));
+    daemon.autobackup.reset();
+    daemon.emit(Event::AutoBackupChanged(crate::autobackup::status(daemon)));
 }
 
-/// `cloud.upload`: a light copy sealed with the passphrase, sent as the
-/// account's newest.
-pub fn upload(daemon: &Daemon, params: CloudUploadParams) -> ApiResult<CloudCopy> {
-    // What the copy holds, taken first: the automatic backup then knows this
-    // one covers it and does not send the same thing again soon.
-    let covers = daemon
-        .autobackup
-        .snapshot()
-        .enabled
-        .then(|| light_fingerprint(daemon).ok())
-        .flatten();
-    let copy = send_light(daemon, &params.passphrase)?;
+/// `cloud.upload`: a light copy sealed with the account's key, sent as the
+/// account's newest now rather than at the automatic copies' next look.
+pub fn upload(daemon: &Daemon) -> ApiResult<CloudCopy> {
+    let (_, credentials) = signed_in(daemon)?;
+    let key = match credentials.copy_key() {
+        Some(key) => key,
+        None => make_key(daemon).map_err(|err| fail(daemon, err))?,
+    };
+    // What the copy holds, taken first: the automatic copies then know this
+    // one covers it and do not send the same thing again soon.
+    let covers = light_fingerprint(daemon).ok();
+    let copy = send_light(daemon, &key)?;
     if let Some(fingerprint) = covers {
         daemon
             .autobackup
             .covered(fingerprint, daemon.clock.now_ms());
+        daemon.emit(Event::AutoBackupChanged(crate::autobackup::status(daemon)));
     }
     Ok(copy)
 }
 
-/// Makes a light copy sealed with `passphrase` and sends it, one at a time.
-/// The owner's button and the automatic backup both come here.
-pub(crate) fn send_light(daemon: &Daemon, passphrase: &str) -> ApiResult<CloudCopy> {
+/// Makes a light copy sealed with the account's `key` and sends it, one at a
+/// time. The owner's button and the automatic copies both come here.
+pub(crate) fn send_light(daemon: &Daemon, key: &CopyKey) -> ApiResult<CloudCopy> {
     let (server, credentials) = signed_in(daemon)?;
     let _sending = daemon.cloud.sending();
-    let exported = export::export(daemon, passphrase, BackupScope::Light).map_err(backup::api)?;
+    let exported =
+        export::export(daemon, Lock::Key(key), BackupScope::Light).map_err(backup::api)?;
     let sent = run(cloud::upload(
         &server,
         &credentials.token,
         std::path::Path::new(&exported.path),
+        &key.id(),
         progress(daemon, CloudDirection::Upload),
     ));
     // The sealed file is not kept: the server has it, or it failed and the
@@ -203,6 +223,15 @@ pub(crate) fn send_light(daemon: &Daemon, passphrase: &str) -> ApiResult<CloudCo
     let copy = sent.map_err(|err| fail(daemon, err))?;
     info!(bytes = copy.size, "a copy went up to the cloud");
     Ok(copy)
+}
+
+/// The account's key, made by this computer when the account has none yet;
+/// `no_key` when it has one this computer does not.
+pub(crate) fn make_key(daemon: &Daemon) -> Result<CopyKey, CloudError> {
+    match run(daemon.cloud.ensure_key(&daemon.paths.secrets(), None))? {
+        crate::cloud::key::KeyState::Ready(key) => Ok(key),
+        crate::cloud::key::KeyState::Missing => Err(CloudError::no_key()),
+    }
 }
 
 /// `cloud.copies`

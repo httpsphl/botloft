@@ -277,14 +277,14 @@ pub mod method {
     pub const CLOUD_SIGNIN_CANCEL: &str = "cloud.signin_cancel";
     pub const CLOUD_SIGNOUT: &str = "cloud.signout";
     pub const CLOUD_UPLOAD: &str = "cloud.upload";
+    pub const CLOUD_RECOVERY_CREATE: &str = "cloud.recovery_create";
+    pub const CLOUD_RECOVERY_USE: &str = "cloud.recovery_use";
+    pub const CLOUD_KEY_RESET: &str = "cloud.key_reset";
     pub const CLOUD_COPIES: &str = "cloud.copies";
     pub const CLOUD_DOWNLOAD: &str = "cloud.download";
     pub const CLOUD_DELETE: &str = "cloud.delete";
     pub const CLOUD_DELETE_ACCOUNT: &str = "cloud.delete_account";
     pub const AUTOBACKUP_STATUS: &str = "autobackup.status";
-    pub const AUTOBACKUP_ENABLE: &str = "autobackup.enable";
-    pub const AUTOBACKUP_SET_EVERY: &str = "autobackup.set_every";
-    pub const AUTOBACKUP_DISABLE: &str = "autobackup.disable";
     pub const MOBILE_STATUS: &str = "mobile.status";
     pub const MOBILE_PAIR_START: &str = "mobile.pair_start";
     pub const MOBILE_PAIR_CANCEL: &str = "mobile.pair_cancel";

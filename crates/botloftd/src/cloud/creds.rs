@@ -16,6 +16,17 @@ pub struct Credentials {
     pub token: String,
     pub email: String,
     pub device: String,
+    /// The account's copy key (spec 47.2), once this computer has it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+}
+
+impl Credentials {
+    pub fn copy_key(&self) -> Option<crate::backup::copy_key::CopyKey> {
+        self.key
+            .as_deref()
+            .and_then(crate::backup::copy_key::CopyKey::from_text)
+    }
 }
 
 impl fmt::Debug for Credentials {
@@ -64,6 +75,7 @@ mod tests {
             token: "secret-token".to_owned(),
             email: "ana@exemplo.com".to_owned(),
             device: "dev_1".to_owned(),
+            key: None,
         };
         save(dir.path(), &credentials).expect("save");
         let back = load(dir.path()).expect("load");

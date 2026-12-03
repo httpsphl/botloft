@@ -46,6 +46,10 @@ pub struct Me {
     pub email: String,
     pub used: u64,
     pub quota: u64,
+    /// The id of the account's copy key (spec 47.2), once it has one.
+    pub key_id: Option<String>,
+    /// The key sealed with a recovery code is kept.
+    pub recovery: bool,
 }
 
 #[derive(Deserialize)]
@@ -171,6 +175,8 @@ impl Server {
             email: text(&answer, "email")?,
             used: answer["used"].as_u64().unwrap_or(0),
             quota: answer["quota"].as_u64().unwrap_or(0),
+            key_id: answer["key_id"].as_str().map(str::to_owned),
+            recovery: answer["recovery"].as_bool().unwrap_or(false),
         })
     }
 
@@ -275,5 +281,7 @@ pub(super) fn copy_of(answer: &Value) -> Result<CloudCopy, CloudError> {
         id: text(answer, "id")?,
         size: answer["size"].as_u64().unwrap_or(0),
         created: answer["created"].as_i64().unwrap_or(0),
+        device: answer["device"].as_str().map(str::to_owned),
+        key_id: answer["key_id"].as_str().map(str::to_owned),
     })
 }

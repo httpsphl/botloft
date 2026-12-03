@@ -53,6 +53,7 @@ impl Cloud {
                         token: approved.token,
                         email: approved.email.clone(),
                         device: approved.device,
+                        key: None,
                     };
                     if creds::save(&signin.secrets, &credentials).is_ok() {
                         let _ = signin.events.send(Event::CloudSignedIn(CloudSignedIn {

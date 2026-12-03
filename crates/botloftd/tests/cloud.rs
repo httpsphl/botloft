@@ -7,7 +7,9 @@ use std::fs;
 use std::time::Duration;
 
 use botloft_store::Store;
+use botloftd::backup::copy_key::CopyKey;
 use botloftd::backup::restore;
+use botloftd::backup::seal::Lock;
 use botloftd::paths::Paths;
 use common::cloud_server::{cloud_server, signed_in};
 use common::{Client, TestDaemon};
@@ -66,12 +68,10 @@ async fn an_account_signs_in_sends_a_light_copy_and_gets_it_back_elsewhere() {
     fs::write(folder.join("CLAUDE.md"), "The client likes short reports.").expect("memory");
     fs::write(t.paths.shared_dir("ops").join("report.md"), "# Report").expect("report");
 
-    let short = fails(&mut app, "cloud.upload", json!({ "passphrase": "short" })).await;
-    assert_eq!(short.reason, "short_passphrase");
-    let copy = app
-        .call("cloud.upload", json!({ "passphrase": "correct horse" }))
-        .await
-        .expect("upload");
+    // Signing in made the account's key (spec 47.2); the copy is sealed with it.
+    let status = app.call("cloud.status", Value::Null).await.expect("status");
+    assert_eq!(status["key"], "ready");
+    let copy = app.call("cloud.upload", Value::Null).await.expect("upload");
     assert!(copy["id"].as_str().expect("id").starts_with("cpy_"));
     let size = copy["size"].as_u64().expect("size");
     assert!(size > 0);
@@ -102,8 +102,14 @@ async fn an_account_signs_in_sends_a_light_copy_and_gets_it_back_elsewhere() {
     let paths = Paths::new(other.path().join("Data"), other.path().join("Bots"));
     fs::create_dir_all(&paths.home).expect("home");
     drop(Store::open(&paths.db()).expect("its own database"));
-    assert!(restore::stage(&paths, &file, "wrong horse").is_err());
-    let manifest = restore::stage(&paths, &file, "correct horse").expect("stage");
+    let saved: Value =
+        serde_json::from_slice(&fs::read(t.paths.secrets().join("cloud.json")).expect("sign-in"))
+            .expect("json");
+    let key = CopyKey::from_text(saved["key"].as_str().expect("key")).expect("key");
+    let stranger = CopyKey::generate().expect("other key");
+    assert!(restore::stage(&paths, &file, Lock::Key(&stranger)).is_err());
+    assert!(restore::stage(&paths, &file, Lock::Passphrase("correct horse")).is_err());
+    let manifest = restore::stage(&paths, &file, Lock::Key(&key)).expect("stage");
     assert_eq!(manifest.scope, botloft_core::protocol::BackupScope::Light);
     restore::confirm(&paths).expect("confirm");
     restore::apply_pending(&paths, "t1")

@@ -4,7 +4,7 @@
 // (47.3). Nothing leaves the page.
 
 import type { FakeBotloft, Handlers } from "./fake";
-import { turnOffFakeAutoBackup } from "./fakeAutoBackup";
+import { fakeAutoBackupOn, fakeAutoBackupSent } from "./fakeAutoBackup";
 import { forgetFakePhones } from "./fakeMobile";
 import { type CloudCopy, type CloudStatus, RpcErrorCode } from "./protocol.gen";
 import { RpcError } from "./rpc";
@@ -12,6 +12,11 @@ import { RpcError } from "./rpc";
 type CloudMethods = Extract<keyof Handlers, `cloud.${string}`>;
 
 const URL = "https://cloud.botloft.example";
+/** The recovery code `cloud.recovery_create` gives (spec 47.4). */
+export const FAKE_RECOVERY_CODE = "7K3M-Q9TB-WX2D-HJ5R-4ZPN-8FVC-E6GA-YS1T";
+/** The id of the account's key the fake seals with. */
+export const FAKE_KEY_ID = "00112233445566aa";
+const COMPUTER = "PC da Ana";
 const QUOTA = 200 * 1024 * 1024;
 const COPY_SIZE = 48_000;
 
@@ -22,6 +27,10 @@ interface CloudState {
   pending: string | null;
   /** A Google sign-in waits for Google's page. */
   google: boolean;
+  /** This computer has the account's key (spec 47.2). */
+  key: "ready" | "missing";
+  /** The account keeps the key sealed with a recovery code. */
+  recovery: boolean;
   copies: CloudCopy[];
   next: number;
 }
@@ -31,7 +40,16 @@ const states = new WeakMap<FakeBotloft, CloudState>();
 function stateOf(fake: FakeBotloft): CloudState {
   let state = states.get(fake);
   if (!state) {
-    state = { signedIn: false, email: null, pending: null, google: false, copies: [], next: 1 };
+    state = {
+      signedIn: false,
+      email: null,
+      pending: null,
+      google: false,
+      key: "ready",
+      recovery: false,
+      copies: [],
+      next: 1,
+    };
     states.set(fake, state);
   }
   return state;
@@ -54,20 +72,43 @@ export function fakeSignedIn(fake: FakeBotloft): boolean {
 export function openFakeCloudLink(fake: FakeBotloft): void {
   const state = stateOf(fake);
   if (!state.pending) return;
+  signIn(fake, state, state.pending);
+}
+
+function signIn(fake: FakeBotloft, state: CloudState, email: string): void {
   state.signedIn = true;
-  state.email = state.pending;
+  state.email = email;
   state.pending = null;
-  fake.emit({ name: "cloud.signed_in", params: { email: state.email } });
+  state.google = false;
+  fakeAutoBackupOn(fake, state.key === "ready");
+  fake.emit({ name: "cloud.signed_in", params: { email } });
+}
+
+/** This computer has the account's key, or the account has one it lacks. */
+export function setFakeCloudKey(fake: FakeBotloft, key: "ready" | "missing"): void {
+  const state = stateOf(fake);
+  state.key = key;
+  fakeAutoBackupOn(fake, state.signedIn && key === "ready");
+}
+
+/** A copy another computer sent: sealed with the account's key, or, `old`,
+ * with a passphrase before there was one (spec 47.5). */
+export function addFakeCloudCopy(fake: FakeBotloft, { old = false } = {}): CloudCopy {
+  const state = stateOf(fake);
+  const made: CloudCopy = { id: `cpy_fake${state.next++}`, size: COPY_SIZE, created: fake.now };
+  if (!old) {
+    made.device = COMPUTER;
+    made.keyId = FAKE_KEY_ID;
+  }
+  state.copies = [made, ...state.copies].slice(0, 5);
+  return made;
 }
 
 /** The owner picks their Google account on Google's page. */
 export function finishFakeGoogle(fake: FakeBotloft, email = "ana@exemplo.com"): void {
   const state = stateOf(fake);
   if (!state.google) return;
-  state.signedIn = true;
-  state.email = email;
-  state.google = false;
-  fake.emit({ name: "cloud.signed_in", params: { email } });
+  signIn(fake, state, email);
 }
 
 /** Google's page did not end in the account, for `reason`. */
@@ -100,6 +141,8 @@ export function cloudHandlers(fake: FakeBotloft): Pick<Handlers, CloudMethods> {
         status.email = state.email;
         status.used = used();
         status.quota = QUOTA;
+        status.key = state.key;
+        status.recovery = state.recovery;
       }
       return status;
     },
@@ -119,7 +162,7 @@ export function cloudHandlers(fake: FakeBotloft): Pick<Handlers, CloudMethods> {
       return null;
     },
     "cloud.signout": () => {
-      turnOffFakeAutoBackup(fake);
+      fakeAutoBackupOn(fake, false);
       forgetFakePhones(fake);
       state.signedIn = false;
       state.email = null;
@@ -127,23 +170,39 @@ export function cloudHandlers(fake: FakeBotloft): Pick<Handlers, CloudMethods> {
       state.google = false;
       return null;
     },
-    "cloud.upload": ({ passphrase }) => {
+    "cloud.upload": () => {
       signedIn(state);
-      if ([...passphrase].length < 8) {
-        throw refused("short_passphrase", "the passphrase must have at least 8 characters");
-      }
-      const copy: CloudCopy = {
-        id: `cpy_fake${state.next++}`,
-        size: COPY_SIZE,
-        created: fake.now,
-      };
+      if (state.key !== "ready") throw refused("no_key", "this computer has no key yet");
       // Only the newest five are kept (spec 27.2).
-      state.copies = [copy, ...state.copies].slice(0, 5);
+      const copy = addFakeCloudCopy(fake);
       fake.emit({
         name: "cloud.progress",
         params: { direction: "upload", sent: COPY_SIZE, total: COPY_SIZE },
       });
+      fakeAutoBackupSent(fake);
       return copy;
+    },
+    "cloud.recovery_create": () => {
+      signedIn(state);
+      if (state.key !== "ready") throw refused("no_key", "this computer has no key yet");
+      state.recovery = true;
+      return { code: FAKE_RECOVERY_CODE };
+    },
+    "cloud.recovery_use": ({ code }) => {
+      signedIn(state);
+      const plain = (text: string) => text.toUpperCase().replace(/[^0-9A-Z]/g, "");
+      if (!state.recovery) throw refused("no_recovery", "the account has no recovery code");
+      if (plain(code) !== plain(FAKE_RECOVERY_CODE)) {
+        throw refused("wrong_code", "that recovery code does not open the key");
+      }
+      setFakeCloudKey(fake, "ready");
+      return null;
+    },
+    "cloud.key_reset": () => {
+      signedIn(state);
+      state.recovery = false;
+      setFakeCloudKey(fake, "ready");
+      return null;
     },
     "cloud.copies": () => {
       signedIn(state);

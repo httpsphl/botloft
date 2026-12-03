@@ -16,6 +16,7 @@ use tokio::sync::broadcast;
 
 use super::client::CALL;
 use super::creds::{self, Credentials};
+use super::key::Drive;
 use super::signin::device_name;
 use super::{Cloud, CloudError};
 use crate::config::Config;
@@ -34,6 +35,9 @@ pub struct GoogleSettings {
     pub client_secret: String,
     pub auth_url: String,
     pub token_url: String,
+    /// Google Drive's API and its upload address (47.4).
+    pub drive_url: String,
+    pub upload_url: String,
 }
 
 impl Default for GoogleSettings {
@@ -43,6 +47,8 @@ impl Default for GoogleSettings {
             client_secret: String::new(),
             auth_url: "https://accounts.google.com/o/oauth2/v2/auth".to_owned(),
             token_url: "https://oauth2.googleapis.com/token".to_owned(),
+            drive_url: "https://www.googleapis.com/drive/v3".to_owned(),
+            upload_url: "https://www.googleapis.com/upload/drive/v3".to_owned(),
         }
     }
 }
@@ -153,6 +159,9 @@ impl Cloud {
 #[derive(Deserialize)]
 struct Tokens {
     id_token: String,
+    /// For the owner's Drive (47.4), for the hour it lasts; never kept.
+    #[serde(default)]
+    access_token: Option<String>,
 }
 
 /// What finishing a Google sign-in needs from the daemon.
@@ -179,9 +188,16 @@ pub async fn finish(
         token: approved.token,
         email: approved.email.clone(),
         device: approved.device,
+        key: None,
     };
     creds::save(&finish.secrets, &credentials)
         .map_err(|_| CloudError::other("could not keep the sign-in on this computer".into()))?;
+    // The copy key: made, or found in the owner's Drive (47.4). Without it the
+    // owner still is in; the app then offers the other ways to bring it.
+    let drive = tokens.access_token.as_deref().map(Drive);
+    if let Err(err) = cloud.ensure_key(&finish.secrets, drive).await {
+        tracing::warn!("the copy key after a Google sign-in: {}", err.reason);
+    }
     let _ = finish.events.send(Event::CloudSignedIn(CloudSignedIn {
         email: approved.email.clone(),
     }));

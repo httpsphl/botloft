@@ -1,25 +1,27 @@
-//! The sealed form of a backup (spec 14.2): what is written to disk is
-//! never readable without the owner's passphrase.
+//! The sealed form of a backup (spec 14.2, 47.2): what is written to disk is
+//! never readable without the owner's passphrase or the account's key.
 //!
-//! Layout: `MAGIC`, a version byte, the Argon2id salt and costs, the stream
-//! nonce, then the archive in chunks of `CHUNK` bytes, each encrypted with
-//! XChaCha20-Poly1305 in the STREAM construction (big-endian 32-bit
-//! counter, last-chunk flag), so a cut or reordered file fails to open.
+//! Layout: `MAGIC`, a version byte, then what that version needs to make the
+//! key (version 1: the Argon2id salt and costs; version 2: the id of the
+//! account's key, `seal_key.rs`), the stream nonce, then the archive in
+//! chunks of `CHUNK` bytes, each encrypted with XChaCha20-Poly1305 in the
+//! STREAM construction (big-endian 32-bit counter, last-chunk flag), so a cut
+//! or reordered file fails to open.
 
 use std::io::{self, Read, Write};
 
 use argon2::{Algorithm, Argon2, Params, Version};
-use chacha20poly1305::aead::stream::{DecryptorBE32, EncryptorBE32};
-use chacha20poly1305::{KeyInit, XChaCha20Poly1305};
 
-const MAGIC: &[u8; 10] = b"BOTLOFTBAK";
-const VERSION: u8 = 1;
+use super::copy_key::CopyKey;
+use super::seal_key;
+pub(super) use super::seal_stream::{decrypt, encrypt};
+
+pub(super) const MAGIC: &[u8; 10] = b"BOTLOFTBAK";
+/// Sealed with a passphrase (spec 14.2).
+const PASSPHRASE: u8 = 1;
 const SALT_LEN: usize = 16;
 /// XChaCha20's 24-byte nonce less STREAM's 5 bytes of counter and flag.
-const NONCE_LEN: usize = 19;
-const TAG_LEN: usize = 16;
-/// Plaintext per chunk.
-const CHUNK: usize = 64 * 1024;
+pub(super) const NONCE_LEN: usize = 19;
 /// Argon2id costs: 64 MiB, three passes, one lane.
 const MEMORY_KIB: u32 = if cfg!(test) { 1024 } else { 64 * 1024 };
 const PASSES: u32 = 3;
@@ -37,8 +39,30 @@ pub enum SealError {
     WrongPassphrase,
     #[error("the passphrase must have at least {PASSPHRASE_MIN} characters")]
     ShortPassphrase,
+    #[error("this copy opens with the account's key, not a passphrase")]
+    NeedsKey,
+    #[error("this copy opens with its passphrase")]
+    NeedsPassphrase,
+    #[error("this copy was sealed with another key of the account, or is damaged")]
+    WrongKey,
     #[error(transparent)]
     Io(#[from] io::Error),
+}
+
+/// What seals a copy: the owner's passphrase (a file saved by hand, and the
+/// cloud copies made before the account's key) or the account's key.
+#[derive(Clone, Copy)]
+pub enum Lock<'a> {
+    Passphrase(&'a str),
+    Key(&'a CopyKey),
+}
+
+/// What a sealed file asks for, read from its header alone.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SealedWith {
+    Passphrase,
+    /// The id of the account's key that sealed it.
+    Key(String),
 }
 
 struct Header {
@@ -59,10 +83,22 @@ fn key(passphrase: &str, header: &Header) -> Result<[u8; 32], SealError> {
     Ok(key)
 }
 
-fn random<const N: usize>() -> io::Result<[u8; N]> {
+pub(super) fn random<const N: usize>() -> io::Result<[u8; N]> {
     let mut bytes = [0u8; N];
     getrandom::fill(&mut bytes).map_err(|err| io::Error::other(err.to_string()))?;
     Ok(bytes)
+}
+
+/// Reads `plain` to its end and writes it sealed with `lock`.
+pub fn seal_with(
+    plain: &mut impl Read,
+    out: &mut impl Write,
+    lock: Lock<'_>,
+) -> Result<(), SealError> {
+    match lock {
+        Lock::Passphrase(passphrase) => seal(plain, out, passphrase),
+        Lock::Key(key) => seal_key::seal(plain, out, key),
+    }
 }
 
 /// Reads `plain` to its end and writes it sealed with `passphrase`.
@@ -82,40 +118,18 @@ pub fn seal(
         nonce: random()?,
     };
     out.write_all(MAGIC)?;
-    out.write_all(&[VERSION])?;
+    out.write_all(&[PASSPHRASE])?;
     out.write_all(&header.salt)?;
     for cost in [header.memory, header.passes, header.lanes] {
         out.write_all(&cost.to_le_bytes())?;
     }
     out.write_all(&header.nonce)?;
     let key = key(passphrase, &header)?;
-    let cipher = XChaCha20Poly1305::new(key.as_ref().into());
-    let mut stream = EncryptorBE32::from_aead(cipher, header.nonce.as_ref().into());
-    let mut chunk = read_chunk(plain, CHUNK)?;
-    loop {
-        let next = read_chunk(plain, CHUNK)?;
-        if next.is_empty() {
-            let last = stream
-                .encrypt_last(chunk.as_slice())
-                .map_err(|_| io::Error::other("could not encrypt"))?;
-            out.write_all(&last)?;
-            return Ok(out.flush()?);
-        }
-        let sealed = stream
-            .encrypt_next(chunk.as_slice())
-            .map_err(|_| io::Error::other("could not encrypt"))?;
-        out.write_all(&sealed)?;
-        chunk = next;
-    }
+    encrypt(&key, &header.nonce, plain, out)
 }
 
-/// Reads a sealed backup and writes what it holds, or fails without
-/// writing a chunk that does not open.
-pub fn open(
-    sealed: &mut impl Read,
-    out: &mut impl Write,
-    passphrase: &str,
-) -> Result<(), SealError> {
+/// The version byte, after checking the file is a backup at all.
+fn version(sealed: &mut impl Read) -> Result<u8, SealError> {
     let mut magic = [0u8; MAGIC.len()];
     sealed
         .read_exact(&mut magic)
@@ -125,9 +139,48 @@ pub fn open(
     }
     let mut version = [0u8; 1];
     sealed.read_exact(&mut version)?;
-    if version[0] != VERSION {
-        return Err(SealError::Newer);
+    Ok(version[0])
+}
+
+/// What `sealed` needs to open, without opening it.
+pub fn sealed_with(sealed: &mut impl Read) -> Result<SealedWith, SealError> {
+    match version(sealed)? {
+        PASSPHRASE => Ok(SealedWith::Passphrase),
+        seal_key::VERSION => Ok(SealedWith::Key(seal_key::read_id(sealed)?)),
+        _ => Err(SealError::Newer),
     }
+}
+
+/// Reads a sealed backup and writes what it holds, or fails without writing
+/// a chunk that does not open.
+pub fn open_with(
+    sealed: &mut impl Read,
+    out: &mut impl Write,
+    lock: Lock<'_>,
+) -> Result<(), SealError> {
+    match (version(sealed)?, lock) {
+        (PASSPHRASE, Lock::Passphrase(passphrase)) => open_v1(sealed, out, passphrase),
+        (seal_key::VERSION, Lock::Key(key)) => seal_key::open(sealed, out, key),
+        (PASSPHRASE, Lock::Key(_)) => Err(SealError::NeedsPassphrase),
+        (seal_key::VERSION, Lock::Passphrase(_)) => Err(SealError::NeedsKey),
+        _ => Err(SealError::Newer),
+    }
+}
+
+/// `open_with` a passphrase.
+pub fn open(
+    sealed: &mut impl Read,
+    out: &mut impl Write,
+    passphrase: &str,
+) -> Result<(), SealError> {
+    open_with(sealed, out, Lock::Passphrase(passphrase))
+}
+
+fn open_v1(
+    sealed: &mut impl Read,
+    out: &mut impl Write,
+    passphrase: &str,
+) -> Result<(), SealError> {
     let mut salt = [0u8; SALT_LEN];
     sealed.read_exact(&mut salt)?;
     let mut costs = [0u32; 3];
@@ -146,43 +199,18 @@ pub fn open(
         nonce,
     };
     let key = key(passphrase, &header)?;
-    let cipher = XChaCha20Poly1305::new(key.as_ref().into());
-    let mut stream = DecryptorBE32::from_aead(cipher, header.nonce.as_ref().into());
-    let mut chunk = read_chunk(sealed, CHUNK + TAG_LEN)?;
-    loop {
-        let next = read_chunk(sealed, CHUNK + TAG_LEN)?;
-        if next.is_empty() {
-            let last = stream
-                .decrypt_last(chunk.as_slice())
-                .map_err(|_| SealError::WrongPassphrase)?;
-            out.write_all(&last)?;
-            return Ok(out.flush()?);
-        }
-        let plain = stream
-            .decrypt_next(chunk.as_slice())
-            .map_err(|_| SealError::WrongPassphrase)?;
-        out.write_all(&plain)?;
-        chunk = next;
-    }
-}
-
-/// Up to `size` bytes; fewer only at the end.
-fn read_chunk(from: &mut impl Read, size: usize) -> io::Result<Vec<u8>> {
-    let mut chunk = vec![0u8; size];
-    let mut filled = 0;
-    while filled < size {
-        match from.read(&mut chunk[filled..])? {
-            0 => break,
-            read => filled += read,
-        }
-    }
-    chunk.truncate(filled);
-    Ok(chunk)
+    decrypt(&key, &header.nonce, sealed, out, || {
+        SealError::WrongPassphrase
+    })
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
+    use super::super::seal_stream::CHUNK;
     use super::*;
+
+    pub(in crate::backup) const SIZES: [usize; 6] =
+        [0, 1, CHUNK - 1, CHUNK, CHUNK + 1, 3 * CHUNK + 7];
 
     fn round_trip(size: usize) {
         let plain: Vec<u8> = (0..size).map(|i| (i % 251) as u8).collect();
@@ -193,6 +221,10 @@ mod tests {
                 .windows(16)
                 .any(|w| plain.len() >= 16 && w == &plain[..16])
         );
+        assert_eq!(
+            sealed_with(&mut sealed.as_slice()).expect("header"),
+            SealedWith::Passphrase
+        );
         let mut opened = Vec::new();
         open(&mut sealed.as_slice(), &mut opened, "correct horse").expect("open");
         assert_eq!(opened, plain);
@@ -200,7 +232,7 @@ mod tests {
 
     #[test]
     fn what_is_sealed_opens_with_the_passphrase_at_any_size() {
-        for size in [0, 1, CHUNK - 1, CHUNK, CHUNK + 1, 3 * CHUNK + 7] {
+        for size in SIZES {
             round_trip(size);
         }
     }
@@ -229,6 +261,11 @@ mod tests {
         assert!(matches!(
             seal(&mut &b"x"[..], &mut Vec::new(), "short"),
             Err(SealError::ShortPassphrase)
+        ));
+        let key = CopyKey::generate().expect("key");
+        assert!(matches!(
+            open_with(&mut sealed.as_slice(), &mut Vec::new(), Lock::Key(&key)),
+            Err(SealError::NeedsPassphrase)
         ));
     }
 }

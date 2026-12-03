@@ -12,7 +12,7 @@ use botloft_core::protocol::BackupManifest;
 use tracing::{info, warn};
 use zip::ZipArchive;
 
-use super::seal::{SealError, open};
+use super::seal::{Lock, SealError, open_with};
 use super::{DATABASE_ENTRY, MANIFEST_ENTRY, WORKSPACES_ENTRY};
 use crate::paths::Paths;
 
@@ -45,9 +45,9 @@ fn version(text: &str) -> Vec<u64> {
         .collect()
 }
 
-/// Opens the backup with the passphrase, checks it, and keeps it staged.
-/// Nothing changes until `confirm` and a restart.
-pub fn stage(paths: &Paths, file: &Path, passphrase: &str) -> Result<BackupManifest, SealError> {
+/// Opens the backup with the passphrase or the account's key, checks it, and
+/// keeps it staged. Nothing changes until `confirm` and a restart.
+pub fn stage(paths: &Paths, file: &Path, lock: Lock<'_>) -> Result<BackupManifest, SealError> {
     let _held = hold();
     let dir = restore_dir(paths);
     let _ = fs::remove_dir_all(&dir);
@@ -56,7 +56,7 @@ pub fn stage(paths: &Paths, file: &Path, passphrase: &str) -> Result<BackupManif
     let opened = {
         let mut sealed = BufReader::new(File::open(file)?);
         let mut out = BufWriter::new(File::create(&staged)?);
-        open(&mut sealed, &mut out, passphrase)
+        open_with(&mut sealed, &mut out, lock)
     };
     if let Err(err) = opened {
         let _ = fs::remove_dir_all(&dir);

@@ -10,6 +10,7 @@ import { Button } from "../../ui/Button";
 import { Callout } from "../../ui/Callout";
 import { Confirm } from "../../ui/Confirm";
 import { backupError } from "./backupError";
+import { CloudKey } from "./CloudKey";
 
 export function CloudSignedIn({
   status,
@@ -54,6 +55,8 @@ export function CloudSignedIn({
           {t.signOut}
         </Button>
       </div>
+
+      <CloudKey status={status} refresh={refresh} />
 
       <div className="flex flex-col gap-2 border-line border-t pt-3">
         {asked ? (

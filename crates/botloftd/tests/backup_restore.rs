@@ -7,6 +7,7 @@ use std::fs;
 
 use botloft_store::Store;
 use botloftd::backup::restore;
+use botloftd::backup::seal::Lock;
 use botloftd::paths::Paths;
 use common::TestDaemon;
 use serde_json::json;
@@ -38,7 +39,7 @@ async fn a_backup_from_one_computer_replaces_another_after_a_restart() {
     fs::create_dir_all(paths.workspaces_root.join("old")).expect("old crew");
     fs::write(paths.workspaces_root.join("old").join("note.md"), "mine").expect("note");
 
-    assert!(restore::stage(&paths, &file, "wrong horse").is_err());
+    assert!(restore::stage(&paths, &file, Lock::Passphrase("wrong horse")).is_err());
     assert!(
         !paths.home.join("restore").exists(),
         "nothing kept from a failed try"
@@ -49,7 +50,7 @@ async fn a_backup_from_one_computer_replaces_another_after_a_restart() {
         "nothing staged"
     );
 
-    let manifest = restore::stage(&paths, &file, "correct horse").expect("stage");
+    let manifest = restore::stage(&paths, &file, Lock::Passphrase("correct horse")).expect("stage");
     assert_eq!(manifest.crews[0].name, "Ops");
     assert_eq!(manifest.crews[0].bots, ["Scout"]);
     assert_eq!(
