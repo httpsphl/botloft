@@ -38,7 +38,7 @@ export const site = {
     title: "Your AI agents, always on, working together.",
     lead: "Botloft keeps a crew of agents running on your computer, each on Claude Code. They pass work to each other, keep going after you close the window and ask you before they act.",
     github: "Code on GitHub",
-    needs: "You need Claude Code, signed in with your own plan.",
+    needs: "Botloft installs Claude Code for you. You sign in with your own Claude plan.",
     needsLink: "How to install it",
     demo: "A crew at work in Botloft: Scout asks to use a website, finds sources and hands them to Writer",
   },
@@ -85,21 +85,51 @@ export const site = {
     },
   },
   demos: siteDemos,
+  also: {
+    title: "And more",
+    lead: "Small things that make a big difference day to day.",
+    items: {
+      conversations: {
+        title: "Conversations",
+        body: "Start a new subject with an agent without losing the old one, and pick up any of them later.",
+      },
+      tasks: {
+        title: "A live checklist",
+        body: "While an agent works, you see its steps being ticked off, as it goes.",
+      },
+      assistants: {
+        title: "Assistants on their own",
+        body: "An agent doesn't need a crew. Keep a personal assistant for your own tasks.",
+      },
+      connections: {
+        title: "Who talks to whom",
+        body: "A map of your agents. Drag to connect them, and choose who may send messages or files to whom.",
+      },
+      setup: {
+        title: "No setup",
+        body: "No terminal, no settings file. Botloft installs what it needs and explains in plain words.",
+      },
+      server: {
+        title: "On your own server, too",
+        body: "Prefer it running day and night? Install Botloft on a Linux server and use it from the app and your phone.",
+      },
+    },
+  },
   steps: {
     title: "Up and running in three steps",
     items: {
-      engine: {
-        title: "Install Claude Code",
-        body: "Install it and sign in once with your own account. Your agents run on your plan.",
-        link: "Claude Code setup",
-      },
       app: {
         title: "Download Botloft",
         body: "Open it and it sets itself up: there is nothing to configure. It updates itself, too.",
       },
+      engine: {
+        title: "Let it install Claude Code",
+        body: "One click installs it. Then sign in once with your Claude account, and your agents run on your plan.",
+        link: "Or install it by hand",
+      },
       crew: {
         title: "Create your first crew",
-        body: "Tell it what it is for and meet the agents it suggests.",
+        body: "Say what it is for, in your own words, and meet the agents it suggests.",
       },
     },
   },

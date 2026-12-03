@@ -36,7 +36,8 @@ export const site: SiteMessages = {
     title: "Seus agentes de IA, sempre ligados, trabalhando juntos.",
     lead: "O Botloft mantém uma equipe de agentes trabalhando no seu computador, cada um sobre o Claude Code. Eles passam trabalho uns para os outros, continuam depois que você fecha a janela e pedem a você antes de agir.",
     github: "Código no GitHub",
-    needs: "Você precisa do Claude Code, com a sua própria conta.",
+    needs:
+      "O Botloft instala o Claude Code para você. Você entra com o seu próprio plano do Claude.",
     needsLink: "Como instalar",
     demo: "A equipe trabalhando no Botloft: o Scout pede para usar um site, acha as fontes e passa para o Writer",
   },
@@ -83,21 +84,51 @@ export const site: SiteMessages = {
     },
   },
   demos: siteDemos,
-  steps: {
-    title: "Funcionando em três passos",
+  also: {
+    title: "E mais",
+    lead: "Detalhes que fazem diferença no dia a dia.",
     items: {
-      engine: {
-        title: "Instale o Claude Code",
-        body: "Instale e entre uma vez com a sua própria conta. Seus agentes usam o seu plano.",
-        link: "Instalar o Claude Code",
+      conversations: {
+        title: "Conversas",
+        body: "Comece um assunto novo com um agente sem perder o antigo, e volte a qualquer um depois.",
       },
+      tasks: {
+        title: "Lista de tarefas ao vivo",
+        body: "Enquanto um agente trabalha, você vê os passos dele sendo marcados, na hora.",
+      },
+      assistants: {
+        title: "Assistentes avulsos",
+        body: "Um agente não precisa de equipe. Tenha um assistente pessoal só para as suas tarefas.",
+      },
+      connections: {
+        title: "Quem fala com quem",
+        body: "Um mapa dos seus agentes. Arraste para ligar e escolha quem pode mandar mensagens ou arquivos para quem.",
+      },
+      setup: {
+        title: "Sem configuração",
+        body: "Sem terminal, sem arquivo de configuração. O Botloft instala o que precisa e explica em palavras simples.",
+      },
+      server: {
+        title: "No seu servidor, também",
+        body: "Quer ele ligado dia e noite? Instale o Botloft num servidor Linux e use pelo app e pelo celular.",
+      },
+    },
+  },
+  steps: {
+    title: "Pronto em três passos",
+    items: {
       app: {
         title: "Baixe o Botloft",
-        body: "Abra e ele se configura sozinho: não há nada para ajustar. Ele também se atualiza sozinho.",
+        body: "Abra e ele se prepara sozinho: não há nada para configurar. Ele também se atualiza sozinho.",
+      },
+      engine: {
+        title: "Deixe ele instalar o Claude Code",
+        body: "Um clique instala. Depois entre uma vez com sua conta do Claude, e seus agentes usam o seu plano.",
+        link: "Ou instale à mão",
       },
       crew: {
         title: "Crie sua primeira equipe",
-        body: "Diga para que ela serve e conheça os agentes que ela sugere.",
+        body: "Diga para que ela serve, com suas palavras, e conheça os agentes que ela sugere.",
       },
     },
   },
