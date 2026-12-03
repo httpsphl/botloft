@@ -1,7 +1,7 @@
 // How an agent looks, in its dialog (spec 44): its toy as it will be, over
-// the colors to pick from (its crew's logo colors first, spec 44.5), and
-// what it wears: its crew's, or its own. The shape is not picked: it comes
-// from the agent's work (spec 44.2), and a chief is the star in the crown.
+// the colors to pick from (its crew's logo colors first, spec 44.5), its
+// shape, and what it wears: its crew's, or its own. The owner picks the
+// shape (spec 44.2); a chief is the star in the crown while it leads.
 
 import { Check, Pipette } from "lucide-react";
 import { useState } from "react";
@@ -10,6 +10,7 @@ import { NO_WEAR, wearOf } from "../../lib/mascot";
 import { AVATAR_PALETTE, type BotShape, type Crew, type Wear } from "../../lib/protocol.gen";
 import { BotAvatar } from "./BotAvatar";
 import { ColorPicker } from "./ColorPicker";
+import { ShapePicker } from "./ShapePicker";
 import { WearPicker } from "./WearPicker";
 
 /** The preview before a color is picked: the daemon gives one when it is not. */
@@ -21,6 +22,7 @@ export function AgentLookField({
   editing,
   botId,
   shape,
+  onShape,
   crew,
   wear,
   onWear,
@@ -32,8 +34,9 @@ export function AgentLookField({
   editing: boolean;
   /** The agent being edited, to know whether it leads its crew. */
   botId: string | undefined;
-  /** Its shape; a new agent's comes from its role once it is made. */
-  shape: BotShape | undefined;
+  /** The shape picked; a chief shows the star whatever it is. */
+  shape: BotShape;
+  onShape(shape: BotShape): void;
   crew: Pick<Crew, "leadBotId" | "wear" | "logo"> | undefined;
   /** Its own wear; `null` wears its crew's. */
   wear: Wear | null;
@@ -56,7 +59,7 @@ export function AgentLookField({
   const chief = newChief || (Boolean(botId) && crew?.leadBotId === botId);
   const own = wearOf({ id: botId ?? "", wear }, crew);
   const worn: Wear = chief ? { ...own, hat: "crown" } : own;
-  const look = { shape: chief ? "star" : (shape ?? "flame"), wear: worn } as const;
+  const look = { shape: chief ? "star" : shape, wear: worn } as const;
   const swatch = (option: string) => (
     <button
       key={option}
@@ -113,8 +116,15 @@ export function AgentLookField({
             {alone ? t.assistants.colorUnset : t.bots.dialog.colorUnset}
           </p>
         )}
-        <p className="text-center text-muted text-xs">{words.shapeNote}</p>
       </fieldset>
+      {chief ? (
+        <p className="text-center text-muted text-xs">{words.chiefStar}</p>
+      ) : (
+        <div className="flex flex-col items-center gap-1.5">
+          <ShapePicker value={shape} color={color ?? UNSET_COLOR} onChange={onShape} />
+          <p className="text-center text-muted text-xs">{words.shapeNote}</p>
+        </div>
+      )}
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 font-medium text-sm">{words.title}</legend>
         {/* An assistant has no crew to dress like (spec 46.5): its own only. */}

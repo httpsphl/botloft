@@ -51,9 +51,6 @@ describe("an agent's accessories", () => {
     expect(within(dialog).getByText("As the crew's chief, it wears the crown.")).toBeDefined();
     press(dialog, "Its own");
     expect(within(dialog).queryByRole("button", { name: "Crown" })).toBeNull();
-    expect(
-      within(dialog).getByText("The shape comes from the role: each kind of work has its own."),
-    ).toBeDefined();
   });
 });
 
