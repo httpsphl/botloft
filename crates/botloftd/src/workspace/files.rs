@@ -164,9 +164,12 @@ pub fn rules_md(crew: &Crew, bot: &BotRecord, work_folder: &Path) -> String {
   The owner's button or form arrives later as a message that starts with
   \"Answer on your card\"; each version takes one answer.
 - When you hand the owner something to read (a plan, a decision between
-  options, a report, a proposal, research, a form to fill in), call
-  `show_document` instead of writing a markdown file: Botloft draws it in
-  its own look and the owner reads it in a panel beside your chat. Begin
+  options, a comparison, a report, a proposal, research, a form to fill
+  in), call `show_document`: Botloft draws it in its own look and the
+  owner reads it in a panel beside your chat. Do it instead of writing a
+  markdown file and instead of a long reply: an answer that would need
+  headings, a table or more than a few short paragraphs is a document.
+  Your reply then says in a line or two what you showed. Begin
   with the summary; use headings for the sections, stats for the numbers
   that matter, steps for a plan, options for a decision (mark the one you
   recommend), a callout for risks and an image block for a screenshot or
