@@ -79,6 +79,7 @@ const MIGRATIONS: &[(u32, &str)] = &[
     (58, include_str!("../migrations/0058_logo_shades.sql")),
     (59, include_str!("../migrations/0059_crew_icon.sql")),
     (60, include_str!("../migrations/0060_crew_links.sql")),
+    (61, include_str!("../migrations/0061_moved_rows.sql")),
 ];
 
 /// Schema version after every migration has run.
@@ -184,6 +185,66 @@ mod tests {
         assert_eq!(links[1].to, LinkEnd::Bot { bot_id: writer });
         assert!(links[1].kinds.edit && links[1].kinds.read && !links[1].kinds.talk);
         assert_eq!(links[1].created_at, 20);
+    }
+
+    #[test]
+    fn what_an_agent_moved_before_left_behind_follows_it() {
+        use botloft_core::ids::{CrewId, TaskId};
+        use botloft_core::protocol::{MessageKind, SenderKind, Task, TaskStatus};
+
+        let mut fx = crate::tests::Fixture::new();
+        let (ops, scout, writer) = (fx.crew.id.clone(), &fx.bots[0].id, &fx.bots[1].id);
+        let mut blog = fx.crew.clone();
+        blog.id = CrewId::generate();
+        blog.slug = "blog".to_owned();
+        fx.store.insert_crew(&blog).expect("crew");
+        let task = Task {
+            id: TaskId::generate(),
+            crew_id: ops.clone(),
+            requester_bot_id: scout.clone(),
+            assignee_bot_id: writer.clone(),
+            status: TaskStatus::Open,
+            deadline_at: 1_000,
+            hops: 1,
+            origin_task_id: None,
+            result: None,
+            created_at: 0,
+            updated_at: 0,
+        };
+        let (mut given, delivery) = crate::tests::message_to(&ops, writer, "do it");
+        given.from_kind = SenderKind::Bot;
+        given.from_bot_id = Some(scout.clone());
+        given.kind = MessageKind::Task;
+        given.task_id = Some(task.id.clone());
+        fx.store
+            .insert_message(&given, &delivery, Some(&task))
+            .expect("task");
+        let (kept, delivery) = crate::tests::message_to(&ops, scout, "stay");
+        fx.store
+            .insert_message(&kept, &delivery, None)
+            .expect("note");
+        // The writer moved to the blog the way it did before 61.
+        let moved = format!(
+            "UPDATE bots SET crew_id = '{}' WHERE id = '{writer}'; PRAGMA user_version = 60;",
+            blog.id
+        );
+        fx.store.conn.execute_batch(&moved).expect("old move");
+        run(&mut fx.store.conn).expect("migrate");
+
+        let crew_of = |id: &str| -> String {
+            let sql = "SELECT crew_id FROM messages WHERE id = ?1";
+            fx.store
+                .conn
+                .query_row(sql, [id], |row| row.get(0))
+                .expect("message")
+        };
+        assert_eq!(crew_of(given.id.as_str()), blog.id.as_str());
+        assert_eq!(crew_of(kept.id.as_str()), ops.as_str());
+        let task = fx.store.task(&task.id).expect("read").expect("task");
+        assert_eq!(task.crew_id, blog.id);
+        // The crew it left goes, and what the writer was given stays.
+        assert!(fx.store.delete_crew(&ops).expect("delete"));
+        assert_eq!(crew_of(given.id.as_str()), blog.id.as_str());
     }
 
     #[test]

@@ -16,7 +16,7 @@ use tracing::{info, warn};
 
 use super::messages::post;
 use super::tasks::UNFINISHED;
-use super::{ApiResult, bots, crews, lead};
+use super::{ApiError, ApiResult, bots, crews, lead};
 use crate::state::{Daemon, Event};
 use crate::{trash, workspace};
 
@@ -31,7 +31,12 @@ pub fn bot(daemon: &Daemon, params: BotsDeleteParams) -> ApiResult<BotDeleted> {
     let notices = task_notices(&store, &crew, &record)?;
     let waiting = store.pending_approvals(&record.id)?;
     let folder = daemon.paths.bot_workspace(&crew, &record.slug);
-    store.delete_bot(&record.id)?;
+    store
+        .delete_bot(&record.id)
+        .map_err(|source| ApiError::Delete {
+            what: "bot",
+            source,
+        })?;
     stop(daemon, &record.id);
 
     if lead::is_lead(&crew, &record.id) {
@@ -80,7 +85,12 @@ pub fn crew(daemon: &Daemon, params: CrewsDeleteParams) -> ApiResult<CrewDeleted
     for bot in &bots {
         waiting.extend(store.pending_approvals(&bot.id)?);
     }
-    store.delete_crew(&crew.id)?;
+    store
+        .delete_crew(&crew.id)
+        .map_err(|source| ApiError::Delete {
+            what: "crew",
+            source,
+        })?;
     for bot in &bots {
         stop(daemon, &bot.id);
     }

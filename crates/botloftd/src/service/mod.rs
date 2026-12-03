@@ -91,6 +91,14 @@ pub enum ApiError {
     Settings(String),
     #[error("internal error")]
     Internal(#[source] StoreError),
+    /// A delete the database refused, with nothing changed (spec 7.6). It
+    /// says why, unlike [`ApiError::Internal`]: the app shows it to the
+    /// owner, and the database's reason names no message nor token.
+    #[error("could not delete the {what}: {source}")]
+    Delete {
+        what: &'static str,
+        source: StoreError,
+    },
     /// Needs someone at the screen, and the daemon runs on a server (spec
     /// 42.2).
     #[error("{0} needs someone at this computer's screen, and Botloft runs on a server here")]
@@ -106,9 +114,11 @@ impl ApiError {
             Self::Conflict(_) => error_code::CONFLICT,
             Self::OnAServer(_) => error_code::ON_A_SERVER,
             Self::Validation(_) | Self::Rule { .. } => error_code::VALIDATION,
-            Self::Workspace(_) | Self::Settings(_) | Self::Internal(_) | Self::Token(_) => {
-                error_code::INTERNAL_ERROR
-            }
+            Self::Workspace(_)
+            | Self::Settings(_)
+            | Self::Internal(_)
+            | Self::Delete { .. }
+            | Self::Token(_) => error_code::INTERNAL_ERROR,
         }
     }
 
