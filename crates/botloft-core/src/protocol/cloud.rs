@@ -49,6 +49,12 @@ pub struct CloudStatus {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub with_google: Option<bool>,
+    /// Whether the owner's Drive keeps the copy key, as the last Google
+    /// sign-in on this computer saw it; `false` when the owner did not give
+    /// Botloft the Drive folder, and the app then asks for a recovery code.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub key_in_drive: Option<bool>,
 }
 
 /// Where this computer stands with the account's copy key (spec 47.4).
@@ -254,6 +260,7 @@ mod tests {
             name: None,
             photo_at: None,
             with_google: None,
+            key_in_drive: None,
         };
         let json = serde_json::to_value(&out).expect("json");
         assert!(json.get("email").is_none() && json.get("used").is_none());

@@ -19,6 +19,10 @@ pub struct Credentials {
     /// The account's copy key (spec 47.2), once this computer has it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key: Option<String>,
+    /// Whether the owner's Google Drive keeps that key, as the last Google
+    /// sign-in here saw it (47.4); unknown after an e-mail sign-in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drive: Option<bool>,
 }
 
 impl Credentials {
@@ -45,13 +49,28 @@ pub fn load(secrets_dir: &Path) -> Option<Credentials> {
     serde_json::from_slice(&bytes).ok()
 }
 
-/// The copy key this computer already holds for the account at `url` with
-/// `email`: signing in again to the same account must not drop it, or the
-/// copies would need the Drive, another computer or the recovery code.
-pub fn key_kept(secrets_dir: &Path, url: &str, email: &str) -> Option<String> {
+/// What this computer already holds for the account at `url` with `email`:
+/// the copy key and whether the Drive keeps it. Signing in again to the same
+/// account must not drop the key, or the copies would need the Drive,
+/// another computer or the recovery code.
+pub fn kept(secrets_dir: &Path, url: &str, email: &str) -> (Option<String>, Option<bool>) {
     load(secrets_dir)
         .filter(|held| held.url == url && held.email.eq_ignore_ascii_case(email))
-        .and_then(|held| held.key)
+        .map_or((None, None), |held| (held.key, held.drive))
+}
+
+/// Notes whether the owner's Drive keeps the copy key.
+pub fn remember_drive(secrets_dir: &Path, in_drive: bool) {
+    let Some(held) = load(secrets_dir) else {
+        return;
+    };
+    if held.drive != Some(in_drive) {
+        let noted = Credentials {
+            drive: Some(in_drive),
+            ..held
+        };
+        let _ = save(secrets_dir, &noted);
+    }
 }
 
 pub fn save(secrets_dir: &Path, credentials: &Credentials) -> io::Result<()> {
@@ -85,11 +104,19 @@ mod tests {
             email: "ana@exemplo.com".to_owned(),
             device: "dev_1".to_owned(),
             key: None,
+            drive: None,
         };
         save(dir.path(), &credentials).expect("save");
         let back = load(dir.path()).expect("load");
         assert_eq!(back.token, "secret-token");
         assert_eq!(format!("{back:?}"), "Credentials(<redacted>)");
+        remember_drive(dir.path(), false);
+        let url = "https://cloud.example.org";
+        assert_eq!(
+            kept(dir.path(), url, "ANA@exemplo.com"),
+            (None, Some(false))
+        );
+        assert_eq!(kept(dir.path(), url, "bia@exemplo.com"), (None, None));
         remove(dir.path());
         assert!(load(dir.path()).is_none());
     }

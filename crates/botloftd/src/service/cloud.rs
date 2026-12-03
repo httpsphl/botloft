@@ -89,6 +89,7 @@ fn here(daemon: &Daemon) -> (CloudStatus, Option<Credentials>) {
         name: None,
         photo_at: None,
         with_google: None,
+        key_in_drive: None,
     };
     let credentials = daemon.cloud.credentials(&daemon.paths.secrets());
     if let Some(credentials) = &credentials {
@@ -97,6 +98,7 @@ fn here(daemon: &Daemon) -> (CloudStatus, Option<Credentials>) {
         let seen = crate::cloud::profile::cached(&daemon.paths.home);
         status.name = seen.name;
         status.photo_at = seen.photo_at;
+        status.key_in_drive = credentials.drive;
     }
     (status, credentials)
 }

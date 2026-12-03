@@ -31,6 +31,8 @@ struct Expected {
     redirect: String,
     id_token: String,
     drive: Option<String>,
+    /// The owner unticked the Drive folder on Google's page.
+    no_drive: bool,
 }
 
 type Shared = Arc<Mutex<Expected>>;
@@ -123,6 +125,12 @@ impl FakeGoogle {
         expected.redirect = redirect.to_owned();
         expected.id_token = id_token;
     }
+
+    /// The next sign-ins come without the Drive folder, as when the owner
+    /// unticks it on Google's page.
+    pub fn untick_drive(&self) {
+        self.expected.lock().expect("lock").no_drive = true;
+    }
 }
 
 /// `POST /token`, a form as Google takes it.
@@ -153,7 +161,11 @@ async fn token(State(expected): State<Shared>, body: String) -> Response {
     axum::Json(json!({
         "id_token": expected.id_token,
         "access_token": "ya29.test",
-        "scope": "openid email profile https://www.googleapis.com/auth/drive.appdata",
+        "scope": if expected.no_drive {
+            "openid email profile"
+        } else {
+            "openid email profile https://www.googleapis.com/auth/drive.appdata"
+        },
         "token_type": "Bearer",
         "expires_in": 3599,
     }))

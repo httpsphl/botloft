@@ -188,24 +188,32 @@ pub async fn finish(
     let approved = server
         .login_google(&tokens.id_token, &device_name())
         .await?;
+    let (key, drive) = creds::kept(&finish.secrets, &cloud.settings.url, &approved.email);
     let credentials = Credentials {
         url: cloud.settings.url.clone(),
         token: approved.token,
         email: approved.email.clone(),
         device: approved.device,
-        key: creds::key_kept(&finish.secrets, &cloud.settings.url, &approved.email),
+        key,
+        drive,
     };
     creds::save(&finish.secrets, &credentials)
         .map_err(|_| CloudError::other("could not keep the sign-in on this computer".into()))?;
     // The copy key: made, or found in the owner's Drive (47.4). Without it the
     // owner still is in; the app then offers the other ways to bring it.
+    let granted = drive::granted(tokens.scope.as_deref());
     let drive = tokens
         .access_token
         .as_deref()
-        .filter(|_| drive::granted(tokens.scope.as_deref()))
+        .filter(|_| granted)
         .map(Drive);
     if let Err(err) = cloud.ensure_key(&finish.secrets, drive).await {
         tracing::warn!("the copy key after a Google sign-in: {}", err.reason);
+    }
+    // Without the Drive, the key lives only on this computer: the app asks
+    // for a recovery code, as for an e-mail account (47.7).
+    if !granted {
+        creds::remember_drive(&finish.secrets, false);
     }
     // The Google picture, if the account has none yet (47.6).
     super::google_photo::adopt(&server, &credentials.token, &tokens.id_token).await;

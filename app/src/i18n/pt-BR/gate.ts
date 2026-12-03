@@ -12,6 +12,8 @@ export const gate: Messages["gate"] = {
   recoveryTitle: "Guarde um código de recuperação",
   recoveryIntro:
     "Com ele, um computador novo abre suas cópias mesmo sem outro à mão. Guarde num lugar seguro, fora deste computador.",
+  recoveryIntroNoDrive:
+    "O Botloft não recebeu acesso ao seu Google Drive, então a chave das suas cópias está só neste computador. Com um código de recuperação, um computador novo abre suas cópias mesmo sem outro à mão. Guarde num lugar seguro, fora deste computador.",
   reading: "Lendo a sua conta…",
   next: "Continuar",
   later: "Fazer isso depois",

@@ -210,3 +210,24 @@ async fn signing_in_again_to_the_same_account_keeps_the_key() {
     );
     assert!(google.drive().is_some(), "and the Drive has it back");
 }
+
+#[tokio::test]
+async fn without_the_drive_the_status_says_the_key_is_not_there() {
+    // Google's page lets the owner untick the Drive folder: the key then
+    // lives only on this computer, and the app asks for a recovery code.
+    let google = FakeGoogle::start().await;
+    let cloud = cloud_server_google(&google.jwks()).await;
+    google.untick_drive();
+    let (_t, mut app) = google_computer(&cloud, &google).await;
+    let here = status(&mut app).await;
+    assert_eq!(here["key"], "ready");
+    assert_eq!(here["withGoogle"], true);
+    assert_eq!(here["keyInDrive"], false);
+    assert!(google.drive().is_none(), "nothing was written there");
+
+    // With the Drive, the status says it keeps the key.
+    let google = FakeGoogle::start().await;
+    let cloud = cloud_server_google(&google.jwks()).await;
+    let (_t, mut app) = google_computer(&cloud, &google).await;
+    assert_eq!(status(&mut app).await["keyInDrive"], true);
+}
