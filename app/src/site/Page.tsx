@@ -10,7 +10,14 @@ import { Also } from "./Also";
 import { Cards } from "./Cards";
 import { GetButtons, Languages } from "./Controls";
 import { HeroDemo } from "./demos/HeroDemo";
-import { CLAUDE_SETUP_URL, messagesOf, REPO_URL, SITE_LOCALES, type SiteLocale } from "./locales";
+import {
+  CLAUDE_SETUP_URL,
+  messagesOf,
+  pathOf,
+  REPO_URL,
+  type SiteLocale,
+  type SitePage,
+} from "./locales";
 import { CROWNED, Mascot, type MascotProps } from "./Mascot";
 import { Closing, Engines, Faq, Footer, Privacy } from "./More";
 import { Facts, Steps } from "./Sections";
@@ -33,24 +40,34 @@ export function Page({ locale }: { locale: SiteLocale }) {
       <a href="#content" className="site-skip">
         {t.skip}
       </a>
-      <Header locale={locale} t={t} />
+      <Header locale={locale} t={t} page="home" />
       <main id="content">
         <Hero t={t} />
         <Cards t={t} />
         <Also t={t} />
         <Steps t={t} />
         <Engines t={t} />
-        <Privacy t={t} />
+        <Privacy locale={locale} t={t} />
         <Faq t={t} />
         <Closing t={t} />
       </main>
-      <Footer locale={locale} t={t} />
+      <Footer locale={locale} t={t} page="home" />
     </>
   );
 }
 
-function Header({ locale, t }: { locale: SiteLocale; t: SiteMessages }) {
-  const home = SITE_LOCALES.find((each) => each.id === locale)?.path ?? "/";
+/** The top of every page; away from the home page, its links go back to its sections. */
+export function Header({
+  locale,
+  t,
+  page,
+}: {
+  locale: SiteLocale;
+  t: SiteMessages;
+  page: SitePage;
+}) {
+  const home = pathOf(locale);
+  const at = page === "home" ? "" : home;
   return (
     <header className="site-header">
       <div className="site-wrap flex h-16 items-center gap-8">
@@ -59,13 +76,13 @@ function Header({ locale, t }: { locale: SiteLocale; t: SiteMessages }) {
           Botloft
         </a>
         <nav aria-label={t.nav.label} className="site-nav hidden md:flex">
-          <a href="#features">{t.nav.features}</a>
-          <a href="#start">{t.nav.how}</a>
-          <a href="#privacy">{t.nav.privacy}</a>
-          <a href="#faq">{t.nav.faq}</a>
+          <a href={`${at}#features`}>{t.nav.features}</a>
+          <a href={`${at}#start`}>{t.nav.how}</a>
+          <a href={`${at}#privacy`}>{t.nav.privacy}</a>
+          <a href={`${at}#faq`}>{t.nav.faq}</a>
         </nav>
         <div className="ml-auto flex items-center gap-3">
-          <Languages locale={locale} label={t.nav.language} />
+          <Languages locale={locale} label={t.nav.language} page={page} />
           <a href={REPO_URL} className="site-nav-link hidden sm:inline">
             {t.nav.github}
           </a>

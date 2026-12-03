@@ -8,7 +8,7 @@ import { BotAvatar } from "../features/bots/BotAvatar";
 import { BrandMark } from "../features/bots/BrandMark";
 import type { Mood } from "../features/bots/mascotMood";
 import { NO_WEAR } from "../lib/mascot";
-import { LOCALE_KEY, localeOfPath } from "./locales";
+import { LOCALE_KEY, localeOfPath, pageOfPath } from "./locales";
 import { type MascotProps, readMascot } from "./Mascot";
 import { playScenes } from "./player";
 import { MAIN_DOWNLOAD, systemOf } from "./systems";
@@ -19,13 +19,20 @@ import "./site.css";
 if (import.meta.env.DEV) {
   const root = document.getElementById("site");
   if (root && !root.firstElementChild) {
-    const [{ renderToStaticMarkup }, { Page }] = await Promise.all([
+    const [{ renderToStaticMarkup }, { Page }, { PrivacyPage }] = await Promise.all([
       import("react-dom/server"),
       import("./Page"),
+      import("./PrivacyPage"),
     ]);
     const locale = localeOfPath(window.location.pathname);
     document.documentElement.lang = locale;
-    root.innerHTML = renderToStaticMarkup(<Page locale={locale} />);
+    root.innerHTML = renderToStaticMarkup(
+      pageOfPath(window.location.pathname) === "privacy" ? (
+        <PrivacyPage locale={locale} />
+      ) : (
+        <Page locale={locale} />
+      ),
+    );
   }
 }
 

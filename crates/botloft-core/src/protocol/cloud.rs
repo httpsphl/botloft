@@ -146,6 +146,11 @@ pub struct CloudCopy {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub key_id: Option<String>,
+    /// `true` when this computer sent it: the gate never offers to bring
+    /// back what the computer itself just sent (spec 47.7).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub from_here: Option<bool>,
 }
 
 /// `cloud.copies`, newest first.

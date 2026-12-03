@@ -2,6 +2,7 @@
 
 import type { SiteMessages } from "../en/site";
 import { siteDemos } from "./siteDemos";
+import { sitePolicy } from "./sitePolicy";
 
 export const site: SiteMessages = {
   meta: {
@@ -83,6 +84,7 @@ export const site: SiteMessages = {
     },
   },
   demos: siteDemos,
+  policy: sitePolicy,
   also: {
     title: "Y más",
     lead: "Detalles que marcan la diferencia en el día a día.",
@@ -147,15 +149,16 @@ export const site: SiteMessages = {
   },
   privacy: {
     title: "Tuyo, en tu computadora",
-    lead: "Botloft funciona en tu computadora. La cuenta es opcional, y nada sale sin que lo pidas.",
+    lead: "Botloft funciona en tu computadora. Tu cuenta trae tus agentes de vuelta en cualquier computadora, y nuestro servidor no puede abrir lo que guarda.",
+    policy: "Lee la política de privacidad",
     items: {
       local: {
         title: "Sin telemetría",
-        body: "Sin cuenta, Botloft usa la red solo para las actualizaciones y el trabajo de tus agentes.",
+        body: "Sin anuncios ni rastreo. Además de tu cuenta, Botloft usa la red solo para las actualizaciones y el trabajo de tus agentes.",
       },
       sealed: {
         title: "Copias selladas",
-        body: "La copia opcional en la nube va sellada con una contraseña que nunca sale de tu computadora. El servidor no puede abrirla.",
+        body: "Las copias de tus agentes van selladas con la clave de tu cuenta, que se queda en tus computadoras, en tu propio Google Drive o en un código de recuperación. El servidor no puede abrirlas.",
       },
       keys: {
         title: "Claves fuera de la conversación",
@@ -203,7 +206,7 @@ export const site: SiteMessages = {
     license: "Licencia (FSL-1.1-ALv2)",
     signing: "Política de firma de código",
     security: "Seguridad",
-    account: "Qué guarda la cuenta",
+    privacy: "Política de privacidad",
     notAffiliated: "Sin relación con Anthropic, Google ni OpenAI.",
   },
 };

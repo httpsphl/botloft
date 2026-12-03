@@ -45,6 +45,15 @@ pub fn load(secrets_dir: &Path) -> Option<Credentials> {
     serde_json::from_slice(&bytes).ok()
 }
 
+/// The copy key this computer already holds for the account at `url` with
+/// `email`: signing in again to the same account must not drop it, or the
+/// copies would need the Drive, another computer or the recovery code.
+pub fn key_kept(secrets_dir: &Path, url: &str, email: &str) -> Option<String> {
+    load(secrets_dir)
+        .filter(|held| held.url == url && held.email.eq_ignore_ascii_case(email))
+        .and_then(|held| held.key)
+}
+
 pub fn save(secrets_dir: &Path, credentials: &Credentials) -> io::Result<()> {
     std::fs::create_dir_all(secrets_dir)?;
     platform::restrict_to_current_user(secrets_dir)?;

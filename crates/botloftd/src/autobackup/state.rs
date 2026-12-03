@@ -21,7 +21,15 @@ pub struct Saved {
     pub next_at: Option<i64>,
     /// The `reason` of the last failure; cleared by the next success.
     pub last_error: Option<String>,
+    /// The copies this computer sent, by hand or by itself, oldest first
+    /// (the last [`SENT_KEPT`]), so the gate never offers to bring them back.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub sent: Vec<String>,
 }
+
+/// How many of the copies this computer sent it remembers: more than the
+/// server keeps for an account.
+pub const SENT_KEPT: usize = 20;
 
 /// What is stored; nothing stored, or a file that cannot be read, is a
 /// fresh start.
@@ -52,6 +60,7 @@ mod tests {
             fingerprint: Some("ab".to_owned()),
             next_at: Some(9),
             last_error: Some("offline".to_owned()),
+            sent: vec!["cpy_1".to_owned()],
         };
         save(&file, &saved).expect("save");
         assert_eq!(load(&file), saved);

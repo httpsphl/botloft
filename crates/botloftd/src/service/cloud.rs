@@ -254,8 +254,10 @@ pub(crate) fn send_light(daemon: &Daemon, key: &CopyKey) -> ApiResult<CloudCopy>
     if let Some(folder) = std::path::Path::new(&exported.path).parent() {
         let _ = std::fs::remove_dir_all(folder);
     }
-    let copy = sent.map_err(|err| fail(daemon, err))?;
+    let mut copy = sent.map_err(|err| fail(daemon, err))?;
     info!(bytes = copy.size, "a copy went up to the cloud");
+    daemon.autobackup.sent_here(&copy.id);
+    copy.from_here = Some(true);
     Ok(copy)
 }
 
@@ -271,7 +273,13 @@ pub(crate) fn make_key(daemon: &Daemon) -> Result<CopyKey, CloudError> {
 /// `cloud.copies`
 pub fn copies(daemon: &Daemon) -> ApiResult<CloudCopies> {
     let (server, credentials) = signed_in(daemon)?;
-    let copies = run(server.copies(&credentials.token)).map_err(|err| fail(daemon, err))?;
+    let mut copies = run(server.copies(&credentials.token)).map_err(|err| fail(daemon, err))?;
+    let sent = daemon.autobackup.snapshot().sent;
+    for copy in &mut copies {
+        if sent.contains(&copy.id) {
+            copy.from_here = Some(true);
+        }
+    }
     Ok(CloudCopies { copies })
 }
 

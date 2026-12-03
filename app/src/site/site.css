@@ -8,6 +8,7 @@
 @import "./site-window.css";
 @import "./site-cards.css";
 @import "./site-cards-more.css";
+@import "./site-policy.css";
 @source "./";
 /* The mascot's own drawing, from the app: without its classes (overflow-visible
    above all) the drawing stops at its square and a hop loses its top. */

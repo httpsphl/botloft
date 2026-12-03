@@ -154,7 +154,7 @@ Sem isto só se entra pelo link no e-mail. Para "Continuar com Google" (spec 47.
 
 1. No Google Cloud, crie um projeto e configure a tela de consentimento (público externo, nome do app, e-mail de suporte, a página inicial e a de privacidade do site). Escopos: `openid`, `email`, `profile` e `.../auth/drive.appdata`, todos não sensíveis.
 2. Publique a tela ("Em produção"). Em teste, o Google só aceita os e-mails da lista de testadores e corta o acesso em 7 dias.
-3. Crie um cliente OAuth do tipo **App para computador** ("Desktop app"). O id dele vai no app (o segredo desse tipo de cliente não é segredo: vai dentro de todo app instalado, e o PKCE protege o login) e em `client_ids`:
+3. Crie um cliente OAuth do tipo **App para computador** ("Desktop app"). O id dele vai no app (`DEFAULT_GOOGLE_CLIENT_ID` em `crates/botloftd/src/config.rs`) e em `client_ids`. O segredo desse tipo de cliente não protege nada (vai dentro de todo app instalado, e o PKCE protege o login), mas os detectores de segredo o acusam no código: ele entra na compilação, pela variável `BOTLOFT_GOOGLE_CLIENT_SECRET`, que o `release.yml` lê do segredo de mesmo nome do repositório. Num build sem ela, o Google não aparece; um daemon de teste pode recebê-lo em `[cloud] google_client_secret` no `config.toml`.
 
 ```toml
 [google]

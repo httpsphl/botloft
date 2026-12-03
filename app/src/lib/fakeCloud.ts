@@ -106,14 +106,16 @@ export function setFakeCloudKey(fake: FakeBotloft, key: "ready" | "missing"): vo
 }
 
 /** A copy another computer sent: sealed with the account's key, or, `old`,
- * with a passphrase before there was one (spec 47.5). */
-export function addFakeCloudCopy(fake: FakeBotloft, { old = false } = {}): CloudCopy {
+ * with a passphrase before there was one (spec 47.5); `here`, one this
+ * computer sent itself. */
+export function addFakeCloudCopy(fake: FakeBotloft, { old = false, here = false } = {}): CloudCopy {
   const state = stateOf(fake);
   const made: CloudCopy = { id: `cpy_fake${state.next++}`, size: COPY_SIZE, created: fake.now };
   if (!old) {
     made.device = COMPUTER;
     made.keyId = FAKE_KEY_ID;
   }
+  if (here) made.fromHere = true;
   state.copies = [made, ...state.copies].slice(0, 5);
   return made;
 }

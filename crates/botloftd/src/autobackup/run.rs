@@ -3,7 +3,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use botloft_core::protocol::AutoBackupStatus;
+use botloft_core::protocol::{AutoBackupStatus, MAKER_CREW};
 use tracing::info;
 
 use super::{CHECK, Saved};
@@ -105,7 +105,23 @@ fn failed(reason: &str, retry: Duration) -> Outcome {
     }
 }
 
+/// Whether this computer holds anything the owner made: a crew, or an
+/// assistant in a crew of its own. The Maker's crew is Botloft's.
+fn holds_the_owners(daemon: &Daemon) -> bool {
+    daemon.store().crews(true).map_or(true, |crews| {
+        crews
+            .iter()
+            .any(|crew| crew.system.as_deref() != Some(MAKER_CREW))
+    })
+}
+
 fn attempt(daemon: &Daemon, saved: &Saved, key: &CopyKey) -> Outcome {
+    // A new computer sends nothing until it holds something of the owner's:
+    // its empty copy would be the account's newest, ahead of the one the
+    // owner is about to bring back (seen in the first real test, spec 47.5).
+    if !holds_the_owners(daemon) {
+        return Outcome::Unchanged;
+    }
     let Ok(fingerprint) = light_fingerprint(daemon) else {
         return failed("cloud_error", LATER);
     };
