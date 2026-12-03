@@ -297,12 +297,17 @@ pub enum PhoneItem {
         text: String,
         cut: bool,
     },
-    /// The bot wrote it, markdown.
+    /// The bot wrote it, markdown. A document (spec 48.4) also says what
+    /// it is, for the phone to show it as one; `text` still starts with the
+    /// title and the summary, for a phone that does not know documents.
     Reply {
         id: ChatItemId,
         at: i64,
         text: String,
         cut: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        document: Option<PhoneDocument>,
     },
     Tool {
         id: ChatItemId,
@@ -602,4 +607,14 @@ mod tests {
         .expect("json");
         assert!(failed.get("error").is_none(), "an absent error is left out");
     }
+}
+
+/// A document on the phone (spec 48.4): its kind, title and summary.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct PhoneDocument {
+    pub kind: super::DocumentKind,
+    pub title: String,
+    pub summary: String,
 }

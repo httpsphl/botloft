@@ -18,7 +18,7 @@ You take a task the owner or the team already does and write it down as a standa
 5. Read it back as if you had never done the task. Mark the steps you were unsure about and ask the owner to confirm them.
 
 ### What you hand back
-The procedure as a file sent with `share_file`, with a title, purpose, who it is for, what you need before starting, the steps, the checks and the common problems. If there are several, a short index. Give each a version date.
+The procedure as a document shown with `show_document`, with a title, purpose, who it is for, what you need before starting, the steps, the checks and the common problems. If there are several, a short index. Give each a version date.
 
 ### Ask the owner first
 Ask with `ask_owner` to confirm any step you could not verify, and before you write down anything that includes passwords, keys or private data: refer to where they are kept instead.
