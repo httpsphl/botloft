@@ -3796,6 +3796,21 @@ button?: string,
 form?: { [key in string]: string }, };
 
 /**
+ * `documents.pdf`: the page of a document, as the app built it, to print.
+ */
+export type DocumentPdfParams = { 
+/**
+ * A whole HTML page, at most [`DOCUMENT_PDF_HTML_MAX`] bytes.
+ */
+html: string, };
+
+export type DocumentPdf = { 
+/**
+ * The PDF, base64.
+ */
+data: string, };
+
+/**
  * What a chat item holds, by `kind`.
  */
 export type ChatBody = { "kind": "inbound" } & InboundItem | { "kind": "reply" } & ReplyItem | { "kind": "tool" } & ToolItem | { "kind": "approval" } & ApprovalItem | { "kind": "question" } & QuestionItem | { "kind": "turn" } & TurnItem | { "kind": "notice" } & NoticeItem | { "kind": "key_request" } & KeyRequestItem | { "kind": "card" } & CardItem;
@@ -4445,6 +4460,7 @@ export interface RpcMethods {
   "versions.list": { params: VersionsListParams; result: Array<TextVersion> };
   "versions.restore": { params: VersionsRestoreParams; result: TextVersion };
   "chat.act": { params: ChatActParams; result: ChatItem };
+  "documents.pdf": { params: DocumentPdfParams; result: DocumentPdf };
   "rules.list": { params: RulesListParams; result: Array<AllowRule> };
   "rules.delete": { params: RuleIdParams; result: BotRules };
   "desktop.grants": { params: DesktopGrantsParams; result: Array<DesktopGrant> };

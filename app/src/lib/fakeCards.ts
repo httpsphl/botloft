@@ -1,20 +1,32 @@
 // The fake daemon's agent cards (spec 8.11): `show` plays a bot calling
 // `show_card`, `document` one calling `show_document` (spec 48), and
 // `chat.act` answers one version like the daemon does, the answer going to
-// the bot as the owner's message on the card.
+// the bot as the owner's message on the card. `documents.pdf` "prints" a
+// page as a tiny PDF, or fails as a computer without a browser would.
 
+import { encodeBytes } from "./base64";
 import type { FakeBotloft, Handlers } from "./fake";
 import { conflict, invalid, notFound } from "./fakeRules";
-import type {
-  BotId,
-  CardBlock,
-  CardDocument,
-  CardItem,
-  ChatItem,
-  ChatItemId,
+import {
+  type BotId,
+  type CardBlock,
+  type CardDocument,
+  type CardItem,
+  type ChatItem,
+  type ChatItemId,
+  RpcErrorCode,
 } from "./protocol.gen";
+import { RpcError } from "./rpc";
+
+/** What the fake's `documents.pdf` gives back, before base64. */
+export const FAKE_PDF = "%PDF-1.7 fake";
 
 export class FakeCards {
+  /** The pages `documents.pdf` printed, oldest first. */
+  readonly printed: string[] = [];
+  /** Plays a computer with no Edge or Chrome (spec 48.6). */
+  noBrowser = false;
+
   constructor(private readonly fake: FakeBotloft) {}
 
   /** The bot shows a card, or `card` again as its next version. */
@@ -63,8 +75,19 @@ export class FakeCards {
     return body;
   }
 
-  handlers(): Pick<Handlers, "chat.act"> {
+  handlers(): Pick<Handlers, "chat.act" | "documents.pdf"> {
     return {
+      "documents.pdf": ({ html }) => {
+        if (this.noBrowser) {
+          throw new RpcError(
+            RpcErrorCode.validation,
+            "no Microsoft Edge, Google Chrome or Brave was found on this computer",
+            "no_browser",
+          );
+        }
+        this.printed.push(html);
+        return { data: encodeBytes(new TextEncoder().encode(FAKE_PDF)) };
+      },
       "chat.act": ({ itemId, version, button, form }) => {
         const item = this.item(itemId);
         const card = this.card(itemId);

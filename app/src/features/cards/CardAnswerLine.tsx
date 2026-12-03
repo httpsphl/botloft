@@ -6,7 +6,16 @@ import { useT } from "../../i18n";
 import { when } from "../../lib/format";
 import type { CardAnswer } from "../../lib/protocol.gen";
 
-export function CardAnswerLine({ answer, bot }: { answer: CardAnswer; bot: string }) {
+export function CardAnswerLine({
+  answer,
+  bot,
+  at = when,
+}: {
+  answer: CardAnswer;
+  bot: string;
+  /** How the time reads; a saved document gives the whole date (spec 48.6). */
+  at?: ((ms: number) => string) | undefined;
+}) {
   const t = useT().agentCards;
   return (
     <footer className="flex items-center gap-2 border-line border-t px-4 py-2.5 text-sm">
@@ -19,7 +28,7 @@ export function CardAnswerLine({ answer, bot }: { answer: CardAnswer; bot: strin
         dateTime={new Date(answer.at).toISOString()}
         title={t.waiting(bot)}
       >
-        {when(answer.at)}
+        {(at ?? when)(answer.at)}
       </time>
     </footer>
   );

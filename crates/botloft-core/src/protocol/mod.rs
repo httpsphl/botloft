@@ -265,6 +265,8 @@ pub mod method {
     pub const CHAT_SEARCH: &str = "chat.search";
     /// The owner presses a button of a card, or sends its form (spec 8.11).
     pub const CHAT_ACT: &str = "chat.act";
+    /// A document the app built, printed to PDF (spec 48.6).
+    pub const DOCUMENTS_PDF: &str = "documents.pdf";
     pub const APPROVALS_ANSWER: &str = "approvals.answer";
     pub const RULES_LIST: &str = "rules.list";
     pub const RULES_DELETE: &str = "rules.delete";

@@ -4621,7 +4621,7 @@ Configuração nova, `[google]` em `cloud.toml`: `client_ids` (os clientes OAuth
 
 ## 48. Documentos do agente
 
-Status: **DO1 implementado** (48.8). Pedido do dono em 2026-12-03.
+Status: **DO1 e DO2 implementados** (48.8). Pedido do dono em 2026-12-03.
 
 ### 48.1 O que é
 
@@ -4677,11 +4677,13 @@ O cartão (`show_card`) também aceita esses blocos, nos limites dele, e o app o
 
 ### 48.6 Salvar como HTML e PDF (DO2)
 
-O dono salva o documento em "Salvar", no painel e no cartão do chat.
+O dono salva o documento em "Salvar", no alto do painel de leitura (o cartão do chat abre o painel), escolhendo "PDF" ou "Página da web (HTML)". Enquanto salva, o botão diz "Salvando…". Os dois passam pelo diálogo de salvar do sistema (os mesmos comandos dos arquivos de 42.7), com o título como nome: sem os caracteres que o Windows recusa e com até 80 caracteres. Nada vai para a pasta do bot, e cancelar não grava nada.
 
-- **HTML:** um arquivo só, com o estilo dentro, no tema claro, que abre em qualquer navegador e pode ser mandado a alguém. O app o monta com os mesmos componentes do painel (`renderToStaticMarkup`) e a folha de estilo do documento.
-- **PDF:** a mesma página, em A4, com quebras entre os blocos. O caminho (a impressão do WebView2 ou o navegador do agente, 21, com `Page.printToPDF`) ainda depende de teste no Windows real.
-- Os dois passam pelo diálogo de salvar do sistema, com o título como nome. Nada vai para a pasta do bot.
+- **A página:** o app monta o documento com os mesmos componentes do painel e deixa de fora o que só serve dentro do app: os botões, o formulário, "Escolher esta" e "Ver como tabela". A resposta do dono, se houver, entra. É um arquivo só, `<html data-theme="light">`, com o estilo dentro e uma linha no fim: "Feito por <agente> no Botloft · <data e hora>".
+- **O estilo** é o do app, mas só as regras que a página usa (cada regra do app que casa com algum elemento dela). Somam-se as regras de página: uma coluna de até 720 px, fundo branco, `@page` A4 com margens de 14 mm, destaques, números, opções, etapas e linhas de tabela sem quebra no meio, e `print-color-adjust: exact` para as cores saírem. A fonte do app (IBM Plex Sans) vai dentro, só a parte latina (`latin` e `latin-ext`). Se ela faltar, fica a fonte do sistema.
+- **Fechada:** a página leva a própria `Content-Security-Policy` (`default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:`). Ela não roda script nem busca nada na rede, nem aberta num navegador: uma imagem de fora que o agente pôs num texto não carrega.
+- **PDF:** `documents.pdf {html}` devolve `{data}`, em base64. O daemon abre o navegador dos agentes (21.2: o configurado, ou o Edge, o Chrome…) sem janela, num perfil só dele (`_pdf`, ao lado dos perfis dos agentes), um PDF por vez. Ele põe a página (`Page.setDocumentContent`), espera as fontes, imprime (`Page.printToPDF`, com o fundo e o tamanho de `@page`) e fecha o navegador. Uma página acima de 4 MiB dá `validation`. Sem navegador, o erro é `rule` com `reason: "no_browser"`, e o app explica que o PDF usa o Edge ou o Chrome do computador e oferece a página HTML. Nada da página nem do PDF vai para o log.
+- Num servidor (42), o PDF sai do navegador do servidor e chega ao app pelo RPC.
 
 ### 48.7 Regras do agente (5.1)
 
@@ -4692,5 +4694,5 @@ O `botloft.md` ganha a regra: quando o agente entrega ao dono algo para ler (um 
 | Fatia | O que entra | Testes | Claude real |
 |---|---|---|---|
 | **DO1** Documento | a tool, os blocos (48.3), o item e a linha da conversa, a troca das chaves, o celular em markdown, as regras (48.7), o cartão no chat e o painel de leitura | core: validação, resposta pela opção, markdown; daemon: `tests/agent_documents.rs` (mostrar, mostrar de novo, responder pela opção, erros); app: `FakeBotloft` (cartão, painel, índice, responder, versão nova) | sim: um agente pede um plano e uma decisão e chama `show_document` sozinho |
-| **DO2** Salvar | 48.6 | o HTML gerado com o `FakeBotloft`; o PDF no Windows | sim |
+| **DO2** Salvar | 48.6 | app: a página gerada (sem botões, com a resposta, o estilo da página e a CSP) e os dois salvamentos com o `FakeBotloft`; daemon: `tests/document_pdf.rs` com o navegador de verdade (pulado sem navegador) e os limites | não: o PDF vem do navegador, não do Claude Code |
 | **DO3** Mais | a lista "Documentos" do agente no cabeçalho, imagens do agente no documento (`image {path}`, a mesma regra de `share_file`), as fichas do catálogo (26) falando de `show_document` e o documento no celular com a cara de documento | | |

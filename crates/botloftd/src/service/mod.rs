@@ -26,6 +26,7 @@ pub mod delete;
 pub mod deliveries;
 pub mod desktop;
 pub mod devices;
+pub mod documents;
 pub mod files;
 pub mod home;
 pub(crate) mod import_sources;

@@ -39,4 +39,13 @@ export const documents: typeof en = {
   checked: (text) => `Feito: ${text}`,
   unchecked: (text) => `Não feito: ${text}`,
   activity: (title) => `Documento: ${title}`,
+  chosen: "Escolhida",
+  save: "Salvar",
+  saving: "Salvando…",
+  asHtml: "Página da web (HTML)",
+  asPdf: "PDF",
+  saveFailed: "Não deu para salvar o documento",
+  noBrowser:
+    "O Botloft faz o PDF com o Microsoft Edge ou o Google Chrome, e não achou nenhum dos dois neste computador. Salve como página da web.",
+  madeBy: (bot, date) => `Feito por ${bot} no Botloft · ${date}`,
 };

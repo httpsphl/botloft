@@ -10,6 +10,7 @@ import { SidePanel } from "../../ui/SidePanel";
 import { TONES } from "../../ui/tone";
 import { DocumentBody } from "./DocumentBody";
 import { KINDS } from "./kinds";
+import { SaveDocument } from "./SaveDocument";
 
 export function DocumentPanel({
   bot,
@@ -37,6 +38,7 @@ export function DocumentPanel({
           {t.kinds[doc.kind]}
         </h2>
         <span className="min-w-0 flex-1" />
+        <SaveDocument saved={{ item, card, doc, bot: bot.name, fallback: t.kinds[doc.kind] }} />
         <Button
           variant="ghost"
           size="sm"

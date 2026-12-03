@@ -22,6 +22,8 @@ pub(super) fn decls(out: &mut Out) {
     out.decl::<CardAnswer>();
     out.decl::<CardItem>();
     out.decl::<ChatActParams>();
+    out.decl::<DocumentPdfParams>();
+    out.decl::<DocumentPdf>();
 }
 
 pub(super) fn methods(out: &mut Out) {
@@ -29,5 +31,10 @@ pub(super) fn methods(out: &mut Out) {
         method::CHAT_ACT,
         &out.name::<ChatActParams>(),
         &out.name::<ChatItem>(),
+    );
+    out.method(
+        method::DOCUMENTS_PDF,
+        &out.name::<DocumentPdfParams>(),
+        &out.name::<DocumentPdf>(),
     );
 }

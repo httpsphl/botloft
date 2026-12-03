@@ -47,4 +47,16 @@ export const documents = {
   unchecked: (text: string) => `Not done: ${text}`,
   /** The conversation-list line for a document. */
   activity: (title: string) => `Document: ${title}`,
+  /** On a saved page, the option the owner chose. */
+  chosen: "Chosen",
+  /** Saving a document as a file (spec 48.6). */
+  save: "Save",
+  saving: "Saving…",
+  asHtml: "Web page (HTML)",
+  asPdf: "PDF",
+  saveFailed: "Could not save the document",
+  noBrowser:
+    "Botloft makes the PDF with Microsoft Edge or Google Chrome, and found neither on this computer. Save it as a web page instead.",
+  /** The last line of a saved page. */
+  madeBy: (bot: string, date: string) => `Made by ${bot} in Botloft · ${date}`,
 };

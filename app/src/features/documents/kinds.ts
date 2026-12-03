@@ -11,6 +11,7 @@ import {
   Route,
   Scale,
 } from "lucide-react";
+import { currentLocale } from "../../i18n";
 import type { CardBlock, CardItem, DocumentKind } from "../../lib/protocol.gen";
 import type { Tone } from "../../ui/tone";
 
@@ -44,5 +45,12 @@ export function asksForAnswer(card: CardItem): boolean {
       block.type === "buttons" ||
       block.type === "form" ||
       (block.type === "options" && block.items.some((option) => option.id)),
+  );
+}
+
+/** A whole date and time in the owner's language, for a saved page (spec 48.6). */
+export function fullDate(ms: number): string {
+  return new Intl.DateTimeFormat(currentLocale(), { dateStyle: "long", timeStyle: "short" }).format(
+    new Date(ms),
   );
 }
