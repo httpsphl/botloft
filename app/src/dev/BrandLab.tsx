@@ -10,7 +10,12 @@
 
 import { type ReactNode, useEffect, useRef } from "react";
 import { BRAND_EYES, BRAND_TILT, BrandMark } from "../features/bots/BrandMark";
-import { MAKER_LIGHT, MAKER_OUTLINE, MAKER_TOY_COLOR } from "../features/bots/toy/makerLook";
+import {
+  MAKER_LIGHT,
+  MAKER_OUTLINE,
+  MAKER_SMALL_OUTLINE,
+  MAKER_TOY_COLOR,
+} from "../features/bots/toy/makerLook";
 import { ToyAvatar } from "../features/bots/toy/ToyAvatar";
 
 type Theme = "dark" | "light";
@@ -61,23 +66,29 @@ function surface(width: number, height: number, background: string | null) {
 function place(
   ctx: CanvasRenderingContext2D,
   source: HTMLCanvasElement,
-  { x, y, size, outlined }: { x: number; y: number; size: number; outlined: boolean },
+  {
+    x,
+    y,
+    size,
+    outlined,
+    tilt,
+  }: { x: number; y: number; size: number; outlined: boolean; tilt: number },
 ) {
   // The toy's canvas holds its box and half again around it, for hops and turns.
   const drawn = size * (source.width / LARGE);
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate((BRAND_TILT * Math.PI) / 180);
+  ctx.rotate((tilt * Math.PI) / 180);
   if (outlined) ctx.filter = OUTLINE_AT(size);
   ctx.drawImage(source, -drawn / 2, -drawn / 2, drawn, drawn);
   ctx.restore();
 }
 
 /** The leaning mark alone, large, cropped to what it draws (its sparkles and their outline). */
-function cropped(source: HTMLCanvasElement, outlined: boolean) {
+function cropped(source: HTMLCanvasElement, outlined: boolean, tilt = BRAND_TILT) {
   const room = Math.round(LARGE * 1.7);
   const { out, ctx } = surface(room, room, null);
-  place(ctx, source, { x: room / 2, y: room / 2, size: LARGE, outlined });
+  place(ctx, source, { x: room / 2, y: room / 2, size: LARGE, outlined, tilt });
   const { data } = ctx.getImageData(0, 0, room, room);
   let [left, top, right, bottom] = [room, room, 0, 0];
   for (let y = 0; y < room; y++) {
@@ -115,6 +126,13 @@ function compose(source: HTMLCanvasElement, px: number, square: boolean, outline
   return out.toDataURL("image/png");
 }
 
+/** The small icon (16 to 64 px): the upright sparkle alone, filling more of the black square. */
+function composeSmall(source: HTMLCanvasElement, px: number) {
+  const { out, ctx } = surface(px, px, "#000000");
+  fitInto(ctx, cropped(source, false, 0), { x: px / 2, y: px / 2, box: px * 0.9 });
+  return out.toDataURL("image/png");
+}
+
 /** The installer's pictures (spec 15.4): the side one with the name, and the header's. */
 function installer(source: HTMLCanvasElement, kind: "sidebar" | "header") {
   if (kind === "sidebar") {
@@ -146,13 +164,20 @@ function Export() {
   const holder = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const source = () => {
-      const canvas = holder.current?.querySelector("canvas");
+      const canvas = holder.current?.querySelector("[data-large] canvas");
       if (!canvas) throw new Error("the mark is not drawn yet");
-      return canvas;
+      return canvas as HTMLCanvasElement;
+    };
+    const small = () => {
+      const canvas = holder.current?.querySelector("[data-small] canvas");
+      if (!canvas) throw new Error("the small mark is not drawn yet");
+      return canvas as HTMLCanvasElement;
     };
     (window as unknown as { botloftBrand: unknown }).botloftBrand = {
       /** The app icon: the mark on the black square. */
       icon: (px = 1024) => compose(source(), px, true, false),
+      /** The small icon, 16 to 64 px: upright, without the floating sparkle. */
+      small: (px: number) => composeSmall(small(), px),
       /** The mark alone, on nothing; `light` outlines it for a light surface. */
       mark: (px = 1024, light = false) => compose(source(), px, false, light),
       /** The installer's side picture or its header's, as pixels. */
@@ -161,18 +186,33 @@ function Export() {
   }, []);
   return (
     <div ref={holder} style={{ position: "absolute", left: 0, top: 0 }}>
-      <ToyAvatar
-        maker
-        shape="flame"
-        outline={MAKER_OUTLINE}
-        light={MAKER_LIGHT}
-        color={MAKER_TOY_COLOR}
-        size={LARGE}
-        mood="awake"
-        still
-        pose={BRAND_EYES}
-        theme="dark"
-      />
+      <div data-large>
+        <ToyAvatar
+          maker
+          shape="flame"
+          outline={MAKER_OUTLINE}
+          light={MAKER_LIGHT}
+          color={MAKER_TOY_COLOR}
+          size={LARGE}
+          mood="awake"
+          still
+          pose={BRAND_EYES}
+          theme="dark"
+        />
+      </div>
+      <div data-small>
+        <ToyAvatar
+          maker
+          shape="flame"
+          outline={MAKER_SMALL_OUTLINE}
+          light={MAKER_LIGHT}
+          color={MAKER_TOY_COLOR}
+          size={LARGE}
+          mood="awake"
+          still
+          theme="dark"
+        />
+      </div>
     </div>
   );
 }
