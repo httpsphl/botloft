@@ -30,6 +30,8 @@ export function useCloud() {
       } else if (event.name === "cloud.signin_expired") {
         setExpired(true);
         void refresh();
+      } else if (event.name === "cloud.signed_out") {
+        void refresh();
       } else if (event.name === "cloud.signin_failed") {
         setFailure(event.params.reason);
         void refresh();

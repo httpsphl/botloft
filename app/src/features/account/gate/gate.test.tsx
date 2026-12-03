@@ -1,0 +1,101 @@
+import {
+  act,
+  cleanup,
+  configure,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { FakeBotloft } from "../../../lib/fake";
+import {
+  addFakeCloudCopy,
+  finishFakeGoogle,
+  openFakeCloudLink,
+  setFakeCloudKey,
+  signOutFakeCloud,
+} from "../../../lib/fakeCloud";
+import { FakeHost } from "../../../lib/fakeHost";
+import { crewOpened, renderApp } from "../../../test/app";
+
+afterEach(cleanup);
+
+configure({ asyncUtilTimeout: 5000 });
+vi.setConfig({ testTimeout: 20_000 });
+
+const calls = (fake: FakeBotloft, method: string) =>
+  fake.calls.filter((call) => call.method === method);
+
+/** A Botloft with no account, on a computer with `agents` or none. */
+async function atTheGate(agents: boolean) {
+  const fake = new FakeBotloft();
+  if (agents) fake.addBot(fake.addCrew("Ops").id, "Scout");
+  signOutFakeCloud(fake);
+  const host = new FakeHost();
+  renderApp(fake, host);
+  const gate = await screen.findByRole("region", { name: "Sign in to Botloft" });
+  return { fake, host, gate };
+}
+
+async function withGoogle(fake: FakeBotloft, gate: HTMLElement) {
+  fireEvent.click(within(gate).getByRole("button", { name: "Continue with Google" }));
+  await within(gate).findByText(/Finish signing in on Google's page/);
+  act(() => finishFakeGoogle(fake));
+}
+
+describe("the agents come back after signing in", () => {
+  test("on a computer with no agents, the account's newest copy comes back by itself", async () => {
+    const { fake, host, gate } = await atTheGate(false);
+    addFakeCloudCopy(fake, { old: true });
+    const newest = addFakeCloudCopy(fake);
+    await withGoogle(fake, gate);
+    expect(await screen.findByText("Bringing your agents…")).toBeDefined();
+    await waitFor(() => expect(host.installs).toContain("restart"));
+    expect(calls(fake, "cloud.download").at(-1)?.params).toEqual({ id: newest.id });
+    expect(calls(fake, "backup.stage").at(-1)?.params).toEqual({
+      path: expect.stringContaining("cloud-download"),
+    });
+    expect(calls(fake, "backup.confirm")).toHaveLength(1);
+  });
+
+  test("on a computer with agents, the owner chooses, and may keep these", async () => {
+    const { fake, host, gate } = await atTheGate(true);
+    addFakeCloudCopy(fake);
+    await withGoogle(fake, gate);
+    const choice = await screen.findByRole("region", {
+      name: "Your account has agents from another computer",
+    });
+    expect(within(choice).getByText(/PC da Ana saved them/)).toBeDefined();
+    fireEvent.click(within(choice).getByRole("button", { name: "Keep the ones on this computer" }));
+    await crewOpened("Ops");
+    expect(calls(fake, "backup.stage")).toHaveLength(0);
+    expect(host.installs).not.toContain("restart");
+  });
+
+  test("a computer without the key is asked for it, and may leave it for later", async () => {
+    const { fake, gate } = await atTheGate(true);
+    setFakeCloudKey(fake, "missing");
+    fireEvent.change(within(gate).getByLabelText("Your e-mail"), {
+      target: { value: "ana@exemplo.com" },
+    });
+    fireEvent.click(within(gate).getByRole("button", { name: "Send me the link" }));
+    await within(gate).findByText(/We sent a link/);
+    act(() => openFakeCloudLink(fake));
+    const step = await screen.findByRole("region", { name: "Bring the key of your copies" });
+    expect(
+      within(step).getByRole("button", { name: "Approve on my other computer" }),
+    ).toBeDefined();
+    expect(within(step).getByLabelText("Recovery code")).toBeDefined();
+    fireEvent.click(within(step).getByRole("button", { name: "Do this later" }));
+    await crewOpened("Ops");
+  });
+
+  test("a server, or a Botloft with no cloud, never shows the gate", async () => {
+    const fake = new FakeBotloft();
+    fake.addBot(fake.addCrew("Ops").id, "Scout");
+    renderApp(fake);
+    await crewOpened("Ops");
+    expect(screen.queryByRole("region", { name: "Sign in to Botloft" })).toBeNull();
+  });
+});

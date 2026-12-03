@@ -158,6 +158,7 @@ pub(super) fn notifications(out: &mut Out) {
         "  \"{}\": {profile};",
         notification::CLOUD_PROFILE
     );
+    let _ = writeln!(out.text, "  \"{}\": null;", notification::CLOUD_SIGNED_OUT);
     let changed = out.name::<AutoBackupStatus>();
     let _ = writeln!(
         out.text,

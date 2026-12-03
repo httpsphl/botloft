@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
+import { setFakeCloudKey } from "../../lib/fakeCloud";
 import { resetPrefs } from "../../shell/prefs";
 import { crewOpened, rail, renderApp } from "../../test/app";
 
@@ -17,7 +18,10 @@ async function openSettings() {
 
 describe("the page of settings", () => {
   test("has its parts in groups, and the account is not in History and copies", async () => {
-    renderApp();
+    // A computer of the account without its key yet (spec 47.4).
+    const fake = new FakeBotloft();
+    setFakeCloudKey(fake, "missing");
+    renderApp(fake);
     const page = await openSettings();
     for (const group of ["App", "Agents", "Safety and data", "Account"]) {
       expect(within(page).getByText(group, { selector: "p" })).toBeDefined();
@@ -48,10 +52,12 @@ describe("the page of settings", () => {
     ]);
 
     fireEvent.click(within(page).getByRole("tab", { name: "History and copies" }));
-    expect(within(page).queryByLabelText("Your e-mail")).toBeNull();
-    expect(await within(page).findByText("Copies in the cloud need your account.")).toBeDefined();
+    expect(within(page).queryByLabelText("Recovery code")).toBeNull();
+    expect(
+      await within(page).findByText(/This computer does not have the key of your copies yet/),
+    ).toBeDefined();
     fireEvent.click(within(page).getByRole("button", { name: "Go to Account" }));
-    expect(await within(page).findByLabelText("Your e-mail")).toBeDefined();
+    expect(await within(page).findByLabelText("Recovery code")).toBeDefined();
     expect(within(page).getByRole("tab", { name: "Account" }).getAttribute("aria-selected")).toBe(
       "true",
     );

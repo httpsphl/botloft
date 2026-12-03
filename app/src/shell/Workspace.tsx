@@ -3,6 +3,8 @@
 
 import { ChevronRight, LoaderCircle, TriangleAlert } from "lucide-react";
 import { type ReactNode, useRef } from "react";
+import { AccountGate } from "../features/account/gate/AccountGate";
+import { useAccountGate } from "../features/account/gate/useAccountGate";
 import { SettingsPage } from "../features/account/SettingsPage";
 import { useSettingsKey } from "../features/account/settingsKey";
 import { AssistantsMark } from "../features/assistants/AssistantsEntry";
@@ -72,6 +74,8 @@ export function Workspace() {
   useSearchKey();
   useSettingsKey();
 
+  const gate = useAccountGate();
+
   let main: ReactNode;
   if (loadError) {
     main = (
@@ -95,6 +99,12 @@ export function Workspace() {
         </p>
       </div>
     );
+  } else if (gate.phase === "signin" || gate.phase === "setup") {
+    // No account yet: Botloft asks for one first (spec 47.7).
+    main = <AccountGate phase={gate.phase} cloud={gate.cloud} onDone={gate.done} />;
+  } else if (gate.phase === null) {
+    // Whether the account is here is not known yet.
+    main = null;
   } else if (!hasCrews && !makerOpen && page !== "assistants") {
     // The sidebar stays, with the account area, before the first crew too.
     main = (

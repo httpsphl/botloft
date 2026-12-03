@@ -1,7 +1,7 @@
 import { act, cleanup, configure, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
-import { openFakeCloudLink, setFakeCloudKey } from "../../lib/fakeCloud";
+import { setFakeCloudKey } from "../../lib/fakeCloud";
 import { answerFakeKeyAsk } from "../../lib/fakeCloudKey";
 import { FakeHost } from "../../lib/fakeHost";
 import { crewOpened, renderApp } from "../../test/app";
@@ -11,8 +11,6 @@ afterEach(cleanup);
 // The screen asks every 1.5 s whether the other computer answered.
 configure({ asyncUtilTimeout: 6000 });
 vi.setConfig({ testTimeout: 20_000 });
-
-const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
 
 /** Settings, "Account", signed in on a computer without the key. */
 async function withoutTheKey() {
@@ -25,10 +23,7 @@ async function withoutTheKey() {
   fireEvent.click(screen.getByRole("menuitem", { name: "Settings" }));
   const dialog = screen.getByRole("region", { name: "Settings" });
   fireEvent.click(within(dialog).getByRole("tab", { name: "Account" }));
-  type(await within(dialog).findByLabelText("Your e-mail"), "ana@exemplo.com");
-  fireEvent.click(within(dialog).getByRole("button", { name: "Send me the link" }));
-  await within(dialog).findByText(/We sent a link/);
-  act(() => openFakeCloudLink(fake));
+  // Every Botloft is in the account (spec 47.7).
   await within(dialog).findByText("Signed in as ana@exemplo.com");
   return { fake, dialog };
 }

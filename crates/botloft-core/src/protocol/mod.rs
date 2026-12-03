@@ -451,6 +451,7 @@ pub mod notification {
     pub const CLOUD_SIGNIN_FAILED: &str = "cloud.signin_failed";
     pub const CLOUD_KEY_REQUESTS: &str = "cloud.key_requests";
     pub const CLOUD_PROFILE: &str = "cloud.profile";
+    pub const CLOUD_SIGNED_OUT: &str = "cloud.signed_out";
     pub const AUTOBACKUP_CHANGED: &str = "autobackup.changed";
     pub const MOBILE_CHANGED: &str = "mobile.changed";
     pub const MOBILE_PAIR_REQUEST: &str = "mobile.pair_request";

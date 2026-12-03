@@ -2510,7 +2510,12 @@ name?: string,
 /**
  * Unix time in milliseconds of the account's picture, when it has one.
  */
-photoAt?: number, };
+photoAt?: number, 
+/**
+ * The account signs in with Google, whose Drive keeps the copy key
+ * (47.4), when the server answered.
+ */
+withGoogle?: boolean, };
 
 /**
  * `cloud.signin`: the e-mail the link goes to.
@@ -4540,6 +4545,7 @@ export interface RpcNotifications {
   "cloud.signin_failed": CloudSigninFailed;
   "cloud.key_requests": CloudKeyRequests;
   "cloud.profile": CloudProfile;
+  "cloud.signed_out": null;
   "autobackup.changed": AutoBackupStatus;
   "mobile.changed": MobileStatus;
   "mobile.pair_request": MobilePairRequest;

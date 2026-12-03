@@ -33,7 +33,9 @@ pub(super) fn run<T>(work: impl Future<Output = T>) -> T {
 pub(super) fn fail(daemon: &Daemon, err: CloudError) -> ApiError {
     if err.reason == "unauthorized" {
         daemon.cloud.forget(&daemon.paths.secrets());
+        crate::cloud::profile::forget(&daemon.paths.home);
         daemon.mobile.forget(daemon);
+        daemon.emit(Event::CloudSignedOut);
         return ApiError::Rule {
             reason: "signed_out",
             message: "sign in again to use the account".to_owned(),
@@ -85,6 +87,7 @@ pub fn status(daemon: &Daemon) -> ApiResult<CloudStatus> {
         recovery: None,
         name: None,
         photo_at: None,
+        with_google: None,
     };
     let Some(credentials) = daemon.cloud.credentials(&daemon.paths.secrets()) else {
         return Ok(status);
@@ -102,6 +105,7 @@ pub fn status(daemon: &Daemon) -> ApiResult<CloudStatus> {
             status.recovery = Some(me.recovery);
             status.name = me.name.clone();
             status.photo_at = me.photo_at;
+            status.with_google = Some(me.google);
             super::cloud_profile::seen(daemon, &server, &credentials.token, &me);
             let here = credentials.copy_key();
             let ready = match (&me.key_id, here) {
@@ -186,6 +190,7 @@ pub fn signout(daemon: &Daemon) {
     // Without the account there is nowhere to send the copies.
     daemon.autobackup.reset();
     daemon.emit(Event::AutoBackupChanged(crate::autobackup::status(daemon)));
+    daemon.emit(Event::CloudSignedOut);
 }
 
 /// `cloud.upload`: a light copy sealed with the account's key, sent as the

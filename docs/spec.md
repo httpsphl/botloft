@@ -16,7 +16,7 @@ Princípios:
 2. **O agente é o runtime.** Cada bot é uma sessão do agente que o dono escolheu, em modo headless (no Claude Code, `claude -p` com `stream-json` na entrada e na saída). Nada de SDK próprio de agente nem de loop reimplementado: o daemon só conversa com o processo pelo protocolo de linhas JSON.
 3. **Uma conversa principal por bot, e as outras que o dono abrir (40).** Cada conversa é um processo: tudo que ela recebe (dono, outros bots, avisos do daemon) entra pelo stdin como mensagem, em ordem. Tudo que ele faz sai pelo stdout como eventos, que o daemon grava e o app mostra como chat.
 4. **Durável antes de entregar.** Toda mensagem é gravada antes de sair. Entrega é pelo menos uma vez, com retry.
-5. **Sem serviços externos.** SQLite local, sem Redis, sem nuvem, sem telemetria no MVP.
+5. **Sem serviços externos.** SQLite local, sem Redis, sem telemetria. A única nuvem é a conta (27, 47), obrigatória no app de mesa desde o marco A6: ela guarda as cópias seladas com uma chave que o servidor nunca tem.
 6. **Testável sem gastar token.** Um runtime falso implementa o mesmo contrato do runtime real.
 7. **Windows de primeira classe.** Nada de camada de compatibilidade Unix. Linux/macOS podem vir depois atrás de `cfg`.
 
@@ -2623,7 +2623,7 @@ A cópia de segurança de 14.2 já protege contra formatar o computador, mas só
 
 Três promessas valem para tudo aqui:
 
-- **É opcional e é do dono.** Sem conta, o Botloft não usa a rede para nada além do que já usa (o atualizador, os bots). Nada é enviado sem o dono pedir: um clique para uma cópia, ou ter ligado o envio automático (27.10). A primeira tela diz o que o servidor guarda.
+- **É do dono, e obrigatória no app de mesa** (47.7, desde o marco A6; antes era opcional). O modo servidor (42) e quem deixa `[cloud] url` vazio seguem sem conta, e aí o Botloft não usa a rede para nada além do que já usa (o atualizador, os bots). Com a conta, as cópias leves sobem sozinhas (47.5). O portão diz o que o servidor guarda.
 - **O servidor não lê a cópia.** O arquivo `.botloft` sai selado com a senha da cópia (14.2) e assim chega ao servidor: ele guarda bytes que não consegue abrir. A **senha da conta** não existe (o login é por e-mail, 27.3) e a **senha da cópia** nunca sai do computador. Quem perde a senha da cópia perde as cópias da nuvem: o servidor não tem como recuperar.
 - **O servidor é nosso e o código é aberto.** É uma VPS própria com um serviço Rust deste repositório (`botloft-cloud`, 27.2). Quem quiser pode rodar o seu e apontar o app para ele (`[cloud] url`, 6).
 
@@ -4570,7 +4570,8 @@ Na ordem em que o daemon tenta:
 
 - Ligado ao Botloft, sem conta e com `[cloud] url`, o app mostra só o portão: o mascote, "Continuar com Google" (o botão principal) e o e-mail com "Receber link". Sem internet: uma frase e "Tentar de novo". Depois de entrar uma vez, o Botloft abre sem rede.
 - Depois de entrar: a chave (47.4) e, se a conta tem cópia, os agentes. Neste computador sem agentes, a cópia mais nova volta sozinha ("Trazendo seus agentes…", baixar, abrir com a chave, confirmar e reiniciar, 14.2). Com agentes aqui, o dono escolhe: "Trazer os do <PC> (salvos em …)" ou "Manter os deste computador".
-- Na abertura com o Windows (15.2), a janela não fica escondida quando o portão precisa aparecer. Sair da conta ou apagá-la volta ao portão; os agentes do computador ficam.
+- Na abertura com o Windows (15.2), a janela não fica escondida quando o portão precisa aparecer. Sair da conta ou apagá-la volta ao portão; os agentes do computador ficam. O daemon avisa a saída com a notificação `cloud.signed_out` (também quando o servidor recusa o token: outro computador tirou este da conta).
+- No app (`features/account/gate`): o portão fica no lugar do Workspace inteiro (sem trilho nem barra lateral), com a barra de título. Ele só aparece quando o computador começa sem conta, ou sai dela; um computador que já abre na conta não vê nenhum passo. Depois de entrar ali: **a chave** ("Traga a chave das suas cópias", com "Aprovar no meu outro computador", o código de recuperação e "Começar do zero", e "Fazer isso depois") quando ela falta; **o código de recuperação** ("Guarde um código de recuperação", "Continuar") para quem entrou por e-mail e ainda não tem um; e **os agentes**: "Trazendo seus agentes…" num computador sem agentes, ou "Sua conta tem agentes de outro computador", com "Trazer para cá" e "Ficar com os deste computador". O `FakeBotloft` começa na conta; `signOutFakeCloud` faz um computador sem conta.
 
 ### 47.8 Privacidade
 
@@ -4601,6 +4602,6 @@ Configuração nova, `[google]` em `cloud.toml`: `client_ids` (os clientes OAuth
 | **A3** Chave e envio automático | 47.2 no daemon, lacre v2, o Drive (47.4 item 1), 47.5, código de recuperação no app | o lacre v2 com outra chave, senha ou um byte trocado; o código lido de qualquer jeito; dois daemons contra o servidor no processo: o segundo traz a chave pelo código, pelo Drive (um Google falso com a pasta escondida) e começa do zero; o envio sozinho (uma por hora, olhada a cada 15 min, cópia à mão, offline, a senha antiga sai do cofre); as telas com o `FakeBotloft` | sim |
 | **A4** Aprovação por outro PC | 47.4 item 2 nos dois lados, aviso no Início | o lacre só abre no computador que pediu e para o pedido dele; o código segue a chave pública; dois daemons contra o servidor no processo: o antigo ouve pelo relay, vê o mesmo código e aprova, e a cópia dele abre no novo; recusa; desistir; aprovar um pedido que já saiu; as telas com o `FakeBotloft` | sim |
 | **A5** Perfil | 47.6 no daemon e no app | o daemon contra o servidor no processo: nome, foto, imagem que não é imagem, tirar a foto, sair, outro computador da conta recebe nome e foto; só o endereço de fotos do Google é aceito; a página Conta e a foto no trilho com o `FakeBotloft` | sim |
-| **A6** Portão | 47.7; o princípio 5 (1) e 27.1 mudam aqui | `FakeBotloft`; volta dos agentes num PC vazio | não |
+| **A6** Portão | 47.7; o princípio 5 (1) e 27.1 mudam aqui | `cloud.signed_out` do daemon; o portão com o `FakeBotloft`: Google, link, link vencido, falha, código de recuperação depois do link, a volta sozinha num computador vazio, a escolha num com agentes, a chave que falta deixada para depois, sem portão com a conta aberta, e sair da conta traz o portão de volta | sim |
 | **A7** Celular aprova | 47.4 item 3 | celular de teste | não |
 | **A8** No ar | a página de privacidade do site (o Google a pede na tela de consentimento; texto revisado pelo dono), cliente OAuth do Google e o id dele no app, `[google]` na VPS, teste real (19) | Google de verdade, dois PCs de teste | não |
