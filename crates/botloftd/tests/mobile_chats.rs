@@ -524,3 +524,49 @@ async fn each_line_carries_the_bots_toy_the_chief_the_crowned_star() {
     assert_eq!(worn.hat, botloft_core::protocol::Hat::Beanie);
     assert!(worn.headphones);
 }
+
+#[tokio::test]
+async fn a_document_reaches_the_phone_as_one() {
+    let (cloud, t, mut app) = setup().await;
+    let mut phone = connect_phone(&cloud, &mut app).await;
+    let crew = app
+        .call("crews.create", json!({ "name": "Ops" }))
+        .await
+        .expect("crew");
+    let (bot, _process, mut mcp) = ready_bot(&t, &mut app, &crew, "Lead").await;
+    mcp.tool(
+        "show_document",
+        json!({
+            "kind": "plan",
+            "title": "Launch plan",
+            "summary": "Three steps.",
+            "blocks": [{ "type": "steps", "items": [{ "title": "Photos" }] }],
+        }),
+    )
+    .await
+    .expect("shown");
+
+    let (shown, _) = history(&mut phone, &bot, 1).await;
+    let document = shown
+        .iter()
+        .find_map(|item| match item {
+            PhoneItem::Reply {
+                text,
+                document: Some(document),
+                ..
+            } => Some((text.clone(), document.clone())),
+            _ => None,
+        })
+        .expect("a document");
+    assert_eq!(document.1.kind, botloft_core::protocol::DocumentKind::Plan);
+    assert_eq!(document.1.title, "Launch plan");
+    assert_eq!(document.1.summary, "Three steps.");
+    // An older phone still reads it all as markdown.
+    assert!(
+        document
+            .0
+            .starts_with("**Launch plan**\n\n_Three steps._\n\n1. **Photos**"),
+        "{}",
+        document.0
+    );
+}

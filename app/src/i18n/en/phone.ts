@@ -65,6 +65,9 @@ export const phone = {
     from: (name: string) => `From ${name}`,
     attached: (count: number) => (count === 1 ? "1 file" : `${count} files`),
     cut: "Cut: too long for a phone. The whole text is on your computer.",
+    /** A document an agent showed (spec 48.4): its body opens below. */
+    documentOpen: "Read the document",
+    documentClose: "Close the document",
     failedTurn: "The turn failed",
     tool: (summary: string) => `Used: ${summary}`,
     approvalLine: (summary: string) => `Asked to: ${summary}`,

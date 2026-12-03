@@ -4621,7 +4621,7 @@ Configuração nova, `[google]` em `cloud.toml`: `client_ids` (os clientes OAuth
 
 ## 48. Documentos do agente
 
-Status: **DO1, DO2, DO3a, DO3b e DO3c implementados** (48.8). Pedido do dono em 2026-12-03.
+Status: **DO1, DO2 e DO3 (a-d) implementados** (48.8). Pedido do dono em 2026-12-03.
 
 ### 48.1 O que é
 
@@ -4663,7 +4663,7 @@ O cartão (`show_card`) também aceita esses blocos, nos limites dele, e o app o
 
 - O documento é o item `card` (8.11) com `document {kind, summary}`. Valem para ele, como para o cartão, as versões, a resposta, a citação na mensagem do dono e a busca do agente (`search_history`, que o lê como markdown). A troca dos valores das chaves (32.6) passa também pelo resumo e pelos textos dos blocos novos.
 - Na linha da conversa, aparece "Documento: <título>". O `Activity` traz `tool: "show_document"`, e é por ele que o app separa o documento do cartão.
-- No celular (28), o documento chega como os cartões, em markdown: o título, o resumo em itálico e os blocos. `heading` vira título, `stats` e `checklist` viram listas, as etapas viram uma lista numerada, as opções vêm com ★ na recomendada e + e − nos prós e contras, e uma imagem vira "🖼" com a legenda ou o nome do arquivo. Os botões e o formulário ficam no computador.
+- No celular (28), o documento chega como os cartões, em markdown: o título, o resumo em itálico e os blocos. `heading` vira título, `stats` e `checklist` viram listas, as etapas viram uma lista numerada, as opções vêm com ★ na recomendada e + e − nos prós e contras, e uma imagem vira "🖼" com a legenda ou o nome do arquivo. Os botões e o formulário ficam no computador. O item `reply` do documento leva também `document {kind, title, summary}` (DO3d). O celular que o conhece o mostra como um cartão: o ícone e o nome do tipo, o título, o resumo e "Ler o documento", que abre embaixo o resto do markdown (sem o título e o resumo, que o cartão já mostra) e o fecha de novo. Na lista de conversas, a linha diz "Documento: <título>". Um celular de antes ignora o campo e mostra o markdown inteiro, como antes. O PWA vem do servidor (28.7): o celular só muda depois que a imagem nova sobe na VPS.
 
 ### 48.5 No app
 
@@ -4701,4 +4701,4 @@ O `botloft.md` ganha a regra: quando o agente entrega ao dono algo para ler (um 
 | **DO3a** Lista | o botão Documentos e a lista no painel, `documents.list` | daemon: `tests/agent_documents.rs` (só documentos, do mais novo, agente que não existe); app: `FakeBotloft` (lista, abrir, voltar, vazio, novo no alto, fechar) | não |
 | **DO3b** Imagens | o bloco `image` (48.3) no documento e no cartão, no painel, na página salva e no celular | core: limites, `file` do agente descartado, markdown, legenda na troca das chaves; daemon: `tests/agent_documents.rs` (o arquivo achado pelo daemon, não imagem, arquivo que não existe), o limite de 12 MiB; app: `FakeBotloft` (painel, cartão, arquivo que sumiu, página salva) | não |
 | **DO3c** Fichas | 79 fichas do catálogo (26) passam a mostrar relatórios, planos, revisões, guias e atas com `show_document`; planilhas, scripts, textos para colar e listas seguem com `share_file` | o lint do catálogo (tamanho das instruções) | não |
-| **DO3d** Celular | o documento no celular (28) com a cara de documento | | |
+| **DO3d** Celular | `document` no item `reply` do celular e o cartão de documento no PWA, com a linha da conversa | daemon: `tests/mobile_chats.rs` (o documento chega com tipo, título e resumo, e o markdown inteiro para o celular antigo); app: o PWA com o `FakePhone` (cartão, abrir e fechar o corpo, a linha) | não; a imagem nova na VPS, para o celular ver |
