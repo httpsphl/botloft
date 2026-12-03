@@ -21,6 +21,35 @@ fn failed(what: &str) -> CloudError {
     CloudError::google_failed(&format!("Google Drive {what}"))
 }
 
+/// Whether the owner let Botloft use the app's Drive folder: Google's page
+/// lets them untick it. An answer without the list (an older Google, the
+/// tests' one) is taken as yes, and Drive itself says no if it was not.
+pub fn granted(scope: Option<&str>) -> bool {
+    let granted = scope.is_none_or(|scope| {
+        scope
+            .split_whitespace()
+            .any(|one| one == "https://www.googleapis.com/auth/drive.appdata")
+    });
+    if !granted {
+        tracing::info!("the Google sign-in came without access to the app's Drive folder");
+    }
+    granted
+}
+
+/// A refusal from Drive, with its status and Google's reason in the log
+/// (codes such as `insufficientPermissions` or `accessNotConfigured`, which
+/// say nothing of the owner).
+async fn refused(reply: reqwest::Response, what: &str) -> CloudError {
+    let status = reply.status();
+    let answer: Value = reply.json().await.unwrap_or(Value::Null);
+    let reason = answer["error"]["errors"][0]["reason"]
+        .as_str()
+        .or(answer["error"]["status"].as_str())
+        .unwrap_or("none");
+    tracing::warn!("Google Drive {what}: {status}, reason {reason}");
+    failed(what)
+}
+
 /// `base` and `path` with `pairs` in the query.
 fn address(base: &str, path: &str, pairs: &[(&str, &str)]) -> Result<Url, CloudError> {
     Url::parse_with_params(&format!("{base}{path}"), pairs)
@@ -51,7 +80,7 @@ async fn find(
         .await
         .map_err(offline)?;
     if !reply.status().is_success() {
-        return Err(failed("did not list the app's folder"));
+        return Err(refused(reply, "did not list the app's folder").await);
     }
     let listed: Value = reply.json().await.map_err(|_| failed("answered oddly"))?;
     Ok(listed["files"][0]["id"].as_str().map(str::to_owned))
@@ -76,7 +105,7 @@ pub async fn read(google: &GoogleSettings, token: &str) -> Result<Option<CopyKey
         .await
         .map_err(offline)?;
     if !reply.status().is_success() {
-        return Err(failed("did not hand the key back"));
+        return Err(refused(reply, "did not hand the key back").await);
     }
     let kept: Value = reply.json().await.map_err(|_| failed("answered oddly"))?;
     let key = kept["key"].as_str().and_then(CopyKey::from_text);
@@ -123,6 +152,22 @@ pub async fn write(google: &GoogleSettings, token: &str, key: &CopyKey) -> Resul
     if reply.status().is_success() {
         Ok(())
     } else {
-        Err(failed("did not keep the key"))
+        Err(refused(reply, "did not keep the key").await)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::granted;
+
+    #[test]
+    fn the_drive_folder_is_used_only_when_the_owner_granted_it() {
+        let all = "openid https://www.googleapis.com/auth/userinfo.email \
+                   https://www.googleapis.com/auth/drive.appdata";
+        assert!(granted(Some(all)));
+        assert!(!granted(Some(
+            "openid https://www.googleapis.com/auth/userinfo.email"
+        )));
+        assert!(granted(None), "no list: Drive itself decides");
     }
 }

@@ -16,6 +16,7 @@ use tokio::sync::broadcast;
 
 use super::client::CALL;
 use super::creds::{self, Credentials};
+use super::drive;
 use super::key::Drive;
 use super::signin::device_name;
 use super::{Cloud, CloudError};
@@ -163,6 +164,9 @@ struct Tokens {
     /// For the owner's Drive (47.4), for the hour it lasts; never kept.
     #[serde(default)]
     access_token: Option<String>,
+    /// The scopes the owner granted: Google's page lets them untick Drive.
+    #[serde(default)]
+    scope: Option<String>,
 }
 
 /// What finishing a Google sign-in needs from the daemon.
@@ -195,7 +199,11 @@ pub async fn finish(
         .map_err(|_| CloudError::other("could not keep the sign-in on this computer".into()))?;
     // The copy key: made, or found in the owner's Drive (47.4). Without it the
     // owner still is in; the app then offers the other ways to bring it.
-    let drive = tokens.access_token.as_deref().map(Drive);
+    let drive = tokens
+        .access_token
+        .as_deref()
+        .filter(|_| drive::granted(tokens.scope.as_deref()))
+        .map(Drive);
     if let Err(err) = cloud.ensure_key(&finish.secrets, drive).await {
         tracing::warn!("the copy key after a Google sign-in: {}", err.reason);
     }
