@@ -252,6 +252,7 @@ mod tests {
             url: "https://cloud.example.org".into(),
             google: GoogleSettings {
                 client_id: "app.apps.googleusercontent.com".into(),
+                client_secret: "not-a-secret".into(),
                 ..GoogleSettings::default()
             },
             ..CloudSettings::default()
@@ -291,6 +292,18 @@ mod tests {
             ..CloudSettings::default()
         });
         let refused = cloud.start_google(45710, "en".into());
+        assert_eq!(refused.err().map(|err| err.reason), Some("no_google"));
+
+        // A build without the secret: Google's token page would refuse it.
+        let no_secret = Cloud::new(CloudSettings {
+            url: "https://cloud.example.org".into(),
+            google: GoogleSettings {
+                client_id: "app.apps.googleusercontent.com".into(),
+                ..GoogleSettings::default()
+            },
+            ..CloudSettings::default()
+        });
+        let refused = no_secret.start_google(45710, "en".into());
         assert_eq!(refused.err().map(|err| err.reason), Some("no_google"));
     }
 
