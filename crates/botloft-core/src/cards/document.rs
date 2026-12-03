@@ -6,10 +6,14 @@ use std::collections::HashSet;
 use super::{Shape, check_as, fail, id, label};
 use crate::protocol::{
     CARD_BUTTONS_MAX, CARD_LABEL_MAX_CHARS, CARD_TITLE_MAX_CHARS, CardBlock, CardCheck, CardOption,
-    CardStat, CardStep, DOCUMENT_CHECKLIST_MAX, DOCUMENT_LINE_MAX_CHARS, DOCUMENT_NOTE_MAX_CHARS,
-    DOCUMENT_OPTIONS_MAX, DOCUMENT_OPTIONS_MIN, DOCUMENT_POINTS_MAX, DOCUMENT_STAT_VALUE_MAX_CHARS,
-    DOCUMENT_STATS_MAX, DOCUMENT_STEPS_MAX, DOCUMENT_SUMMARY_MAX_CHARS,
+    CardStat, CardStep, DOCUMENT_CHECKLIST_MAX, DOCUMENT_IMAGES_MAX, DOCUMENT_LINE_MAX_CHARS,
+    DOCUMENT_NOTE_MAX_CHARS, DOCUMENT_OPTIONS_MAX, DOCUMENT_OPTIONS_MIN, DOCUMENT_POINTS_MAX,
+    DOCUMENT_STAT_VALUE_MAX_CHARS, DOCUMENT_STATS_MAX, DOCUMENT_STEPS_MAX,
+    DOCUMENT_SUMMARY_MAX_CHARS,
 };
+
+/// Longest path of a picture, in characters.
+const IMAGE_PATH_MAX_CHARS: usize = 1_000;
 use crate::validate::ValidationError;
 
 /// Checks and tidies a document: the title, the summary and the blocks.
@@ -60,6 +64,7 @@ pub(super) fn block(
     block: CardBlock,
     ids: &mut HashSet<String>,
     buttons: &mut usize,
+    images: &mut usize,
 ) -> Result<CardBlock, ValidationError> {
     Ok(match block {
         CardBlock::Heading { text } => CardBlock::Heading {
@@ -99,6 +104,21 @@ pub(super) fn block(
             CardBlock::Checklist { items }
         }
         CardBlock::Options { items } => options(items, ids, buttons)?,
+        CardBlock::Image { path, caption, .. } => {
+            *images += 1;
+            if *images > DOCUMENT_IMAGES_MAX {
+                return Err(fail(format!("at most {DOCUMENT_IMAGES_MAX} pictures")));
+            }
+            CardBlock::Image {
+                path: label("a picture's path", &path, IMAGE_PATH_MAX_CHARS)?,
+                caption: match caption.as_deref().map(str::trim) {
+                    None | Some("") => None,
+                    Some(text) => Some(label("a caption", text, DOCUMENT_LINE_MAX_CHARS)?),
+                },
+                // The daemon finds the file; never the bot's word for it.
+                file: None,
+            }
+        }
         other => other,
     })
 }

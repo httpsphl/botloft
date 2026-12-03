@@ -45,6 +45,7 @@ fn block_texts(block: &mut CardBlock, f: &mut impl FnMut(&mut String)) {
                 one.pros.iter_mut().chain(&mut one.cons).for_each(&mut *f);
             }
         }
+        CardBlock::Image { caption, .. } => caption.iter_mut().for_each(&mut *f),
         CardBlock::Chart { .. } | CardBlock::Buttons { .. } | CardBlock::Form { .. } => {}
     }
 }

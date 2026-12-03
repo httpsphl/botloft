@@ -5,6 +5,7 @@
 
 import { currentLocale } from "../../i18n";
 import type { CardDocument, CardItem, ChatItem } from "../../lib/protocol.gen";
+import { ImageSource } from "../cards/imageSource";
 import { DocumentView } from "./DocumentView";
 import { embeddedFonts, PAGE_CSS, usedCss } from "./pageCss";
 
@@ -29,10 +30,16 @@ export async function documentPage(
   card: CardItem,
   doc: CardDocument,
   bot: string,
+  /** The pictures, as data URLs by path; one missing says so on the page. */
+  images: Readonly<Record<string, string>> = {},
 ): Promise<string> {
   // Only here, so the app loads it when a document is saved.
   const { renderToStaticMarkup } = await import("react-dom/server");
-  const markup = renderToStaticMarkup(<DocumentView item={item} card={card} doc={doc} bot={bot} />);
+  const markup = renderToStaticMarkup(
+    <ImageSource.Provider value={{ images }}>
+      <DocumentView item={item} card={card} doc={doc} bot={bot} />
+    </ImageSource.Provider>,
+  );
   const style = [await embeddedFonts(), usedCss(markup), PAGE_CSS].join("\n");
   return [
     "<!doctype html>",

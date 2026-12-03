@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::documents::info_tone;
-use super::{CalloutTone, CardCheck, CardDocument, CardOption, CardStat, CardStep};
+use super::{BotFile, CalloutTone, CardCheck, CardDocument, CardOption, CardStat, CardStep};
 use crate::ids::ChatItemId;
 
 /// Longest title, in characters.
@@ -112,6 +112,20 @@ pub enum CardBlock {
     /// Options to decide between, side by side.
     Options {
         items: Vec<CardOption>,
+    },
+    /// A picture the bot made or saved, which it could share with
+    /// `share_file` (spec 48.3).
+    Image {
+        /// As the bot gave it; once shown, the file's absolute path.
+        path: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        caption: Option<String>,
+        /// The file as the daemon found it when the card was shown; whatever
+        /// the bot sends here is replaced.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        file: Option<BotFile>,
     },
 }
 

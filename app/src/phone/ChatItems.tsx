@@ -8,6 +8,7 @@ import { Callout } from "../ui/Callout";
 import { ApprovalView } from "./ApprovalView";
 import { Attached } from "./Attach";
 import type { PhoneApi, PhoneState } from "./client";
+import { DocumentReply } from "./DocumentReply";
 import { PhoneMarkdown } from "./parts";
 import { QuestionView } from "./QuestionView";
 import type { Pending } from "./talk";
@@ -63,6 +64,9 @@ export function ChatItem({
         </div>
       );
     case "reply":
+      if (item.document) {
+        return <DocumentReply text={item.text} cut={item.cut} doc={item.document} />;
+      }
       return (
         <div className="chat-bubble flex max-w-full flex-col gap-1 self-start rounded-bubble bg-bubble px-4 py-2.5">
           <PhoneMarkdown>{item.text}</PhoneMarkdown>

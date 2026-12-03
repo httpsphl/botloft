@@ -13,5 +13,7 @@ export function CardInChat({ item, card, bot }: { item: ChatItem; card: CardItem
   if (card.document && open) {
     return <DocumentCard item={item} card={card} document={card.document} bot={bot} open={open} />;
   }
-  return <AgentCard id={item.id} card={card} bot={bot} updatedAt={item.updatedAt} />;
+  return (
+    <AgentCard id={item.id} botId={item.botId} card={card} bot={bot} updatedAt={item.updatedAt} />
+  );
 }

@@ -8,6 +8,7 @@ import type { Host } from "../../lib/host";
 import type { CardDocument, CardItem, ChatItem } from "../../lib/protocol.gen";
 import { saveFrom } from "../../lib/transfer";
 import { documentPage, fileName } from "./page";
+import { pagePictures } from "./pictures";
 
 export type SaveFormat = "html" | "pdf";
 
@@ -29,7 +30,8 @@ export function saveDocument(
 ): Promise<boolean> {
   const name = fileName(saved.card.title, saved.fallback, format);
   return saveFrom(host, name, async () => {
-    const page = await documentPage(saved.item, saved.card, saved.doc, saved.bot);
+    const pictures = await pagePictures(api, saved.item, saved.card);
+    const page = await documentPage(saved.item, saved.card, saved.doc, saved.bot, pictures);
     const data =
       format === "html"
         ? encodeBytes(new TextEncoder().encode(page))

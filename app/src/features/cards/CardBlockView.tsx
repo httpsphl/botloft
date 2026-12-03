@@ -9,6 +9,7 @@ import { CardChart } from "./CardChart";
 import { CardForm } from "./CardForm";
 import { CardTable } from "./CardTable";
 import { DocCallout, DocChecklist, DocStats } from "./DocBlocks";
+import { DocImage } from "./DocImage";
 import { DocOptions } from "./DocOptions";
 import { DocSteps } from "./DocSteps";
 
@@ -75,6 +76,8 @@ export function CardBlockView({
       return <DocSteps items={block.items} />;
     case "checklist":
       return <DocChecklist items={block.items} />;
+    case "image":
+      return <DocImage path={block.path} caption={block.caption} file={block.file} />;
     case "options":
       return (
         <DocOptions

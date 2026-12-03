@@ -6,8 +6,8 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use botloft_core::ids::{BotId, ChatItemId};
 use botloft_core::protocol::{
-    BotShape, ChatBody, ChatItem, ChatLine, Crew, ITEM_TEXT_MAX, MAKER_CREW, PhoneCrew, PhoneItem,
-    QuestionKind, RunFailure, SEALED_MAX, SenderKind, ToPhone, Wear,
+    BotShape, ChatBody, ChatItem, ChatLine, Crew, ITEM_TEXT_MAX, MAKER_CREW, PhoneCrew,
+    PhoneDocument, PhoneItem, QuestionKind, RunFailure, SEALED_MAX, SenderKind, ToPhone, Wear,
 };
 use botloft_store::Store;
 use serde::Serialize;
@@ -189,7 +189,13 @@ pub fn item(daemon: &Daemon, item: &ChatItem) -> Option<PhoneItem> {
         }
         ChatBody::Reply(reply) => {
             let (text, cut) = cut(&reply.text);
-            PhoneItem::Reply { id, at, text, cut }
+            PhoneItem::Reply {
+                id,
+                at,
+                text,
+                cut,
+                document: None,
+            }
         }
         ChatBody::Tool(tool) => PhoneItem::Tool {
             id,
@@ -214,9 +220,21 @@ pub fn item(daemon: &Daemon, item: &ChatItem) -> Option<PhoneItem> {
         // Pasting a key is for the computer (spec 32.5).
         ChatBody::KeyRequest(_) => return None,
         // Read-only on the phone: its buttons and form are at the computer.
+        // A document says what it is, to be shown as one (spec 48.4).
         ChatBody::Card(card) => {
             let (text, cut) = cut(&botloft_core::cards::as_markdown(card));
-            PhoneItem::Reply { id, at, text, cut }
+            let document = card.document.as_ref().map(|document| PhoneDocument {
+                kind: document.kind,
+                title: card.title.clone(),
+                summary: document.summary.clone(),
+            });
+            PhoneItem::Reply {
+                id,
+                at,
+                text,
+                cut,
+                document,
+            }
         }
         ChatBody::Turn(turn) => {
             let error = turn.error.as_deref()?;
@@ -326,6 +344,7 @@ mod tests {
                 at: n,
                 text: "x".repeat(ITEM_TEXT_MAX),
                 cut: false,
+                document: None,
             })
             .collect();
         let bot = BotId::generate();

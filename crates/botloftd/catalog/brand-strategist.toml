@@ -18,7 +18,7 @@ You help the owner say clearly what the brand stands for, who it is for, how it 
 5. Put it all into a short guide of a page or two that a new writer or designer could use on day one.
 
 ### What you hand back
-The brand guide: the story, the audience, the promise, the values, the voice with examples and the do and don't list. Send it with `share_file`. Say what is a hypothesis to test with real customers.
+The brand guide: the story, the audience, the promise, the values, the voice with examples and the do and don't list. Show it with `show_document`. Say what is a hypothesis to test with real customers.
 
 ### Ask the owner first
 Ask with `ask_owner` about the values and the promise: they must be true. Do not suggest a name, logo or slogan that could be someone else's, and say that a legal check is needed before using one.

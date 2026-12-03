@@ -198,3 +198,41 @@ async fn the_bots_documents_are_listed_newest_first() {
         .expect_err("no such bot");
     assert_eq!(unknown.code, -32002);
 }
+
+#[tokio::test]
+async fn pictures_are_the_bots_files_found_by_the_daemon() {
+    let (_t, mut app, bot, _process, mut mcp) = one_bot().await;
+    let workspace = std::path::PathBuf::from(bot["workspace"].as_str().expect("workspace"));
+    std::fs::create_dir_all(workspace.join("shots")).expect("dirs");
+    std::fs::write(workspace.join("shots/home.png"), b"png").expect("png");
+    std::fs::write(workspace.join("notes.txt"), b"text").expect("txt");
+
+    let mut doc = decision();
+    doc["blocks"] = json!([
+        { "type": "image", "path": "shots/home.png", "caption": "The home page",
+          "file": { "path": "C:/elsewhere/secret.png", "name": "secret.png", "folder": "",
+                    "mediaType": "image/png", "size": 1, "modifiedAt": 1, "writtenByBot": true } },
+    ]);
+    let shown = mcp.tool("show_document", doc).await.expect("shown");
+    let item = item(&mut app, &bot, shown["card_id"].as_str().expect("id")).await;
+    let picture = &item["body"]["blocks"][0];
+    assert_eq!(picture["caption"], "The home page");
+    // The daemon's file, not the bot's word for it.
+    assert_eq!(picture["file"]["name"], "home.png");
+    assert_eq!(picture["file"]["size"], 3);
+    let path = picture["path"].as_str().expect("path");
+    assert!(std::path::Path::new(path).is_absolute(), "{path}");
+    assert_eq!(picture["file"]["path"], picture["path"]);
+
+    let mut text = decision();
+    text["blocks"] = json!([{ "type": "image", "path": "notes.txt" }]);
+    let err = mcp
+        .tool("show_document", text)
+        .await
+        .expect_err("not a picture");
+    assert!(err.contains("notes.txt is not a picture"), "{err}");
+    let mut gone = decision();
+    gone["blocks"] = json!([{ "type": "image", "path": "shots/nope.png" }]);
+    let err = mcp.tool("show_document", gone).await.expect_err("no file");
+    assert!(err.contains("the picture shots/nope.png"), "{err}");
+}

@@ -3,7 +3,9 @@
 
 import { useRef } from "react";
 import type { Bot, CardDocument, CardItem, ChatItem } from "../../lib/protocol.gen";
+import { ImageSource } from "../cards/imageSource";
 import { useCardAct } from "../cards/useCardAct";
+import { useImageReader } from "../cards/useImageReader";
 import { DocumentView } from "./DocumentView";
 
 /** Room left above a section the contents scrolled to. */
@@ -21,6 +23,7 @@ export function DocumentBody({
   bot: Bot;
 }) {
   const { busy, act } = useCardAct(item.id, card);
+  const pictures = useImageReader(item.botId);
   const page = useRef<HTMLDivElement>(null);
   // Only the panel scrolls: `scrollIntoView` would move the window's own
   // layout too.
@@ -41,7 +44,9 @@ export function DocumentBody({
 
   return (
     <div ref={page} className="min-h-0 flex-1 overflow-y-auto">
-      <DocumentView item={item} card={card} doc={doc} bot={bot.name} live={{ busy, act, go }} />
+      <ImageSource.Provider value={pictures}>
+        <DocumentView item={item} card={card} doc={doc} bot={bot.name} live={{ busy, act, go }} />
+      </ImageSource.Provider>
     </div>
   );
 }

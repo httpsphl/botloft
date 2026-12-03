@@ -8,8 +8,9 @@ use serde::{Deserialize, Serialize};
 /// The bot's tool that shows a document; also the `tool` of a document's
 /// conversation-list line, which tells it from a card's.
 pub const SHOW_DOCUMENT_TOOL: &str = "show_document";
-/// Largest page `documents.pdf` prints, in bytes.
-pub const DOCUMENT_PDF_HTML_MAX: usize = 4 * 1024 * 1024;
+/// Largest page `documents.pdf` prints, in bytes: under the 16 MiB a
+/// WebSocket frame takes, with room for the request around it.
+pub const DOCUMENT_PDF_HTML_MAX: usize = 12 * 1024 * 1024;
 /// Most blocks in one document.
 pub const DOCUMENT_BLOCKS_MAX: usize = 60;
 /// Largest document, as JSON.
@@ -28,6 +29,18 @@ pub const DOCUMENT_CHECKLIST_MAX: usize = 30;
 /// Fewest and most options to decide between.
 pub const DOCUMENT_OPTIONS_MIN: usize = 2;
 pub const DOCUMENT_OPTIONS_MAX: usize = 6;
+/// Most pictures in one card or document.
+pub const DOCUMENT_IMAGES_MAX: usize = 10;
+/// Largest picture, in bytes.
+pub const DOCUMENT_IMAGE_MAX_BYTES: u64 = 8 * 1024 * 1024;
+/// The pictures a card or document shows, by media type.
+pub const DOCUMENT_IMAGE_TYPES: [&str; 5] = [
+    "image/png",
+    "image/jpeg",
+    "image/gif",
+    "image/webp",
+    "image/svg+xml",
+];
 /// Most pros, and most cons, of one option.
 pub const DOCUMENT_POINTS_MAX: usize = 6;
 

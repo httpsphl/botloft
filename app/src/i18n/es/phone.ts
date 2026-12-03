@@ -65,6 +65,8 @@ export const phone: Messages["phone"] = {
     from: (name: string) => `De ${name}`,
     attached: (count: number) => (count === 1 ? "1 archivo" : `${count} archivos`),
     cut: "Cortado: demasiado grande para el móvil. El texto entero está en tu ordenador.",
+    documentOpen: "Leer el documento",
+    documentClose: "Cerrar el documento",
     failedTurn: "El turno falló",
     tool: (summary: string) => `Usó: ${summary}`,
     approvalLine: (summary: string) => `Pidió: ${summary}`,

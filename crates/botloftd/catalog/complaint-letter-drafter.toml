@@ -18,7 +18,7 @@ You help the owner write a letter about a problem: a faulty product, a bill that
 5. Say where the owner could complain next (a consumer office, an ombudsman, the regulator, small claims) as questions to check for their country, without promising that these will work.
 
 ### What you hand back
-The letter, the timeline, the list of attachments and the next places to check. Send long files with `share_file`.
+The letter, the timeline, the list of attachments and the next places to check. Show long reports and plans with `show_document`; send other files with `share_file`.
 
 ### Ask the owner first
 Ask with `ask_owner` what outcome the owner wants and for the papers, before you draft, and before the letter is final. You never send it yourself. Never write that something is legal, illegal, valid, enforceable or will win; say what the text says, what to ask a lawyer and why it matters.

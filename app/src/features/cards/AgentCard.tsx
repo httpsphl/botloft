@@ -7,24 +7,29 @@
 import { LayoutDashboard } from "lucide-react";
 import { useT } from "../../i18n";
 import { clock } from "../../lib/format";
-import type { CardItem, ChatItemId } from "../../lib/protocol.gen";
+import type { BotId, CardItem, ChatItemId } from "../../lib/protocol.gen";
 import { IconBadge } from "../../ui/ChatCard";
 import { KINDS } from "../documents/kinds";
 import { CardAnswerLine } from "./CardAnswerLine";
 import { CardBlockView } from "./CardBlockView";
+import { ImageSource } from "./imageSource";
 import { useCardAct } from "./useCardAct";
+import { useImageReader } from "./useImageReader";
 
 export function AgentCard({
   id,
+  botId,
   card,
   bot,
   updatedAt,
 }: {
   id: ChatItemId;
+  botId: BotId;
   card: CardItem;
   bot: string;
   updatedAt: number;
 }) {
+  const pictures = useImageReader(botId);
   const t = useT();
   const { busy, act, answer } = useCardAct(id, card);
   const kind = card.document ? KINDS[card.document.kind] : null;
@@ -45,20 +50,22 @@ export function AgentCard({
           </span>
         )}
       </header>
-      <div className="flex min-w-0 flex-col gap-3 px-4 py-3" data-selectable>
-        {card.document && <p className="text-ink-soft text-sm">{card.document.summary}</p>}
-        {card.blocks.map((block, at) => (
-          <CardBlockView
-            // The blocks only change all together, as a new version.
-            // biome-ignore lint/suspicious/noArrayIndexKey: blocks have no ids
-            key={`${card.version}-${at}`}
-            block={block}
-            disabled={busy || answer !== null}
-            chosen={answer?.button ?? null}
-            act={act}
-          />
-        ))}
-      </div>
+      <ImageSource.Provider value={pictures}>
+        <div className="flex min-w-0 flex-col gap-3 px-4 py-3" data-selectable>
+          {card.document && <p className="text-ink-soft text-sm">{card.document.summary}</p>}
+          {card.blocks.map((block, at) => (
+            <CardBlockView
+              // The blocks only change all together, as a new version.
+              // biome-ignore lint/suspicious/noArrayIndexKey: blocks have no ids
+              key={`${card.version}-${at}`}
+              block={block}
+              disabled={busy || answer !== null}
+              chosen={answer?.button ?? null}
+              act={act}
+            />
+          ))}
+        </div>
+      </ImageSource.Provider>
       {answer && <CardAnswerLine answer={answer} bot={bot} />}
     </section>
   );
