@@ -193,7 +193,7 @@ pub async fn finish(
         token: approved.token,
         email: approved.email.clone(),
         device: approved.device,
-        key: None,
+        key: creds::key_kept(&finish.secrets, &cloud.settings.url, &approved.email),
     };
     creds::save(&finish.secrets, &credentials)
         .map_err(|_| CloudError::other("could not keep the sign-in on this computer".into()))?;

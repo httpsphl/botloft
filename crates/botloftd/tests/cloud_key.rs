@@ -159,3 +159,54 @@ async fn starting_over_makes_a_new_key_and_the_old_computer_needs_it_too() {
         .expect_err("another key");
     assert_eq!(refused.reason, "wrong_key");
 }
+
+#[tokio::test]
+async fn signing_in_again_to_the_same_account_keeps_the_key() {
+    // Seen with the real Google: a second sign-in on a computer that held
+    // the key wrote the new sign-in without it, and the key was gone.
+    let google = FakeGoogle::start().await;
+    let cloud = cloud_server_google(&google.jwks()).await;
+    let (_t, mut app) = computer(&cloud).await;
+    assert_eq!(status(&mut app).await["key"], "ready");
+    cloud.clock.advance(61_000);
+    sign_in(&cloud, &mut app).await;
+    assert_eq!(status(&mut app).await["key"], "ready", "by e-mail");
+
+    // With Google, on an account of its own, and the Drive emptied meanwhile:
+    // the computer still has the key and puts it back there.
+    let google = FakeGoogle::start().await;
+    let cloud = cloud_server_google(&google.jwks()).await;
+    let (second, mut with_google) = google_computer(&cloud, &google).await;
+    assert_eq!(status(&mut with_google).await["key"], "ready");
+    google.empty_drive();
+    let started = with_google
+        .call("cloud.signin_google", json!({}))
+        .await
+        .expect("google again");
+    let page = Url::parse(started["url"].as_str().expect("url")).expect("parse");
+    let get = |name: &str| {
+        page.query_pairs()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.into_owned())
+            .unwrap_or_default()
+    };
+    google.approve(
+        "code-2",
+        &get("code_challenge"),
+        &get("redirect_uri"),
+        google.id_token("g-1", "ana@exemplo.com"),
+    );
+    let back = format!(
+        "{}/google/done?state={}&code=code-2",
+        second.http(),
+        get("state")
+    );
+    reqwest::get(back).await.expect("back");
+    with_google.notification("cloud.signed_in").await;
+    assert_eq!(
+        status(&mut with_google).await["key"],
+        "ready",
+        "with Google"
+    );
+    assert!(google.drive().is_some(), "and the Drive has it back");
+}
