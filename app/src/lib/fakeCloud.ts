@@ -1,6 +1,7 @@
 // The fake daemon's account and cloud copies (spec 27.5), all in memory. A
 // sign-in waits until `openFakeCloudLink` plays the owner opening the link in
-// the e-mail. Nothing leaves the page.
+// the e-mail, or `finishFakeGoogle` the owner finishing on Google's page
+// (47.3). Nothing leaves the page.
 
 import type { FakeBotloft, Handlers } from "./fake";
 import { turnOffFakeAutoBackup } from "./fakeAutoBackup";
@@ -19,6 +20,8 @@ interface CloudState {
   email: string | null;
   /** The e-mail a waiting sign-in went to. */
   pending: string | null;
+  /** A Google sign-in waits for Google's page. */
+  google: boolean;
   copies: CloudCopy[];
   next: number;
 }
@@ -28,7 +31,7 @@ const states = new WeakMap<FakeBotloft, CloudState>();
 function stateOf(fake: FakeBotloft): CloudState {
   let state = states.get(fake);
   if (!state) {
-    state = { signedIn: false, email: null, pending: null, copies: [], next: 1 };
+    state = { signedIn: false, email: null, pending: null, google: false, copies: [], next: 1 };
     states.set(fake, state);
   }
   return state;
@@ -57,6 +60,23 @@ export function openFakeCloudLink(fake: FakeBotloft): void {
   fake.emit({ name: "cloud.signed_in", params: { email: state.email } });
 }
 
+/** The owner picks their Google account on Google's page. */
+export function finishFakeGoogle(fake: FakeBotloft, email = "ana@exemplo.com"): void {
+  const state = stateOf(fake);
+  if (!state.google) return;
+  state.signedIn = true;
+  state.email = email;
+  state.google = false;
+  fake.emit({ name: "cloud.signed_in", params: { email } });
+}
+
+/** Google's page did not end in the account, for `reason`. */
+export function failFakeGoogle(fake: FakeBotloft, reason: string): void {
+  const state = stateOf(fake);
+  state.google = false;
+  fake.emit({ name: "cloud.signin_failed", params: { reason } });
+}
+
 /** The link ran out before the owner opened it. */
 export function expireFakeCloudLink(fake: FakeBotloft): void {
   const state = stateOf(fake);
@@ -73,7 +93,8 @@ export function cloudHandlers(fake: FakeBotloft): Pick<Handlers, CloudMethods> {
       const status: CloudStatus = {
         url: URL,
         signedIn: state.signedIn,
-        pending: state.pending !== null,
+        pending: state.pending !== null || state.google,
+        google: true,
       };
       if (state.signedIn && state.email) {
         status.email = state.email;
@@ -87,8 +108,14 @@ export function cloudHandlers(fake: FakeBotloft): Pick<Handlers, CloudMethods> {
       state.pending = email.trim().toLowerCase();
       return { wait: 600 };
     },
+    "cloud.signin_google": () => {
+      state.pending = null;
+      state.google = true;
+      return { url: "https://accounts.google.example/o/oauth2/v2/auth?client_id=fake" };
+    },
     "cloud.signin_cancel": () => {
       state.pending = null;
+      state.google = false;
       return null;
     },
     "cloud.signout": () => {
@@ -97,6 +124,7 @@ export function cloudHandlers(fake: FakeBotloft): Pick<Handlers, CloudMethods> {
       state.signedIn = false;
       state.email = null;
       state.pending = null;
+      state.google = false;
       return null;
     },
     "cloud.upload": ({ passphrase }) => {

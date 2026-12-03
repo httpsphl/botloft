@@ -57,6 +57,7 @@ libc = "0.2.189"
 embed-resource = "3.0.11"
 
 [dev-dependencies]
+aws-lc-rs = "1.18.1"
 base64 = "0.23.1"
 botloft-cloud = { path = "../botloft-cloud" }
 tempfile = "3.27.0"

@@ -7,7 +7,8 @@ use std::time::{Duration, Instant};
 
 use botloft_core::protocol::{
     BackupScope, CloudCopies, CloudCopy, CloudCopyParams, CloudDirection, CloudDownloaded,
-    CloudProgress, CloudSigninParams, CloudSigninStarted, CloudStatus, CloudUploadParams,
+    CloudProgress, CloudSigninGoogle, CloudSigninGoogleParams, CloudSigninParams,
+    CloudSigninStarted, CloudStatus, CloudUploadParams,
 };
 use tracing::info;
 
@@ -77,6 +78,7 @@ pub fn status(daemon: &Daemon) -> ApiResult<CloudStatus> {
         used: None,
         quota: None,
         pending: daemon.cloud.is_pending(),
+        google: daemon.cloud.settings.google.available() && !daemon.server,
     };
     let Some(credentials) = daemon.cloud.credentials(&daemon.paths.secrets()) else {
         return Ok(status);
@@ -118,6 +120,27 @@ pub fn signin(daemon: &Daemon, params: CloudSigninParams) -> ApiResult<CloudSign
     }))
     .map_err(|err| fail(daemon, err))?;
     Ok(CloudSigninStarted { wait })
+}
+
+/// `cloud.signin_google` (spec 47.3): Google's page, for the app to open. The
+/// rest happens when Google sends the browser back to `/google/done`. Not on
+/// a server: Google would send the browser back to the owner's own computer.
+pub fn signin_google(
+    daemon: &Daemon,
+    params: CloudSigninGoogleParams,
+) -> ApiResult<CloudSigninGoogle> {
+    if daemon.server {
+        return Err(fail(daemon, CloudError::no_google()));
+    }
+    let locale = params
+        .locale
+        .filter(|locale| !locale.trim().is_empty())
+        .unwrap_or_else(|| daemon.desktop.locale());
+    let url = daemon
+        .cloud
+        .start_google(daemon.port, locale)
+        .map_err(|err| fail(daemon, err))?;
+    Ok(CloudSigninGoogle { url })
 }
 
 /// `cloud.signin_cancel`

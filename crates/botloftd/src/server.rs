@@ -1,5 +1,5 @@
 //! HTTP server on 127.0.0.1: `GET /health`, the `/rpc` WebSocket for the
-//! app, and `POST /mcp` for the bots.
+//! app, `POST /mcp` for the bots, and `GET /google/done` for a sign-in.
 
 use std::future::Future;
 use std::sync::Arc;
@@ -37,6 +37,8 @@ pub fn router(daemon: Arc<Daemon>) -> Router {
         .route("/rpc", get(rpc_upgrade))
         .route("/view/{key}/{root}/{*path}", get(screens::view))
         .route("/media/{token}", get(media::serve))
+        // Google's page comes back here to finish a sign-in (spec 47.3).
+        .route("/google/done", get(crate::cloud::google_page::done))
         .route(
             "/mcp",
             post(tools::handle)

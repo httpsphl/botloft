@@ -35,6 +35,13 @@ pub enum Polled {
     },
 }
 
+/// A device the server handed out at once (Google, spec 47.3).
+pub struct Approved {
+    pub token: String,
+    pub email: String,
+    pub device: String,
+}
+
 pub struct Me {
     pub email: String,
     pub used: u64,
@@ -127,6 +134,23 @@ impl Server {
             },
             Some("pending") => Polled::Pending,
             _ => Polled::Expired,
+        })
+    }
+
+    /// `POST /v1/login/google`: the ID token Google gave this computer.
+    pub async fn login_google(
+        &self,
+        id_token: &str,
+        device_name: &str,
+    ) -> Result<Approved, CloudError> {
+        let body = json!({ "id_token": id_token, "device_name": device_name });
+        let answer = self
+            .json(self.http.post(self.url("/v1/login/google")).json(&body))
+            .await?;
+        Ok(Approved {
+            token: text(&answer, "token")?,
+            email: text(&answer, "email")?,
+            device: text(&answer, "device")?,
         })
     }
 

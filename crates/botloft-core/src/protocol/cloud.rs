@@ -21,8 +21,11 @@ pub struct CloudStatus {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub quota: Option<u64>,
-    /// A sign-in waits for the owner to open the link in the e-mail.
+    /// A sign-in waits for the owner to open the link in the e-mail, or to
+    /// finish on Google's page.
     pub pending: bool,
+    /// This Botloft can sign in with Google (spec 47.3).
+    pub google: bool,
 }
 
 /// `cloud.signin`: the e-mail the link goes to.
@@ -43,6 +46,34 @@ pub struct CloudSigninParams {
 pub struct CloudSigninStarted {
     /// Seconds the link in the e-mail works.
     pub wait: u32,
+}
+
+/// `cloud.signin_google`: the app's language, for the page Google comes back
+/// to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct CloudSigninGoogleParams {
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub locale: Option<String>,
+}
+
+/// Google's page, for the app to open in the browser (spec 47.3).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct CloudSigninGoogle {
+    pub url: String,
+}
+
+/// `cloud.signin_failed`: a Google sign-in that did not end in the account.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct CloudSigninFailed {
+    /// `google_refused`, `google_failed`, `offline`, or the server's reason.
+    pub reason: String,
 }
 
 /// `cloud.upload`: the passphrase seals the copy, and never leaves here.
@@ -193,6 +224,7 @@ mod tests {
             used: None,
             quota: None,
             pending: false,
+            google: false,
         };
         let json = serde_json::to_value(&out).expect("json");
         assert!(json.get("email").is_none() && json.get("used").is_none());

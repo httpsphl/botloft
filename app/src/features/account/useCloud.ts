@@ -9,6 +9,8 @@ export function useCloud() {
   const api = useApi();
   const [status, setStatus] = useState<CloudStatus | null>(null);
   const [expired, setExpired] = useState(false);
+  /** Why the last Google sign-in failed (spec 47.3). */
+  const [failure, setFailure] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -23,15 +25,26 @@ export function useCloud() {
     return api.subscribe((event) => {
       if (event.name === "cloud.signed_in") {
         setExpired(false);
+        setFailure(null);
         void refresh();
       } else if (event.name === "cloud.signin_expired") {
         setExpired(true);
+        void refresh();
+      } else if (event.name === "cloud.signin_failed") {
+        setFailure(event.params.reason);
         void refresh();
       }
     });
   }, [api, refresh]);
 
-  return { status, refresh, expired, forgetExpired: () => setExpired(false) };
+  return {
+    status,
+    refresh,
+    expired,
+    forgetExpired: () => setExpired(false),
+    failure,
+    forgetFailure: () => setFailure(null),
+  };
 }
 
 /** How much of a copy has gone `direction`, from 0 to 1, or null when nothing moves. */

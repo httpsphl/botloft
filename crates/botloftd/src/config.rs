@@ -158,6 +158,12 @@ impl Default for BotsConfig {
 
 /// The server of the account unless `[cloud] url` says another one (spec 27).
 pub const DEFAULT_CLOUD_URL: &str = "https://botloft.comitium.com.br";
+/// The Botloft app's Google client ("Desktop app", spec 47.3); empty until the
+/// project's client exists, which leaves Google sign-in off.
+pub const DEFAULT_GOOGLE_CLIENT_ID: &str = "";
+/// The "secret" of that client: Google hands one to every desktop client, and
+/// it goes in every installed app, so it guards nothing; PKCE does.
+pub const DEFAULT_GOOGLE_CLIENT_SECRET: &str = "";
 
 /// The account and the copies in the cloud (spec 27).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -167,6 +173,9 @@ pub struct CloudConfig {
     pub url: String,
     /// How often a sign-in waiting for its link asks whether it was opened.
     pub poll_ms: u64,
+    /// The Google client to sign in with (spec 47.3); empty turns it off.
+    pub google_client_id: String,
+    pub google_client_secret: String,
 }
 
 impl Default for CloudConfig {
@@ -174,6 +183,8 @@ impl Default for CloudConfig {
         Self {
             url: DEFAULT_CLOUD_URL.to_owned(),
             poll_ms: 2_000,
+            google_client_id: DEFAULT_GOOGLE_CLIENT_ID.to_owned(),
+            google_client_secret: DEFAULT_GOOGLE_CLIENT_SECRET.to_owned(),
         }
     }
 }

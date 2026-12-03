@@ -9,6 +9,9 @@ pub(super) fn decls(out: &mut Out) {
     out.decl::<CloudStatus>();
     out.decl::<CloudSigninParams>();
     out.decl::<CloudSigninStarted>();
+    out.decl::<CloudSigninGoogleParams>();
+    out.decl::<CloudSigninGoogle>();
+    out.decl::<CloudSigninFailed>();
     out.decl::<CloudUploadParams>();
     out.decl::<CloudCopy>();
     out.decl::<CloudCopies>();
@@ -33,6 +36,11 @@ pub(super) fn methods(out: &mut Out) {
         method::CLOUD_SIGNIN,
         &out.name::<CloudSigninParams>(),
         &out.name::<CloudSigninStarted>(),
+    );
+    out.method(
+        method::CLOUD_SIGNIN_GOOGLE,
+        &out.name::<CloudSigninGoogleParams>(),
+        &out.name::<CloudSigninGoogle>(),
     );
     out.method(method::CLOUD_SIGNIN_CANCEL, "undefined", "null");
     out.method(method::CLOUD_SIGNOUT, "undefined", "null");
@@ -92,6 +100,12 @@ pub(super) fn notifications(out: &mut Out) {
         out.text,
         "  \"{}\": null;",
         notification::CLOUD_SIGNIN_EXPIRED
+    );
+    let failed = out.name::<CloudSigninFailed>();
+    let _ = writeln!(
+        out.text,
+        "  \"{}\": {failed};",
+        notification::CLOUD_SIGNIN_FAILED
     );
     let changed = out.name::<AutoBackupStatus>();
     let _ = writeln!(

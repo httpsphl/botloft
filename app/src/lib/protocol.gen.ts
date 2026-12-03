@@ -2481,9 +2481,14 @@ used?: number,
  */
 quota?: number, 
 /**
- * A sign-in waits for the owner to open the link in the e-mail.
+ * A sign-in waits for the owner to open the link in the e-mail, or to
+ * finish on Google's page.
  */
-pending: boolean, };
+pending: boolean, 
+/**
+ * This Botloft can sign in with Google (spec 47.3).
+ */
+google: boolean, };
 
 /**
  * `cloud.signin`: the e-mail the link goes to.
@@ -2499,6 +2504,26 @@ export type CloudSigninStarted = {
  * Seconds the link in the e-mail works.
  */
 wait: number, };
+
+/**
+ * `cloud.signin_google`: the app's language, for the page Google comes back
+ * to.
+ */
+export type CloudSigninGoogleParams = { locale?: string, };
+
+/**
+ * Google's page, for the app to open in the browser (spec 47.3).
+ */
+export type CloudSigninGoogle = { url: string, };
+
+/**
+ * `cloud.signin_failed`: a Google sign-in that did not end in the account.
+ */
+export type CloudSigninFailed = { 
+/**
+ * `google_refused`, `google_failed`, `offline`, or the server's reason.
+ */
+reason: string, };
 
 /**
  * `cloud.upload`: the passphrase seals the copy, and never leaves here.
@@ -4296,6 +4321,7 @@ export interface RpcMethods {
   "backup.cancel": { params: undefined; result: null };
   "cloud.status": { params: undefined; result: CloudStatus };
   "cloud.signin": { params: CloudSigninParams; result: CloudSigninStarted };
+  "cloud.signin_google": { params: CloudSigninGoogleParams; result: CloudSigninGoogle };
   "cloud.signin_cancel": { params: undefined; result: null };
   "cloud.signout": { params: undefined; result: null };
   "cloud.upload": { params: CloudUploadParams; result: CloudCopy };
@@ -4399,6 +4425,7 @@ export interface RpcNotifications {
   "cloud.signed_in": CloudSignedIn;
   "cloud.progress": CloudProgress;
   "cloud.signin_expired": null;
+  "cloud.signin_failed": CloudSigninFailed;
   "autobackup.changed": AutoBackupStatus;
   "mobile.changed": MobileStatus;
   "mobile.pair_request": MobilePairRequest;

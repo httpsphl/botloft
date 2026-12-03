@@ -8,10 +8,10 @@ use std::time::Instant;
 use botloft_core::protocol::{
     AccountUsage, AgentUsage, AutoBackupStatus, Bot, BotBackgroundChanged, BotContextChanged,
     BotDeleted, BotDesktop, BotMcp, BotRules, BotSites, BotStateChanged, BotTodosChanged,
-    BrowserAction, BrowserState, ChatDelta, ChatItemChanged, CloudProgress, CloudSignedIn, Crew,
-    CrewDeleted, CrewFolds, CrewOrder, Delivery, DesktopAwayUse, DesktopState, DeviceList,
-    FolderRecycled, McpOverview, Message, MobilePairRequest, MobileStatus, Question,
-    ReactionChanged, Routine, RoutineRun, ScreenDraft, Task, TextVersion,
+    BrowserAction, BrowserState, ChatDelta, ChatItemChanged, CloudProgress, CloudSignedIn,
+    CloudSigninFailed, Crew, CrewDeleted, CrewFolds, CrewOrder, Delivery, DesktopAwayUse,
+    DesktopState, DeviceList, FolderRecycled, McpOverview, Message, MobilePairRequest,
+    MobileStatus, Question, ReactionChanged, Routine, RoutineRun, ScreenDraft, Task, TextVersion,
 };
 use botloft_store::Store;
 use tokio::runtime::{Handle, RuntimeFlavor};
@@ -80,6 +80,8 @@ pub enum Event {
     CloudSignedIn(CloudSignedIn),
     CloudProgress(CloudProgress),
     CloudSigninExpired,
+    /// A Google sign-in did not end in the account (spec 47.3).
+    CloudSigninFailed(CloudSigninFailed),
     AutoBackupChanged(AutoBackupStatus),
     MobileChanged(MobileStatus),
     MobilePairRequest(MobilePairRequest),

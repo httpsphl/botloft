@@ -25,31 +25,53 @@ pub async fn cloud_server() -> CloudServer {
     cloud_server_on(listener, None).await
 }
 
+/// A server that takes Google sign-in with the keys in `jwks` (spec 47.3).
+pub async fn cloud_server_google(jwks: &serde_json::Value) -> CloudServer {
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let google = botloft_cloud::Google {
+        client_ids: vec![super::google::CLIENT.to_owned()],
+        jwks_url: "https://www.googleapis.com/oauth2/v3/certs".to_owned(),
+    };
+    start(
+        listener,
+        None,
+        Pusher::off(),
+        Some((google, GoogleKeys::fixed(jwks))),
+    )
+    .await
+}
+
 /// The same on a listener of the test's choosing, serving the phone's page
 /// from `phone_dir` (spec 28.7).
 pub async fn cloud_server_on(
     listener: TcpListener,
     phone_dir: Option<std::path::PathBuf>,
 ) -> CloudServer {
-    launch(listener, phone_dir, Pusher::off()).await
+    start(listener, phone_dir, Pusher::off(), None).await
 }
 
 /// A server that sends Web Push through `push` (spec 28.8).
 pub async fn cloud_server_pushing(push: Pusher) -> CloudServer {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
-    launch(listener, None, push).await
+    start(listener, None, push, None).await
 }
 
-async fn launch(
+async fn start(
     listener: TcpListener,
     phone_dir: Option<std::path::PathBuf>,
     push: Pusher,
+    google: Option<(botloft_cloud::Google, GoogleKeys)>,
 ) -> CloudServer {
     let url = format!("http://{}", listener.local_addr().expect("addr"));
     let (outbox, clock, hub) = (Outbox::default(), Clock::default(), Hub::default());
     let mut config = Config::for_tests();
     config.public_url = url.clone();
     config.phone_dir = phone_dir;
+    let (google, keys) = match google {
+        Some((google, keys)) => (Some(google), keys),
+        None => (None, GoogleKeys::default()),
+    };
+    config.google = google;
     let state = AppState {
         db: Db::memory().expect("db"),
         mailer: Arc::new(Mailer::Outbox(outbox.clone())),
@@ -59,7 +81,7 @@ async fn launch(
         hub: hub.clone(),
         push,
         releases: Releases::new().expect("releases"),
-        google: GoogleKeys::default(),
+        google: keys,
     };
     tokio::spawn(async move {
         axum::serve(listener, router(state)).await.expect("serve");

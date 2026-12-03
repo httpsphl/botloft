@@ -2,7 +2,12 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
 import { FAKE_PASSPHRASE } from "../../lib/fakeBackup";
-import { expireFakeCloudLink, openFakeCloudLink } from "../../lib/fakeCloud";
+import {
+  expireFakeCloudLink,
+  failFakeGoogle,
+  finishFakeGoogle,
+  openFakeCloudLink,
+} from "../../lib/fakeCloud";
 import { FakeHost } from "../../lib/fakeHost";
 import { RpcErrorCode } from "../../lib/protocol.gen";
 import { RpcError } from "../../lib/rpc";
@@ -49,6 +54,32 @@ function sendCopy(dialog: HTMLElement) {
 }
 
 describe("the account and the copies in the cloud", () => {
+  test("Google's page opens in the browser and the sign-in ends there", async () => {
+    const { fake, host, dialog } = await openBackup();
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Continue with Google" }));
+    await within(dialog).findByText(/Finish signing in on Google's page/);
+    expect(host.opened).toEqual([
+      "https://accounts.google.example/o/oauth2/v2/auth?client_id=fake",
+    ]);
+    const call = fake.calls.find((each) => each.method === "cloud.signin_google");
+    expect(call?.params).toEqual({ locale: "en" });
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Open the page again" }));
+    expect(host.opened).toHaveLength(2);
+    act(() => finishFakeGoogle(fake));
+    await within(dialog).findByText("Signed in as ana@exemplo.com");
+  });
+
+  test("a Google sign-in that fails says why and offers both ways again", async () => {
+    const { fake, dialog } = await openBackup();
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Continue with Google" }));
+    await within(dialog).findByText(/Finish signing in on Google's page/);
+    act(() => failFakeGoogle(fake, "email_unverified"));
+    await within(dialog).findByText("This Google account has no confirmed e-mail address.");
+    expect(within(dialog).getByRole("button", { name: "Continue with Google" })).toBeDefined();
+    expect(within(dialog).getByLabelText("Your e-mail")).toBeDefined();
+  });
+
   test("a link is asked for in the app's language and signs in when it is opened", async () => {
     const { fake, dialog } = await openBackup();
     const ask = await within(dialog).findByRole("button", { name: "Send me the link" });
