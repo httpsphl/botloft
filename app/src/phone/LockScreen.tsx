@@ -2,6 +2,7 @@
 // left, the wait after a wrong one, and the way out for whoever forgot it.
 
 import { useEffect, useState } from "react";
+import { BrandMark } from "../features/bots/BrandMark";
 import { useT } from "../i18n";
 import { Callout } from "../ui/Callout";
 import { Confirm } from "../ui/Confirm";
@@ -59,6 +60,7 @@ export function LockScreen({
 
   return (
     <main className="mx-auto flex min-h-full w-full max-w-md flex-col gap-4 px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
+      <BrandMark size={48} />
       <h1 className="font-semibold text-xl">{t.title}</h1>
       {said && "wiped" in said ? (
         <>

@@ -1,7 +1,7 @@
 {
   "name": "Botloft",
   "short_name": "Botloft",
-  "description": "Approve requests and answer questions from your bots.",
+  "description": "Approve, answer and chat with your AI agents from anywhere.",
   "start_url": "/m/",
   "scope": "/m/",
   "display": "standalone",
@@ -9,6 +9,7 @@
   "theme_color": "#0b0b0b",
   "icons": [
     { "src": "/m/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/m/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/m/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/m/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
