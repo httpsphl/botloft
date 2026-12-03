@@ -1,4 +1,4 @@
-//! The routes (spec 27.3, 27.4) and what every handler shares.
+//! The routes (spec 27.3, 27.4, 47) and what every handler shares.
 
 use std::sync::Arc;
 
@@ -9,12 +9,14 @@ use crate::clock::Clock;
 use crate::config::Config;
 use crate::db::Db;
 use crate::download::Releases;
+use crate::google::GoogleKeys;
 use crate::hub::Hub;
 use crate::mailer::Mailer;
 use crate::push::Pusher;
 use crate::store::CopyStore;
 use crate::{
-    copies, download, files, login, pairing, phone, push_api, relay, removal, session, site,
+    copies, download, files, google_login, key_requests, keys, login, pairing, phone, profile,
+    push_api, relay, removal, session, site,
 };
 
 #[derive(Clone)]
@@ -27,6 +29,8 @@ pub struct AppState {
     pub hub: Hub,
     pub push: Pusher,
     pub releases: Releases,
+    /// The keys Google signs its ID tokens with (spec 47.3).
+    pub google: GoogleKeys,
 }
 
 pub fn router(state: AppState) -> Router {
@@ -42,7 +46,31 @@ pub fn router(state: AppState) -> Router {
             get(login::confirm_page).post(login::confirm),
         )
         .route("/v1/login/{request}", get(login::poll))
+        .route("/v1/login/google", post(google_login::sign_in))
         .route("/v1/me", get(session::me))
+        .route("/v1/me/profile", put(profile::set_name))
+        .route(
+            "/v1/me/photo",
+            get(profile::photo)
+                .put(profile::set_photo)
+                .delete(profile::clear_photo),
+        )
+        .route("/v1/keys", put(keys::set))
+        .route(
+            "/v1/keys/recovery",
+            get(keys::recovery)
+                .put(keys::set_recovery)
+                .delete(keys::clear_recovery),
+        )
+        .route(
+            "/v1/keys/requests",
+            get(key_requests::open).post(key_requests::ask),
+        )
+        .route(
+            "/v1/keys/requests/{id}",
+            get(key_requests::status).delete(key_requests::drop),
+        )
+        .route("/v1/keys/requests/{id}/answer", post(key_requests::answer))
         .route("/v1/logout", post(session::logout))
         .route("/v1/devices/{id}", delete(session::remove_device))
         .route("/m", get(phone::index))

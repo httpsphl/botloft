@@ -103,6 +103,14 @@ pub struct Removed {
 /// Removes a device and, with a computer, the phones connected to it (the
 /// foreign key does it). Says who left; empty when the account has no such
 /// device.
+/// A device's name, as it is now.
+pub fn name_of(conn: &Connection, id: &str) -> rusqlite::Result<Option<String>> {
+    conn.query_row("SELECT name FROM devices WHERE id = ?1", [id], |row| {
+        row.get(0)
+    })
+    .optional()
+}
+
 pub fn delete_device(
     conn: &mut Connection,
     account_id: i64,

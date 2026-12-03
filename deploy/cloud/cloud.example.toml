@@ -51,6 +51,13 @@ storage = "disk"
 # vapid_key_file = "/config/vapid-key"      # or the variable BOTLOFT_CLOUD_VAPID_KEY
 # allow_hosts = []                           # empty: Chrome, Firefox, Edge and Safari
 
+# Signing in with Google (spec 47.3). The app signs in with Google itself and
+# sends the ID token; the server takes tokens made for these OAuth clients
+# ("Desktop app" clients of a Google Cloud project) and no other. Without this
+# section there is only the e-mail link.
+# [google]
+# client_ids = ["1234-abc.apps.googleusercontent.com"]
+
 # The public site (spec 39), served at /: the built files of app/dist-site, which
 # the Docker image already holds here, and /download/<system>, which sends a
 # visitor to the newest installer on the releases page. Without this section

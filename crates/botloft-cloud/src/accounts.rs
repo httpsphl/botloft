@@ -176,5 +176,6 @@ pub fn purge(conn: &Connection, now: i64) -> rusqlite::Result<()> {
     conn.execute("DELETE FROM deletions WHERE expires_at <= ?1", [now])?;
     conn.execute("DELETE FROM pairings WHERE expires_at <= ?1", [now])?;
     conn.execute("DELETE FROM relay_queue WHERE expires_at <= ?1", [now])?;
+    conn.execute("DELETE FROM key_requests WHERE expires_at <= ?1", [now])?;
     Ok(())
 }

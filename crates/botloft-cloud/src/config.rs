@@ -40,6 +40,9 @@ pub struct Config {
     /// Without it, a phone shows only what is there when it is opened.
     #[serde(default)]
     pub push: Option<Push>,
+    /// Signing in with Google (spec 47.3). Without it, only the e-mail link.
+    #[serde(default)]
+    pub google: Option<crate::google::Google>,
     #[serde(default)]
     pub storage: Storage,
     /// Where the copies go when `storage = "bucket"`.
@@ -197,6 +200,9 @@ impl Config {
         {
             anyhow::bail!("client_ip_header is not a header name");
         }
+        if let Some(google) = &config.google {
+            google.check()?;
+        }
         if let Some(push) = &config.push
             && !push.subject.starts_with("mailto:")
             && !push.subject.starts_with("https://")
@@ -233,6 +239,7 @@ impl Config {
             phone_dir: None,
             site: None,
             push: None,
+            google: None,
             storage: Storage::Disk,
             bucket: None,
             smtp: Smtp {

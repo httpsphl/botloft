@@ -1,5 +1,6 @@
-//! The Botloft cloud server (spec 27): accounts by e-mail link, and the sealed
-//! backup copies each account keeps. It never opens a copy.
+//! The Botloft cloud server (spec 27, 47): accounts by e-mail link or Google,
+//! and the sealed copies each account keeps. It never opens a copy, and never
+//! holds the key that does.
 
 mod accounts;
 mod app;
@@ -13,8 +14,15 @@ mod download;
 mod error;
 mod file_rows;
 mod files;
+mod google;
+mod google_login;
 mod html;
 mod hub;
+mod identities;
+mod jwt;
+mod key_request_rows;
+mod key_requests;
+mod keys;
 mod limits;
 mod login;
 mod mail_html;
@@ -24,6 +32,7 @@ mod pages;
 mod pairing;
 mod pairing_rows;
 mod phone;
+mod profile;
 mod push;
 mod push_api;
 mod relay;
@@ -43,6 +52,7 @@ pub use db::Db;
 pub use download::Releases;
 pub use error::ApiError;
 pub use files::{MAX_FILE, sweep};
+pub use google::{Google, GoogleKeys};
 pub use hub::Hub;
 pub use mailer::{Mail, Mailer, Outbox, SmtpMailer};
 pub use push::{Pusher, new_key};

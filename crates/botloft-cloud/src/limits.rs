@@ -31,6 +31,12 @@ pub const PHONE_FILES: Rule = Rule {
     limit: 60,
     window_ms: 3_600_000,
 };
+/// A computer asking the others for the copy key (spec 47.4), per computer.
+pub const KEY_REQUESTS: Rule = Rule {
+    kind: "key",
+    limit: 10,
+    window_ms: 3_600_000,
+};
 pub const GAP: Rule = Rule {
     kind: "gap",
     limit: 1,

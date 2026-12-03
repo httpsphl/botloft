@@ -7,6 +7,11 @@ pub struct Copy {
     pub size: i64,
     pub sha256: String,
     pub created_at: i64,
+    /// The name of the computer that sent it (spec 47.5).
+    pub device: Option<String>,
+    /// The id of the key that sealed it; none on a copy sealed with a
+    /// passphrase.
+    pub key_id: Option<String>,
 }
 
 /// Where the bytes of a copy are kept.
@@ -25,7 +30,7 @@ pub fn used(conn: &Connection, account_id: i64) -> rusqlite::Result<i64> {
 /// Newest first.
 pub fn list(conn: &Connection, account_id: i64) -> rusqlite::Result<Vec<Copy>> {
     let mut stmt = conn.prepare(
-        "SELECT id, size, sha256, created_at FROM copies WHERE account_id = ?1 \
+        "SELECT id, size, sha256, created_at, device, key_id FROM copies WHERE account_id = ?1 \
          ORDER BY created_at DESC, rowid DESC",
     )?;
     stmt.query_map([account_id], row)?.collect()
@@ -37,12 +42,15 @@ fn row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Copy> {
         size: row.get(1)?,
         sha256: row.get(2)?,
         created_at: row.get(3)?,
+        device: row.get(4)?,
+        key_id: row.get(5)?,
     })
 }
 
 pub fn find(conn: &Connection, account_id: i64, id: &str) -> rusqlite::Result<Option<Copy>> {
     conn.query_row(
-        "SELECT id, size, sha256, created_at FROM copies WHERE id = ?1 AND account_id = ?2",
+        "SELECT id, size, sha256, created_at, device, key_id FROM copies \
+         WHERE id = ?1 AND account_id = ?2",
         params![id, account_id],
         row,
     )
@@ -86,9 +94,17 @@ pub fn add_and_prune(
 ) -> rusqlite::Result<Vec<String>> {
     let tx = conn.transaction()?;
     tx.execute(
-        "INSERT INTO copies (id, account_id, size, sha256, created_at) \
-         VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![copy.id, account_id, copy.size, copy.sha256, copy.created_at],
+        "INSERT INTO copies (id, account_id, size, sha256, created_at, device, key_id) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![
+            copy.id,
+            account_id,
+            copy.size,
+            copy.sha256,
+            copy.created_at,
+            copy.device,
+            copy.key_id
+        ],
     )?;
     let old: Vec<String> = list(&tx, account_id)?
         .into_iter()
