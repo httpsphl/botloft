@@ -1,10 +1,11 @@
 /// The app's own commands (spec 15.2), as `lib.rs` registers them.
-const COMMANDS: [&str; 21] = [
+const COMMANDS: [&str; 22] = [
     "daemon_status",
     "daemon_install",
     "daemon_restart",
     "daemon_stop",
     "claude_sign_in",
+    "claude_install",
     "read_owner_token",
     "open_path",
     "open_file",

@@ -138,7 +138,8 @@ describe("app", () => {
     const banner = await screen.findByText("Agents can't start");
     const alert = banner.closest("[role=alert]") as HTMLElement;
     expect(alert.textContent).toContain("claude.exe was not found");
-    fireEvent.click(within(alert).getByRole("button", { name: "How to install Claude Code" }));
+    fireEvent.click(within(alert).getByRole("button", { name: "Install it by hand" }));
+    expect(within(alert).getByRole("button", { name: "Install Claude Code" })).toBeDefined();
     await waitFor(() => expect(host.opened).toEqual(["https://code.claude.com/docs/en/setup"]));
   });
 
