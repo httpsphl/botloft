@@ -148,4 +148,9 @@ export const settings: Messages["settings"] = {
   updateFound: (version: string) => `O Botloft ${version} saiu.`,
   seeUpdate: "Ver atualização",
   checkFailed: "Não foi possível procurar atualizações. Tente mais tarde.",
+  licenseNote:
+    "O Botloft é gratuito para uso pessoal. Para usar no trabalho ou numa empresa, peça antes.",
+  license: "Licença",
+  thirdParty: "Licenças de terceiros",
+  openFailed: "Não foi possível abrir a página",
 };
