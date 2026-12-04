@@ -56,9 +56,10 @@ pass work to each other, and you decide what they may do.
   </tr>
 </table>
 
-Open Botloft and it sets itself up, with nothing to configure, and it updates itself. If
-[Claude Code](https://code.claude.com/docs/en/setup) is not on your computer yet, one click installs
-it; then you sign in once with your own Claude account, and your agents run on your plan. Every file is also on the
+Open Botloft, sign in with Google or your e-mail, and it sets itself up, with nothing to configure,
+and it updates itself. If [Claude Code](https://code.claude.com/docs/en/setup) is not on your
+computer yet, one click installs it; then you sign in once with your own Claude account, and your
+agents run on your plan. Every file is also on the
 [releases page](https://github.com/httpsphl/botloft/releases/latest); [Get started](#get-started)
 has the details for each system.
 
@@ -176,6 +177,9 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
 - **A live checklist.** While an agent works, its task list shows each step and ticks it off as it
   goes, like Claude Code's own.
 - **Crews your way.** Give each crew an icon, and run a crew with or without a chief.
+- **Documents, not walls of text.** Plans, decisions and reports arrive as a document you read
+  beside the chat, with its contents, steps, pictures and options side by side. Pick an option with
+  one click, find an agent's documents again later, and save one as a web page or a PDF.
 
 </details>
 
@@ -297,7 +301,7 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
 <details>
 <summary><b>Phone</b></summary>
 
-- **Connect a phone.** Choose "Connect a phone" in Settings > Account and phone and scan the code
+- **Connect a phone.** Choose "Connect a phone" in Settings > Phone and scan the code
   with your phone's camera: Botloft opens there as a web page you can add to the Home Screen.
 - **From anywhere.** Approve requests, answer questions, chat with your agents, send them photos and
   files and run your shortcuts, with a notice when one needs you.
@@ -311,10 +315,12 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
 <summary><b>Backup and the cloud copy</b></summary>
 
 - **A sealed backup file**, saved wherever you want.
-- **A light copy in the cloud.** Sign in with your e-mail (no password) to keep your crews, the
-  agents' memory and the routines in the cloud and restore them on another computer. The server
-  cannot read it.
-- **Automatic copies (Windows).** Every day or week, only when something changed.
+- **Your agents on any computer.** Your account keeps a light copy of your crews, the agents'
+  memory and the routines, sent by itself when something changed. Sign in on a new computer and
+  your agents come back. The server cannot read the copy: its key stays with you (see the
+  [FAQ](#faq)).
+- **Your name and photo.** Set them in Settings > Account; with Google they come from your Google
+  account.
 
 </details>
 
@@ -396,7 +402,8 @@ was checked.
 
    The [code signing policy](docs/code-signing-policy.md) says how releases are made and how to
    check your download.
-2. Open Botloft. It sets itself up; there is nothing to configure.
+2. Open Botloft and sign in with Google or a link sent to your e-mail. It sets itself up; there is
+   nothing to configure. On a new computer, signing in brings your agents back.
 3. If Claude Code is missing, click **Install Claude Code** on the welcome screen. A window runs
    Claude Code's official installer and closes, and then Claude's sign-in opens: sign in once with
    your own account. (You can also [install it by hand](https://code.claude.com/docs/en/setup).
@@ -512,19 +519,23 @@ of yours. Botloft's own data (SQLite, logs, secrets) is in `%LOCALAPPDATA%\Botlo
 </details>
 
 <details>
-<summary><b>What does the optional account keep, and who can read it?</b></summary>
+<summary><b>What does the account keep, and who can read it?</b></summary>
 
-You sign in with a link sent to your e-mail; there is no account password. The cloud copy is the
-light one: your crews' structure, the agents' memory and the routines, not the chats or files.
-Botloft seals it on your computer with the backup password before sending, so the server stores
-bytes it cannot open. It also knows your e-mail, the computers you signed in on, the phones you
-connected (and, if you turn on notices, where to send them), and the size and date of each copy.
-Lose the backup password and the cloud copies cannot be recovered. Nothing is sent unless you send
-it, turn on automatic copies or connect a phone. Automatic copies go every day or week, only when
-something changed; for them Windows keeps your backup password in its credential store, on this
-computer only, so use a password just for this. A connected phone talks to your computer through
-the server, sealed end to end with keys only the two of them have: the server sees when and how much
-passes, never what, and the notices it sends the phone are empty. You can delete the copies or the
+You sign in with Google or with a link sent to your e-mail; there is no account password. With
+Google, Botloft sends our server only Google's proof of who you are, never access to your Google
+account. Once signed in, Botloft keeps a light copy of your agents on the server: your crews'
+structure, the agents' memory and the routines, not the chats or files. It goes at most once an
+hour, only when something changed. Botloft seals it on your computer with your account's key before
+sending, so the server stores bytes it cannot open. The key stays on your computers, in a hidden
+folder of your own Google Drive that only Botloft sees (if you sign in with Google and allow it),
+and in a recovery code if you save one; the server never has it. A new computer gets the key from
+your Drive, from one of your computers when you approve it there with a code shown on both screens,
+or from your recovery code. Lose all of them and the copies cannot be opened. The server also knows
+your e-mail, the name and photo you chose, the computers you signed in on, the phones you connected
+(and, if you turn on notices, where to send them), and the size and date of each copy. A connected
+phone talks to your computer through the server, sealed end to end with keys only the two of them
+have: the server sees when and how much passes, never what, and the notices it sends the phone are
+empty. You can delete the copies or the
 whole account from the app, and disconnect a phone at any time. The server is this repository's
 `botloft-cloud` crate: you can [run your own](docs/cloud-deploy.md) and point the app at it.
 </details>
@@ -558,7 +569,7 @@ your computer and is not affiliated with or endorsed by Anthropic, Google or Ope
 ## Status
 
 Botloft is young (version 0.x) and moves fast: the latest release is
-[0.22.0](https://github.com/httpsphl/botloft/releases/tag/v0.22.0) (2026-12-01), and the
+[0.23.0](https://github.com/httpsphl/botloft/releases/tag/v0.23.0) (2026-12-04), and the
 [releases page](https://github.com/httpsphl/botloft/releases) says what each version brought. Still
 open: a code-signed installer, and checking the phone page on an iPhone.
 
@@ -608,7 +619,7 @@ never replaces the real one.
 crates/botloft-core    domain types, IDs, message envelope, protocol types
 crates/botloft-store   SQLite storage and migrations
 crates/botloftd        the daemon
-crates/botloft-cloud   the optional account server, the phone page and the public site
+crates/botloft-cloud   the account server, the phone page and the public site
 app/                   Tauri v2 + React desktop app, phone page and public site
 docs/                  specification and ADRs
 ```
