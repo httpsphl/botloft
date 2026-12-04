@@ -519,7 +519,7 @@ dependencies = [
 
 [[package]]
 name = "botloft-app"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "base64 0.23.1",
  "dirs 7.0.0",
@@ -538,7 +538,7 @@ dependencies = [
 
 [[package]]
 name = "botloft-cloud"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
@@ -569,7 +569,7 @@ dependencies = [
 
 [[package]]
 name = "botloft-core"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "deunicode",
  "serde",
@@ -581,7 +581,7 @@ dependencies = [
 
 [[package]]
 name = "botloft-setup"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "serde",
  "tauri",
@@ -592,7 +592,7 @@ dependencies = [
 
 [[package]]
 name = "botloft-store"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "botloft-core",
  "rusqlite",
@@ -605,7 +605,7 @@ dependencies = [
 
 [[package]]
 name = "botloftd"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "aes-gcm",
  "anyhow",
