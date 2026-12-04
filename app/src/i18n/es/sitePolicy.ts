@@ -9,13 +9,13 @@ export const sitePolicy: SiteMessages["policy"] = {
       "Qué guarda Botloft, qué puede y qué no puede ver su servidor, y qué hace con el inicio de sesión de Google.",
   },
   title: "Política de privacidad",
-  updated: "Actualizada el 3 de diciembre de 2026",
+  updated: "Actualizada el 4 de diciembre de 2026",
   lead: "Botloft funciona en tu computadora. Esta página dice qué sale de ella, qué guarda nuestro servidor, qué no puede ver el servidor y cómo borrarlo todo.",
   sections: {
     who: {
       title: "Quiénes somos",
       body: [
-        "Botloft es un proyecto independiente de Phelipe Lorran, con el código público en [GitHub](https://github.com/httpsphl/botloft). “Nosotros”, en esta página, quiere decir el proyecto y el servidor de la cuenta que mantiene en botloft.comitium.com.br. Botloft no está vinculado con Anthropic, Google ni OpenAI.",
+        "Botloft es un proyecto independiente de Phelipe Lorran, con las descargas en [GitHub](https://github.com/httpsphl/botloft). “Nosotros”, en esta página, quiere decir el proyecto y el servidor de la cuenta que mantiene en botloft.comitium.com.br. Botloft no está vinculado con Anthropic, Google ni OpenAI.",
       ],
     },
     computer: {
@@ -74,7 +74,7 @@ export const sitePolicy: SiteMessages["policy"] = {
         "Cloudflare lleva el tráfico del sitio y guarda las copias selladas y los archivos del teléfono;",
         "Resend entrega los correos de inicio de sesión y de confirmación;",
         "Google, solo si inicias sesión con Google;",
-        "GitHub aloja el código, las descargas y las actualizaciones.",
+        "GitHub aloja las descargas y las actualizaciones.",
       ],
     },
     keep: {

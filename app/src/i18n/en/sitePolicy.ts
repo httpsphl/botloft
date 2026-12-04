@@ -29,7 +29,7 @@ const sections: Record<PolicyKey, PolicySection> = {
   who: {
     title: "Who we are",
     body: [
-      "Botloft is an independent project by Phelipe Lorran, with its code public on [GitHub](https://github.com/httpsphl/botloft). “We” on this page means the project and the account server it runs at botloft.comitium.com.br. Botloft is not affiliated with Anthropic, Google or OpenAI.",
+      "Botloft is an independent project by Phelipe Lorran, with its downloads on [GitHub](https://github.com/httpsphl/botloft). “We” on this page means the project and the account server it runs at botloft.comitium.com.br. Botloft is not affiliated with Anthropic, Google or OpenAI.",
     ],
   },
   computer: {
@@ -88,7 +88,7 @@ const sections: Record<PolicyKey, PolicySection> = {
       "Cloudflare carries the site’s traffic and stores the sealed copies and phone files;",
       "Resend delivers the sign-in and confirmation e-mails;",
       "Google, only if you sign in with Google;",
-      "GitHub hosts the code, the downloads and the updates.",
+      "GitHub hosts the downloads and the updates.",
     ],
   },
   keep: {
@@ -131,7 +131,7 @@ export const sitePolicy = {
       "What Botloft keeps, what its server can and cannot see, and what it does with a Google sign-in.",
   },
   title: "Privacy policy",
-  updated: "Last updated on December 3, 2026",
+  updated: "Last updated on December 4, 2026",
   lead: "Botloft runs on your computer. This page says what leaves it, what our server keeps, what the server cannot see and how to remove it all.",
   sections,
   back: "Back to Botloft",

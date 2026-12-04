@@ -3,7 +3,7 @@
 // built (render.tsx); the page's script wakes the mascots, plays the demos
 // and picks the visitor's download (main.tsx).
 
-import { Code, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import { BOTLOFT_COLOR } from "../features/bots/mascotMood";
 import type { SiteMessages } from "../i18n/en/site";
 import { Also } from "./Also";
@@ -109,10 +109,6 @@ function Hero({ t }: { t: SiteMessages }) {
         <p className="site-lead mx-auto">{t.hero.lead}</p>
         <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
           <GetButtons t={t} />
-          <a href={REPO_URL} className="site-button site-button-big site-button-quiet">
-            <Code size={18} aria-hidden />
-            {t.hero.github}
-          </a>
         </div>
         <p className="mt-5 text-[15px] text-muted">
           {t.hero.needs}{" "}
