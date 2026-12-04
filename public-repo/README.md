@@ -583,7 +583,7 @@ advice.
 The agents' toys are drawn by [bot-avatars](https://libraries.dev/bots) (MIT License, Jakub
 Antalik). The mascot's gestures use [GSAP](https://gsap.com), which comes under its own
 [Standard "no charge" License](https://gsap.com/standard-license). Botloft also includes other open
-source components, each under its own license.
+source components, each under its own license: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 The icons of the tools on the Tools page are the logos of their services. They belong to their
 owners, are not covered by Botloft's license, and are there only to show which service each tool

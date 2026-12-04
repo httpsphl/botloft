@@ -152,4 +152,9 @@ export const settings = {
   updateFound: (version: string) => `Botloft ${version} is out.`,
   seeUpdate: "See the update",
   checkFailed: "Could not check for updates. Try again later.",
+  licenseNote:
+    "Botloft is free for personal use. To use it at work or in a business, ask us first.",
+  license: "License",
+  thirdParty: "Third-party licenses",
+  openFailed: "Could not open the page",
 };

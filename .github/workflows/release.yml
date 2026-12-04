@@ -87,6 +87,10 @@ jobs:
             libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev file
       - run: pnpm install --frozen-lockfile
         working-directory: app
+      # The notices the installer carries name every dependency it ships.
+      - name: THIRD-PARTY-NOTICES.md is up to date
+        if: matrix.system == 'windows'
+        run: node app/scripts/notices.mjs check
       - name: Build the signed installer
         run: pnpm bundle
         working-directory: app
@@ -148,13 +152,14 @@ jobs:
         run: |
           mkdir -p target/release/bundle/server
           tar -czf "target/release/bundle/server/botloftd-linux-${{ matrix.arch }}.tar.gz" \
-            -C target/release botloftd
+            -C target/release botloftd -C "$GITHUB_WORKSPACE" LICENSE THIRD-PARTY-NOTICES.md
       # The image with the daemon just built, on this processor (spec 42.8).
       - name: The image, and the one without a browser
         run: |
           mkdir -p target/docker/deploy/docker
           cp target/release/botloftd target/docker/
           cp deploy/docker/entrypoint.sh target/docker/deploy/docker/
+          cp LICENSE THIRD-PARTY-NOTICES.md target/docker/
           for variant in "" "-slim"; do
             browser=yes
             [ "$variant" = "-slim" ] && browser=no

@@ -1,7 +1,8 @@
 // The public repository, github.com/httpsphl/botloft (spec 15.5): Botloft's
-// releases, the page people read, the license, the security policy and the
-// issue forms. No source ever goes there. Its files live in public-repo/
-// here; the LICENSE and the README's pictures come from the source tree.
+// releases, the page people read, the license and the third-party notices,
+// the security policy and the issue forms. No source ever goes there. Its
+// pages live in public-repo/ here; the LICENSE, the notices and the README's
+// pictures come from the source tree.
 //
 //   node app/scripts/public-repo.mjs stage <dir>   writes what the public repository holds
 //                                                  into <dir>
@@ -59,6 +60,7 @@ function stage(dir) {
     copy(file, join(target, relative(pages, file)));
   }
   copy(join(root, "LICENSE"), join(target, "LICENSE"));
+  copy(join(root, "THIRD-PARTY-NOTICES.md"), join(target, "THIRD-PARTY-NOTICES.md"));
   const readme = readFileSync(join(pages, "README.md"), "utf8");
   const pictures = new Set(readme.match(/docs\/assets\/[\w.-]+/g) ?? []);
   for (const picture of pictures) {
