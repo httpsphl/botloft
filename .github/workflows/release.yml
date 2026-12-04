@@ -1,22 +1,20 @@
 name: Release
 
-# Pushing a tag vX.Y.Z (matching the workspace version) builds Botloft for
-# Windows, Linux and macOS, each on its own runner, and opens one draft
-# release with all of them; publishing it makes the in-app updater offer it
-# (spec 15.5, 15.7). Run by hand on a branch, it builds the same files and
-# keeps them as workflow artifacts, without attesting or releasing anything.
+# Pushing a tag vX.Y.Z (matching the workspace version) runs the whole test
+# suite (ci.yml) and then builds Botloft for Windows, Linux and macOS, each
+# on its own runner, and the server's daemon and images (spec 15.5, 15.7,
+# 42). The source repository is private: the files stay as this run's
+# artifacts, and `node app/scripts/release.mjs publish <run>` on the owner's
+# computer opens the draft release in the public repository, which the owner
+# publishes. Run by hand on a branch, it tests and builds the same files
+# without pushing images.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
 
 permissions:
-  contents: write
-  # A build provenance attestation for each download (spec 15.5): anyone can
-  # check with `gh attestation verify` that it came from this workflow.
-  id-token: write
-  attestations: write
-  artifact-metadata: write
+  contents: read
   # The server's image on GHCR (spec 42.8).
   packages: write
 
@@ -33,48 +31,53 @@ env:
   # The updater's key signs every file the updater installs.
   TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
   TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-  # The Google sign-in's desktop client secret (spec 47.3), built into the
-  # daemon. Google gives one to every desktop app, so it guards nothing, but
-  # secret scanners flag it in the code. Without it, Google sign-in is off.
-  BOTLOFT_GOOGLE_CLIENT_SECRET: ${{ secrets.BOTLOFT_GOOGLE_CLIENT_SECRET }}
 
 jobs:
+  checks:
+    name: Checks
+    uses: ./.github/workflows/ci.yml
+
   build:
     name: Build (${{ matrix.system }})
+    needs: checks
     strategy:
       fail-fast: false
       matrix:
         include:
+          # Where ci.yml runs its Windows jobs: the owner's computer, or
+          # GitHub's windows-latest when WINDOWS_RUNNER is unset.
           - system: windows
-            os: windows-latest
-            files: target/release/bundle/release/*.exe
+            runner: ${{ vars.WINDOWS_RUNNER || '"windows-latest"' }}
           # The oldest supported Ubuntu, so the AppImage runs on older
           # distributions too (it uses the glibc it was built with).
           - system: linux
-            os: ubuntu-22.04
-            files: |
-              target/release/bundle/release/*.AppImage
-              target/release/bundle/release/*.deb
+            runner: '"ubuntu-22.04"'
           # Apple Silicon.
           - system: macos
-            os: macos-latest
-            files: |
-              target/release/bundle/release/*.dmg
-              target/release/bundle/release/*.app.tar.gz
-    runs-on: ${{ matrix.os }}
+            runner: '"macos-latest"'
+    runs-on: ${{ fromJSON(matrix.runner) }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          clean: ${{ runner.environment == 'github-hosted' }}
       - if: github.ref_type == 'tag'
         run: node app/scripts/release.mjs check
       - uses: dtolnay/rust-toolchain@stable
+        if: runner.environment == 'github-hosted'
       - uses: Swatinem/rust-cache@v2
+        if: runner.environment == 'github-hosted'
+      - name: Gentle on the owner's computer
+        if: runner.environment != 'github-hosted'
+        shell: powershell
+        run: |
+          "CARGO_BUILD_JOBS=8" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - uses: pnpm/action-setup@v4
         with:
           package_json_file: app/package.json
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-          cache: pnpm
+          cache: ${{ runner.environment == 'github-hosted' && 'pnpm' || '' }}
           cache-dependency-path: app/pnpm-lock.yaml
       - name: Desktop libraries (Linux)
         if: matrix.system == 'linux'
@@ -97,21 +100,20 @@ jobs:
         working-directory: app
       - name: Stage the release files
         run: node app/scripts/release.mjs stage ${{ matrix.system }}
-      - name: Attest where the downloads come from
-        if: github.ref_type == 'tag'
-        uses: actions/attest@v4
-        with:
-          subject-path: ${{ matrix.files }}
+      # Only until the owner publishes the draft: release.mjs publish takes
+      # them from here.
       - uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.system }}
           path: target/release/bundle/release
           if-no-files-found: error
+          retention-days: 3
 
   # The daemon alone for Linux servers (spec 42.3): static (musl), so it runs
   # on any distribution, for each processor, plus the installer.
   server:
     name: Build (server ${{ matrix.arch }})
+    needs: checks
     strategy:
       fail-fast: false
       matrix:
@@ -184,16 +186,12 @@ jobs:
             "target/release/bundle/server/botloftd-linux-${{ matrix.arch }}.tar.gz"
       - name: Stage the release files
         run: node app/scripts/release.mjs stage server-${{ matrix.arch }}
-      - name: Attest where the downloads come from
-        if: github.ref_type == 'tag'
-        uses: actions/attest@v4
-        with:
-          subject-path: target/release/bundle/release/botloftd-linux-${{ matrix.arch }}.tar.gz
       - uses: actions/upload-artifact@v4
         with:
           name: release-server-${{ matrix.arch }}
           path: target/release/bundle/release
           if-no-files-found: error
+          retention-days: 3
 
   # One name for both processors (spec 42.8).
   image:
@@ -213,20 +211,3 @@ jobs:
             "$base:$version-x86_64" "$base:$version-aarch64"
           docker buildx imagetools create -t "$base:$version-slim" -t "$base:slim" \
             "$base:$version-x86_64-slim" "$base:$version-aarch64-slim"
-
-  publish:
-    name: Draft release
-    if: github.ref_type == 'tag'
-    needs: [build, server]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: release-*
-          path: target/release/bundle/release
-          merge-multiple: true
-      - name: Open a draft release
-        run: node app/scripts/release.mjs publish
-        env:
-          GH_TOKEN: ${{ github.token }}
