@@ -26,6 +26,8 @@ import type {
   SystemStatus,
   Task,
   TaskId,
+  Tracker,
+  TrackerId,
 } from "../lib/protocol.gen";
 import { type Call, withCall } from "./calls";
 import {
@@ -37,6 +39,7 @@ import {
 } from "./conversations";
 import { withQuestion } from "./questions";
 import { loadMarked, loadSeen, loadSeenSince, seenActions, seenKey, withReply } from "./seen";
+import { withTracker } from "./trackers";
 
 /** Parts of Settings the rest of the app opens them on. */
 export type SettingsPart = "tools" | "skills" | "keys" | "usage";
@@ -78,6 +81,8 @@ export interface AppState {
   tasks: Record<TaskId, Task>;
   /** Every routine that is not archived (spec 20), then every change. */
   routines: Record<RoutineId, Routine>;
+  /** What the main assistant follows, not archived (spec 49.4), then every change. */
+  trackers: Record<TrackerId, Tracker>;
   /** The bots' browsers that are not closed (spec 21.7), then every change. */
   browsers: Record<BotId, BrowserState>;
   /** Questions waiting for the owner (spec 23.5), then every change. */
@@ -258,6 +263,7 @@ export function createAppStore(api: BotloftApi): AppStore {
       calls: {},
       tasks: {},
       routines: {},
+      trackers: {},
       browsers: {},
       questions: {},
       page: null,
@@ -384,6 +390,7 @@ function withoutBots(state: AppState, botIds: BotId[]): Partial<AppState> {
     activity: Object.fromEntries(Object.entries(state.activity).filter(([id]) => !gone.has(id))),
     replyAt: Object.fromEntries(Object.entries(state.replyAt).filter(([id]) => !gone.has(id))),
     routines: kept(state.routines, (routine) => !gone.has(routine.botId)),
+    trackers: kept(state.trackers, (tracker) => !gone.has(tracker.botId)),
     browsers: kept(state.browsers, (browser) => !gone.has(browser.botId)),
     questions: kept(state.questions, (question) => !gone.has(question.botId)),
     deliveries: kept(state.deliveries, (delivery) => !gone.has(delivery.botId)),
@@ -477,6 +484,8 @@ export function applyEvent(state: AppState, event: ServerEvent): Partial<AppStat
       return { tasks: { ...state.tasks, [event.params.id]: event.params } };
     case "routine.changed":
       return withRoutine(state, event.params);
+    case "tracker.changed":
+      return withTracker(state, event.params);
     case "browser.changed":
       return withBrowser(state, event.params);
     case "question.changed":

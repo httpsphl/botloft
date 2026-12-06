@@ -2,6 +2,7 @@
 // and its chat show as they do for an owner who chose one.
 
 import type { FakeBotloft } from "../lib/fake";
+import { seedTrackers } from "./seedTrackers";
 
 export function seedMain(fake: FakeBotloft): void {
   void fake
@@ -12,5 +13,8 @@ export function seedMain(fake: FakeBotloft): void {
       // Botloft's spark, as the daemon makes it (spec 49.1).
       color: "#FFFFFF",
     })
-    .then((bot) => fake.call("assistants.setMain", { botId: bot.id }));
+    .then(async (bot) => {
+      await fake.call("assistants.setMain", { botId: bot.id });
+      seedTrackers(fake, bot.id);
+    });
 }

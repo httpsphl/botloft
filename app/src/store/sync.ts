@@ -10,6 +10,7 @@ import { onlyMain } from "./assistants";
 import { withConversations } from "./conversations";
 import { questionsById } from "./questions";
 import { withReply } from "./seen";
+import { trackersById } from "./trackers";
 
 /**
  * How often `system.status` is refreshed; it has no notification. Not while
@@ -122,6 +123,11 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
         (list) =>
           alive && store.setState({ routines: Object.fromEntries(list.map((r) => [r.id, r])) }),
       )
+      .catch(() => {});
+    api
+      .call("trackers.list", {})
+      .then((list) => alive && store.setState({ trackers: trackersById(list) }))
+      // An older daemon follows nothing.
       .catch(() => {});
     api
       .call("browser.list")
