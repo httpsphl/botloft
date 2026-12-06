@@ -50,6 +50,11 @@ export const tools = {
     post_news: "Leave a piece of news",
     change_bot: "Change an agent",
     ask_crew_access: "Reach another crew",
+    // The main assistant's reach (spec 49.8).
+    crews_overview: "See how every crew is doing",
+    crew_files: "List the files of a crew",
+    read_crew_file: "Read a file of another crew",
+    write_crew_file: "Write a file of another crew",
     set_crew_logo: "Change the crew's logo",
     share_file: "Share a file",
     ask_owner: "Ask you a question",

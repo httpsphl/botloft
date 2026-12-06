@@ -66,7 +66,10 @@ export function ChatEmpty({ bot, stopped }: { bot: Bot; stopped: boolean }) {
         </>
       ) : (
         <>
-          <p className="font-semibold text-base">{t.chat.view.emptyTitle(bot.name)}</p>
+          {/* A conversation by subject says which one it is (spec 49.9). */}
+          <p className="font-semibold text-base">
+            {topic ? t.assistants.topics.list[topic].title : t.chat.view.emptyTitle(bot.name)}
+          </p>
           {bot.role && <p className="max-w-md text-ink-soft text-sm">{bot.role}</p>}
           <p className="max-w-md text-muted text-sm">
             {topic ? t.assistants.topics.list[topic].hint : t.chat.view.emptyBody}

@@ -43,6 +43,17 @@ export const assistants = {
     make: "Make it my main assistant",
     unmake: "No longer my main assistant",
     failed: "Could not change your main assistant",
+    /** Asked before the main role is lost: what stops with it. */
+    leave: {
+      title: (name: string) => `Stop ${name} being your main assistant?`,
+      swapTitle: "Change your main assistant?",
+      confirm: "Yes, change it",
+      body: (name: string) =>
+        `${name} stops being the main assistant. Its news stops and does not start again by itself, its Ideas tab goes away, and it no longer reaches the other crews.`,
+    },
+    /** One line when archiving, deleting or moving it into a crew would end the role too. */
+    losesNote: (name: string) =>
+      `${name} will no longer be your main assistant: its news stops and the Ideas tab goes away.`,
     /** The home's part with it. */
     home: "Your main assistant",
     open: (name: string) => `Open the chat with ${name}`,

@@ -30,6 +30,7 @@ export const trackers = {
     emptyTitle: "Nothing followed yet",
     emptyBody: (bot: string) =>
       `Ask ${bot} to keep an eye on something for you. It will show up here, with what it found each time.`,
+    /** The last one is the goal: on the main assistant's page it opens the goal dialog. */
     examples: [
       "The price of something you want to buy",
       "Where a parcel is on its way to you",

@@ -37,6 +37,15 @@ export const assistants: Messages["assistants"] = {
     make: "Tornar meu assistente principal",
     unmake: "Deixar de ser o principal",
     failed: "Não foi possível mudar o assistente principal",
+    leave: {
+      title: (name) => `${name} deixa de ser seu assistente principal?`,
+      swapTitle: "Trocar o assistente principal?",
+      confirm: "Sim, trocar",
+      body: (name) =>
+        `${name} deixa de ser o assistente principal. As novidades de ${name} param e não voltam sozinhas, a aba Ideias some e ${name} deixa de falar com as outras equipes.`,
+    },
+    losesNote: (name) =>
+      `${name} deixa de ser o assistente principal: as novidades param e a aba Ideias some.`,
     home: "Seu assistente principal",
     open: (name) => `Abrir a conversa com ${name}`,
     idle: "Nenhuma mensagem ainda. Diga do que você precisa.",

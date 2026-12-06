@@ -95,6 +95,40 @@ describe("the main assistant (spec 49.1)", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Ana" })).toBeTruthy();
   });
 
+  test("leaving the role, or taking it from another, asks first and says what stops", async () => {
+    const { fake } = await withAna();
+    const leo = await fake.call("bots.create", { name: "Leo", role: "Helps", instructions: "" });
+    await setMain(fake, leo);
+    renderApp(fake);
+    const menu = async (name: string, item: string) => {
+      fireEvent.click(
+        await within(await list()).findByRole("button", { name: new RegExp(`^${name}`) }),
+      );
+      await screen.findByRole("heading", { level: 1, name });
+      fireEvent.click(screen.getByRole("button", { name: "More agent actions" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: item }));
+    };
+
+    // Taking it from Leo names Leo, and nothing changes until it is confirmed.
+    await menu("Ana", "Make it my main assistant");
+    const swap = await screen.findByRole("dialog", { name: "Change your main assistant?" });
+    expect(within(swap).getByText(/Leo stops being the main assistant/)).toBeTruthy();
+    expect(fake.mainAssistantId).toBe(leo.id);
+    fireEvent.click(within(swap).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(fake.mainAssistantId).toBe(leo.id);
+
+    // Leaving the role asks too, and only confirming calls setMain with null.
+    await menu("Leo", "No longer my main assistant");
+    const leave = await screen.findByRole("dialog", {
+      name: "Stop Leo being your main assistant?",
+    });
+    expect(within(leave).getByText(/Its news stops and does not start again/)).toBeTruthy();
+    expect(fake.mainAssistantId).toBe(leo.id);
+    fireEvent.click(within(leave).getByRole("button", { name: "Yes, change it" }));
+    await waitFor(() => expect(fake.mainAssistantId).toBeNull());
+  });
+
   test("the home invites the owner to choose one among their assistants", async () => {
     const { fake, ana } = await withAna();
     renderApp(fake);

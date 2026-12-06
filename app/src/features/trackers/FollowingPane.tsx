@@ -54,11 +54,31 @@ export function FollowingPane({ bot, onChat }: { bot: Bot; onChat(): void }) {
               title={words.emptyTitle}
               body={words.emptyBody(bot.name)}
             />
-            <ul className="mx-auto mb-8 flex max-w-sm list-disc flex-col gap-1 pl-5 text-muted text-sm">
-              {words.examples.map((example) => (
-                <li key={example}>{example}</li>
-              ))}
-            </ul>
+            {main ? (
+              // They look like suggestions, so each one starts what it says.
+              <ul className="mx-auto mb-8 flex max-w-md flex-wrap justify-center gap-2 px-4">
+                {words.examples.map((example, index) => (
+                  <li key={example}>
+                    <button
+                      type="button"
+                      // The last example is the goal (see the words).
+                      onClick={() =>
+                        setStarting(index === words.examples.length - 1 ? "goal" : "watch")
+                      }
+                      className="inline-flex min-h-8 items-center rounded-full bg-bubble px-3 py-1 text-left text-sm transition-[background-color,transform] duration-150 hover:bg-line active:scale-[0.97]"
+                    >
+                      {example}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <ul className="mx-auto mb-8 flex max-w-sm list-disc flex-col gap-1 pl-5 text-muted text-sm">
+                {words.examples.map((example) => (
+                  <li key={example}>{example}</li>
+                ))}
+              </ul>
+            )}
           </div>
         ) : (
           <ul aria-label={words.listLabel} className="flex flex-col gap-2">

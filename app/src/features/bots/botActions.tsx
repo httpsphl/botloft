@@ -20,7 +20,7 @@ import { type ReactNode, useState } from "react";
 import { useT } from "../../i18n";
 import type { Bot, Crew } from "../../lib/protocol.gen";
 import { doneAlerts, useWantsDone } from "../../shell/prefs";
-import { isSolo } from "../../store/assistants";
+import { isSolo, mainAssistant } from "../../store/assistants";
 import { useApi, useApp, useHost } from "../../store/context";
 import { isUnread } from "../../store/seen";
 import { Confirm } from "../../ui/Confirm";
@@ -47,6 +47,7 @@ type Open =
   | "code"
   | "ai"
   | "move"
+  | "main"
   | null;
 
 /**
@@ -75,6 +76,7 @@ export function useBotActions(
   const maker = useIsMaker(bot.id);
   const main = useIsMain(bot.id);
   const chooseMain = useChooseMain();
+  const currentMain = useApp(mainAssistant);
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
 
@@ -98,7 +100,8 @@ export function useBotActions(
       isSolo(crew) && {
         label: main ? t.assistants.main.unmake : t.assistants.main.make,
         icon: main ? StarOff : Star,
-        onSelect: () => chooseMain(main ? null : bot.id),
+        // Leaving the role, or taking it from another, ends that one's news.
+        onSelect: () => (main || currentMain ? setOpen("main") : void chooseMain(bot.id)),
       },
     // Stopping asks first: the crew is left without a chief (spec 10.2).
     // An assistant has no crew to lead (spec 46.2).
@@ -174,6 +177,7 @@ export function useBotActions(
       putBot(await api.call("bots.archive", { botId: bot.id })),
     );
   const lose = t.crews.chief.lose;
+  const leave = t.assistants.main.leave;
 
   const dialogs =
     open === "edit" ? (
@@ -200,6 +204,16 @@ export function useBotActions(
         onConfirm={async () => (chief ? setOpen("archiveChief") : archive())}
       >
         {words.archiveConfirm.body}
+        {main && <p className="mt-2">{t.assistants.main.losesNote(bot.name)}</p>}
+      </Confirm>
+    ) : open === "main" ? (
+      <Confirm
+        title={main ? leave.title(bot.name) : leave.swapTitle}
+        confirmLabel={leave.confirm}
+        onClose={close}
+        onConfirm={() => chooseMain(main ? null : bot.id)}
+      >
+        {leave.body(main ? bot.name : (currentMain?.name ?? ""))}
       </Confirm>
     ) : open === "archiveChief" ? (
       <LoseChief crew={crew} confirmLabel={lose.archive} onConfirm={archive} onClose={close} />
