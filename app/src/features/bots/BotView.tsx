@@ -8,6 +8,7 @@ import { seenKey } from "../../store/seen";
 import { PanelClosing, PanelRestored } from "../../ui/panelMotion";
 import { Tabs, tabId } from "../../ui/Tabs";
 import { useStable } from "../../ui/useStable";
+import { useChoosePane } from "../assistants/useBuildTab";
 import { BrowserPanel } from "../browser/BrowserPanel";
 import { ShowBrowser } from "../browser/showBrowser";
 import { ChatView } from "../chat/ChatView";
@@ -47,6 +48,7 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
   const { side, setSide, beside, restored, closing } = usePanel(bot.id);
   const [chosen, setPane] = useState<Pane>("chat");
   const { tabs, pane } = useBotTabs(bot.id, chosen);
+  const choose = useChoosePane(bot.id, setPane);
   const files = useBotFiles(bot, side === "files");
   // What the owner has seen: files newer than this are new to them.
   const [seenAt, setSeenAt] = useState(() => Date.now());
@@ -220,7 +222,7 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
         onToggleDocuments={doc.toggle}
       />
       <Notices bot={bot} crew={crew} view={view} />
-      <Tabs<Pane> label={bot.name} tabs={tabs} value={pane} onChange={setPane} />
+      <Tabs<Pane> label={bot.name} tabs={tabs} value={pane} onChange={choose} />
       {/* A panel slides out over the chat, and is cut at the window's edge. */}
       <div className="relative flex min-h-0 flex-1 overflow-x-clip">
         <div

@@ -35,6 +35,7 @@ export function BotPane({
   };
   switch (pane) {
     case "chat":
+    case "build":
       return chat;
     case "ideas":
       return <IdeasPane bot={bot} onSent={toMainChat} />;
