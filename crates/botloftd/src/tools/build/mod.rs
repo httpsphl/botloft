@@ -41,8 +41,9 @@ async fn run(
     generation: u64,
     arguments: Value,
 ) -> Result<Value, String> {
-    let is_maker = maker::is_maker(&daemon.store(), bot).map_err(explain)?;
-    if !is_maker && !main_assistant::is_main(&daemon.store(), bot).map_err(explain)? {
+    if !maker::is_maker(&daemon.store(), bot).map_err(explain)?
+        && !main_assistant::is_main(&daemon.store(), bot).map_err(explain)?
+    {
         return Err(
             "only the Maker and the owner's main assistant build crews; the owner asks one \
              of them"
@@ -58,9 +59,7 @@ async fn run(
         );
     }
     // Archiving and deleting always ask (spec 36.4).
-    // Only the Maker: the main assistant always shows its plan first.
-    if is_maker && daemon.settings.get().maker_builds_without_asking && !existing::takes_away(&plan)
-    {
+    if daemon.settings.get().maker_builds_without_asking && !existing::takes_away(&plan) {
         let (_, report) = apply::build(daemon, bot, None, &plan)?;
         return Ok(built(
             report,

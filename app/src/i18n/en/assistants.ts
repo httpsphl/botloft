@@ -79,6 +79,26 @@ export const assistants = {
     instructions:
       "You are my personal assistant. Keep your answers short and direct. Before you start something big, check what I want.",
   },
+  /** A new conversation with the main assistant, by subject (spec 49.9). */
+  topics: {
+    title: "New conversation",
+    intro: (name: string) =>
+      `One conversation per subject keeps each one easy to follow. They are all with ${name}.`,
+    blank: "Blank conversation",
+    blankHint: "Start with anything.",
+    list: {
+      build: {
+        title: "Build crews",
+        hint: "Tell it about your work and it puts together crews, agents and routines.",
+      },
+      agenda: { title: "Agenda", hint: "Appointments, deadlines and reminders." },
+      money: {
+        title: "Bills and shopping",
+        hint: "Bills to pay, prices to compare, purchases to decide.",
+      },
+      research: { title: "Research", hint: "Subjects to look into, with the sources." },
+    },
+  },
   /** The Agency's card once a role became an assistant. */
   joined: (name: string) => `${name} is your assistant now`,
   archived: (when: string) => `Assistant · archived ${when}`,

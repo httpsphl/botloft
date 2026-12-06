@@ -147,7 +147,8 @@ export interface AppState {
   /** Opens the agent's chat on one of its conversations. */
   openConversation(botId: BotId, conversationId: ConversationId): void;
   /** Opens a new conversation of the agent, and its chat on it. */
-  newConversation(botId: BotId): Promise<Conversation>;
+  /** A new conversation, opened; with `title`, already named (spec 49.9). */
+  newConversation(botId: BotId, title?: string): Promise<Conversation>;
   /** The owner is looking at the bot's chat: what it said so far is seen. */
   markSeen(botId: BotId): void;
   /** The same for one conversation of the bot (spec 40.7). */

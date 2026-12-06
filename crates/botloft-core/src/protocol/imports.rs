@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::ids::{ImportId, MessageId};
+use crate::ids::{ConversationId, ImportId, MessageId};
 
 /// The most a summary may hold, in characters; past it, the oldest
 /// projects leave it (spec 36.7).
@@ -139,8 +139,20 @@ pub struct ImportIdParams {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
+pub struct ImportsSendParams {
+    pub import_id: ImportId,
+    /// Which conversation of whoever builds gets it; its main one when
+    /// left out (spec 49.9).
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub conversation_id: Option<ConversationId>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct ImportSent {
-    /// The owner's message to the Maker that carries the summary.
+    /// The owner's message, to whoever builds, that carries the summary.
     pub message_id: MessageId,
 }
 

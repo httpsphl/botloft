@@ -144,12 +144,14 @@ export class FakeImports {
           ...period,
         };
       },
-      "imports.send": ({ importId }) => {
+      "imports.send": ({ importId, conversationId }) => {
         const made = unsent(importId);
         const text = this.texts.get(importId) ?? "";
         const fromCode = made.source === "claude_code";
         const message = this.fake.conversation.handlers()["messages.send"]({
-          botId: this.fake.maker.ensure().id,
+          // Whoever builds: the main assistant, else the Maker (spec 49.9).
+          botId: this.fake.mainAssistantId ?? this.fake.maker.ensure().id,
+          ...(conversationId ? { conversationId } : {}),
           body: fromCode
             ? "This is a summary of my Claude Code history. Suggest crews, routines and flows for me from it."
             : "This is a summary of my claude.ai conversations. Suggest crews, routines and flows for me from it.",

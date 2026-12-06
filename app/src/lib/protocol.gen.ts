@@ -2405,9 +2405,16 @@ from: number | null, to: number | null, };
 
 export type ImportIdParams = { importId: ImportId, };
 
+export type ImportsSendParams = { importId: ImportId, 
+/**
+ * Which conversation of whoever builds gets it; its main one when
+ * left out (spec 49.9).
+ */
+conversationId?: ConversationId, };
+
 export type ImportSent = { 
 /**
- * The owner's message to the Maker that carries the summary.
+ * The owner's message, to whoever builds, that carries the summary.
  */
 messageId: MessageId, };
 
@@ -4550,7 +4557,7 @@ export interface RpcMethods {
   "builds.undo": { params: BuildIdParams; result: Build };
   "imports.scan": { params: ImportsScanParams; result: ImportScan };
   "imports.create": { params: ImportsCreateParams; result: ImportDraft };
-  "imports.send": { params: ImportIdParams; result: ImportSent };
+  "imports.send": { params: ImportsSendParams; result: ImportSent };
   "imports.forget": { params: ImportIdParams; result: null };
   "imports.list": { params: undefined; result: Array<Import> };
   "backup.export": { params: BackupExportParams; result: BackupExported };

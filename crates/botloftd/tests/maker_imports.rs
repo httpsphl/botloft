@@ -155,3 +155,56 @@ async fn a_claude_ai_summary_goes_as_its_own_file() {
             .is_some_and(|body| body.contains("claude.ai"))
     );
 }
+
+#[tokio::test]
+async fn with_a_main_assistant_the_summary_goes_to_it_in_the_conversation_asked_for() {
+    let mut m = maker().await;
+    let new = json!({ "name": "Juno", "role": "Helps me", "instructions": "" });
+    let juno = m.app.call("bots.create", new).await.expect("assistant");
+    m.app
+        .call("assistants.setMain", json!({ "botId": juno["id"] }))
+        .await
+        .expect("set main");
+    let crews = m
+        .app
+        .call("conversations.create", json!({ "botId": juno["id"] }))
+        .await
+        .expect("conversation");
+
+    let now = m.t.daemon.clock.now_ms();
+    let id = waiting(&m.t.daemon, now, ImportSource::ClaudeCode);
+    let sent = m
+        .app
+        .call(
+            "imports.send",
+            json!({ "importId": id.as_str(), "conversationId": crews["id"] }),
+        )
+        .await
+        .expect("send");
+    let deliveries = m
+        .app
+        .call("deliveries.list", json!({}))
+        .await
+        .expect("list");
+    let delivery = deliveries
+        .as_array()
+        .expect("list")
+        .iter()
+        .find(|delivery| delivery["messageId"] == sent["messageId"])
+        .expect("the delivery");
+    assert_eq!(delivery["botId"], juno["id"]);
+    assert_eq!(delivery["conversationId"], crews["id"]);
+
+    // With none asked for, its main conversation; never the Maker's chat.
+    let id = waiting(&m.t.daemon, now, ImportSource::ClaudeAi);
+    m.app
+        .call("imports.send", json!({ "importId": id.as_str() }))
+        .await
+        .expect("send");
+    let to_maker = m
+        .app
+        .call("messages.list", json!({ "botId": m.bot["id"] }))
+        .await
+        .expect("messages");
+    assert_eq!(to_maker, json!([]));
+}

@@ -67,6 +67,25 @@ export const assistants: Messages["assistants"] = {
     instructions:
       "Você é o meu assistente pessoal. Responda de forma curta e direta. Antes de começar algo grande, confirme comigo o que eu quero.",
   },
+  topics: {
+    title: "Nova conversa",
+    intro: (name) =>
+      `Uma conversa por assunto deixa cada uma fácil de acompanhar. Todas são com ${name}.`,
+    blank: "Conversa em branco",
+    blankHint: "Comece com qualquer coisa.",
+    list: {
+      build: {
+        title: "Montar equipes",
+        hint: "Conte como é o seu trabalho e ele monta equipes, agentes e rotinas.",
+      },
+      agenda: { title: "Agenda", hint: "Compromissos, prazos e lembretes." },
+      money: {
+        title: "Contas e compras",
+        hint: "Contas a pagar, preços para comparar, compras para decidir.",
+      },
+      research: { title: "Pesquisas", hint: "Assuntos para investigar, com as fontes." },
+    },
+  },
   joined: (name) => `${name} agora é seu assistente`,
   archived: (when) => `Assistente · arquivado ${when}`,
 };

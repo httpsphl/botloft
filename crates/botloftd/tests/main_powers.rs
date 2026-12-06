@@ -251,6 +251,23 @@ async fn it_builds_crews_with_the_owners_yes_and_the_owner_undoes_them() {
 }
 
 #[tokio::test]
+async fn it_builds_at_once_when_the_owner_lets_it() {
+    let mut h = home().await;
+    h.app
+        .call(
+            "settings.update",
+            json!({ "makerBuildsWithoutAsking": true }),
+        )
+        .await
+        .expect("settings");
+    let mut plan = blog_plan();
+    plan["steps"][0]["name"] = json!("Shop");
+    let built = h.main_mcp.tool("build", plan).await.expect("built");
+    assert_eq!(built["built"], true);
+    assert!(built["note"].as_str().expect("note").contains("undo"));
+}
+
+#[tokio::test]
 async fn its_rules_say_so_only_while_it_is_the_main_one() {
     let mut h = home().await;
     let rules = std::fs::read_to_string(rules_of(&h.main)).expect("rules");

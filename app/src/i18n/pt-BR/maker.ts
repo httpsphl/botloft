@@ -6,6 +6,7 @@ export const maker: Messages["maker"] = {
   emptyTitle: "Me conte o que você faz, e eu monto as equipes para você",
   emptyBody:
     "Descreva seu trabalho em poucas linhas: o que você faz todo dia, o que se repete, o que gostaria de passar adiante. Eu monto equipes, agentes e rotinas prontos para usar, e você confere tudo antes de qualquer coisa ser criada.",
+  who: "o Criador",
   startHere: "Deixar o Criador montar",
   startHereHint: "Conte a ele sobre o seu trabalho, e ele monta as equipes para você.",
   card: {
@@ -72,13 +73,14 @@ export const maker: Messages["maker"] = {
   },
   settings: {
     title: "O Criador",
+    building: "Montar equipes",
     show: "Mostrar o Criador",
     showOn: "Ele fica no topo da lista à esquerda.",
     showOff: "Escondido da lista. Nada dele é apagado.",
-    withoutAsking: "Deixar o Criador montar sem perguntar",
+    withoutAsking: (who) => `Deixar ${who} montar sem perguntar`,
     withoutAskingOn: "Ele monta os planos na hora; você desfaz cada um por uma semana.",
     withoutAskingOff: "Você confere cada plano antes de qualquer coisa ser criada.",
-    confirmTitle: "Deixar o Criador montar sem perguntar?",
+    confirmTitle: (who) => `Deixar ${who} montar sem perguntar?`,
     confirmBody:
       "Ele vai criar equipes, agentes e rotinas assim que planejar, sem mostrar antes. Arquivar ou pausar um agente continua perguntando, e você desfaz cada montagem por uma semana.",
     confirm: "Deixar montar",
@@ -86,8 +88,8 @@ export const maker: Messages["maker"] = {
   history: {
     open: "Trazer meu histórico do Claude Code",
     title: "Trazer seu histórico do Claude Code",
-    intro:
-      "O Botloft lê o histórico que o Claude Code guarda neste computador e faz um resumo para o Criador. Você escolhe os projetos e lê o resumo inteiro antes de qualquer coisa sair.",
+    intro: (who) =>
+      `O Botloft lê o histórico que o Claude Code guarda neste computador e faz um resumo para ${who}. Você escolhe os projetos e lê o resumo inteiro antes de qualquer coisa sair.`,
     takes:
       "Só os pedidos que você digitou, os títulos das sessões, as ferramentas usadas, seus CLAUDE.md e os nomes das suas skills. Nunca as respostas do Claude, o que as ferramentas leram ou devolveram, nem anexos.",
     loading: "Lendo seu histórico do Claude Code…",
@@ -107,8 +109,8 @@ export const maker: Messages["maker"] = {
     makingHint:
       "Lendo os projetos escolhidos e trocando chaves, e-mails e números. Isso leva até um minuto.",
     makeFailed: "Não foi possível montar o resumo",
-    size: (thousands: number) =>
-      `Perto de ${thousands} mil tokens do seu plano quando o Criador ler: como uma conversa longa.`,
+    size: (thousands, who) =>
+      `Perto de ${thousands} mil tokens do seu plano quando ${who} ler: como uma conversa longa.`,
     swapped: "Trocados antes de mostrar a você",
     kinds: {
       key: (count: number) => `${count} ${count === 1 ? "chave ou senha" : "chaves ou senhas"}`,
@@ -120,15 +122,15 @@ export const maker: Messages["maker"] = {
     cut: "Ficaram de fora para caber no limite",
     projects: "Projetos no resumo",
     remake: "Montar de novo sem os desmarcados",
-    after:
-      "Depois de mandado, o resumo vira um arquivo na conversa do Criador e sai com ela. Um resumo que você não manda é esquecido depois de um dia.",
-    readWith: "O Criador vai ler com",
+    after: (who) =>
+      `Depois de mandado, o resumo vira um arquivo na sua conversa com ${who} e sai com ela. Um resumo que você não manda é esquecido depois de um dia.`,
+    readWith: "Ler com",
     readWithHint:
       "Um modelo mais forte entende melhor um histórico grande e gasta mais do seu plano.",
     forget: "Esquecer",
-    send: "Mandar ao Criador",
+    send: (who) => `Mandar para ${who}`,
     sendFailed: "Não foi possível mandar o resumo",
-    sent: "Mandado ao Criador",
+    sent: (who) => `Mandado para ${who}`,
   },
   claudeAi: {
     open: "Trazer minha exportação do claude.ai",

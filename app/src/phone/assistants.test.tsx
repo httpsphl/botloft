@@ -76,11 +76,13 @@ describe("the assistants on the phone (spec 46.7)", () => {
         line({ botId: "bot_s", name: "Scout", crew: "Ops", crewId: "crw_o", createdAt: 5 }),
         line({ botId: "bot_a", name: "Ana", crew: "Ana", crewId: "crw_a", createdAt: 10 }),
         line({ botId: "bot_l", name: "Leo", crew: "Leo", crewId: "crw_l", createdAt: 20 }),
+        line({ botId: "bot_m", name: "Maker", crew: "Maker", crewId: "crw_m", createdAt: 1 }),
       ],
     });
     render(<PhoneApp api={phone} />);
     fireEvent.click(screen.getByRole("tab", { name: /Chats/ }));
     act(() => {
+      phone.receive({ t: "crew.mark", crew: mark("crw_m", "Maker", { maker: true }) });
       phone.receive({ t: "crew.mark", crew: mark("crw_a", "Ana", { assistant: true }) });
       phone.receive({ t: "crew.mark", crew: mark("crw_l", "Leo", { assistant: true }) });
       phone.receive({ t: "assistants.main", botId: "bot_l" });
@@ -93,6 +95,8 @@ describe("the assistants on the phone (spec 46.7)", () => {
         .filter(Boolean);
     expect(names()).toEqual(["Leo", "Ana", "Scout"]);
     expect(within(screen.getByRole("button", { name: /^Leo/ })).getByText("Main")).toBeTruthy();
+    // It builds the crews now, so the Maker is out of the list (spec 49.9).
+    expect(screen.queryByRole("button", { name: /^Maker/ })).toBeNull();
     // The others stay under the assistants.
     const group = screen.getByRole("region", { name: "Assistants" });
     expect(within(group).queryByRole("button", { name: /Leo/ })).toBeNull();
@@ -100,6 +104,7 @@ describe("the assistants on the phone (spec 46.7)", () => {
     // With none again, it goes back among them.
     act(() => phone.receive({ t: "assistants.main", botId: null }));
     expect(names()).toEqual(["Ana", "Leo", "Scout"]);
+    expect(screen.getByRole("button", { name: /^Maker/ })).toBeTruthy();
   });
 
   test("the main assistant's welcome asks its name, and what follows is one quiet line (spec 49.2)", async () => {

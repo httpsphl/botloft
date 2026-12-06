@@ -4,6 +4,8 @@ export const maker = {
   emptyTitle: "Tell me what you do, and I build your crews",
   emptyBody:
     "Describe your work in a few lines: what you do every day, what repeats, what you would hand off. I put together crews, agents and routines ready to use, and you check all of it before anything is made.",
+  /** The Maker inside a sentence; the main assistant goes by its name (spec 49.9). */
+  who: "the Maker",
   startHere: "Let the Maker build",
   startHereHint: "Tell it about your work and it builds the crews for you.",
   card: {
@@ -70,13 +72,15 @@ export const maker = {
   },
   settings: {
     title: "The Maker",
+    /** The same part of Settings once the main assistant builds the crews. */
+    building: "Building crews",
     show: "Show the Maker",
     showOn: "It sits at the top of the list on the left.",
     showOff: "Hidden from the list. Nothing of it is deleted.",
-    withoutAsking: "Let the Maker build without asking",
+    withoutAsking: (who: string) => `Let ${who} build without asking`,
     withoutAskingOn: "It builds its plans at once; you can undo each one for a week.",
     withoutAskingOff: "You check each plan before anything is made.",
-    confirmTitle: "Let the Maker build without asking?",
+    confirmTitle: (who: string) => `Let ${who} build without asking?`,
     confirmBody:
       "It will make crews, agents and routines as soon as it plans them, without showing you first. Archiving or pausing an agent still asks you, and you can undo each build for a week.",
     confirm: "Let it build",
@@ -84,8 +88,8 @@ export const maker = {
   history: {
     open: "Bring my Claude Code history",
     title: "Bring your Claude Code history",
-    intro:
-      "Botloft reads the history Claude Code keeps on this computer and makes a summary for the Maker. You choose the projects and read the whole summary before anything goes.",
+    intro: (who: string) =>
+      `Botloft reads the history Claude Code keeps on this computer and makes a summary for ${who}. You choose the projects and read the whole summary before anything goes.`,
     takes:
       "Only the requests you typed, session titles, which tools were used, your CLAUDE.md files and the names of your skills. Never Claude's answers, what tools read or returned, or attachments.",
     loading: "Reading your Claude Code history…",
@@ -104,8 +108,8 @@ export const maker = {
     makingHint:
       "Reading the chosen projects and swapping out keys, e-mails and numbers. This takes up to a minute.",
     makeFailed: "Could not make the summary",
-    size: (thousands: number) =>
-      `About ${thousands} thousand tokens of your plan when the Maker reads it: like a long conversation.`,
+    size: (thousands: number, who: string) =>
+      `About ${thousands} thousand tokens of your plan when ${who} reads it: like a long conversation.`,
     swapped: "Swapped out before showing you",
     kinds: {
       key: (count: number) => `${count} ${count === 1 ? "key or password" : "keys or passwords"}`,
@@ -117,14 +121,14 @@ export const maker = {
     cut: "Left out to fit the limit",
     projects: "Projects in the summary",
     remake: "Make it again without the unchecked ones",
-    after:
-      "Once sent, the summary is a file in the Maker's chat and leaves with it. A summary you do not send is forgotten after a day.",
-    readWith: "The Maker reads it with",
+    after: (who: string) =>
+      `Once sent, the summary is a file in your chat with ${who} and leaves with it. A summary you do not send is forgotten after a day.`,
+    readWith: "Read it with",
     readWithHint: "A stronger model understands a big history better and uses more of your plan.",
     forget: "Forget it",
-    send: "Send to the Maker",
+    send: (who: string) => `Send to ${who}`,
     sendFailed: "Could not send the summary",
-    sent: "Sent to the Maker",
+    sent: (who: string) => `Sent to ${who}`,
   },
   claudeAi: {
     open: "Bring my claude.ai export",

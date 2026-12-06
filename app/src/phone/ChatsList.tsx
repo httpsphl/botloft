@@ -145,11 +145,14 @@ export function ChatsList({
   const shown = crew === null ? lines : lines.filter((line) => line.crew === crew);
   // The main assistant has its own line on top, as on the computer.
   const first = shown.filter((line) => line.botId === main);
-  const { maker, groups } = arranged(
+  const arrangedLines = arranged(
     shown.filter((line) => line.botId !== main),
     marks,
     order,
   );
+  const groups = arrangedLines.groups;
+  // With a main assistant the Maker is out of the list (spec 49.9).
+  const maker = first.length > 0 ? [] : arrangedLines.maker;
   const headings = crew === null && groups.length > 1;
   const row = (line: ChatLine) => (
     <li key={line.botId}>

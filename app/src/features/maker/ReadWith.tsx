@@ -1,18 +1,17 @@
-// Which model and effort the Maker reads the summary with, chosen right
+// Which model and effort whoever builds (spec 49.9) reads the summary with, chosen right
 // before sending it (spec 36.7): the same pickers as below the Maker's
 // chat, so a big history can go to a stronger model without looking for
 // them.
 
 import { useT } from "../../i18n";
-import { makerBot } from "../../store/app";
-import { useApp } from "../../store/context";
 import { notify } from "../../ui/toast";
 import { EffortPicker } from "../chat/EffortPicker";
 import { ModelPicker } from "../chat/ModelPicker";
+import { useBuilder } from "./useBuilder";
 
 export function ReadWith() {
   const h = useT().maker.history;
-  const maker = useApp(makerBot);
+  const maker = useBuilder().bot;
   if (!maker) return null;
   return (
     <div className="@container flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-4 py-2.5">

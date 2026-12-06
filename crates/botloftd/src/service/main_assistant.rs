@@ -66,6 +66,16 @@ pub(crate) fn left(daemon: &Daemon, store: &Store, bot: &BotId) {
     daemon.emit(Event::MainAssistant(MainAssistant { bot_id: None }));
 }
 
+/// Who builds the owner's crews and gets their history (spec 49.9): the
+/// main assistant when there is one, else the Maker.
+pub(crate) fn builder(daemon: &Daemon) -> ApiResult<BotId> {
+    let main = current(&daemon.store())?;
+    match main {
+        Some(main) => Ok(main),
+        None => super::maker::ensure(daemon),
+    }
+}
+
 /// Whether `bot` is the main assistant.
 pub(crate) fn is_main(store: &Store, bot: &BotId) -> ApiResult<bool> {
     Ok(current(store)?.as_ref() == Some(bot))

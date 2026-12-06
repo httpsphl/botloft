@@ -14,12 +14,12 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use botloft_core::ids::ImportId;
 use botloft_core::protocol::{
     AttachmentUpload, Import, ImportDraft, ImportIdParams, ImportScan, ImportSent, ImportSource,
-    ImportsCreateParams, ImportsScanParams, MessagesSendParams,
+    ImportsCreateParams, ImportsScanParams, ImportsSendParams, MessagesSendParams,
 };
 use tracing::debug;
 
 use super::import_sources as sources;
-use super::{ApiError, ApiResult, maker, messages};
+use super::{ApiError, ApiResult, main_assistant, messages};
 use crate::imports::redact::{Labels, Redactor};
 use crate::imports::words::words;
 use crate::state::Daemon;
@@ -162,12 +162,13 @@ fn unsent(daemon: &Daemon, id: &ImportId) -> ApiResult<Import> {
     Ok(import)
 }
 
-pub fn send(daemon: &Daemon, params: ImportIdParams) -> ApiResult<ImportSent> {
+pub fn send(daemon: &Daemon, params: ImportsSendParams) -> ApiResult<ImportSent> {
     let import = unsent(daemon, &params.import_id)?;
     let path = file(daemon, &import.id);
     let bytes = fs::read(&path)
         .map_err(|_| ApiError::NotFound(format!("summary {} is gone", import.id)))?;
-    let maker = maker::ensure(daemon)?;
+    // The main assistant when there is one, else the Maker (spec 49.9).
+    let builder = main_assistant::builder(daemon)?;
     let words = words(&daemon.desktop.locale());
     let (body, name) = match import.source {
         ImportSource::ClaudeCode => (words.message, "claude-code-history.md"),
@@ -176,7 +177,7 @@ pub fn send(daemon: &Daemon, params: ImportIdParams) -> ApiResult<ImportSent> {
     let message = messages::send(
         daemon,
         MessagesSendParams {
-            bot_id: maker,
+            bot_id: builder,
             body: body.to_owned(),
             attachments: Some(vec![AttachmentUpload {
                 name: name.to_owned(),
@@ -184,14 +185,14 @@ pub fn send(daemon: &Daemon, params: ImportIdParams) -> ApiResult<ImportSent> {
                 data: BASE64.encode(&bytes),
             }]),
             reply_to: None,
-            conversation_id: None,
+            conversation_id: params.conversation_id,
         },
     )?;
     daemon
         .store()
         .mark_import_sent(&import.id, daemon.clock.now_ms(), &message.id)?;
     let _ = fs::remove_file(&path);
-    debug!(import = %import.id, message = %message.id, "a summary was sent to the Maker");
+    debug!(import = %import.id, message = %message.id, "a summary was sent to whoever builds");
     Ok(ImportSent {
         message_id: message.id,
     })

@@ -82,8 +82,17 @@ export function useBotActions(
     { label: words.edit, icon: Pencil, onSelect: () => setOpen("edit") },
     // Bringing a history to the Maker, also once its chat is no longer
     // empty (spec 36.7).
-    maker && { label: t.maker.history.open, icon: FileClock, onSelect: () => setOpen("code") },
-    maker && { label: t.maker.claudeAi.open, icon: FileArchive, onSelect: () => setOpen("ai") },
+    // So does the main assistant, who builds in its place (spec 49.9).
+    (maker || main) && {
+      label: t.maker.history.open,
+      icon: FileClock,
+      onSelect: () => setOpen("code"),
+    },
+    (maker || main) && {
+      label: t.maker.claudeAi.open,
+      icon: FileArchive,
+      onSelect: () => setOpen("ai"),
+    },
     // Only an assistant can be the main one (spec 49.1).
     !maker &&
       isSolo(crew) && {

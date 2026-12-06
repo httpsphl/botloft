@@ -5,24 +5,33 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useT } from "../../i18n";
-import type { ImportProject } from "../../lib/protocol.gen";
+import type { ConversationId, ImportProject } from "../../lib/protocol.gen";
 import { useApi } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { attempt } from "../../ui/toast";
 import { ImportFailed, ImportWorking } from "./ImportWorking";
 import { Check, DraftReview, period, useImportDraft } from "./importParts";
+import { useBuilder } from "./useBuilder";
 
 /** The dialog that brings the owner's Claude Code history to the Maker. */
-export function HistoryImport({ onClose }: { onClose(): void }) {
+export function HistoryImport({
+  onClose,
+  conversationId,
+}: {
+  onClose(): void;
+  /** The conversation that gets the summary; the main one when left out. */
+  conversationId?: ConversationId | undefined;
+}) {
   const h = useT().maker.history;
+  const { who } = useBuilder();
   const api = useApi();
   const [projects, setProjects] = useState<ImportProject[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   /** The projects the summary was made from, to take some out again. */
   const [made, setMade] = useState<Set<string>>(new Set());
-  const { draft, busy, make, forget, footer } = useImportDraft(onClose);
+  const { draft, busy, make, forget, footer } = useImportDraft(onClose, conversationId);
   const making = busy && !draft;
 
   /** Lists the history again: the first reading with a cold disk is slow. */
@@ -82,7 +91,7 @@ export function HistoryImport({ onClose }: { onClose(): void }) {
       <div className="flex flex-col gap-4 text-sm">
         {!draft && (
           <>
-            <p className="text-ink-soft leading-relaxed">{h.intro}</p>
+            <p className="text-ink-soft leading-relaxed">{h.intro(who)}</p>
             <p className="text-muted text-xs leading-relaxed">{h.takes}</p>
           </>
         )}

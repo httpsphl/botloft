@@ -18,6 +18,7 @@ import { ContextMenu, menuPoint, type Point } from "../../ui/ContextMenu";
 import { Dialog } from "../../ui/Dialog";
 import { TextField } from "../../ui/Field";
 import { attempt } from "../../ui/toast";
+import { useStartConversation } from "../assistants/TopicDialog";
 import { row } from "./SidebarPages";
 
 const NONE: Conversation[] = [];
@@ -34,7 +35,7 @@ export function SidebarConversations({ bot }: { bot: Bot }) {
     (state) => state.selectedBotId === bot.id && openConversationOf(state, bot.id) !== list[0]?.id,
   );
   const [shown, setShown] = useState(false);
-  const newConversation = useApp((state) => state.newConversation);
+  const { start, dialog } = useStartConversation(bot);
   if (bot.agent !== "claude" || list.length < 2) {
     return null;
   }
@@ -63,7 +64,7 @@ export function SidebarConversations({ bot }: { bot: Bot }) {
           <li>
             <button
               type="button"
-              onClick={() => void attempt(t.newFailed, () => newConversation(bot.id))}
+              onClick={() => void start()}
               className={`${row} gap-1.5 px-2 py-1 text-muted text-xs`}
             >
               <MessageSquarePlus aria-hidden size={12} />
@@ -72,6 +73,7 @@ export function SidebarConversations({ bot }: { bot: Bot }) {
           </li>
         </ul>
       )}
+      {dialog}
     </div>
   );
 }
