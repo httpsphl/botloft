@@ -4640,7 +4640,7 @@ Configuração nova, `[google]` em `cloud.toml`: `client_ids` (os clientes OAuth
 | **A6** Portão | 47.7; o princípio 5 (1) e 27.1 mudam aqui | `cloud.signed_out` do daemon; o portão com o `FakeBotloft`: Google, link, link vencido, falha, código de recuperação depois do link, a volta sozinha num computador vazio, a escolha num com agentes, a chave que falta deixada para depois, sem portão com a conta aberta, e sair da conta traz o portão de volta | sim |
 | **A7** Celular aprova | 47.4 item 3 | celular de teste | não |
 | **A8** No ar | a página de privacidade do site (o Google a pede na tela de consentimento; texto revisado pelo dono), cliente OAuth do Google e o id dele no app, `[google]` na VPS, teste real (19) | Google de verdade, dois PCs de teste | sim: cliente, `[google]` e teste real em 2026-12-03; a página no ar desde a imagem `2026-12-03b` (2026-12-03); vai na 0.23.0 |
-| **A9** Backup completo no Drive | 47.11 no daemon e no app | o daemon contra o servidor no processo e o Google falso com envio em pedaços; as telas com o `FakeBotloft` | código e testes em 2026-12-06; falta o teste real com o Google |
+| **A9** Backup completo no Drive | 47.11 no daemon e no app | o daemon contra o servidor no processo e o Google falso com envio em pedaços; as telas com o `FakeBotloft` | código e testes em 2026-12-06; backup real no Drive do dono em 2026-12-06 (767 MB, conta feita com e-mail, página do Google aberta pelo `ShellExecuteW`); falta restaurar num segundo computador |
 
 ### 47.11 Backup completo no Drive
 
