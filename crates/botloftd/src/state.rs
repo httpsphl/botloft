@@ -11,8 +11,8 @@ use botloft_core::protocol::{
     BrowserAction, BrowserState, ChatDelta, ChatItemChanged, CloudProgress, CloudSignedIn,
     CloudSigninFailed, Crew, CrewDeleted, CrewFolds, CrewOrder, Delivery, DesktopAwayUse,
     DesktopState, DeviceList, FolderRecycled, McpOverview, Message, MobilePairRequest,
-    MobileStatus, Question, ReactionChanged, Routine, RoutineRun, ScreenDraft, Task, TextVersion,
-    Tracker,
+    MobileStatus, Post, Question, ReactionChanged, Routine, RoutineRun, ScreenDraft, Task,
+    TextVersion, Tracker,
 };
 use botloft_store::Store;
 use tokio::runtime::{Handle, RuntimeFlavor};
@@ -75,6 +75,8 @@ pub enum Event {
     RoutineRun(RoutineRun),
     /// Something an agent follows changed, or its routine did (spec 49.4).
     TrackerChanged(Tracker),
+    /// An item of an agent's news changed or was left (spec 49.5). Never a push.
+    PostChanged(Post),
     /// A new version of a bot's memory or instructions (spec 8.10).
     VersionCreated(TextVersion),
     BrowserChanged(BrowserState),

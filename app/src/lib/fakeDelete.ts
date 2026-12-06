@@ -14,6 +14,7 @@ function retain<T>(list: T[], keep: (item: T) => boolean): void {
 export function purgeBot(fake: FakeBotloft, bot: Bot): void {
   const { chat, conversation, routines } = fake;
   fake.bots.delete(bot.id);
+  fake.posts.forget(bot.id);
   retain(chat.items, (item) => item.botId !== bot.id);
   for (const [id, approval] of chat.approvals) {
     if (approval.botId === bot.id) {

@@ -12,6 +12,7 @@ use botloft_core::protocol::{
 };
 use botloft_store::{Store, TrackerRecord};
 
+use super::post_items;
 use super::questions::{self, Ask};
 pub(crate) use super::tracker_state::finish;
 pub use super::tracker_state::{archive, seen, set_state};
@@ -208,7 +209,7 @@ fn save_report(
         tracker_id: record.id.clone(),
         at: now,
         text: status.clone(),
-        note,
+        note: note.clone(),
         level,
         run_id: Some(run.clone()),
     })?;
@@ -219,7 +220,13 @@ fn save_report(
     record.attention = report.attention;
     record.updated_at = now;
     store.update_tracker(&record)?;
-    announce(daemon, &store, record)
+    let tracker = announce(daemon, &store, record)?;
+    drop(store);
+    // What moved without asking for attention leaves a news item (spec 49.5).
+    if moved && !tracker.attention {
+        post_items::from_tracker(daemon, &tracker, note.as_deref());
+    }
+    Ok(tracker)
 }
 
 /// A bot's own trackers, for `my_trackers`.

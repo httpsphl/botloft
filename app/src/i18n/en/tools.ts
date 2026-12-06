@@ -47,6 +47,7 @@ export const tools = {
     tracker_update: "Update what it follows",
     my_trackers: "See what it follows",
     finish_tracker: "Stop following something",
+    post_news: "Leave a piece of news",
     change_bot: "Change an agent",
     ask_crew_access: "Reach another crew",
     set_crew_logo: "Change the crew's logo",

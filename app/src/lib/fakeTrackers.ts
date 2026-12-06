@@ -186,6 +186,7 @@ export class FakeTrackers {
   report(trackerId: TrackerId, found: Report): Tracker {
     const tracker = this.tracker(trackerId);
     const attention = found.attention ?? false;
+    const moved = tracker.status !== found.status;
     tracker.status = found.status;
     tracker.checkedAt = this.fake.now;
     tracker.changedAt = this.fake.now;
@@ -195,7 +196,12 @@ export class FakeTrackers {
       note: found.note ?? null,
       level: found.level ?? (attention ? "attention" : "change"),
     });
-    return this.changed(tracker);
+    const done = this.changed(tracker);
+    if (moved && !attention) {
+      // A change that needs no attention waits in the news (spec 49.5).
+      this.fake.posts.fromTracker(done, found.note ?? null);
+    }
+    return done;
   }
 
   /**

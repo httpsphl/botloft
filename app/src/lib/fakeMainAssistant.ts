@@ -20,9 +20,14 @@ export function mainAssistantHandlers(fake: FakeBotloft): Pick<Handlers, MainMet
           throw invalid(`${bot.name} works in a crew: only an assistant can be the main one`);
         }
       }
+      const previous = fake.mainAssistantId;
       fake.mainAssistantId = botId;
       const main = { botId };
       fake.emit({ name: "assistants.mainChanged", params: main });
+      // Its news feed stops with it, told after, as the daemon does.
+      if (previous !== null && previous !== botId) {
+        fake.posts.stopFeed(previous);
+      }
       // One that never talked opens with its welcome (spec 49.2).
       if (botId !== null && !fake.chat.items.some((item) => item.botId === botId)) {
         fake.chat.add(botId, {
@@ -75,6 +80,7 @@ export function mainAssistantHandlers(fake: FakeBotloft): Pick<Handlers, MainMet
 export function leftMain(fake: FakeBotloft, botId: BotId): void {
   if (fake.mainAssistantId === botId) {
     fake.mainAssistantId = null;
+    fake.posts.stopFeed(botId);
     fake.emit({ name: "assistants.mainChanged", params: { botId: null } });
   }
 }

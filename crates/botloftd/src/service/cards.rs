@@ -81,6 +81,16 @@ pub fn show(daemon: &Daemon, bot: &Seat, show: Show) -> ApiResult<(ChatItemId, u
     Ok((item.id, version))
 }
 
+/// Whether `id` is a document `bot` showed (spec 49.5: news links one).
+pub(crate) fn check_document(store: &Store, id: &ChatItemId, bot: &BotId) -> ApiResult<()> {
+    match card_of(store, id, Some(bot))?.1.document {
+        Some(_) => Ok(()),
+        None => Err(ApiError::validation(format!(
+            "{id} is a card, not a document: link one show_document gave you"
+        ))),
+    }
+}
+
 /// The card `id`, of `bot` when given.
 fn card_of(store: &Store, id: &ChatItemId, bot: Option<&BotId>) -> ApiResult<(ChatItem, CardItem)> {
     let missing = || ApiError::NotFound(format!("card {id} does not exist"));
