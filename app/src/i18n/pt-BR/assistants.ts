@@ -40,7 +40,7 @@ export const assistants: Messages["assistants"] = {
     leave: {
       title: (name) => `${name} deixa de ser seu assistente principal?`,
       swapTitle: "Trocar o assistente principal?",
-      confirm: "Sim, trocar",
+      confirm: "Sim, mudar",
       body: (name) =>
         `${name} deixa de ser o assistente principal. As novidades de ${name} param e não voltam sozinhas, a aba Ideias some e ${name} deixa de falar com as outras equipes.`,
     },
