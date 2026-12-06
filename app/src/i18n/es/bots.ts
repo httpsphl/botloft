@@ -137,6 +137,8 @@ export const bots: Messages["bots"] = {
     },
     color: "Color",
     swatch: (color: string) => `Color ${color}`,
+    spark: "Chispa de Botloft",
+    sparkNote: "El juguete del propio Botloft: no tiene forma ni accesorios para elegir.",
     logoColors: "Colores del logo del equipo",
     colorUnset: "Si no eliges uno, el agente recibe el siguiente color del equipo.",
     custom: "Elegir cualquier color",

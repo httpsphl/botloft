@@ -38,6 +38,8 @@ async fn botloft_makes_the_main_assistant_once_with_its_welcome() {
     let bot = named(&mut app, &main).await;
     assert_eq!(bot["name"], "Juno");
     assert_eq!(bot["role"], "Helps me with my day");
+    // It comes as Botloft's white spark, the look the Maker has.
+    assert_eq!(bot["color"], "#FFFFFF");
     // It opens on its welcome, where the owner names it (spec 49.2).
     let chat = app
         .call("chat.history", json!({ "botId": main }))
@@ -53,6 +55,35 @@ async fn botloft_makes_the_main_assistant_once_with_its_welcome() {
     assert_eq!(first_assistant::ensure(&t.daemon).expect("let go"), None);
     assert_eq!(main_of(&mut app).await, Value::Null);
     assert_eq!(bots(&mut app).await.len(), 1);
+}
+
+#[tokio::test]
+async fn the_owner_changes_its_color_and_only_it_takes_the_spark_back() {
+    let t = TestDaemon::start().await;
+    let mut app = t.session().await;
+    first_assistant::ensure(&t.daemon).expect("ensure");
+    let main = main_of(&mut app).await;
+    let color = |color: &str| json!({ "botId": main, "color": color });
+    let blue = app.call("bots.update", color("#5EC8FF")).await;
+    assert_eq!(blue.expect("blue")["color"], "#5EC8FF");
+    let white = app.call("bots.update", color("#ffffff")).await;
+    assert_eq!(white.expect("white again")["color"], "#FFFFFF");
+
+    // Another assistant is no spark: white stays refused for it.
+    let ana = app
+        .call(
+            "bots.create",
+            json!({ "name": "Ana", "role": "Helps", "instructions": "" }),
+        )
+        .await
+        .expect("ana");
+    let refused = app
+        .call(
+            "bots.update",
+            json!({ "botId": ana["id"], "color": "#FFFFFF" }),
+        )
+        .await;
+    assert!(refused.is_err());
 }
 
 #[tokio::test]

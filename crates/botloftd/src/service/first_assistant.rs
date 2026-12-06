@@ -1,7 +1,8 @@
 //! The main assistant is there from the start (spec 49.1): Botloft makes one
 //! once, the first time it runs with none, so the owner meets it instead of
-//! being asked to create it. Made in the language the app is read in; the
-//! owner gives it its name in its welcome (49.2). After that it is theirs:
+//! being asked to create it. Made in the language the app is read in, as
+//! Botloft's white spark, the look the Maker has (36.3); the owner gives it
+//! its name in its welcome (49.2). After that it is theirs:
 //! they may choose another, or none, and Botloft makes no second one.
 
 use botloft_core::ids::BotId;
@@ -9,7 +10,7 @@ use botloft_core::protocol::{BotsUpdateParams, MainAssistant};
 use tracing::info;
 
 use super::bots::{self, NewBot};
-use super::{ApiResult, assistants, main_assistant, welcome};
+use super::{ApiResult, assistants, main_assistant, maker, welcome};
 use crate::state::Daemon;
 
 /// What a main assistant is made with, until the owner changes it.
@@ -63,7 +64,14 @@ pub fn ensure(daemon: &Daemon) -> ApiResult<Option<BotId>> {
         }
     }
     let words = words(&daemon.desktop.locale());
-    let new = NewBot::check(words.name, words.role, words.instructions, None, None, None)?;
+    let new = NewBot::check(
+        words.name,
+        words.role,
+        words.instructions,
+        Some(maker::COLOR.to_owned()),
+        None,
+        None,
+    )?;
     let bot = assistants::create(daemon, new)?;
     main_assistant::set_main(
         daemon,

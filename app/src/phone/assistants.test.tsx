@@ -67,7 +67,7 @@ describe("the assistants on the phone (spec 46.7)", () => {
     expect(screen.getByRole("button", { name: /Ana/ })).toBeTruthy();
   });
 
-  test("the main assistant has its own line on top, with its star (spec 49.1)", () => {
+  test("the main assistant is the first of the assistants, with its star (spec 49.1)", () => {
     const phone = new FakePhone();
     phone.receive({
       t: "chats",
@@ -97,11 +97,14 @@ describe("the assistants on the phone (spec 46.7)", () => {
     expect(within(screen.getByRole("button", { name: /^Leo/ })).getByText("Main")).toBeTruthy();
     // It builds the crews now, so the Maker is out of the list (spec 49.9).
     expect(screen.queryByRole("button", { name: /^Maker/ })).toBeNull();
-    // The others stay under the assistants.
+    // It stays among the assistants, ahead of the others.
     const group = screen.getByRole("region", { name: "Assistants" });
-    expect(within(group).queryByRole("button", { name: /Leo/ })).toBeNull();
+    const inside = within(group)
+      .getAllByRole("button")
+      .map((button) => button.textContent?.match(/^(Ana|Leo)/)?.[1]);
+    expect(inside).toEqual(["Leo", "Ana"]);
 
-    // With none again, it goes back among them.
+    // With none again, it goes back to its place among them.
     act(() => phone.receive({ t: "assistants.main", botId: null }));
     expect(names()).toEqual(["Ana", "Leo", "Scout"]);
     expect(screen.getByRole("button", { name: /^Maker/ })).toBeTruthy();

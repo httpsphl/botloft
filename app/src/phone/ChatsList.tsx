@@ -143,16 +143,14 @@ export function ChatsList({
   }
   const lines = withAssistants(chats, marks, t.assistants.title);
   const shown = crew === null ? lines : lines.filter((line) => line.crew === crew);
-  // The main assistant has its own line on top, as on the computer.
-  const first = shown.filter((line) => line.botId === main);
-  const arrangedLines = arranged(
-    shown.filter((line) => line.botId !== main),
-    marks,
-    order,
-  );
-  const groups = arrangedLines.groups;
+  const arrangedLines = arranged(shown, marks, order);
+  // The main assistant is the first of the assistants, as on the computer.
+  const groups = arrangedLines.groups.map((group) => ({
+    ...group,
+    lines: [...group.lines].sort((a, b) => Number(b.botId === main) - Number(a.botId === main)),
+  }));
   // With a main assistant the Maker is out of the list (spec 49.9).
-  const maker = first.length > 0 ? [] : arrangedLines.maker;
+  const maker = lines.some((line) => line.botId === main) ? [] : arrangedLines.maker;
   const headings = crew === null && groups.length > 1;
   const row = (line: ChatLine) => (
     <li key={line.botId}>
@@ -161,14 +159,13 @@ export function ChatsList({
         unread={isUnread(line, seen)}
         failed={failureOf(line, seen)?.routine ?? null}
         open={() => open(line.botId)}
-        showCrew={!headings && crew === null && maker.length === 0 && first.length === 0}
+        showCrew={!headings && crew === null && maker.length === 0}
         main={line.botId === main}
       />
     </li>
   );
   return (
     <div className="flex flex-col">
-      {first.length > 0 && <ul className="mb-2">{first.map(row)}</ul>}
       {maker.length > 0 && <ul className="mb-2">{maker.map(row)}</ul>}
       {groups.map((group) => {
         const unread = group.lines.filter((line) => isUnread(line, seen)).length;

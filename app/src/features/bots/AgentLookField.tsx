@@ -10,6 +10,7 @@ import { NO_WEAR, wearOf } from "../../lib/mascot";
 import { AVATAR_PALETTE, type BotShape, type Crew, type Wear } from "../../lib/protocol.gen";
 import { BotAvatar } from "./BotAvatar";
 import { ColorPicker } from "./ColorPicker";
+import { MAKER_COLOR } from "./mascotMood";
 import { ShapePicker } from "./ShapePicker";
 import { WearPicker } from "./WearPicker";
 
@@ -28,6 +29,7 @@ export function AgentLookField({
   onWear,
   alone = false,
   newChief = false,
+  spark = false,
 }: {
   color: string | undefined;
   onColor(color: string): void;
@@ -45,14 +47,20 @@ export function AgentLookField({
   alone?: boolean;
   /** A new agent made as the crew's chief: the star in the crown already. */
   newChief?: boolean;
+  /** The main assistant, who may wear Botloft's own spark (spec 49.1). */
+  spark?: boolean;
 }) {
   const t = useT();
   const words = t.bots.wear;
   const logoColors = (crew?.logo?.palette ?? []).filter(
     (swatch) => !(AVATAR_PALETTE as readonly string[]).includes(swatch),
   );
+  // The spark is a toy of its own: white, with no shape or wear to pick.
+  const sparkOn = spark && color?.toUpperCase() === MAKER_COLOR;
+  const picked = sparkOn ? MAKER_COLOR : color;
   const custom =
     color !== undefined &&
+    !sparkOn &&
     !(AVATAR_PALETTE as readonly string[]).includes(color) &&
     !logoColors.includes(color);
   const [picking, setPicking] = useState(custom);
@@ -64,13 +72,13 @@ export function AgentLookField({
     <button
       key={option}
       type="button"
-      aria-label={t.bots.dialog.swatch(option)}
-      aria-pressed={color === option}
+      aria-label={option === MAKER_COLOR ? t.bots.dialog.spark : t.bots.dialog.swatch(option)}
+      aria-pressed={picked === option}
       onClick={() => onColor(option)}
-      className={`relative rounded-lg p-0.5 ${color === option ? "ring-2 ring-accent" : ""}`}
+      className={`relative rounded-lg p-0.5 ${picked === option ? "ring-2 ring-accent" : ""}`}
     >
       <BotAvatar color={option} size={26} shape={look.shape} wear={NO_WEAR} />
-      {color === option && (
+      {picked === option && option !== MAKER_COLOR && (
         <Check aria-hidden size={12} className="absolute right-0 bottom-0 text-white" />
       )}
     </button>
@@ -89,6 +97,7 @@ export function AgentLookField({
           </div>
         )}
         <div className="flex flex-wrap items-center justify-center gap-1.5">
+          {spark && swatch(MAKER_COLOR)}
           {AVATAR_PALETTE.map(swatch)}
           <button
             type="button"
@@ -117,7 +126,9 @@ export function AgentLookField({
           </p>
         )}
       </fieldset>
-      {chief ? (
+      {sparkOn ? (
+        <p className="text-center text-muted text-xs">{t.bots.dialog.sparkNote}</p>
+      ) : chief ? (
         <p className="text-center text-muted text-xs">{words.chiefStar}</p>
       ) : (
         <div className="flex flex-col items-center gap-1.5">
@@ -125,7 +136,7 @@ export function AgentLookField({
           <p className="text-center text-muted text-xs">{words.shapeNote}</p>
         </div>
       )}
-      <fieldset className="flex flex-col gap-2">
+      <fieldset className="flex flex-col gap-2" hidden={sparkOn}>
         <legend className="mb-1 font-medium text-sm">{words.title}</legend>
         {/* An assistant has no crew to dress like (spec 46.5): its own only. */}
         {!alone && (

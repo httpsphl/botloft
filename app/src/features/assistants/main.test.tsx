@@ -27,6 +27,42 @@ const invite = () => screen.findByRole("region", { name: "Choose your main assis
 const mainPart = () => screen.findByRole("region", { name: "Your main assistant" });
 
 describe("the main assistant (spec 49.1)", () => {
+  test("only the main assistant may wear Botloft's spark, a toy with no shape to pick", async () => {
+    const { fake, ana } = await withAna();
+    const leo = await fake.call("bots.create", { name: "Leo", role: "Helps", instructions: "" });
+    await setMain(fake, leo);
+    renderApp(fake);
+    const edit = async (name: string) => {
+      fireEvent.click(
+        await within(await list()).findByRole("button", { name: new RegExp(`^${name}`) }),
+      );
+      await screen.findByRole("heading", { level: 1, name });
+      fireEvent.click(screen.getByRole("button", { name: "More agent actions" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
+      return screen.getByRole("dialog", { name: `Edit ${name}` });
+    };
+    const other = await edit("Ana");
+    expect(within(other).queryByRole("button", { name: "Botloft's spark" })).toBeNull();
+    fireEvent.click(within(other).getByRole("button", { name: "Cancel" }));
+
+    const dialog = await edit("Leo");
+    expect(within(dialog).getByRole("group", { name: "Shape" })).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Botloft's spark" }));
+    expect(within(dialog).queryByRole("group", { name: "Shape" })).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(fake.bots.get(leo.id)?.color).toBe("#FFFFFF"));
+    expect(fake.bots.get(ana.id)?.color).not.toBe("#FFFFFF");
+  });
+
+  test("the main assistant is the first line of the assistants' section", async () => {
+    const { fake } = await withAna();
+    const leo = await fake.call("bots.create", { name: "Leo", role: "Helps", instructions: "" });
+    await setMain(fake, leo);
+    renderApp(fake);
+    const rows = await within(await list()).findAllByRole("button", { name: /^(Ana|Leo)/ });
+    expect(rows.map((row) => row.textContent?.match(/^(Ana|Leo)/)?.[1])).toEqual(["Leo", "Ana"]);
+  });
+
   test("an assistant becomes the main one from its menu, first in the list and on the home", async () => {
     const { fake, ana } = await withAna();
     renderApp(fake);
@@ -36,13 +72,13 @@ describe("the main assistant (spec 49.1)", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Make it my main assistant" }));
     await waitFor(() => expect(fake.mainAssistantId).toBe(ana.id));
 
-    // One line for it, above the assistants' section.
+    // One line for it, the first of the assistants' section.
     await waitFor(() => {
       const rows = within(sidebar()).getAllByRole("button", { name: /^Ana/ });
       expect(rows).toHaveLength(1);
       const row = rows[0] as HTMLElement;
       const section = within(sidebar()).getByRole("button", { name: /^Assistants/ });
-      expect(row.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(row.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
       expect(within(row).getByText("Main")).toBeTruthy();
     });
 

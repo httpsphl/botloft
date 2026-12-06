@@ -210,7 +210,10 @@ pub fn update_by(daemon: &Daemon, params: BotsUpdateParams, origin: Origin) -> A
     if let Some(color) = params.color {
         super::maker::refuse(&crew, "stays white")?;
         record.color = parse_color(&color)?;
-        not_white(Some(&record.color))?;
+        // The main assistant may wear the spark again after another color (spec 49.1).
+        if !super::main_assistant::is_main(&store, &record.id)? {
+            not_white(Some(&record.color))?;
+        }
     }
     let mut relaunch = false;
     if let Some(commands) = params.allowed_commands {
