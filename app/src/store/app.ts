@@ -37,6 +37,7 @@ import {
   rememberConversation,
   withConversation,
 } from "./conversations";
+import { type HeldPosts, withFeed, withoutBotsNews, withPost } from "./posts";
 import { withQuestion } from "./questions";
 import { loadMarked, loadSeen, loadSeenSince, seenActions, seenKey, withReply } from "./seen";
 import { withTracker } from "./trackers";
@@ -83,6 +84,10 @@ export interface AppState {
   routines: Record<RoutineId, Routine>;
   /** What the main assistant follows, not archived (spec 49.4), then every change. */
   trackers: Record<TrackerId, Tracker>;
+  /** The news of each agent whose page opened (spec 49.5, `posts.ts`). */
+  posts: Record<BotId, HeldPosts>;
+  /** Each agent's news routine, null with none; absent until read (spec 49.5). */
+  feeds: Record<BotId, RoutineId | null>;
   /** The bots' browsers that are not closed (spec 21.7), then every change. */
   browsers: Record<BotId, BrowserState>;
   /** Questions waiting for the owner (spec 23.5), then every change. */
@@ -264,6 +269,8 @@ export function createAppStore(api: BotloftApi): AppStore {
       tasks: {},
       routines: {},
       trackers: {},
+      posts: {},
+      feeds: {},
       browsers: {},
       questions: {},
       page: null,
@@ -391,6 +398,7 @@ function withoutBots(state: AppState, botIds: BotId[]): Partial<AppState> {
     replyAt: Object.fromEntries(Object.entries(state.replyAt).filter(([id]) => !gone.has(id))),
     routines: kept(state.routines, (routine) => !gone.has(routine.botId)),
     trackers: kept(state.trackers, (tracker) => !gone.has(tracker.botId)),
+    ...withoutBotsNews(state, gone),
     browsers: kept(state.browsers, (browser) => !gone.has(browser.botId)),
     questions: kept(state.questions, (question) => !gone.has(question.botId)),
     deliveries: kept(state.deliveries, (delivery) => !gone.has(delivery.botId)),
@@ -486,6 +494,8 @@ export function applyEvent(state: AppState, event: ServerEvent): Partial<AppStat
       return withRoutine(state, event.params);
     case "tracker.changed":
       return withTracker(state, event.params);
+    case "post.changed":
+      return withPost(state, event.params);
     case "browser.changed":
       return withBrowser(state, event.params);
     case "question.changed":
@@ -514,10 +524,17 @@ function withBrowser(state: AppState, browser: BrowserState): Partial<AppState> 
   };
 }
 
-/** Adds or replaces a routine; an archived one leaves the store. */
+/**
+ * Adds or replaces a routine; an archived one leaves the store, and is the
+ * news routine of its agent no more (spec 49.5).
+ */
 function withRoutine(state: AppState, routine: Routine): Partial<AppState> {
   const { [routine.id]: _, ...rest } = state.routines;
-  return { routines: routine.archivedAt === null ? { ...rest, [routine.id]: routine } : rest };
+  if (routine.archivedAt === null) {
+    return { routines: { ...rest, [routine.id]: routine } };
+  }
+  const fed = state.feeds[routine.botId] === routine.id;
+  return { routines: rest, ...(fed && withFeed(state, routine.botId, null)) };
 }
 
 /** The routines of `botId`, oldest first. */

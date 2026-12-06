@@ -15,3 +15,23 @@ export function keepDraft(botId: string, text: string): void {
     drafts.delete(botId);
   }
 }
+
+/** The chat another tab just sent the owner to, to write: its field takes the keyboard once. */
+let started: string | null = null;
+
+/** The owner is sent to this chat to write; `text` starts the message when nothing was started. */
+export function startDraft(botId: string, text: string): void {
+  if (draftOf(botId) === "") {
+    keepDraft(botId, text);
+  }
+  started = botId;
+}
+
+/** True once for the chat `startDraft` named. */
+export function takeStarted(key: string): boolean {
+  if (started !== key) {
+    return false;
+  }
+  started = null;
+  return true;
+}

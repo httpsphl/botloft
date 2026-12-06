@@ -20,18 +20,16 @@ import { useDocumentSide } from "../documents/useOpenDocument";
 import { FilesPanel } from "../files/FilesPanel";
 import { ShowFile } from "../files/showFile";
 import { useBotFiles } from "../files/useBotFiles";
-import { IdeasPane } from "../ideas/IdeasPane";
 import { OverviewPanel } from "../overview/OverviewPanel";
-import { BotRoutines } from "../routines/RoutineList";
 import { ScreensPanel } from "../screens/ScreensPanel";
 import { ShowScreen } from "../screens/showScreen";
 import { useScreens } from "../screens/useScreens";
 import { Dock } from "../terminal/ComputerDock";
 import { ShowTerminal } from "../terminal/showTerminal";
 import { TerminalPanel } from "../terminal/TerminalPanel";
-import { FollowingPane } from "../trackers/FollowingPane";
 import { Details } from "./BotDetails";
 import { BotHeader } from "./BotHeader";
+import { BotPane } from "./BotPane";
 import { Notices } from "./BotPanels";
 import { stateView } from "./BotStateBadge";
 import { type Pane, useBotTabs } from "./useBotTabs";
@@ -222,29 +220,29 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
           aria-labelledby={tabId(pane)}
           className="tab-in flex min-h-0 min-w-0 flex-1"
         >
-          {pane === "chat" ? (
-            <ShowFile.Provider value={showFile}>
-              <ShowBrowser.Provider value={showBrowser}>
-                <ShowScreen.Provider value={showScreen}>
-                  <ShowTerminal.Provider value={showTerminal}>
-                    <ShowDesktop.Provider value={showDesktop}>
-                      <ShowDocument.Provider value={doc.open}>
-                        <TurnFiles.Provider value={turnFiles}>
-                          <ChatView bot={bot} stopped={bot.paused || crew.paused} />
-                        </TurnFiles.Provider>
-                      </ShowDocument.Provider>
-                    </ShowDesktop.Provider>
-                  </ShowTerminal.Provider>
-                </ShowScreen.Provider>
-              </ShowBrowser.Provider>
-            </ShowFile.Provider>
-          ) : pane === "ideas" ? (
-            <IdeasPane bot={bot} onSent={() => setPane("chat")} />
-          ) : pane === "trackers" ? (
-            <FollowingPane bot={bot} onChat={() => setPane("chat")} />
-          ) : (
-            <BotRoutines bot={bot} />
-          )}
+          <BotPane
+            pane={pane}
+            bot={bot}
+            onPane={setPane}
+            onDocument={doc.open}
+            chat={
+              <ShowFile.Provider value={showFile}>
+                <ShowBrowser.Provider value={showBrowser}>
+                  <ShowScreen.Provider value={showScreen}>
+                    <ShowTerminal.Provider value={showTerminal}>
+                      <ShowDesktop.Provider value={showDesktop}>
+                        <ShowDocument.Provider value={doc.open}>
+                          <TurnFiles.Provider value={turnFiles}>
+                            <ChatView bot={bot} stopped={bot.paused || crew.paused} />
+                          </TurnFiles.Provider>
+                        </ShowDocument.Provider>
+                      </ShowDesktop.Provider>
+                    </ShowTerminal.Provider>
+                  </ShowScreen.Provider>
+                </ShowBrowser.Provider>
+              </ShowFile.Provider>
+            }
+          />
         </div>
         <Dock.Provider value={dock}>
           <PanelRestored.Provider value={restored}>

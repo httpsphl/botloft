@@ -8,6 +8,8 @@ import { onVisibility, windowHidden } from "../shell/visibility";
 import { type AppStore, applyEvent } from "./app";
 import { onlyMain } from "./assistants";
 import { withConversations } from "./conversations";
+import { readFeed } from "./feed";
+import { forgotten } from "./posts";
 import { questionsById } from "./questions";
 import { withReply } from "./seen";
 import { trackersById } from "./trackers";
@@ -33,7 +35,13 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
   // Each part is applied as soon as it arrives: a notification that comes
   // later in the stream is newer than the list and must win.
   const load = () => {
-    store.setState({ loaded: false, loadError: null });
+    // What was held of the news may have changed while the connection was down.
+    store.setState((state) => ({
+      loaded: false,
+      loadError: null,
+      posts: forgotten(state.posts),
+      feeds: {},
+    }));
     const fail = (error: unknown) => alive && store.setState({ loadError: errorText(error) });
     refreshStatus();
     api.call("settings.get").then(
@@ -78,7 +86,14 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
     );
     // Which assistant is the main one (spec 49.1).
     const main = api.call("assistants.main").then(
-      (main) => alive && store.setState({ mainAssistantId: main.botId }),
+      (main) => {
+        if (alive) {
+          store.setState({ mainAssistantId: main.botId });
+          if (main.botId) {
+            readFeed(store, api, main.botId);
+          }
+        }
+      },
       // An older daemon has none.
       () => {},
     );
@@ -181,6 +196,9 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
     // The account's name is the owner's name on the rail (spec 47.6).
     if (event.name === "cloud.profile") {
       refreshStatus();
+    }
+    if (event.name === "assistants.mainChanged" && event.params.botId) {
+      readFeed(store, api, event.params.botId);
     }
     const change = applyEvent(store.getState(), event);
     if (change) {

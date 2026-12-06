@@ -7,7 +7,8 @@ export interface Tab<T extends string> {
 
 /**
  * A row of tabs; the panels are the caller's, labelled by `tabId(id)`. The
- * accent line under the selected tab slides to the next one.
+ * accent line under the selected tab slides to the next one. A row wider
+ * than the window scrolls sideways, and the selected tab comes into view.
  */
 export function Tabs<T extends string>({
   label,
@@ -28,6 +29,8 @@ export function Tabs<T extends string>({
     const selected = list.current?.querySelector<HTMLElement>('[aria-selected="true"]');
     if (selected) {
       setLine({ left: selected.offsetLeft + 4, width: selected.offsetWidth - 8 });
+      // jsdom has no scrollIntoView.
+      selected.scrollIntoView?.({ block: "nearest", inline: "nearest" });
     }
   }, [value, tabs]);
 
@@ -36,7 +39,7 @@ export function Tabs<T extends string>({
       ref={list}
       role="tablist"
       aria-label={label}
-      className="relative flex h-9 shrink-0 gap-1 border-line border-b px-3"
+      className="relative flex h-9 shrink-0 gap-1 overflow-x-auto overflow-y-hidden border-line border-b px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {tabs.map((tab) => {
         const selected = tab.id === value;
@@ -48,7 +51,7 @@ export function Tabs<T extends string>({
             role="tab"
             aria-selected={selected}
             onClick={() => onChange(tab.id)}
-            className={`px-2.5 font-medium text-sm transition-colors ${selected ? "text-ink" : "text-muted hover:text-ink"}`}
+            className={`shrink-0 whitespace-nowrap px-2.5 font-medium text-sm transition-colors ${selected ? "text-ink" : "text-muted hover:text-ink"}`}
           >
             {tab.label}
           </button>

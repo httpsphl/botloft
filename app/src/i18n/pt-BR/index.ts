@@ -28,6 +28,7 @@ import { links } from "./links";
 import { logins } from "./logins";
 import { maker } from "./maker";
 import { messages } from "./messages";
+import { news } from "./news";
 import { onboarding } from "./onboarding";
 import { overview } from "./overview";
 import { permissions } from "./permissions";
@@ -81,6 +82,7 @@ export const ptBR: Messages = {
   agentCards,
   keys,
   messages,
+  news,
   overview,
   permissions,
   phone,
