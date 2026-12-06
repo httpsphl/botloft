@@ -31,6 +31,7 @@ import { FakeKeys } from "./fakeKeys";
 import { FakeLesson } from "./fakeLesson";
 import { FakeLinks } from "./fakeLinks";
 import { FakeLogins } from "./fakeLogins";
+import { mainAssistantHandlers } from "./fakeMainAssistant";
 import { FakeMaker } from "./fakeMaker";
 import { mascotHandlers } from "./fakeMascot";
 import { FakeMcp } from "./fakeMcp";
@@ -79,6 +80,8 @@ let counter = 0;
 export class FakeBotloft implements BotloftApi {
   readonly crews = new Map<CrewId, Crew>();
   readonly bots = new Map<BotId, Bot>();
+  /** The main assistant (spec 49.1), as `fakeMainAssistant.ts` keeps it. */
+  mainAssistantId: BotId | null = null;
   system: SystemStatus = {
     daemonVersion: "0.1.0",
     protocol: PROTOCOL_VERSION,
@@ -390,6 +393,7 @@ export class FakeBotloft implements BotloftApi {
     ...crewLogoHandlers(this),
     ...mascotHandlers(this),
     ...crewOrderHandlers(this),
+    ...mainAssistantHandlers(this),
     ...botHandlers(this),
     ...moveHandlers(this),
     ...catalogHandlers(this),

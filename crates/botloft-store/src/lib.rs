@@ -33,6 +33,7 @@ mod history;
 mod imports;
 mod key_scan;
 mod light;
+mod main_assistant;
 mod mascot;
 mod mcp_servers;
 mod messages;

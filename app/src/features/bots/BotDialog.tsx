@@ -17,6 +17,7 @@ import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { SelectField, TextArea, TextField } from "../../ui/Field";
 import { Toggle } from "../account/settingsParts";
+import { useChooseMain } from "../assistants/useMain";
 import { AgentLookField, UNSET_COLOR } from "./AgentLookField";
 import { BotAvatar } from "./BotAvatar";
 import { useIsMaker } from "./useIsMaker";
@@ -26,20 +27,22 @@ const MODELS: BotModel[] = ["default", "fable", "opus", "sonnet", "haiku"];
 const CLAUDE_ONLY: AgentKind[] = ["claude"];
 
 type Props = { onClose(): void } & (
-  | { crewId: CrewId | null; bot?: undefined; chief?: boolean }
-  | { bot: Bot; chief?: undefined }
+  | { crewId: CrewId | null; bot?: undefined; chief?: boolean; main?: boolean }
+  | { bot: Bot; chief?: undefined; main?: undefined }
 );
 
 /**
  * Creates a bot in `crewId`, or an assistant with no crew when it is `null`
  * (spec 46.3), or edits `bot`. With `chief`, the new bot is made the
- * crew's chief, named and described as one (spec 10.2).
+ * crew's chief, named and described as one (spec 10.2). With `main`, the
+ * new assistant becomes the main one (spec 49.1).
  */
 export function BotDialog(props: Props) {
   const t = useT();
   const api = useApi();
   const putBot = useApp((state) => state.putBot);
   const selectBot = useApp((state) => state.selectBot);
+  const chooseMain = useChooseMain();
   const editing = props.bot;
   const chief = props.chief === true;
   // The Maker keeps its white, and its name and role follow the app's
@@ -133,6 +136,10 @@ export function BotDialog(props: Props) {
         }
       }
       putBot(bot);
+      if (props.main) {
+        // It is made either way: a failure here only says so.
+        await chooseMain(bot.id);
+      }
       selectBot(bot.id);
       props.onClose();
     } catch (failure) {

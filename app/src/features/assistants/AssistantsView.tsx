@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
 import type { Bot } from "../../lib/protocol.gen";
-import { assistantList } from "../../store/assistants";
+import { assistantList, mainAssistant } from "../../store/assistants";
 import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { BotDialog } from "../bots/BotDialog";
@@ -14,6 +14,7 @@ import { AgencyGrid } from "../catalog/AgencyGrid";
 import { BotAgencyDialog } from "../catalog/BotAgencyDialog";
 import { BotCard, CARDS } from "../crews/CrewBots";
 import { AssistantsMark } from "./AssistantsEntry";
+import { MainInvite } from "./MainHome";
 
 /** The roles of the Agency that make good assistants, shown first. */
 export const PERSONAL_ROLES = [
@@ -31,6 +32,7 @@ export function AssistantsView() {
   const t = useT();
   const words = t.assistants;
   const bots = useApp(useShallow(assistantList));
+  const noMain = useApp((state) => mainAssistant(state) === undefined);
   const [creating, setCreating] = useState(false);
   const [agency, setAgency] = useState(false);
   return (
@@ -49,6 +51,7 @@ export function AssistantsView() {
             {words.new}
           </Button>
         </header>
+        {noMain && bots.length > 0 && <MainInvite />}
         {bots.length === 0 ? (
           <div className="rounded-2xl border border-line border-dashed px-6 py-10 text-center">
             <p className="font-medium">{words.page.empty}</p>

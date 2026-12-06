@@ -63,6 +63,9 @@ impl Mobile {
             Event::CrewOrder(order) => Some(ToPhone::CrewOrder {
                 crew_ids: order.crew_ids.clone(),
             }),
+            Event::MainAssistant(main) => Some(ToPhone::MainAssistant {
+                bot_id: main.bot_id.clone(),
+            }),
             Event::RoutineRun(run) if run.status == RunStatus::Failed => {
                 self.routine_failed(daemon, run);
                 None

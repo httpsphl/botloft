@@ -66,4 +66,39 @@ describe("the assistants on the phone (spec 46.7)", () => {
     expect(screen.queryByRole("button", { name: /Scout/ })).toBeNull();
     expect(screen.getByRole("button", { name: /Ana/ })).toBeTruthy();
   });
+
+  test("the main assistant has its own line on top, with its star (spec 49.1)", () => {
+    const phone = new FakePhone();
+    phone.receive({
+      t: "chats",
+      first: true,
+      bots: [
+        line({ botId: "bot_s", name: "Scout", crew: "Ops", crewId: "crw_o", createdAt: 5 }),
+        line({ botId: "bot_a", name: "Ana", crew: "Ana", crewId: "crw_a", createdAt: 10 }),
+        line({ botId: "bot_l", name: "Leo", crew: "Leo", crewId: "crw_l", createdAt: 20 }),
+      ],
+    });
+    render(<PhoneApp api={phone} />);
+    fireEvent.click(screen.getByRole("tab", { name: /Chats/ }));
+    act(() => {
+      phone.receive({ t: "crew.mark", crew: mark("crw_a", "Ana", { assistant: true }) });
+      phone.receive({ t: "crew.mark", crew: mark("crw_l", "Leo", { assistant: true }) });
+      phone.receive({ t: "assistants.main", botId: "bot_l" });
+    });
+
+    const names = () =>
+      screen
+        .getAllByRole("button")
+        .map((button) => button.textContent?.match(/^(Ana|Leo|Scout)/)?.[1])
+        .filter(Boolean);
+    expect(names()).toEqual(["Leo", "Ana", "Scout"]);
+    expect(within(screen.getByRole("button", { name: /^Leo/ })).getByText("Main")).toBeTruthy();
+    // The others stay under the assistants.
+    const group = screen.getByRole("region", { name: "Assistants" });
+    expect(within(group).queryByRole("button", { name: /Leo/ })).toBeNull();
+
+    // With none again, it goes back among them.
+    act(() => phone.receive({ t: "assistants.main", botId: null }));
+    expect(names()).toEqual(["Ana", "Leo", "Scout"]);
+  });
 });

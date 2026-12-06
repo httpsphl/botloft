@@ -44,3 +44,39 @@ async fn an_assistants_crew_is_marked_as_one_for_the_phone() {
     assert!(!solo.maker);
     assert_eq!(solo.id.as_str(), ana["crewId"].as_str().expect("crew"));
 }
+
+/// The next word about the main assistant (spec 49.1).
+async fn main_of(phone: &mut Phone) -> Option<String> {
+    tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            if let ToPhone::MainAssistant { bot_id } = phone.next_any().await {
+                return bot_id.map(|id| id.as_str().to_owned());
+            }
+        }
+    })
+    .await
+    .expect("the main assistant")
+}
+
+#[tokio::test]
+async fn the_phone_learns_which_assistant_is_the_main_one() {
+    let (cloud, t, mut app) = setup().await;
+    let mut phone = connect_phone(&cloud, &mut app).await;
+    let ana = json!({ "name": "Ana", "role": "Keeps my agenda", "instructions": "" });
+    let ana = app.call("bots.create", ana).await.expect("assistant");
+    t.until_state(&ana, BotState::Idle).await;
+
+    // With the list of conversations, and none chosen yet.
+    phone.send(&FromPhone::Chats).await;
+    assert_eq!(main_of(&mut phone).await, None);
+
+    // When the owner chooses one, and when it stops being one.
+    app.call("assistants.setMain", json!({ "botId": ana["id"] }))
+        .await
+        .expect("set main");
+    assert_eq!(main_of(&mut phone).await.as_deref(), ana["id"].as_str());
+    app.call("bots.archive", json!({ "botId": ana["id"] }))
+        .await
+        .expect("archive");
+    assert_eq!(main_of(&mut phone).await, None);
+}

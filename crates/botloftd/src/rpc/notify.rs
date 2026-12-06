@@ -13,6 +13,7 @@ pub(super) fn to_notification(event: &Event) -> Option<String> {
         Event::CrewDeleted(crew) => note(notification::CREW_DELETED, crew),
         Event::CrewOrder(order) => note(notification::CREWS_ORDERED, order),
         Event::CrewFolds(folds) => note(notification::CREWS_FOLDED, folds),
+        Event::MainAssistant(main) => note(notification::ASSISTANTS_MAIN_CHANGED, main),
         Event::BotChanged(bot) => note(notification::BOT_CHANGED, bot),
         Event::BotDeleted(bot) => note(notification::BOT_DELETED, bot),
         Event::FolderRecycled(folder) => note(notification::FOLDER_RECYCLED, folder),

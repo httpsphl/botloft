@@ -335,6 +335,12 @@ export type CrewFolds = { crewIds: Array<CrewId>, };
 export type BotsMoveParams = { botId: BotId, crewId?: CrewId, };
 
 /**
+ * Which assistant is the main one; `null` when the owner chose none. Also
+ * the params of `assistants.setMain`, where `null` takes the choice back.
+ */
+export type MainAssistant = { botId: BotId | null, };
+
+/**
  * A plan of the Maker that was built.
  */
 export type Build = { id: BuildId, 
@@ -2955,7 +2961,7 @@ export type PhoneShortcut = { routineId: RoutineId, name: string, botId: BotId, 
 /**
  * What the computer sends the phone, sealed (spec 28.3).
  */
-export type ToPhone = { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "crew.mark", crew: PhoneCrew, } | { "t": "crews.order", crewIds: Array<CrewId>, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, } | { "t": "sent", clientId: string, ok: boolean, reason?: string, } | { "t": "item", botId: BotId, item: PhoneItem, } | { "t": "live", botId: BotId, text: string, } | { "t": "state", botId: BotId, state: BotState, } | { "t": "line", bot: ChatLine, } | { "t": "read", botId: BotId, upto: number, } | { "t": "home", shortcuts: Array<PhoneShortcut>, today?: DayActivity, } | { "t": "ran", clientId: string, ok: boolean, reason?: string, };
+export type ToPhone = { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "crew.mark", crew: PhoneCrew, } | { "t": "crews.order", crewIds: Array<CrewId>, } | { "t": "assistants.main", botId: BotId | null, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, } | { "t": "sent", clientId: string, ok: boolean, reason?: string, } | { "t": "item", botId: BotId, item: PhoneItem, } | { "t": "live", botId: BotId, text: string, } | { "t": "state", botId: BotId, state: BotState, } | { "t": "line", bot: ChatLine, } | { "t": "read", botId: BotId, upto: number, } | { "t": "home", shortcuts: Array<PhoneShortcut>, today?: DayActivity, } | { "t": "ran", clientId: string, ok: boolean, reason?: string, };
 
 export type PhoneFile = { 
 /**
@@ -4424,6 +4430,8 @@ export interface RpcMethods {
   "crews.folds": { params: undefined; result: CrewFolds };
   "crews.setFolds": { params: CrewFolds; result: CrewFolds };
   "bots.move": { params: BotsMoveParams; result: Bot };
+  "assistants.main": { params: undefined; result: MainAssistant };
+  "assistants.setMain": { params: MainAssistant; result: MainAssistant };
   "bots.setMascot": { params: BotsSetMascotParams; result: Bot };
   "crews.setWear": { params: CrewsSetWearParams; result: Crew };
   "crews.setPaused": { params: CrewsSetPausedParams; result: Crew };
@@ -4634,6 +4642,7 @@ export interface RpcNotifications {
   "version.created": TextVersion;
   "crews.ordered": CrewOrder;
   "crews.folded": CrewFolds;
+  "assistants.mainChanged": MainAssistant;
   "links.changed": Array<CrewLink>;
   "bot.rules": BotRules;
   "bot.desktop": BotDesktop;

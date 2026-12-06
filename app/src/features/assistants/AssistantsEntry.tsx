@@ -8,7 +8,8 @@ import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
 import type { Bot } from "../../lib/protocol.gen";
 import { prefs, usePref } from "../../shell/prefs";
-import { assistantList } from "../../store/assistants";
+import type { AppState } from "../../store/app";
+import { assistantList, isMain } from "../../store/assistants";
 import { useApp } from "../../store/context";
 import { isUnread } from "../../store/seen";
 import { CountBadge } from "../../ui/Badge";
@@ -36,12 +37,10 @@ export function AssistantsEntry() {
   const filter = useStateFilter();
   const bots = useApp(
     useShallow((state) =>
-      assistantList(state).filter((bot) => matchesFilter(filter, bot, isUnread(state, bot.id))),
+      listed(state).filter((bot) => matchesFilter(filter, bot, isUnread(state, bot.id))),
     ),
   );
-  const unread = useApp(
-    (state) => assistantList(state).filter((bot) => isUnread(state, bot.id)).length,
-  );
+  const unread = useApp((state) => listed(state).filter((bot) => isUnread(state, bot.id)).length);
   const selected = useApp((state) => state.page === "assistants");
   const openPage = useApp((state) => state.openPage);
   const openBotId = useApp((state) => state.selectedBotId);
@@ -113,6 +112,11 @@ export function AssistantsEntry() {
         createPortal(<BotDialog crewId={null} onClose={() => setCreating(false)} />, document.body)}
     </li>
   );
+}
+
+/** The assistants of the section: the main one has its own line on top (spec 49.1). */
+function listed(state: AppState): Bot[] {
+  return assistantList(state).filter((bot) => !isMain(state, bot));
 }
 
 function AssistantRow({ bot }: { bot: Bot }) {

@@ -1,6 +1,6 @@
 // The list of conversations (spec 28.12), arranged and drawn as the
-// computer's sidebar (spec 15.1): the Maker first, the assistants together
-// (spec 46.7), then each crew in the owner's order with its mark (its logo,
+// computer's sidebar (spec 15.1): the main assistant on top (spec 49.1),
+// the Maker, the assistants together (spec 46.7), then each crew in the owner's order with its mark (its logo,
 // or its initial in its color, spec 43.6) and its agents in the order they
 // were made. Chips at the top narrow it to one crew, or the assistants.
 
@@ -111,6 +111,7 @@ export function ChatsList({
   seen,
   marks,
   order,
+  main,
   crew,
   open,
 }: {
@@ -119,6 +120,8 @@ export function ChatsList({
   seen: Record<string, number>;
   marks: Record<string, PhoneCrew>;
   order: readonly string[];
+  /** The main assistant's id, or `null` with none. */
+  main: string | null;
   crew: string | null;
   open(botId: string): void;
 }) {
@@ -140,7 +143,13 @@ export function ChatsList({
   }
   const lines = withAssistants(chats, marks, t.assistants.title);
   const shown = crew === null ? lines : lines.filter((line) => line.crew === crew);
-  const { maker, groups } = arranged(shown, marks, order);
+  // The main assistant has its own line on top, as on the computer.
+  const first = shown.filter((line) => line.botId === main);
+  const { maker, groups } = arranged(
+    shown.filter((line) => line.botId !== main),
+    marks,
+    order,
+  );
   const headings = crew === null && groups.length > 1;
   const row = (line: ChatLine) => (
     <li key={line.botId}>
@@ -149,12 +158,14 @@ export function ChatsList({
         unread={isUnread(line, seen)}
         failed={failureOf(line, seen)?.routine ?? null}
         open={() => open(line.botId)}
-        showCrew={!headings && crew === null && maker.length === 0}
+        showCrew={!headings && crew === null && maker.length === 0 && first.length === 0}
+        main={line.botId === main}
       />
     </li>
   );
   return (
     <div className="flex flex-col">
+      {first.length > 0 && <ul className="mb-2">{first.map(row)}</ul>}
       {maker.length > 0 && <ul className="mb-2">{maker.map(row)}</ul>}
       {groups.map((group) => {
         const unread = group.lines.filter((line) => isUnread(line, seen)).length;

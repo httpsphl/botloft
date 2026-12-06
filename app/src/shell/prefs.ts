@@ -60,6 +60,8 @@ export const prefs = {
   showMaker: pref<boolean>("botloft.showMaker", true, ON_OFF),
   /** The assistants' section of the list is folded (spec 46.5). */
   assistantsFolded: pref<boolean>("botloft.assistantsFolded", false, ON_OFF),
+  /** The owner put away the home's invitation to choose a main assistant (spec 49.1). */
+  mainInviteHidden: pref<boolean>("botloft.mainInviteHidden", false, ON_OFF),
   /** The crews and bots show on the left; off, only the selection does. */
   sidebar: pref<boolean>("botloft.sidebar", true, ON_OFF),
   /** No motion in the window, whatever Windows says. */

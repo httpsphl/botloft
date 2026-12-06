@@ -21,6 +21,7 @@ import { CountBadge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { ContextMenu, menuPoint, type Point } from "../../ui/ContextMenu";
 import { AssistantsEntry } from "../assistants/AssistantsEntry";
+import { MainEntry } from "../assistants/MainEntry";
 import { CrewDialog } from "./CrewDialog";
 import { CrewMark } from "./CrewMark";
 import { useCrewActions } from "./crewActions";
@@ -86,6 +87,7 @@ export function Sidebar() {
         </div>
         {(crews.length > 0 || assistants) && <StateFilters />}
         <ul ref={list} className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+          <MainEntry />
           <MakerEntry />
           <AssistantsEntry />
           {crews.map((crew) => (

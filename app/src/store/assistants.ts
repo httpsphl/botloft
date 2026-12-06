@@ -25,6 +25,20 @@ export function assistantList(state: AppState): Bot[] {
     .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
 }
 
+/**
+ * The main assistant (spec 49.1): the one the owner chose, while it is
+ * still an active assistant.
+ */
+export function mainAssistant(state: AppState): Bot | undefined {
+  const bot = state.mainAssistantId ? state.bots[state.mainAssistantId] : undefined;
+  return bot && bot.archivedAt === null && isSolo(state.crews[bot.crewId]) ? bot : undefined;
+}
+
+/** Whether `bot` is the main assistant. */
+export function isMain(state: AppState, bot: Pick<Bot, "id">): boolean {
+  return mainAssistant(state)?.id === bot.id;
+}
+
 /** The assistants' hidden crews, oldest first. */
 export function soloCrews(state: AppState): Crew[] {
   return Object.values(state.crews)

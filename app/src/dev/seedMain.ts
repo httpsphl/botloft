@@ -1,0 +1,14 @@
+// Dev only: the preview's main assistant (spec 49.1), so the home, the list
+// and its chat show as they do for an owner who chose one.
+
+import type { FakeBotloft } from "../lib/fake";
+
+export function seedMain(fake: FakeBotloft): void {
+  void fake
+    .call("bots.create", {
+      name: "Nina",
+      role: "My day, my bills and my reminders",
+      instructions: "",
+    })
+    .then((bot) => fake.call("assistants.setMain", { botId: bot.id }));
+}

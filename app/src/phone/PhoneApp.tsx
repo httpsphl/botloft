@@ -193,6 +193,7 @@ function PhoneScreens({
           seen={state.seen}
           marks={state.marks}
           order={state.crewOrder}
+          main={state.mainBotId}
           crew={crew}
           open={(botId) => void api.openChat(botId)}
         />

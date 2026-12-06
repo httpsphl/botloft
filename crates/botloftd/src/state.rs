@@ -43,6 +43,8 @@ pub enum Event {
     CrewOrder(CrewOrder),
     /// The owner folded or opened crews in the sidebar (spec 15.1).
     CrewFolds(CrewFolds),
+    /// The owner chose another main assistant, or none (spec 49.1).
+    MainAssistant(botloft_core::protocol::MainAssistant),
     BotChanged(Bot),
     BotDeleted(BotDeleted),
     FolderRecycled(FolderRecycled),

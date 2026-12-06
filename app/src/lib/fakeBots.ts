@@ -13,6 +13,7 @@ import {
   soloCrew,
 } from "./fakeAssistants";
 import { purgeBot } from "./fakeDelete";
+import { leftMain } from "./fakeMainAssistant";
 import type { MascotMethods } from "./fakeMascot";
 import { checkName, conflict, invalid, notFound } from "./fakeRules";
 import { logoColorFor } from "./logoColors";
@@ -243,6 +244,7 @@ export function botHandlers(fake: FakeBotloft): Pick<Handlers, BotMethods> {
         bot.archivedAt = fake.now;
         bot.state = "archived";
         fake.changedBot(bot);
+        leftMain(fake, botId);
         // An archived chief leaves its crew without one, its summary off.
         const crew = fake.crews.get(bot.crewId);
         if (crew?.leadBotId === botId) {
@@ -278,6 +280,7 @@ export function botHandlers(fake: FakeBotloft): Pick<Handlers, BotMethods> {
         fake.changedCrew(crew);
       }
       const deleted = { botId, crewId: bot.crewId };
+      leftMain(fake, botId);
       fake.emit({ name: "bot.deleted", params: deleted });
       if (crew?.system === SOLO) {
         // An assistant's crew goes with it (spec 46.3).

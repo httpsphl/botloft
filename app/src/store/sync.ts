@@ -74,6 +74,12 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
       // An older daemon keeps no folds: this computer's stay.
       () => {},
     );
+    // Which assistant is the main one (spec 49.1).
+    api.call("assistants.main").then(
+      (main) => alive && store.setState({ mainAssistantId: main.botId }),
+      // An older daemon has none.
+      () => {},
+    );
     const crews = api.call("crews.list").then((list) => {
       if (alive) {
         store.setState({ crews: Object.fromEntries(list.map((crew) => [crew.id, crew])) });

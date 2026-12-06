@@ -36,6 +36,26 @@ export const assistants = {
     roles: "Start from a role in the Agency",
     rolesBody: "Each one becomes an assistant of yours, with its own chat and folder.",
   },
+  /** The one assistant the app opens on (spec 49.1). */
+  main: {
+    badge: "Main",
+    hint: "Your main assistant: it stays at the top of the list and on Home",
+    make: "Make it my main assistant",
+    unmake: "No longer my main assistant",
+    failed: "Could not change your main assistant",
+    /** The home's part with it. */
+    home: "Your main assistant",
+    open: (name: string) => `Open the chat with ${name}`,
+    /** Under its name while it has no message yet. */
+    idle: "No messages yet. Tell it what you need.",
+    invite: {
+      title: "Choose your main assistant",
+      body: "The one you talk to most. It stays at the top of the list and here on Home, one click away.",
+      pick: (name: string) => `Make ${name} my main assistant`,
+      create: "Create my assistant",
+      later: "Not now",
+    },
+  },
   /** The Agency's card once a role became an assistant. */
   joined: (name: string) => `${name} is your assistant now`,
   archived: (when: string) => `Assistant · archived ${when}`,

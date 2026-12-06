@@ -23,6 +23,7 @@ import { seedHands } from "./seedHands";
 import { seedKeys } from "./seedKeys";
 import { seedLinks } from "./seedLinks";
 import { seedLongReply } from "./seedLongReply";
+import { seedMain } from "./seedMain";
 import { seedMaker } from "./seedMaker";
 import { seedMedia } from "./seedMedia";
 import { activeTab, drawPage } from "./seedPage";
@@ -183,4 +184,5 @@ function seed(fake: FakeBotloft): void {
   fake.setBotState(watcher.id, "offline");
   seedChief(fake);
   seedLinks(fake, { research: research.id, ops: ops.id, scout: scout.id });
+  seedMain(fake);
 }

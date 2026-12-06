@@ -79,6 +79,7 @@ mod keys;
 mod lesson;
 mod limits;
 mod logins;
+mod main_assistant;
 mod mascot;
 mod mcp;
 mod mcp_claude;
@@ -133,6 +134,7 @@ pub use keys::*;
 pub use lesson::*;
 pub use limits::*;
 pub use logins::*;
+pub use main_assistant::*;
 pub use mascot::*;
 pub use mcp::*;
 pub use mcp_claude::*;
@@ -252,6 +254,9 @@ pub mod method {
     pub const BOTS_RESTART: &str = "bots.restart";
     /// Into another crew, or to the assistants (spec 46.8).
     pub const BOTS_MOVE: &str = "bots.move";
+    /// The one assistant the app and the phone open on (spec 49.1).
+    pub const ASSISTANTS_MAIN: &str = "assistants.main";
+    pub const ASSISTANTS_SET_MAIN: &str = "assistants.setMain";
     pub const CHAT_HISTORY: &str = "chat.history";
     /// The conversations of an agent (spec 40.5).
     pub const CONVERSATIONS_LIST: &str = "conversations.list";
@@ -408,6 +413,8 @@ pub mod notification {
     pub const CREWS_ORDERED: &str = "crews.ordered";
     /// The owner folded or opened crews in the sidebar (spec 15.1).
     pub const CREWS_FOLDED: &str = "crews.folded";
+    /// The owner chose another main assistant, or none (spec 49.1).
+    pub const ASSISTANTS_MAIN_CHANGED: &str = "assistants.mainChanged";
     pub const BOT_CHANGED: &str = "bot.changed";
     pub const BOT_DELETED: &str = "bot.deleted";
     pub const FOLDER_RECYCLED: &str = "folder.recycled";

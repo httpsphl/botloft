@@ -39,6 +39,7 @@ pub mod keys;
 pub mod lead;
 pub mod limits;
 pub mod links;
+pub mod main_assistant;
 pub mod maker;
 pub mod mascot;
 pub mod mcp;

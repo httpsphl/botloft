@@ -384,6 +384,10 @@ pub enum ToPhone {
     /// when the owner arranges them again.
     #[serde(rename = "crews.order")]
     CrewOrder { crew_ids: Vec<CrewId> },
+    /// Which assistant is the main one (spec 49.1), after the order and
+    /// when the owner chooses another; `null` for none.
+    #[serde(rename = "assistants.main")]
+    MainAssistant { bot_id: Option<BotId> },
     /// A part of a page of history, oldest first; `done` on the last part,
     /// `more` when there are older pages.
     #[serde(rename = "history")]

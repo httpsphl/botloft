@@ -211,7 +211,10 @@ impl Phone {
             let message = self.next_any().await;
             if !matches!(
                 message,
-                ToPhone::Line { .. } | ToPhone::CrewMark { .. } | ToPhone::CrewOrder { .. }
+                ToPhone::Line { .. }
+                    | ToPhone::CrewMark { .. }
+                    | ToPhone::CrewOrder { .. }
+                    | ToPhone::MainAssistant { .. }
             ) {
                 return message;
             }
@@ -262,6 +265,7 @@ impl Phone {
                                 ToPhone::Line { .. }
                                     | ToPhone::CrewMark { .. }
                                     | ToPhone::CrewOrder { .. }
+                                    | ToPhone::MainAssistant { .. }
                             ),
                             "unexpected message: {message:?}"
                         );

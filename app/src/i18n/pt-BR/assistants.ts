@@ -31,6 +31,23 @@ export const assistants: Messages["assistants"] = {
     roles: "Comece por um papel da Agência",
     rolesBody: "Cada um vira um assistente seu, com chat e pasta próprios.",
   },
+  main: {
+    badge: "Principal",
+    hint: "Seu assistente principal: fica no alto da lista e no Início",
+    make: "Tornar meu assistente principal",
+    unmake: "Deixar de ser o principal",
+    failed: "Não foi possível mudar o assistente principal",
+    home: "Seu assistente principal",
+    open: (name) => `Abrir a conversa com ${name}`,
+    idle: "Nenhuma mensagem ainda. Diga do que você precisa.",
+    invite: {
+      title: "Escolha o seu assistente principal",
+      body: "Aquele com quem você mais fala. Ele fica no alto da lista e aqui no Início, a um clique.",
+      pick: (name) => `Tornar ${name} meu assistente principal`,
+      create: "Criar meu assistente",
+      later: "Agora não",
+    },
+  },
   joined: (name) => `${name} agora é seu assistente`,
   archived: (when) => `Assistente · arquivado ${when}`,
 };

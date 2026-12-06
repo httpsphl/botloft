@@ -3,6 +3,7 @@
 // when it leads the crew, the time of its last activity, its state and its
 // last words, and a dot for a reply not seen.
 
+import { MainBadge } from "../features/assistants/MainBadge";
 import { BotStateBadge } from "../features/bots/BotStateBadge";
 import { ChiefBadge } from "../features/bots/ChiefBadge";
 import { DOCUMENT_TOOL } from "../features/documents/kinds";
@@ -21,6 +22,7 @@ export function ChatRow({
   failed,
   open,
   showCrew,
+  main = false,
 }: {
   line: ChatLine;
   unread: boolean;
@@ -28,6 +30,8 @@ export function ChatRow({
   failed: string | null;
   open(): void;
   showCrew: boolean;
+  /** The owner's main assistant (spec 49.1). */
+  main?: boolean;
 }) {
   const words = useT();
   const t = words.phone;
@@ -53,6 +57,7 @@ export function ChatRow({
               {line.name}
             </span>
             {line.chief && <ChiefBadge crew={{ name: line.crew }} compact />}
+            {main && <MainBadge compact />}
             {showCrew && (
               <span className="truncate text-muted text-xs">{t.chats.inCrew(line.crew)}</span>
             )}
