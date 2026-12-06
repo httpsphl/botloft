@@ -248,6 +248,30 @@ impl Store {
         )?;
         with_attachments(&self.conn, rows.collect::<rusqlite::Result<_>>()?)
     }
+
+    /// Rewrites the stored path of every attachment `fit` changes, as when a
+    /// backup from another system brings file names this one refuses (spec
+    /// 14.2). Returns how many changed.
+    pub fn fit_attachment_paths(&self, fit: impl Fn(&str) -> Option<String>) -> Result<usize> {
+        let tx = self.conn.unchecked_transaction()?;
+        let rows: Vec<(String, String)> = {
+            let mut stmt = tx.prepare("SELECT id, path FROM attachments")?;
+            let rows = stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+            rows.collect::<rusqlite::Result<_>>()?
+        };
+        let mut changed = 0;
+        for (id, path) in rows {
+            if let Some(fitted) = fit(&path).filter(|fitted| *fitted != path) {
+                tx.execute(
+                    "UPDATE attachments SET path = ?2 WHERE id = ?1",
+                    params![id, fitted],
+                )?;
+                changed += 1;
+            }
+        }
+        tx.commit()?;
+        Ok(changed)
+    }
 }
 
 #[cfg(test)]

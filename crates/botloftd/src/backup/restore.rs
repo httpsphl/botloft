@@ -12,6 +12,7 @@ use botloft_core::protocol::BackupManifest;
 use tracing::{info, warn};
 use zip::ZipArchive;
 
+use super::fit_names::{fit_path, fit_stored};
 use super::seal::{Lock, SealError, open_with};
 use super::{DATABASE_ENTRY, MANIFEST_ENTRY, WORKSPACES_ENTRY};
 use crate::paths::Paths;
@@ -118,7 +119,9 @@ pub fn apply_pending(paths: &Paths, stamp: &str) -> io::Result<Option<PathBuf>> 
     fs::remove_file(dir.join(READY))?;
     let unpacked = dir.join(UNPACKED);
     let _ = fs::remove_dir_all(&unpacked);
-    unpack(&dir.join(STAGED), &unpacked)?;
+    if unpack(&dir.join(STAGED), &unpacked)? {
+        fit_attachments(&unpacked.join(DATABASE_ENTRY))?;
+    }
 
     let aside = paths.home.join("before-restore").join(stamp);
     fs::create_dir_all(&aside)?;
@@ -144,7 +147,13 @@ pub fn apply_pending(paths: &Paths, stamp: &str) -> io::Result<Option<PathBuf>> 
     } else {
         fs::create_dir_all(root)?;
     }
-    fs::rename(unpacked.join(DATABASE_ENTRY), &db)?;
+    // With the files of a database opened to fit names, if it left them.
+    for suffix in ["", "-wal", "-shm"] {
+        let file = unpacked.join(format!("{DATABASE_ENTRY}{suffix}"));
+        if file.exists() {
+            fs::rename(file, format!("{}{suffix}", db.display()))?;
+        }
+    }
     if let Err(err) = fs::remove_dir_all(&dir) {
         warn!("could not clean up after restoring: {err}");
     }
@@ -152,15 +161,23 @@ pub fn apply_pending(paths: &Paths, stamp: &str) -> io::Result<Option<PathBuf>> 
 }
 
 /// Every entry of the archive under `to`, refusing any that would land
-/// outside it.
-fn unpack(archive: &Path, to: &Path) -> io::Result<()> {
+/// outside it. A name this system refuses, from a backup made on another,
+/// gets one it takes; returns whether any did.
+fn unpack(archive: &Path, to: &Path) -> io::Result<bool> {
     let mut zip = ZipArchive::new(File::open(archive)?).map_err(other)?;
+    let mut renamed = false;
     for index in 0..zip.len() {
         let mut entry = zip.by_index(index).map_err(other)?;
         let Some(relative) = entry.enclosed_name() else {
             return Err(other("the backup has a file outside its folders"));
         };
-        let target = to.join(relative);
+        let fitted = fit_path(&relative);
+        renamed |= fitted != relative;
+        let mut target = to.join(fitted);
+        if renamed && !entry.is_dir() && target.exists() {
+            // Two names on the other system became one here.
+            target = free(&target);
+        }
         if entry.is_dir() {
             fs::create_dir_all(&target)?;
             continue;
@@ -170,6 +187,28 @@ fn unpack(archive: &Path, to: &Path) -> io::Result<()> {
         }
         io::copy(&mut entry, &mut BufWriter::new(File::create(&target)?))?;
     }
+    Ok(renamed)
+}
+
+/// `path` with ` (2)`, ` (3)`... before its extension, the first free one.
+fn free(path: &Path) -> PathBuf {
+    let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+    let extension = path
+        .extension()
+        .map(|extension| format!(".{}", extension.to_string_lossy()))
+        .unwrap_or_default();
+    (2u32..)
+        .map(|n| path.with_file_name(format!("{stem} ({n}){extension}")))
+        .find(|candidate| !candidate.exists())
+        .unwrap_or_else(|| path.to_path_buf())
+}
+
+/// The chat's attachments point at their files by the names `unpack` gave.
+fn fit_attachments(db: &Path) -> io::Result<()> {
+    let store = botloft_store::Store::open(db).map_err(other)?;
+    let changed = store.fit_attachment_paths(fit_stored).map_err(other)?;
+    drop(store);
+    info!(changed, "file names from another system were fitted");
     Ok(())
 }
 
