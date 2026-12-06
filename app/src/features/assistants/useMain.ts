@@ -37,7 +37,15 @@ export function useCreateMain(): () => Promise<boolean> {
     attempt(words.main.failed, async () => {
       const { names, role, instructions } = words.welcome;
       const name = names.find((each) => !taken.includes(each)) ?? names[0] ?? words.place;
-      const bot = await api.call("bots.create", { name, role, instructions });
+      // On Opus at medium, as the one Botloft makes (spec 49.1).
+      const made = await api.call("bots.create", {
+        name,
+        role,
+        instructions,
+        agent: "claude",
+        model: "opus",
+      });
+      const bot = await api.call("bots.setEffort", { botId: made.id, effort: "medium" });
       putBot(bot);
       put((await api.call("assistants.setMain", { botId: bot.id })).botId);
       selectBot(bot.id);

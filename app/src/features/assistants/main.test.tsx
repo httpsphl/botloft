@@ -181,6 +181,10 @@ describe("the main assistant (spec 49.1)", () => {
     await screen.findByRole("heading", { level: 1, name: "Juno" });
     const juno = [...fake.bots.values()].find((bot) => bot.name === "Juno");
     expect(fake.mainAssistantId).toBe(juno?.id);
+    // On Opus at medium, as the one Botloft makes.
+    expect(juno?.agent).toBe("claude");
+    expect(juno?.model).toBe("opus");
+    expect(juno?.effort).toBe("medium");
     // Its chat says so beside its state.
     const header = screen.getByRole("heading", { level: 1, name: "Juno" }).closest("header");
     expect(within(header as HTMLElement).getByTitle(/^Your main assistant/)).toBeTruthy();

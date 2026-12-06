@@ -201,6 +201,10 @@ fn run(paths: Paths, config: Config, config_path: PathBuf, scheduled: bool) -> a
     if let Err(err) = botloftd::service::first_assistant::ensure(&daemon) {
         warn!("could not make the main assistant: {err}");
     }
+    // One from an older version runs on Opus at medium, once.
+    if let Err(err) = botloftd::service::first_assistant::opus_once(&daemon) {
+        warn!("could not give the main assistant its model: {err}");
+    }
     // Bots from before spec 44 get the shape of their toy.
     match botloftd::mascot::give_shapes(&daemon.store()) {
         Ok(0) => {}

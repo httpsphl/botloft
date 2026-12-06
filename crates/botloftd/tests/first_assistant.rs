@@ -40,6 +40,10 @@ async fn botloft_makes_the_main_assistant_once_with_its_welcome() {
     assert_eq!(bot["role"], "Helps me with my day");
     // It comes as Botloft's white spark, the look the Maker has.
     assert_eq!(bot["color"], "#FFFFFF");
+    // On Opus at medium, the owner's choice.
+    assert_eq!(bot["agent"], "claude");
+    assert_eq!(bot["model"], "opus");
+    assert_eq!(bot["effort"], "medium");
     // It opens on its welcome, where the owner names it (spec 49.2).
     let chat = app
         .call("chat.history", json!({ "botId": main }))
@@ -99,6 +103,44 @@ async fn an_owner_who_chose_theirs_gets_no_other() {
     assert_eq!(first_assistant::ensure(&t.daemon).expect("ensure"), None);
     assert_eq!(main_of(&mut app).await, ana["id"]);
     assert_eq!(bots(&mut app).await.len(), 1);
+}
+
+#[tokio::test]
+async fn a_main_assistant_from_before_gets_opus_at_medium_once() {
+    let t = TestDaemon::start().await;
+    let mut app = t.session().await;
+    let new = json!({ "name": "Ana", "role": "Helps me", "instructions": "", "agent": "claude" });
+    let ana = app.call("bots.create", new).await.expect("assistant");
+    assert_eq!(ana["model"], "default");
+    app.call("assistants.setMain", json!({ "botId": ana["id"] }))
+        .await
+        .expect("set main");
+
+    assert!(first_assistant::opus_once(&t.daemon).expect("once"));
+    let bot = named(&mut app, &ana["id"]).await;
+    assert_eq!(bot["model"], "opus");
+    assert_eq!(bot["effort"], "medium");
+
+    // Only once: what the owner picks afterwards stays.
+    let back = json!({ "botId": ana["id"], "model": "default" });
+    app.call("bots.setModel", back).await.expect("model");
+    let back = json!({ "botId": ana["id"], "effort": "default" });
+    app.call("bots.setEffort", back).await.expect("effort");
+    assert!(!first_assistant::opus_once(&t.daemon).expect("twice"));
+    assert_eq!(named(&mut app, &ana["id"]).await["model"], "default");
+}
+
+#[tokio::test]
+async fn a_model_the_owner_picked_for_the_main_assistant_stays() {
+    let t = TestDaemon::start().await;
+    let mut app = t.session().await;
+    let new = json!({ "name": "Ana", "role": "Helps me", "instructions": "", "agent": "claude", "model": "sonnet" });
+    let ana = app.call("bots.create", new).await.expect("assistant");
+    app.call("assistants.setMain", json!({ "botId": ana["id"] }))
+        .await
+        .expect("set main");
+    assert!(!first_assistant::opus_once(&t.daemon).expect("once"));
+    assert_eq!(named(&mut app, &ana["id"]).await["model"], "sonnet");
 }
 
 #[tokio::test]
