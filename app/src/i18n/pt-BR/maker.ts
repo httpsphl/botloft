@@ -10,6 +10,7 @@ export const maker: Messages["maker"] = {
   startHereHint: "Conte a ele sobre o seu trabalho, e ele monta as equipes para você.",
   card: {
     title: (title) => `O Criador quer montar: ${title}`,
+    titleBy: (name, title) => `${name} quer montar: ${title}`,
     why: "Por quê",
     newCrew: "Equipe nova",
     include: (name) => `Incluir ${name}`,
@@ -49,8 +50,8 @@ export const maker: Messages["maker"] = {
     turnOn: "Ligar",
     build: "Montar",
     decline: "Agora não",
-    noteLabel: "O que dizer ao Criador se você recusar",
-    notePlaceholder: "Se recusar, diga ao Criador o porquê (opcional)",
+    noteLabel: "O que dizer se você recusar",
+    notePlaceholder: "Se recusar, diga o porquê (opcional)",
     buildFailed: "Não foi possível montar o plano",
     declineFailed: "Não foi possível enviar a resposta",
     built: (title) => `Você montou: ${title}`,
@@ -59,7 +60,7 @@ export const maker: Messages["maker"] = {
     expired: (title) => `${title} não foi respondido a tempo`,
     open: "Abrir",
     undo: "Desfazer",
-    undoTitle: "Desfazer o que o Criador montou?",
+    undoTitle: "Desfazer o que foi montado?",
     undoBody: (count) =>
       count === 1
         ? "A equipe vai para o arquivo com os agentes e as rotinas dela. Você a traz de volta em Configurações > Arquivados."

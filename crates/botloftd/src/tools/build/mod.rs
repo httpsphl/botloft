@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 use self::plan::Plan;
 use super::calls::{explain, parse, tool_result};
 use crate::approvals::{self, Answer};
-use crate::service::{ApiError, ApiResult, maker};
+use crate::service::{ApiError, ApiResult, main_assistant, maker};
 use crate::state::Daemon;
 
 pub const BUILD: &str = "build";
@@ -41,8 +41,13 @@ async fn run(
     generation: u64,
     arguments: Value,
 ) -> Result<Value, String> {
-    if !maker::is_maker(&daemon.store(), bot).map_err(explain)? {
-        return Err("only the Maker builds crews; the owner asks the Maker for one".to_owned());
+    let is_maker = maker::is_maker(&daemon.store(), bot).map_err(explain)?;
+    if !is_maker && !main_assistant::is_main(&daemon.store(), bot).map_err(explain)? {
+        return Err(
+            "only the Maker and the owner's main assistant build crews; the owner asks one \
+             of them"
+                .to_owned(),
+        );
     }
     let mut plan: Plan = parse(arguments)?;
     plan::resolve(daemon, &mut plan)?;
@@ -53,7 +58,9 @@ async fn run(
         );
     }
     // Archiving and deleting always ask (spec 36.4).
-    if daemon.settings.get().maker_builds_without_asking && !existing::takes_away(&plan) {
+    // Only the Maker: the main assistant always shows its plan first.
+    if is_maker && daemon.settings.get().maker_builds_without_asking && !existing::takes_away(&plan)
+    {
         let (_, report) = apply::build(daemon, bot, None, &plan)?;
         return Ok(built(
             report,

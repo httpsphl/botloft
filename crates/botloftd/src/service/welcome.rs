@@ -93,7 +93,7 @@ pub fn meet(daemon: &Daemon, params: MeetParams) -> ApiResult<Bot> {
 }
 
 /// Whether the welcome still waits: it is the newest thing in the chat.
-fn open(store: &Store, bot: &BotId) -> ApiResult<bool> {
+pub(crate) fn open(store: &Store, bot: &BotId) -> ApiResult<bool> {
     let newest = store.chat_history(bot, None, 1)?;
     Ok(newest.first().is_some_and(|item| {
         matches!(&item.body, ChatBody::Notice(notice) if notice.code == Some(NoticeCode::Welcome))

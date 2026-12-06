@@ -129,6 +129,8 @@ pub(super) fn launch_spec(
     crate::agent_keys::write_rules(&workspace, &keys)?;
     // The sites its browser is signed in to (spec 35.3).
     crate::logins::write_rules(daemon, &bot.id, &workspace)?;
+    // What only the main assistant may do (spec 49.8).
+    crate::service::main_rules::write_rules(daemon, &bot.id, &workspace)?;
     let token = secrets::random_token()?;
     let (session, resumed) = match session {
         Some(session) => (session.to_owned(), true),

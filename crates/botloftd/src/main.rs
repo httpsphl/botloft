@@ -197,6 +197,10 @@ fn run(paths: Paths, config: Config, config_path: PathBuf, scheduled: bool) -> a
     if let Err(err) = botloftd::service::maker::ensure(&daemon) {
         warn!("could not make the Maker: {err}");
     }
+    // The owner's main assistant is there from the first start (spec 49.1).
+    if let Err(err) = botloftd::service::first_assistant::ensure(&daemon) {
+        warn!("could not make the main assistant: {err}");
+    }
     // Bots from before spec 44 get the shape of their toy.
     match botloftd::mascot::give_shapes(&daemon.store()) {
         Ok(0) => {}

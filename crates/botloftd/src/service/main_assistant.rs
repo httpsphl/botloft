@@ -2,7 +2,7 @@
 //! the app and the phone open on. Only an active assistant can be it, and it
 //! stops being it when it is archived, deleted or moved into a crew.
 
-use botloft_core::ids::BotId;
+use botloft_core::ids::{BotId, CrewId};
 use botloft_core::protocol::MainAssistant;
 use botloft_store::Store;
 use tracing::info;
@@ -30,6 +30,7 @@ pub fn set_main(daemon: &Daemon, params: MainAssistant) -> ApiResult<MainAssista
             )));
         }
     }
+    let before = current(&store)?;
     store.set_main_assistant(params.bot_id.as_ref())?;
     drop(store);
     info!(set = params.bot_id.is_some(), "the main assistant changed");
@@ -37,6 +38,12 @@ pub fn set_main(daemon: &Daemon, params: MainAssistant) -> ApiResult<MainAssista
     if let Some(bot) = &params.bot_id {
         // One that never talked opens with its welcome (spec 49.2).
         super::welcome::greet(daemon, bot);
+    }
+    // What only the main one may do is in its rules (spec 49.8).
+    if before != params.bot_id {
+        for bot in before.iter().chain(&params.bot_id) {
+            super::main_rules::refresh(daemon, bot);
+        }
     }
     Ok(params)
 }
@@ -57,6 +64,22 @@ pub(crate) fn left(daemon: &Daemon, store: &Store, bot: &BotId) {
         return;
     }
     daemon.emit(Event::MainAssistant(MainAssistant { bot_id: None }));
+}
+
+/// Whether `bot` is the main assistant.
+pub(crate) fn is_main(store: &Store, bot: &BotId) -> ApiResult<bool> {
+    Ok(current(store)?.as_ref() == Some(bot))
+}
+
+/// Whether `bot` reaches `crew` with no link, to talk and for its files:
+/// it is the main assistant (spec 49.8) and the crew is one of the
+/// owner's or another assistant's. Never the Maker's.
+pub(crate) fn reaches(store: &Store, bot: &BotId, crew: &CrewId) -> ApiResult<bool> {
+    if !is_main(store, bot)? {
+        return Ok(false);
+    }
+    let crew = crews::find(store, crew)?;
+    Ok(crew.system.is_none() || crew.is_solo())
 }
 
 /// The main assistant, if the one chosen is still an active assistant.

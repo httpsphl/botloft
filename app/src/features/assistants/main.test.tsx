@@ -83,6 +83,24 @@ describe("the main assistant (spec 49.1)", () => {
     expect(within(page).getByRole("button", { name: "Make Ana my main assistant" })).toBeTruthy();
   });
 
+  test("with nothing else yet, the app opens on the main assistant", async () => {
+    // As Botloft makes it at its first start: no crew, no other assistant.
+    const fake = new FakeBotloft();
+    const juno = await fake.call("bots.create", { name: "Juno", role: "", instructions: "" });
+    await setMain(fake, juno);
+    renderApp(fake);
+    await screen.findByRole("heading", { level: 1, name: "Juno" });
+    expect(screen.getByText("What would you like to call me?")).toBeTruthy();
+  });
+
+  test("with a crew, it opens on the home as always", async () => {
+    const { fake, ana } = await withAna();
+    await setMain(fake, ana);
+    renderApp(fake);
+    await mainPart();
+    expect(screen.queryByRole("heading", { level: 1, name: "Ana" })).toBeNull();
+  });
+
   test("an assistant created from the invitation is the main one", async () => {
     const fake = new FakeBotloft();
     fake.addCrew("Site");

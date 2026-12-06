@@ -24,6 +24,7 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
             let params: botloft_core::protocol::LocaleParams = parse(params)?;
             daemon.desktop.set_locale(&params.locale);
             crate::service::maker::localize(daemon, &params.locale);
+            crate::service::first_assistant::localize(daemon, &params.locale);
             Ok(Value::Null)
         }
         // Asks for a new check and answers at once; the app polls the result.

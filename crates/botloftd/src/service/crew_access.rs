@@ -158,6 +158,20 @@ pub(crate) fn reaches(
     target: Option<&BotId>,
     need: Need,
 ) -> ApiResult<bool> {
+    // The main assistant reaches them all (spec 49.8).
+    Ok(super::main_assistant::reaches(store, bot, crew)?
+        || let_in(daemon, store, bot, crew, target, need)?)
+}
+
+/// As [`reaches`], only by what the owner let this bot in to.
+fn let_in(
+    daemon: &Daemon,
+    store: &Store,
+    bot: &BotId,
+    crew: &CrewId,
+    target: Option<&BotId>,
+    need: Need,
+) -> ApiResult<bool> {
     if daemon.crew_access.covers(bot, crew, target, need) {
         return Ok(true);
     }
@@ -188,7 +202,8 @@ pub(crate) const ANSWER_WINDOW_MS: i64 = 24 * 60 * 60 * 1000;
 /// Whether `from` may send to `to`, a bot of another crew: `from` was let
 /// in, `to` was let in to `from`, or `to` wrote to `from` in the last day
 /// and this is the answer. Bots talk in turns, so the answer usually comes
-/// after the turn that was let in has ended.
+/// after the turn that was let in has ended. That the main assistant
+/// reaches everyone (spec 49.8) opens no way to it: the others answer it.
 pub(crate) fn may_talk(
     daemon: &Daemon,
     store: &Store,
@@ -203,7 +218,7 @@ pub(crate) fn may_talk(
         &to.crew_id,
         Some(&to.id),
         Need::Talk,
-    )? || reaches(
+    )? || let_in(
         daemon,
         store,
         &to.id,
@@ -236,66 +251,5 @@ pub(crate) fn other_crew(store: &Store, own: &CrewId, name: &str) -> ApiResult<C
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_crew_reach_covers_its_bots_and_a_bot_reach_only_that_bot() {
-        let (crew, other) = (CrewId::generate(), CrewId::generate());
-        let (writer, editor) = (BotId::generate(), BotId::generate());
-        let talk = AccessKinds {
-            talk: true,
-            ..AccessKinds::default()
-        };
-        let whole = Reach {
-            to: LinkEnd::Crew {
-                crew_id: crew.clone(),
-            },
-            kinds: talk,
-        };
-        assert!(whole.covers(&crew, Some(&writer), Need::Talk));
-        assert!(whole.covers(&crew, None, Need::Talk));
-        assert!(!whole.covers(&other, Some(&writer), Need::Talk));
-        assert!(!whole.covers(&crew, Some(&writer), Need::Read));
-        let one = Reach {
-            to: LinkEnd::Bot {
-                bot_id: writer.clone(),
-            },
-            kinds: AccessKinds {
-                edit: true,
-                ..AccessKinds::default()
-            },
-        };
-        assert!(one.covers(&crew, Some(&writer), Need::Read));
-        assert!(one.covers(&crew, Some(&writer), Need::Edit));
-        // The bot is reached wherever it is.
-        assert!(one.covers(&other, Some(&writer), Need::Edit));
-        assert!(!one.covers(&crew, Some(&writer), Need::Talk));
-        assert!(!one.covers(&crew, Some(&editor), Need::Read));
-        assert!(!one.covers(&crew, None, Need::Read));
-    }
-
-    #[test]
-    fn access_for_the_turn_goes_when_it_ends() {
-        let access = TurnAccess::default();
-        let (bot, crew) = (BotId::generate(), CrewId::generate());
-        let reach = |talk, read| Reach {
-            to: LinkEnd::Crew {
-                crew_id: crew.clone(),
-            },
-            kinds: AccessKinds {
-                talk,
-                read,
-                edit: false,
-            },
-        };
-        access.allow(&bot, reach(true, false));
-        access.allow(&bot, reach(false, true));
-        assert!(access.covers(&bot, &crew, None, Need::Talk));
-        assert!(access.covers(&bot, &crew, None, Need::Read));
-        assert!(!access.covers(&bot, &crew, None, Need::Edit));
-        assert!(!access.covers(&BotId::generate(), &crew, None, Need::Talk));
-        access.end_turn(&bot);
-        assert!(!access.covers(&bot, &crew, None, Need::Talk));
-    }
-}
+#[path = "crew_access_tests.rs"]
+mod tests;

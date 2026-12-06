@@ -8,6 +8,7 @@ export const maker = {
   startHereHint: "Tell it about your work and it builds the crews for you.",
   card: {
     title: (title: string) => `The Maker wants to build: ${title}`,
+    titleBy: (name: string, title: string) => `${name} wants to build: ${title}`,
     why: "Why",
     newCrew: "New crew",
     include: (name: string) => `Include ${name}`,
@@ -47,8 +48,8 @@ export const maker = {
     turnOn: "Turn it on",
     build: "Build",
     decline: "Not now",
-    noteLabel: "What to tell the Maker if you say no",
-    notePlaceholder: "If you say no, tell the Maker why (optional)",
+    noteLabel: "What to say if you say no",
+    notePlaceholder: "If you say no, say why (optional)",
     buildFailed: "Could not build the plan",
     declineFailed: "Could not send the answer",
     built: (title: string) => `You built: ${title}`,
@@ -57,7 +58,7 @@ export const maker = {
     expired: (title: string) => `${title} was not answered in time`,
     open: "Open",
     undo: "Undo",
-    undoTitle: "Undo what the Maker built?",
+    undoTitle: "Undo what was built?",
     undoBody: (count: number) =>
       count === 1
         ? "The crew goes to the archive with its agents and routines. You can bring it back from Settings > Archived."

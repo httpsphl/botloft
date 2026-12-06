@@ -10,6 +10,7 @@ export const maker: Messages["maker"] = {
   startHereHint: "Cuéntale de tu trabajo y arma los equipos por ti.",
   card: {
     title: (title) => `El Creador quiere armar: ${title}`,
+    titleBy: (name, title) => `${name} quiere armar: ${title}`,
     why: "Por qué",
     newCrew: "Equipo nuevo",
     include: (name) => `Incluir ${name}`,
@@ -49,8 +50,8 @@ export const maker: Messages["maker"] = {
     turnOn: "Encenderla",
     build: "Armar",
     decline: "Ahora no",
-    noteLabel: "Qué decirle al Creador si dices que no",
-    notePlaceholder: "Si dices que no, dile al Creador por qué (opcional)",
+    noteLabel: "Qué decir si dices que no",
+    notePlaceholder: "Si dices que no, di por qué (opcional)",
     buildFailed: "No se pudo armar el plan",
     declineFailed: "No se pudo enviar la respuesta",
     built: (title) => `Armaste: ${title}`,
@@ -59,7 +60,7 @@ export const maker: Messages["maker"] = {
     expired: (title) => `${title} no se respondió a tiempo`,
     open: "Abrir",
     undo: "Deshacer",
-    undoTitle: "¿Deshacer lo que armó el Creador?",
+    undoTitle: "¿Deshacer lo que se armó?",
     undoBody: (count) =>
       count === 1
         ? "El equipo va al archivo con sus agentes y rutinas. Lo traes de vuelta en Ajustes > Archivados."
