@@ -8,6 +8,7 @@ import { useOpenMain } from "../conversations/useOpenMain";
 import { IdeasPane } from "../ideas/IdeasPane";
 import { NewsPane } from "../news/NewsPane";
 import { BotRoutines } from "../routines/RoutineList";
+import { openTrackerOnArrival } from "../trackers/arrival";
 import { FollowingPane } from "../trackers/FollowingPane";
 import type { Pane } from "./useBotTabs";
 
@@ -45,7 +46,11 @@ export function BotPane({
           key={bot.id}
           bot={bot}
           onChat={toMainChat}
-          onFollowing={() => onPane("trackers")}
+          onFollowing={(trackerId) => {
+            // The tab remounts the pane, so the id waits outside it.
+            openTrackerOnArrival(trackerId);
+            onPane("trackers");
+          }}
           onOpenDocument={onDocument}
         />
       );

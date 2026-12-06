@@ -54,5 +54,10 @@ describe("what an item links to", () => {
       (await rowOf("Coffee machine")).getByRole("button", { name: "See in Following" }),
     );
     expect(await screen.findByRole("tab", { name: /^Following/, selected: true })).toBeTruthy();
+    // The thing the item is about comes up already open.
+    const row = await screen.findByRole("button", { name: /Coffee/, expanded: true });
+    // The keyboard is on it, not lost with the tab that went away.
+    expect(document.activeElement).toBe(row);
+    expect(row).toBeTruthy();
   });
 });

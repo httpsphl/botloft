@@ -9,7 +9,7 @@ import type { Bot, Crew } from "../../lib/protocol.gen";
 import { botsOf, routinesOf } from "../../store/app";
 import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
-import { useListedRoutines } from "../trackers/selectors";
+import { useElsewhere, useListedRoutines } from "../trackers/selectors";
 import { DailySummary } from "./DailySummary";
 import { NewRoutine } from "./NewRoutine";
 import { RoutineDialog } from "./RoutineDialog";
@@ -19,6 +19,8 @@ import { RoutineRow } from "./RoutineRow";
 export function BotRoutines({ bot }: { bot: Bot }) {
   const r = useT().routines;
   const routines = useListedRoutines(bot.id);
+  // The checks of what it follows and its news have a time too, in their tabs.
+  const elsewhere = useElsewhere(bot.id);
   const [creating, setCreating] = useState(false);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
@@ -50,6 +52,9 @@ export function BotRoutines({ bot }: { bot: Bot }) {
               ))}
             </ul>
           </>
+        )}
+        {elsewhere !== "none" && (
+          <p className="text-center text-muted text-xs">{r.elsewhere[elsewhere](bot.name)}</p>
         )}
       </div>
       {creating && <RoutineDialog bot={bot} onClose={() => setCreating(false)} />}

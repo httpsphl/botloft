@@ -84,6 +84,8 @@ export function WelcomeBody({
           <li key={line}>{line}</li>
         ))}
       </ul>
+      {/* The tabs are the computer's page: where there is no Tools button, no tabs either. */}
+      {onTools && <p className="text-muted">{words.tabs}</p>}
       {onTools && (
         <div className="flex flex-wrap items-center gap-2">
           <p className="min-w-0 flex-1 text-muted">{words.tools}</p>

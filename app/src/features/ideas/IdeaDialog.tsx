@@ -12,6 +12,8 @@ import { attempt } from "../../ui/toast";
 import { useOpenMain } from "../conversations/useOpenMain";
 import { type IdeaId, ideaOf, startOf } from "./ideas";
 
+const noop = () => {};
+
 export function IdeaDialog({
   bot,
   id,
@@ -51,10 +53,13 @@ export function IdeaDialog({
   return (
     <Dialog
       title={text.title}
-      onClose={onClose}
+      // Not while sending: the message goes anyway and the chat would switch.
+      onClose={sending ? noop : onClose}
       footer={
         <>
-          <Button onClick={onClose}>{t.common.cancel}</Button>
+          <Button disabled={sending} onClick={onClose}>
+            {t.common.cancel}
+          </Button>
           <Button variant="primary" disabled={sending} onClick={go}>
             {words.go}
           </Button>

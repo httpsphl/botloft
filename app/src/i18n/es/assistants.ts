@@ -40,6 +40,11 @@ export const assistants: Messages["assistants"] = {
     home: "Tu asistente principal",
     open: (name) => `Abrir la conversación con ${name}`,
     idle: "Ningún mensaje aún. Dile qué necesitas.",
+    news: (count) => (count === 1 ? "1 novedad por leer" : `${count} novedades por leer`),
+    attention: (count) =>
+      count === 1
+        ? "1 seguimiento necesita tu atención"
+        : `${count} seguimientos necesitan tu atención`,
     invite: {
       title: "Elige tu asistente principal",
       body: "Aquel con quien más hablas. Queda arriba en la lista y aquí en Inicio, a un clic.",
@@ -61,6 +66,7 @@ export const assistants: Messages["assistants"] = {
     ],
     tools: "Para que use tu correo, tu agenda y otros servicios, actívalos en Herramientas.",
     openTools: "Abrir Herramientas",
+    tabs: "En las pestañas de arriba: Ideas de qué pedirme, Seguimiento para lo que vigilo por ti y Novedades para lo que te dejo para leer.",
     named: "Elegiste el nombre.",
     names: ["Lía", "Teo", "Nico", "Sol", "Mar", "Lolo"],
     role: "Me ayuda en el día a día",

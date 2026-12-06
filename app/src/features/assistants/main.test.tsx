@@ -152,6 +152,50 @@ describe("the main assistant (spec 49.1)", () => {
     expect(within(header as HTMLElement).getByTitle(/^Your main assistant/)).toBeTruthy();
   });
 
+  test("the home says what waits in the news and what it follows", async () => {
+    const { fake, ana } = await withAna();
+    await setMain(fake, ana);
+    const tracker = fake.trackers.add({
+      botId: ana.id,
+      title: "Flight price",
+      kind: "watch",
+      check: "look",
+      schedule: { kind: "interval", minutes: 60 },
+      attention: true,
+    });
+    fake.trackers.report(tracker.id, { status: "R$ 900", attention: true });
+    fake.posts.add({ botId: ana.id, title: "Rain tomorrow", text: "Take an umbrella." });
+    renderApp(fake);
+    const part = await mainPart();
+    await waitFor(() =>
+      expect(
+        within(part).getByText("1 news item to read · 1 thing it follows needs your attention"),
+      ).toBeTruthy(),
+    );
+  });
+
+  test("with no assistant at all, the page still offers to create the main one", async () => {
+    const fake = new FakeBotloft();
+    fake.addCrew("Site");
+    prefs.mainInviteHidden.set(true);
+    renderApp(fake);
+    await list();
+    fireEvent.click(within(sidebar()).getByRole("button", { name: /^Assistants/ }));
+    const page = await screen.findByRole("region", { name: "Assistants" });
+    expect(within(page).getByRole("button", { name: "Create my assistant" })).toBeTruthy();
+  });
+
+  test("a double click on Create makes one assistant", async () => {
+    const fake = new FakeBotloft();
+    fake.addCrew("Site");
+    renderApp(fake);
+    const button = within(await invite()).getByRole("button", { name: "Create my assistant" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await screen.findByRole("heading", { level: 1, name: "Juno" });
+    expect([...fake.bots.values()].filter((bot) => bot.name === "Juno")).toHaveLength(1);
+  });
+
   test("archived, it is the main one no more, and an agent of a crew never is", async () => {
     const { fake, ana, worker } = await withAna();
     await setMain(fake, ana);

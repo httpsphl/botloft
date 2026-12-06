@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "../../i18n";
 import type { Bot, BotFile, Crew } from "../../lib/protocol.gen";
 import { useWindowVisible } from "../../shell/visibility";
@@ -61,7 +61,12 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
   // A file shared in the chat, for when the panel's list leaves it out.
   const [described, setDescribed] = useState<BotFile | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: another bot's file is not this bot's
-  useEffect(() => setShown(null), [bot.id]);
+  useEffect(() => {
+    setShown(null);
+    setDescribed(null);
+  }, [bot.id]);
+  const botId = useRef(bot.id);
+  botId.current = bot.id;
   const filesOpen = side === "files";
   const seen = () => {
     // What was there when the panel opened or closed counts as seen.
@@ -81,9 +86,13 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
       seen();
     }
     setSide("files");
+    const from = bot.id;
     await files.refresh();
-    setDescribed(file ?? null);
-    setShown(path);
+    // The owner went to another agent meanwhile.
+    if (botId.current === from) {
+      setDescribed(file ?? null);
+      setShown(path);
+    }
   });
   const fresh = filesOpen ? 0 : files.files.filter((file) => file.modifiedAt > seenAt).length;
   // What each turn made without sharing it shows under the turn (spec 15.1).

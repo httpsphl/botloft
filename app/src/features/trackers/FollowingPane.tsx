@@ -2,12 +2,13 @@
 // an eye on for the owner, and a way to ask for more.
 
 import { Eye, Plus, Target } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useT } from "../../i18n";
 import type { Bot, TrackerId } from "../../lib/protocol.gen";
 import { Button } from "../../ui/Button";
 import { EmptyState } from "../../ui/EmptyState";
 import { useIsMain } from "../assistants/useMain";
+import { clearTrackerOnArrival, trackerOnArrival } from "./arrival";
 import { NewTrackerDialog } from "./NewTrackerDialog";
 import { sortTrackers, useTrackers } from "./selectors";
 import { TrackerRow } from "./TrackerRow";
@@ -16,9 +17,12 @@ export function FollowingPane({ bot, onChat }: { bot: Bot; onChat(): void }) {
   const words = useT().trackers.page;
   // Only the main assistant takes new things to follow (spec 49.4).
   const main = useIsMain(bot.id);
-  const [open, setOpen] = useState<TrackerId | null>(null);
+  // A news item may have sent the owner here to one followed thing.
+  const [initialOpen] = useState(() => trackerOnArrival());
+  useEffect(() => clearTrackerOnArrival(), []);
+  const [open, setOpen] = useState<TrackerId | null>(initialOpen);
   // The row opened while it needed attention: it keeps its place until closed.
-  const [held, setHeld] = useState<TrackerId | null>(null);
+  const [held, setHeld] = useState<TrackerId | null>(initialOpen);
   const trackers = sortTrackers(useTrackers(bot.id), held);
   const toggle = (id: TrackerId, attention: boolean) => {
     const opening = open !== id;

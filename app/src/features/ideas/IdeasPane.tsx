@@ -33,12 +33,12 @@ export function IdeasPane({ bot, onSent }: { bot: Bot; onSent(): void }) {
   const [open, setOpen] = useState<IdeaId | null>(null);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-      <div className="mx-auto flex max-w-4xl flex-col gap-6">
+      <div className="mx-auto flex max-w-3xl flex-col gap-6">
         <p className="text-ink-soft text-sm">{words.intro}</p>
         {GROUPS.map((group) => (
           <section key={group} aria-label={words.groups[group]} className="flex flex-col gap-2">
             <h2 className="font-semibold text-sm">{words.groups[group]}</h2>
-            <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
               {IDEAS.filter((idea) => idea.group === group).map((idea) => (
                 <li key={idea.id}>
                   <IdeaButton idea={idea} onOpen={setOpen} />

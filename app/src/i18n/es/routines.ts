@@ -7,7 +7,15 @@ export const routines: Messages["routines"] = {
   chatTab: "Conversación",
   empty: (bot: string) => `${bot} todavía no tiene rutinas.`,
   emptyHint: (bot: string) =>
-    `Una rutina hace que ${bot} trabaje solo a horas fijas, como "días laborables a las 09:00", y el resultado aparece en el chat.`,
+    `Una rutina hace que ${bot} trabaje por su cuenta a horas fijas, como "días laborables a las 09:00", y el resultado aparece en el chat.`,
+  elsewhere: {
+    following: (bot) =>
+      `Lo que ${bot} sigue también se revisa a horas fijas: eso está en la pestaña Seguimiento.`,
+    news: (bot) =>
+      `Las novedades de ${bot} también tienen hora fija: eso está en la pestaña Novedades.`,
+    both: (bot) =>
+      `Las novedades de ${bot} y lo que sigue también tienen hora fija: eso está en las pestañas Novedades y Seguimiento.`,
+  },
   crewEmpty: "Ningún agente de este equipo tiene rutinas todavía.",
   newRoutine: "Nueva rutina",
   toggle: (name: string) => `${name} encendida o apagada`,
