@@ -51,7 +51,34 @@ pub fn file(path: &Path) -> Result<(), String> {
     spawn(Command::new(LAUNCHER).arg(path))
 }
 
+/// A web link in the default browser. On Windows through the shell itself:
+/// `explorer.exe` with some links (Google's page for the Drive, with a
+/// `login_hint`, spec 47.11) opened the Documents folder instead.
+#[cfg(windows)]
+pub fn url(url: &str) -> Result<(), String> {
+    use windows::Win32::System::Com::{
+        COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoInitializeEx,
+    };
+    use windows::Win32::UI::Shell::ShellExecuteW;
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    use windows::core::{HSTRING, w};
+
+    // The shell asks for COM on the calling thread; one already set up is fine.
+    // SAFETY: no pointer is kept past the call.
+    let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) };
+    let link = HSTRING::from(url);
+    // SAFETY: both strings live until the call returns.
+    let done = unsafe { ShellExecuteW(None, w!("open"), &link, None, None, SW_SHOWNORMAL) };
+    // Above 32 is success (ShellExecuteW's documentation).
+    if done.0 as isize > 32 {
+        Ok(())
+    } else {
+        Err(format!("the browser did not open ({})", done.0 as isize))
+    }
+}
+
 /// A web link in the default browser.
+#[cfg(not(windows))]
 pub fn url(url: &str) -> Result<(), String> {
     spawn(Command::new(LAUNCHER).arg(url))
 }
