@@ -28,6 +28,12 @@ export function FeedDialog({
   const [time, setTime] = useState(DEFAULT_NEWS_TIME);
   const [busy, setBusy] = useState(false);
   const ready = prompt.trim() !== "" && time !== "";
+  // While the request goes out the dialog stays: closing it would not stop it.
+  const close = () => {
+    if (!busy) {
+      onClose();
+    }
+  };
 
   const start = async () => {
     setBusy(true);
@@ -44,10 +50,12 @@ export function FeedDialog({
   return (
     <Dialog
       title={words.title}
-      onClose={onClose}
+      onClose={close}
       footer={
         <>
-          <Button onClick={onClose}>{words.cancel}</Button>
+          <Button disabled={busy} onClick={close}>
+            {words.cancel}
+          </Button>
           <Button variant="primary" disabled={!ready || busy} onClick={start}>
             {words.start}
           </Button>
@@ -59,6 +67,7 @@ export function FeedDialog({
         <TextArea
           label={words.requestLabel}
           rows={5}
+          autoFocus
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
         />

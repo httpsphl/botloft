@@ -39,6 +39,8 @@ describe("asking for news", () => {
     const dialog = await screen.findByRole("dialog", { name: "Ask for news" });
     const request = within(dialog).getByRole("textbox") as HTMLTextAreaElement;
     expect(request.value).toMatch(/worth my attention/);
+    // The keyboard starts in the request, not on the button behind the dialog.
+    expect(document.activeElement).toBe(request);
     expect(within(dialog).getByText(/uses a little of your plan/)).toBeTruthy();
     const time = within(dialog).getByLabelText("Every day at") as HTMLInputElement;
     expect(time.value).toBe("08:00");
@@ -144,7 +146,12 @@ describe("the news routine", () => {
       await running(made, ana);
     });
     fireEvent.click(within(await block()).getByRole("button", { name: "Change the request" }));
-    expect(await screen.findByRole("dialog", { name: "Edit News" })).toBeTruthy();
+    const dialog = await screen.findByRole("dialog", { name: "Edit News" });
+    // Only schedules with a time of their own: the others would stop the news.
+    expect(within(dialog).getByText("Every day")).toBeTruthy();
+    for (const gone of ["Once", "When I click", "When an agent signals"]) {
+      expect(within(dialog).queryByText(gone)).toBeNull();
+    }
   });
 
   test("Write now runs the routine and says so", async () => {

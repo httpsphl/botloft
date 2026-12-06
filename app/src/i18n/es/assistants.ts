@@ -3,7 +3,7 @@ import type { Messages } from "../en";
 export const assistants: Messages["assistants"] = {
   title: "Asistentes",
   place: "Asistente",
-  intro: "Agentes solo tuyos, sin equipo: cada uno con su carpeta, bueno en una sola cosa.",
+  intro: "Agentes solo tuyos, sin equipo: cada uno con su carpeta y una sola cosa que hace bien.",
   new: "Nuevo asistente",
   add: "Añadir como asistente",
   colorUnset: "Sin elegir, recibe el siguiente color de tus asistentes.",
@@ -13,7 +13,7 @@ export const assistants: Messages["assistants"] = {
     toAssistants: "Por su cuenta, solo para ti",
     agents: (count) => (count === 1 ? "1 agente" : `${count} agentes`),
     body: (name) =>
-      `La carpeta de ${name} va con él, con su memoria, y empieza una conversación nueva: el chat sigue aquí, pero no recuerda lo anterior. Mientras trabaja, no puede cambiar de lugar.`,
+      `La carpeta de ${name} se muda con su memoria, y ${name} empieza una conversación nueva: el chat sigue aquí, pero no recuerda lo anterior. Mientras trabaja, no puede cambiar de lugar.`,
     chief: (crew) => `${crew} se queda sin jefe.`,
     confirm: "Mover",
     failed: "No se pudo mover el agente",
@@ -34,7 +34,7 @@ export const assistants: Messages["assistants"] = {
   main: {
     badge: "Principal",
     hint: "Tu asistente principal: queda arriba en la lista y en Inicio",
-    make: "Hacerlo mi asistente principal",
+    make: "Marcar como mi asistente principal",
     unmake: "Dejar de ser el principal",
     failed: "No se pudo cambiar el asistente principal",
     home: "Tu asistente principal",
@@ -47,7 +47,7 @@ export const assistants: Messages["assistants"] = {
         : `${count} seguimientos necesitan tu atención`,
     invite: {
       title: "Elige tu asistente principal",
-      body: "Aquel con quien más hablas. Queda arriba en la lista y aquí en Inicio, a un clic.",
+      body: "Con quien más hablas. Queda arriba en la lista y aquí en Inicio, a un clic.",
       pick: (name) => `Hacer de ${name} mi asistente principal`,
       create: "Crear mi asistente",
       later: "Ahora no",
