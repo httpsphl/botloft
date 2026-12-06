@@ -69,6 +69,12 @@ export function useCloud() {
 
 /** How much of a copy has gone `direction`, from 0 to 1, or null when nothing moves. */
 export function useCloudProgress(direction: CloudDirection, active: boolean): number | null {
+  const progress = useCloudTransfer(direction, active);
+  return progress ? Math.min(1, progress.sent / progress.total) : null;
+}
+
+/** The bytes gone `direction` so far and in all, or null before the first count. */
+export function useCloudTransfer(direction: CloudDirection, active: boolean): CloudProgress | null {
   const api = useApi();
   const [progress, setProgress] = useState<CloudProgress | null>(null);
 
@@ -84,7 +90,5 @@ export function useCloudProgress(direction: CloudDirection, active: boolean): nu
     });
   }, [api, direction, active]);
 
-  return active && progress && progress.total > 0
-    ? Math.min(1, progress.sent / progress.total)
-    : null;
+  return active && progress && progress.total > 0 ? progress : null;
 }

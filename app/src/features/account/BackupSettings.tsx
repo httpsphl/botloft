@@ -1,7 +1,7 @@
 // Settings, "Backup" (spec 14.2, 27): save everything to one file locked with
-// a passphrase, restore such a file, and keep light copies in the cloud. The
-// daemon makes the copy; the owner picks where it goes with the system's Save
-// dialog.
+// a passphrase, restore such a file, keep light copies in the cloud and full
+// backups in the owner's Google Drive (47.11). The daemon makes the copy; the
+// owner picks where it goes with the system's Save dialog.
 
 import { Download } from "lucide-react";
 import { useState } from "react";
@@ -15,6 +15,7 @@ import { Callout } from "../../ui/Callout";
 import { BackupRestore } from "./BackupRestore";
 import { backupError } from "./backupError";
 import { CloudBackup } from "./CloudBackup";
+import { DriveBackup } from "./DriveBackup";
 import { PassphraseFields, usePassphrase } from "./PassphraseFields";
 import { Section } from "./settingsParts";
 
@@ -25,6 +26,7 @@ export function BackupSettings({ goToAccount }: { goToAccount(): void }) {
   return (
     <>
       <CloudBackup goToAccount={goToAccount} />
+      <DriveBackup />
       <Section title={b.exportTitle}>
         <p className="text-ink-soft text-sm leading-relaxed">{b.exportIntro}</p>
         <ExportCopy />

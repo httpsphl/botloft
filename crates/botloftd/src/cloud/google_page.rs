@@ -7,10 +7,10 @@ use std::sync::Arc;
 use axum::extract::{Query, State};
 use axum::http::header::{CACHE_CONTROL, CONTENT_SECURITY_POLICY, CONTENT_TYPE};
 use axum::response::{IntoResponse, Response};
-use botloft_core::protocol::CloudSigninFailed;
+use botloft_core::protocol::{CloudSigninFailed, DriveConnected};
 use serde::Deserialize;
 
-use super::google::{self, Finish};
+use super::google::{self, Finish, GoogleFlow, Purpose};
 use crate::state::{Daemon, Event};
 
 #[derive(Deserialize)]
@@ -27,6 +27,8 @@ pub struct Back {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Said {
     Done,
+    /// Google's page for the Drive (47.11).
+    DriveDone,
     Refused,
     Failed,
     Gone,
@@ -42,11 +44,16 @@ pub async fn done(State(daemon): State<Arc<Daemon>>, Query(back): Query<Back>) -
         return page(&daemon.desktop.locale(), Said::Gone);
     };
     let failed = |reason: &str| {
-        let _ = daemon
-            .events()
-            .send(Event::CloudSigninFailed(CloudSigninFailed {
+        let event = match flow.purpose {
+            Purpose::SignIn => Event::CloudSigninFailed(CloudSigninFailed {
                 reason: reason.to_owned(),
-            }));
+            }),
+            Purpose::Drive => Event::DriveConnected(DriveConnected {
+                ok: false,
+                reason: Some(reason.to_owned()),
+            }),
+        };
+        let _ = daemon.events().send(event);
     };
     let code = match (back.error.as_deref(), back.code.as_deref()) {
         (None, Some(code)) if !code.is_empty() => code.to_owned(),
@@ -59,6 +66,9 @@ pub async fn done(State(daemon): State<Arc<Daemon>>, Query(back): Query<Back>) -
             return page(&flow.locale, Said::Failed);
         }
     };
+    if flow.purpose == Purpose::Drive {
+        return drive_done(&daemon, &flow, &code).await;
+    }
     let finish = Finish {
         secrets: daemon.paths.secrets(),
         events: daemon.events(),
@@ -73,11 +83,41 @@ pub async fn done(State(daemon): State<Arc<Daemon>>, Query(back): Query<Back>) -
     }
 }
 
+/// The Drive's access for the account's own Google account (47.11).
+async fn drive_done(daemon: &Daemon, flow: &GoogleFlow, code: &str) -> Response {
+    let account = daemon
+        .cloud
+        .credentials(&daemon.paths.secrets())
+        .map(|credentials| credentials.email)
+        .unwrap_or_default();
+    let done = super::drive_access::finish(&daemon.cloud, flow, code, &account).await;
+    let reason = done.as_ref().err().map(|err| err.reason.to_owned());
+    if let Some(reason) = &reason {
+        tracing::warn!("google drive access: {reason}");
+    }
+    let _ = daemon.events().send(Event::DriveConnected(DriveConnected {
+        ok: done.is_ok(),
+        reason,
+    }));
+    page(
+        &flow.locale,
+        if done.is_ok() {
+            Said::DriveDone
+        } else {
+            Said::Failed
+        },
+    )
+}
+
 /// The title and the line of each page, in the app's three languages.
 fn words(locale: &str, said: Said) -> (&'static str, &'static str) {
     let language = locale.split('-').next().unwrap_or_default();
     match (language, said) {
         ("pt", Said::Done) => ("Pronto", "Você entrou no Botloft. Pode fechar esta aba."),
+        ("pt", Said::DriveDone) => (
+            "Pronto",
+            "O Botloft já pode usar o seu Google Drive. Pode fechar esta aba.",
+        ),
         ("pt", Said::Refused) => ("Login cancelado", "Volte ao Botloft para tentar de novo."),
         ("pt", Said::Failed) => ("Não deu para entrar", "Volte ao Botloft e tente de novo."),
         ("pt", Said::Gone) => (
@@ -85,6 +125,10 @@ fn words(locale: &str, said: Said) -> (&'static str, &'static str) {
             "Volte ao Botloft e comece de novo.",
         ),
         ("es", Said::Done) => ("Listo", "Entraste en Botloft. Puedes cerrar esta pestaña."),
+        ("es", Said::DriveDone) => (
+            "Listo",
+            "Botloft ya puede usar tu Google Drive. Puedes cerrar esta pestaña.",
+        ),
         ("es", Said::Refused) => (
             "Inicio cancelado",
             "Vuelve a Botloft para intentarlo de nuevo.",
@@ -100,6 +144,10 @@ fn words(locale: &str, said: Said) -> (&'static str, &'static str) {
         (_, Said::Done) => (
             "All set",
             "You are signed in to Botloft. You can close this tab.",
+        ),
+        (_, Said::DriveDone) => (
+            "All set",
+            "Botloft can use your Google Drive now. You can close this tab.",
         ),
         (_, Said::Refused) => ("Sign-in cancelled", "Go back to Botloft to try again."),
         (_, Said::Failed) => ("Could not sign in", "Go back to Botloft and try again."),
@@ -143,7 +191,13 @@ mod tests {
 
     #[test]
     fn every_page_speaks_the_apps_languages() {
-        for said in [Said::Done, Said::Refused, Said::Failed, Said::Gone] {
+        for said in [
+            Said::Done,
+            Said::DriveDone,
+            Said::Refused,
+            Said::Failed,
+            Said::Gone,
+        ] {
             assert_ne!(words("pt-BR", said), words("en", said), "{said:?}");
             assert_ne!(words("es", said), words("en", said), "{said:?}");
             assert_eq!(words("fr", said), words("en", said));

@@ -4332,6 +4332,57 @@ export type PostsStartFeedParams = { botId: BotId, name: string,
 prompt: string, schedule: Schedule, timezone: string, };
 
 /**
+ * `drive.connect`: Google's page, for the app to open. The daemon holds the
+ * Drive's access for the hour it lasts and says so with `drive.connected`.
+ */
+export type DriveConnect = { url: string, };
+
+/**
+ * `drive.connected`: Google's page came back.
+ */
+export type DriveConnected = { ok: boolean, 
+/**
+ * Why not, for the app to word (`google_refused`, `google_failed`,
+ * `other_google_account`, `no_drive`).
+ */
+reason?: string, };
+
+/**
+ * One full backup in the owner's Drive.
+ */
+export type DriveBackup = { 
+/**
+ * Drive's id of the file.
+ */
+id: string, 
+/**
+ * Bytes.
+ */
+size: number, 
+/**
+ * Unix time in milliseconds.
+ */
+created: number, 
+/**
+ * The computer that made it.
+ */
+device?: string, 
+/**
+ * `true` when this computer made it.
+ */
+fromHere?: boolean, };
+
+/**
+ * `drive.backups`, newest first.
+ */
+export type DriveBackups = { backups: Array<DriveBackup>, };
+
+/**
+ * `drive.download` and `drive.delete`.
+ */
+export type DriveBackupParams = { id: string, };
+
+/**
  * Where a bot's browser is.
  */
 export type BrowserStatus = "closed" | "starting" | "open" | "failed";
@@ -4781,6 +4832,11 @@ export interface RpcMethods {
   "posts.read": { params: BotIdParams; result: PostsReadResult };
   "posts.feed": { params: BotIdParams; result: NewsFeed };
   "posts.startFeed": { params: PostsStartFeedParams; result: NewsFeed };
+  "drive.connect": { params: undefined; result: DriveConnect };
+  "drive.backups": { params: undefined; result: DriveBackups };
+  "drive.backup": { params: undefined; result: DriveBackup };
+  "drive.download": { params: DriveBackupParams; result: CloudDownloaded };
+  "drive.delete": { params: DriveBackupParams; result: null };
   "questions.list": { params: QuestionsListParams; result: Array<Question> };
   "questions.answer": { params: QuestionsAnswerParams; result: Question };
   "questions.dismiss": { params: QuestionIdParams; result: Question };
@@ -4825,6 +4881,7 @@ export interface RpcNotifications {
   "routine.run": RoutineRun;
   "tracker.changed": Tracker;
   "post.changed": Post;
+  "drive.connected": DriveConnected;
   "question.changed": Question;
   "reaction.changed": ReactionChanged;
   "version.created": TextVersion;

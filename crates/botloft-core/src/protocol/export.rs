@@ -43,6 +43,8 @@ mod crew_order;
 mod desktop;
 #[path = "export_devices.rs"]
 mod devices;
+#[path = "export_drive.rs"]
+mod drive;
 #[path = "export_home.rs"]
 mod home;
 #[path = "export_imports.rs"]
@@ -310,6 +312,7 @@ fn export_bindings() {
     routines::decls(&mut out);
     trackers::decls(&mut out);
     posts::decls(&mut out);
+    drive::decls(&mut out);
     browser::decls(&mut out);
 
     let crew = out.name::<Crew>();
@@ -545,6 +548,7 @@ fn export_bindings() {
     routines::methods(&mut out);
     trackers::methods(&mut out);
     posts::methods(&mut out);
+    drive::methods(&mut out);
     questions::methods(&mut out);
     reactions::methods(&mut out);
     search::methods(&mut out);
@@ -595,6 +599,7 @@ fn export_bindings() {
     routines::notifications(&mut out);
     trackers::notifications(&mut out);
     posts::notifications(&mut out);
+    drive::notifications(&mut out);
     questions::notifications(&mut out);
     reactions::notifications(&mut out);
     versions::notifications(&mut out);

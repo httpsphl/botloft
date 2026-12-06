@@ -1,6 +1,8 @@
 // The account area at the bottom of the sidebar: who the owner is, the
 // plan's usage, settings, language, what's new and help.
 
+import { drive } from "./accountDrive";
+
 export const account = {
   open: (name: string) => `${name}: account and settings`,
   plan: (plan: string) => `${plan} plan`,
@@ -243,6 +245,7 @@ export const account = {
       key_exists: "The account got a key from another computer meanwhile. Try again.",
     } as Record<string, string>,
   },
+  drive,
   mobile: {
     title: "Phone",
     intro:

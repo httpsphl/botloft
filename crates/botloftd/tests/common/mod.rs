@@ -11,6 +11,7 @@ pub mod conversations;
 #[cfg(windows)]
 pub mod desktop;
 pub mod google;
+pub mod google_drive;
 pub mod maker;
 pub mod mcp;
 pub mod mobile;

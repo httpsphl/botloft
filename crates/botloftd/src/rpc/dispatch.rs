@@ -10,8 +10,8 @@ use crate::approvals;
 use crate::service::{
     self, ApiError, ApiResult, agents, archive, attachments, autobackup, backup, bots, catalog,
     chat, cloud, cloud_key, cloud_profile, conversations, crew_access, crew_logo, crew_order,
-    crews, delete, deliveries, desktop, files, home, keys, lead, links, main_assistant, mascot,
-    mcp, mcp_claude, messages, mobile, models, modes, moves, permissions, posts, questions,
+    crews, delete, deliveries, desktop, drive, files, home, keys, lead, links, main_assistant,
+    mascot, mcp, mcp_claude, messages, mobile, models, modes, moves, permissions, posts, questions,
     reactions, routines, rules, screens, settings, tasks, trackers, usage, versions,
 };
 use crate::state::Daemon;
@@ -164,6 +164,11 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::CLOUD_DOWNLOAD => reply(cloud::download(daemon, parse(params)?)),
         method::CLOUD_DELETE => reply(cloud::delete(daemon, parse(params)?).map(|()| Value::Null)),
         method::CLOUD_DELETE_ACCOUNT => reply(cloud::delete_account(daemon).map(|()| Value::Null)),
+        method::DRIVE_CONNECT => reply(drive::connect(daemon)),
+        method::DRIVE_BACKUPS => reply(drive::backups(daemon)),
+        method::DRIVE_BACKUP => reply(drive::backup(daemon)),
+        method::DRIVE_DOWNLOAD => reply(drive::download(daemon, parse(params)?)),
+        method::DRIVE_DELETE => reply(drive::delete(daemon, parse(params)?).map(|()| Value::Null)),
         method::AUTOBACKUP_STATUS => reply(Ok::<_, ApiError>(autobackup::status(daemon))),
         method::MOBILE_STATUS => reply(Ok::<_, ApiError>(mobile::status(daemon))),
         method::MOBILE_PAIR_START => reply(mobile::pair_start(daemon)),

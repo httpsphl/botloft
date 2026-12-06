@@ -70,6 +70,7 @@ mod crew_order;
 mod desktop;
 mod devices;
 mod documents;
+mod drive;
 #[cfg(test)]
 mod export;
 mod files;
@@ -129,6 +130,7 @@ pub use crew_order::*;
 pub use desktop::*;
 pub use devices::*;
 pub use documents::*;
+pub use drive::*;
 pub use files::*;
 pub use home::*;
 pub use imports::*;
@@ -315,6 +317,12 @@ pub mod method {
     pub const CLOUD_DOWNLOAD: &str = "cloud.download";
     pub const CLOUD_DELETE: &str = "cloud.delete";
     pub const CLOUD_DELETE_ACCOUNT: &str = "cloud.delete_account";
+    /// The full backup in the owner's Google Drive (spec 47.11).
+    pub const DRIVE_CONNECT: &str = "drive.connect";
+    pub const DRIVE_BACKUPS: &str = "drive.backups";
+    pub const DRIVE_BACKUP: &str = "drive.backup";
+    pub const DRIVE_DOWNLOAD: &str = "drive.download";
+    pub const DRIVE_DELETE: &str = "drive.delete";
     pub const AUTOBACKUP_STATUS: &str = "autobackup.status";
     pub const MOBILE_STATUS: &str = "mobile.status";
     pub const MOBILE_PAIR_START: &str = "mobile.pair_start";
@@ -481,6 +489,7 @@ pub mod notification {
     pub const CLOUD_PROGRESS: &str = "cloud.progress";
     pub const CLOUD_SIGNIN_EXPIRED: &str = "cloud.signin_expired";
     pub const CLOUD_SIGNIN_FAILED: &str = "cloud.signin_failed";
+    pub const DRIVE_CONNECTED: &str = "drive.connected";
     pub const CLOUD_KEY_REQUESTS: &str = "cloud.key_requests";
     pub const CLOUD_PROFILE: &str = "cloud.profile";
     pub const CLOUD_SIGNED_OUT: &str = "cloud.signed_out";

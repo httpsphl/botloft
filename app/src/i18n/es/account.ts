@@ -1,4 +1,5 @@
 import type { Messages } from "../en";
+import { drive } from "./accountDrive";
 
 export const account: Messages["account"] = {
   open: (name: string) => `${name}: cuenta y configuración`,
@@ -245,6 +246,7 @@ export const account: Messages["account"] = {
         "La cuenta recibió una llave de otro ordenador mientras tanto. Inténtalo de nuevo.",
     } as Record<string, string>,
   },
+  drive,
   mobile: {
     title: "Móvil",
     intro:
