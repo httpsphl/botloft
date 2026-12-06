@@ -21,6 +21,7 @@ import { documents } from "./documents";
 import { files } from "./files";
 import { gate } from "./gate";
 import { home } from "./home";
+import { ideas } from "./ideas";
 import { instructions } from "./instructions";
 import { keys } from "./keys";
 import { links } from "./links";
@@ -72,6 +73,7 @@ export const es: Messages = {
   documents,
   files,
   home,
+  ideas,
   gate,
   instructions,
   versions,

@@ -4740,8 +4740,20 @@ O primeiro uso do principal é uma conversa, não um formulário: o chat dele ab
 - **No chat,** essa mensagem do sistema, logo depois das boas-vindas, aparece como uma linha discreta ("Você escolheu o nome."), não com o texto que o agente leu. Na lista de conversas ela segue a regra de todo recado do Botloft a um agente, até a resposta dele chegar. O aviso `welcome` não muda a linha da conversa (`lastActivity`), como os de compactar (8.6).
 - **"Criar meu assistente"** (49.1) passa a ser um clique, sem janela: cria um assistente com o primeiro nome sugerido que estiver livre, com o papel e as instruções que o app escreve no idioma do dono, faz dele o principal e abre o chat, já nas boas-vindas. Tudo isso se muda depois em Editar, como em qualquer agente.
 - **No celular** (28): o `PhoneItem notice` ganha `code?`, e o PWA desenha o mesmo cartão, sem o nome do dono e sem o atalho. O nome vai por `assistants.meet {botId, name, language}`, que chama a mesma lógica sob o limite das respostas (30 por minuto, 28.5). A mensagem do sistema que vem depois chega como `bot_message` de "Botloft" e vira a mesma linha discreta. Um PWA de antes disso mostra o texto do aviso; um computador de antes disso nunca manda o código.
-- **Ficou para depois:** as quatro sugestões no chat vazio vêm com o catálogo de 49.3; a opção de criar o principal no onboarding (15.1) ainda não existe. O mascote não ganha um gesto próprio aqui: ele já reage à primeira resposta como a qualquer outra (44).
+- **Ficou para depois:** a opção de criar o principal no onboarding (15.1) ainda não existe. O mascote não ganha um gesto próprio aqui: ele já reage à primeira resposta como a qualquer outra (44).
 - **Testes:** daemon `tests/welcome.rs` (o aviso nasce uma vez e só no chat vazio; `assistants.meet` recusa quem não é o principal e as boas-vindas já respondidas, troca o nome e entrega a mensagem) e o teste de unidade das primeiras palavras (o nome e o idioma conhecido; um idioma inventado não passa); core, a linha da conversa ignora o aviso; app `features/assistants/welcome.test.tsx` com o `FakeBotloft` (um clique cria, os nomes, o campo livre, a linha discreta, sem boas-vindas para quem já conversou) e `phone/assistants.test.tsx` com o `FakePhone`. A prévia do celular tem a cena `?scene=welcome`.
+
+### 49.3 Ideias
+
+Um catálogo de coisas para pedir, para o dono não começar de uma página em branco. Só app: o daemon não sabe de ideia nenhuma, e uma ideia escolhida é uma mensagem comum do dono no chat.
+
+- **O catálogo** (`app/src/features/ideas/ideas.ts`) é nosso, escrito a partir do que um agente do Botloft faz de verdade: o navegador dele, o Chrome do dono (37), as pastas e os programas do computador, documentos (48), rotinas (20) e esperas. São 25 ideias em cinco grupos: Meu dia, Meu computador, Na internet, Contas e papéis, Aprender e manter hábitos. Cada uma tem um ícone, o **tipo** (`ask`, feita uma vez; `routine`, se repete; `watch`, fica de olho) e o que **usa** (`browser`, `chrome`, `files`, `desktop`, `tools`).
+- **Os textos** ficam em `i18n/{en,pt-BR,es}/ideas.ts`, uma entrada por ideia: `title` (até 40 caracteres), `how` (uma linha de como funciona, até 100) e `start` (a frase que vai ao chat, até 140, na voz do dono). O TypeScript acusa uma ideia sem texto num idioma ou um texto sem ideia; um teste confere os tamanhos e que nenhum texto cita nome de ferramenta.
+- **A aba Ideias** aparece só na página do principal, ao lado de Conversa e Rotinas: os grupos, cada ideia num bloco com o ícone, o título, a linha de como funciona e o tipo. Se ele deixa de ser o principal com a aba aberta, a página volta à Conversa.
+- **Abrir uma ideia** mostra uma janela: a linha de como funciona, o que acontece ("Ele pergunta os detalhes no chat e depois faz", ou depois sugere uma rotina, ou de quanto em quanto tempo conferir, sempre para o dono aprovar) e o que ela usa. **Vamos lá** manda ao chat (`messages.send`) a frase da ideia seguida de "Antes de começar, me pergunte o que você precisa saber.", fecha a janela e volta à Conversa. Nada é criado ali: a rotina de uma ideia que se repete nasce como qualquer outra, com o agente sugerindo e o dono aprovando (20.12). Uma ideia `watch` vira um acompanhamento quando 49.4 existir; até lá é uma rotina.
+- **No chat vazio de um assistente** (qualquer um, não só o principal; não nos agentes de equipe nem no Criador), quatro ideias em pílulas sob o convite a escrever: um resumo toda manhã, arrumar uma pasta, pesquisar um assunto e vigiar um preço. Cada uma abre a mesma janela.
+- **No celular** as ideias vêm com a tela do principal (49.6, fatia AP3b).
+- **Testes:** `features/ideas/ideas.test.tsx` com o `FakeBotloft` (a aba só no principal, a frase que chega ao chat, a volta à Conversa, as quatro do chat vazio, nada enviado ao cancelar) e o teste do catálogo nos três idiomas.
 
 ### 49.7 Fatias
 
@@ -4749,6 +4761,7 @@ O primeiro uso do principal é uma conversa, não um formulário: o chat dele ab
 |---|---|---|
 | **AP1** Principal | 49.1 | não: nada disso passa pelo Claude Code |
 | **AP2** Primeiro contato | 49.2 | sim: criar o principal pelo Início, escolher um nome nas boas-vindas e ver a saudação do agente, no idioma do app, seguida de uma pergunta com opções (`ask_owner`); repetir escrevendo uma mensagem em vez de escolher o nome |
-| **AP3** Ideias | a fazer: um catálogo de coisas para pedir, que vira uma mensagem no chat (49.3) | sim |
+| **AP3a** Ideias | 49.3, no computador | sim: mandar uma ideia `ask` (arrumar uma pasta) e uma `routine` (um resumo toda manhã) e ver o agente perguntar antes de agir; na segunda, a sugestão de rotina para aprovar |
+| **AP3b** Tela do principal no celular | a fazer: a tela própria do principal no PWA, com as ideias (49.6) | sim |
 | **AP4** e **AP5** Acompanhar | a fazer: o que o assistente vigia ou a meta do dono, com estado e linha do tempo, por cima das rotinas (49.4) | sim |
 | **AP6** e **AP7** Novidades | a fazer: o que o assistente deixa para o dono ler fora do chat (49.5) | sim |

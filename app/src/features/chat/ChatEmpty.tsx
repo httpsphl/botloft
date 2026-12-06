@@ -7,15 +7,18 @@ import { useState } from "react";
 import { useT } from "../../i18n";
 import type { Bot } from "../../lib/protocol.gen";
 import { makerBot } from "../../store/app";
+import { isAssistant } from "../../store/assistants";
 import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { BotAvatar, moodOf } from "../bots/BotAvatar";
+import { Starters } from "../ideas/Starters";
 import { ClaudeAiImport } from "../maker/ClaudeAiImport";
 import { HistoryImport } from "../maker/HistoryImport";
 
 export function ChatEmpty({ bot, stopped }: { bot: Bot; stopped: boolean }) {
   const t = useT();
   const isMaker = useApp((state) => makerBot(state)?.id === bot.id);
+  const assistant = useApp((state) => isAssistant(state, bot));
   const [importing, setImporting] = useState<"code" | "ai" | null>(null);
   return (
     <div className="flex flex-col items-center gap-3 py-16 text-center">
@@ -51,6 +54,8 @@ export function ChatEmpty({ bot, stopped }: { bot: Bot; stopped: boolean }) {
           <p className="font-semibold text-base">{t.chat.view.emptyTitle(bot.name)}</p>
           {bot.role && <p className="max-w-md text-ink-soft text-sm">{bot.role}</p>}
           <p className="max-w-md text-muted text-sm">{t.chat.view.emptyBody}</p>
+          {/* An assistant offers a few things to ask for (spec 49.3). */}
+          {assistant && <Starters bot={bot} />}
         </>
       )}
     </div>
