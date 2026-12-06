@@ -56,6 +56,29 @@ export const assistants = {
       later: "Not now",
     },
   },
+  /** The main assistant's first contact, drawn in its chat (spec 49.2). */
+  welcome: {
+    hello: (owner: string) => (owner ? `Hi, ${owner}!` : "Hi!"),
+    intro: "I am your main assistant here in Botloft.",
+    ask: "What would you like to call me?",
+    other: "Another name",
+    confirm: "Use this name",
+    failed: "Could not save the name",
+    about: [
+      "I work wherever your Botloft runs: I browse pages, look after the files in my folder and follow routines at the times you set.",
+      "When something needs your permission, I ask before I do it.",
+    ],
+    tools: "To let me use your e-mail, your calendar and other services, turn them on in Tools.",
+    openTools: "Open Tools",
+    /** In the chat once the name is chosen, where the request to the assistant sits. */
+    named: "You chose its name.",
+    /** Names to choose from; the first one free goes to an assistant made in one click. */
+    names: ["Juno", "Milo", "Skye", "Remy", "Nova", "Otis"],
+    /** The role and the instructions of an assistant made in one click. */
+    role: "Helps me with my day",
+    instructions:
+      "You are my personal assistant. Keep your answers short and direct. Before you start something big, check what I want.",
+  },
   /** The Agency's card once a role became an assistant. */
   joined: (name: string) => `${name} is your assistant now`,
   archived: (when: string) => `Assistant · archived ${when}`,

@@ -256,6 +256,7 @@ pub fn item(daemon: &Daemon, item: &ChatItem) -> Option<PhoneItem> {
             id,
             at,
             level: notice.level,
+            code: notice.code,
             text: cut(&notice.text).0,
         },
     })

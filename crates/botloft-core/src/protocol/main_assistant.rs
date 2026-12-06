@@ -14,3 +14,18 @@ use crate::ids::BotId;
 pub struct MainAssistant {
     pub bot_id: Option<BotId>,
 }
+
+/// Params of `assistants.meet` (spec 49.2): what the owner chose to call
+/// the main assistant in its welcome.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct MeetParams {
+    pub bot_id: BotId,
+    pub name: String,
+    /// The app's language (`en`, `pt-BR`, `es`), for the assistant's first
+    /// words; another value is ignored.
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub language: Option<String>,
+}

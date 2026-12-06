@@ -1,6 +1,6 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
-import type { ChatLine, PhoneCrew } from "../lib/protocol.gen";
+import type { ChatLine, PhoneCrew, PhoneItem } from "../lib/protocol.gen";
 import { FakePhone } from "./fake";
 import { PhoneApp } from "./PhoneApp";
 
@@ -100,5 +100,69 @@ describe("the assistants on the phone (spec 46.7)", () => {
     // With none again, it goes back among them.
     act(() => phone.receive({ t: "assistants.main", botId: null }));
     expect(names()).toEqual(["Ana", "Leo", "Scout"]);
+  });
+
+  test("the main assistant's welcome asks its name, and what follows is one quiet line (spec 49.2)", async () => {
+    const phone = new FakePhone();
+    phone.receive({
+      t: "chats",
+      first: true,
+      bots: [line({ botId: "bot_l", name: "Juno", crew: "Juno", crewId: "crw_l" })],
+    });
+    render(<PhoneApp api={phone} />);
+    fireEvent.click(screen.getByRole("tab", { name: /Chats/ }));
+    act(() => {
+      phone.receive({ t: "crew.mark", crew: mark("crw_l", "Juno", { assistant: true }) });
+      phone.receive({ t: "assistants.main", botId: "bot_l" });
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^Juno/ }));
+    await waitFor(() => expect(phone.asked.some((ask) => ask.t === "history")).toBe(true));
+    const ask = phone.asked.find((one) => one.t === "history");
+    const req = ask?.t === "history" ? ask.req : 0;
+    const welcome: PhoneItem = {
+      kind: "notice",
+      id: "itm_w",
+      at: 1,
+      level: "info",
+      code: "welcome",
+      text: "Welcome",
+    };
+    const history = (items: PhoneItem[]) =>
+      act(() =>
+        phone.receive({ t: "history", req, botId: "bot_l", items, more: false, done: true }),
+      );
+    history([welcome]);
+
+    // The card, not the notice's own words; its name first among the choices.
+    const names = await screen.findByRole("group", { name: "What would you like to call me?" });
+    expect(screen.queryByText("Welcome")).toBeNull();
+    expect(
+      within(names)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Juno", "Milo", "Skye", "Use this name"]);
+    fireEvent.click(within(names).getByRole("button", { name: "Milo" }));
+    await waitFor(() =>
+      expect(phone.calls.at(-1)).toEqual({ method: "meet", args: ["bot_l", "Milo"] }),
+    );
+
+    // What Botloft asked the assistant next is not shown as a message.
+    act(() =>
+      phone.receive({
+        t: "item",
+        botId: "bot_l",
+        item: {
+          kind: "bot_message",
+          id: "itm_s",
+          at: 2,
+          from: "Botloft",
+          text: "They chose to call you Milo. Greet them.",
+          cut: false,
+        },
+      }),
+    );
+    await waitFor(() => expect(screen.queryByText("What would you like to call me?")).toBeNull());
+    expect(screen.getByText("You chose its name.")).toBeTruthy();
+    expect(screen.queryByText(/Greet them/)).toBeNull();
   });
 });

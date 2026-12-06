@@ -341,6 +341,17 @@ export type BotsMoveParams = { botId: BotId, crewId?: CrewId, };
 export type MainAssistant = { botId: BotId | null, };
 
 /**
+ * Params of `assistants.meet` (spec 49.2): what the owner chose to call
+ * the main assistant in its welcome.
+ */
+export type MeetParams = { botId: BotId, name: string, 
+/**
+ * The app's language (`en`, `pt-BR`, `es`), for the assistant's first
+ * words; another value is ignored.
+ */
+language?: string, };
+
+/**
  * A plan of the Maker that was built.
  */
 export type Build = { id: BuildId, 
@@ -1527,7 +1538,7 @@ export type NoticeLevel = "info" | "warning" | "error";
 /**
  * What a notice is about, so the app can say it in the owner's language.
  */
-export type NoticeCode = "signed_out" | "api_key_failed" | "usage_limit" | "turn_failed" | "model_unavailable" | "compacted" | "auto_compacted" | "compact_failed" | "fresh_start" | "stuck_turn";
+export type NoticeCode = "signed_out" | "api_key_failed" | "usage_limit" | "turn_failed" | "model_unavailable" | "compacted" | "auto_compacted" | "compact_failed" | "fresh_start" | "stuck_turn" | "welcome";
 
 export type InboundItem = { message: Message, };
 
@@ -2950,7 +2961,12 @@ export type PhoneItem = { "kind": "you", id: ChatItemId, at: number, text: strin
 /**
  * A note the bot left (spec 23.10), not a question.
  */
-note: boolean, text: string, status: QuestionStatus, } | { "kind": "failed", id: ChatItemId, at: number, error?: string, } | { "kind": "notice", id: ChatItemId, at: number, level: NoticeLevel, text: string, };
+note: boolean, text: string, status: QuestionStatus, } | { "kind": "failed", id: ChatItemId, at: number, error?: string, } | { "kind": "notice", id: ChatItemId, at: number, level: NoticeLevel, 
+/**
+ * What it is about, for the phone's own words (spec 49.2); absent
+ * from a computer older than that.
+ */
+code?: NoticeCode, text: string, };
 
 /**
  * A routine the owner runs with a tap (spec 20.2), as the phone shows it.
@@ -2980,7 +2996,7 @@ size: number, };
 /**
  * What the phone sends the computer, sealed (spec 28.3).
  */
-export type FromPhone = { "t": "sync" } | { "t": "approval.answer", approvalId: ApprovalId, allow: boolean, note?: string, } | { "t": "question.answer", questionId: QuestionId, answer: string, } | { "t": "question.dismiss", questionId: QuestionId, } | { "t": "chats" } | { "t": "history", req: number, botId: BotId, before?: ChatItemId, } | { "t": "send", clientId: string, botId: BotId, text: string, files?: Array<PhoneFile>, } | { "t": "watch", botId?: BotId, } | { "t": "home", since: number, } | { "t": "routine.run", clientId: string, routineId: RoutineId, };
+export type FromPhone = { "t": "sync" } | { "t": "approval.answer", approvalId: ApprovalId, allow: boolean, note?: string, } | { "t": "question.answer", questionId: QuestionId, answer: string, } | { "t": "question.dismiss", questionId: QuestionId, } | { "t": "assistants.meet", botId: BotId, name: string, language?: string, } | { "t": "chats" } | { "t": "history", req: number, botId: BotId, before?: ChatItemId, } | { "t": "send", clientId: string, botId: BotId, text: string, files?: Array<PhoneFile>, } | { "t": "watch", botId?: BotId, } | { "t": "home", since: number, } | { "t": "routine.run", clientId: string, routineId: RoutineId, };
 
 /**
  * A device the owner paired.
@@ -4432,6 +4448,7 @@ export interface RpcMethods {
   "bots.move": { params: BotsMoveParams; result: Bot };
   "assistants.main": { params: undefined; result: MainAssistant };
   "assistants.setMain": { params: MainAssistant; result: MainAssistant };
+  "assistants.meet": { params: MeetParams; result: Bot };
   "bots.setMascot": { params: BotsSetMascotParams; result: Bot };
   "crews.setWear": { params: CrewsSetWearParams; result: Crew };
   "crews.setPaused": { params: CrewsSetPausedParams; result: Crew };

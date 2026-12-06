@@ -257,6 +257,7 @@ pub mod method {
     /// The one assistant the app and the phone open on (spec 49.1).
     pub const ASSISTANTS_MAIN: &str = "assistants.main";
     pub const ASSISTANTS_SET_MAIN: &str = "assistants.setMain";
+    pub const ASSISTANTS_MEET: &str = "assistants.meet";
     pub const CHAT_HISTORY: &str = "chat.history";
     /// The conversations of an agent (spec 40.5).
     pub const CONVERSATIONS_LIST: &str = "conversations.list";

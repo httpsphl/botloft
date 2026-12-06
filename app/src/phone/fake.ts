@@ -102,6 +102,7 @@ export class FakePhone implements PhoneApi {
     this.answer("answerApproval", id, allow, note);
   answerQuestion = (id: string, text: string) => this.answer("answerQuestion", id, text);
   dismissQuestion = (id: string) => this.answer("dismissQuestion", id);
+  meet = (botId: string, name: string) => this.answer("meet", botId, name);
   noticeState = async (): Promise<NoticeState> => this.notices;
   turnOnNotices = async (): Promise<NoticeState> => {
     this.calls.push({ method: "turnOnNotices", args: [] });

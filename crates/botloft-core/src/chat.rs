@@ -226,7 +226,12 @@ pub fn activity(body: &ChatBody, at: i64) -> Option<Activity> {
         ChatBody::Notice(item)
             if matches!(
                 item.code,
-                Some(NoticeCode::Compacted | NoticeCode::AutoCompacted | NoticeCode::CompactFailed)
+                Some(
+                    NoticeCode::Compacted
+                        | NoticeCode::AutoCompacted
+                        | NoticeCode::CompactFailed
+                        | NoticeCode::Welcome
+                )
             ) =>
         {
             return None;
@@ -380,6 +385,8 @@ mod tests {
         assert_eq!(activity(&notice(NoticeCode::Compacted), 1), None);
         assert_eq!(activity(&notice(NoticeCode::AutoCompacted), 1), None);
         assert_eq!(activity(&notice(NoticeCode::CompactFailed), 1), None);
+        // Nor does the main assistant's welcome, which the app words (spec 49.2).
+        assert_eq!(activity(&notice(NoticeCode::Welcome), 1), None);
         let limit = activity(&notice(NoticeCode::UsageLimit), 1).expect("a line");
         assert_eq!(limit.kind, ActivityKind::Notice);
     }

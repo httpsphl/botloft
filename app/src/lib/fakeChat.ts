@@ -75,11 +75,13 @@ export function activityLine(
       tool = body.document ? "show_document" : null;
       break;
     case "notice":
-      // A compaction is housekeeping, not news about the conversation.
+      // A compaction is housekeeping, not news about the conversation; a
+      // welcome is the app's own words (spec 49.2).
       if (
         body.code === "compacted" ||
         body.code === "auto_compacted" ||
-        body.code === "compact_failed"
+        body.code === "compact_failed" ||
+        body.code === "welcome"
       ) {
         return null;
       }

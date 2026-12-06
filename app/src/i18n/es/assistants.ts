@@ -48,6 +48,25 @@ export const assistants: Messages["assistants"] = {
       later: "Ahora no",
     },
   },
+  welcome: {
+    hello: (owner) => (owner ? `¡Hola, ${owner}!` : "¡Hola!"),
+    intro: "Soy tu asistente principal aquí en Botloft.",
+    ask: "¿Cómo quieres llamarme?",
+    other: "Otro nombre",
+    confirm: "Usar este nombre",
+    failed: "No se pudo guardar el nombre",
+    about: [
+      "Trabajo donde corre tu Botloft: navego por páginas, cuido los archivos de mi carpeta y sigo rutinas a las horas que marques.",
+      "Cuando algo necesita tu permiso, te lo pido antes de hacerlo.",
+    ],
+    tools: "Para que use tu correo, tu agenda y otros servicios, actívalos en Herramientas.",
+    openTools: "Abrir Herramientas",
+    named: "Elegiste el nombre.",
+    names: ["Lía", "Teo", "Nico", "Sol", "Mar", "Lolo"],
+    role: "Me ayuda en el día a día",
+    instructions:
+      "Eres mi asistente personal. Responde de forma corta y directa. Antes de empezar algo grande, confirma conmigo lo que quiero.",
+  },
   joined: (name) => `${name} ya es tu asistente`,
   archived: (when) => `Asistente · archivado ${when}`,
 };

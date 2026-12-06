@@ -34,6 +34,10 @@ pub fn set_main(daemon: &Daemon, params: MainAssistant) -> ApiResult<MainAssista
     drop(store);
     info!(set = params.bot_id.is_some(), "the main assistant changed");
     daemon.emit(Event::MainAssistant(params.clone()));
+    if let Some(bot) = &params.bot_id {
+        // One that never talked opens with its welcome (spec 49.2).
+        super::welcome::greet(daemon, bot);
+    }
     Ok(params)
 }
 

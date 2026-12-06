@@ -111,6 +111,7 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::BOTS_MOVE => reply(moves::move_bot(daemon, parse(params)?)),
         method::ASSISTANTS_MAIN => reply(main_assistant::main(daemon)),
         method::ASSISTANTS_SET_MAIN => reply(main_assistant::set_main(daemon, parse(params)?)),
+        method::ASSISTANTS_MEET => reply(service::welcome::meet(daemon, parse(params)?)),
         method::CHAT_HISTORY => reply(chat::history(daemon, parse(params)?)),
         method::CONVERSATIONS_LIST => reply(conversations::list(daemon, parse(params)?)),
         method::CONVERSATIONS_CREATE => reply(conversations::create(daemon, parse(params)?)),

@@ -1,6 +1,7 @@
 // The phone's connection (spec 28.4): one WebSocket to the relay, the sealed
 // messages both ways, and what the screen shows, which is in memory only.
 
+import { currentLocale } from "../i18n";
 import type {
   ApprovalCard,
   ApprovalStatus,
@@ -51,6 +52,8 @@ export interface PhoneApi {
   answerApproval(id: string, allow: boolean, note?: string): Promise<boolean>;
   answerQuestion(id: string, answer: string): Promise<boolean>;
   dismissQuestion(id: string): Promise<boolean>;
+  /** The name chosen in the main assistant's welcome (spec 49.2). */
+  meet(botId: string, name: string): Promise<boolean>;
   /** Leaves from this side: the computer is told, and the keys go. */
   disconnect(): Promise<void>;
   /** Opens a conversation: its newest items come, and then what happens in it. */
@@ -404,6 +407,9 @@ export class PhoneClient implements PhoneApi {
 
   dismissQuestion = (id: string): Promise<boolean> =>
     this.answer(id, { t: "question.dismiss", questionId: id });
+
+  meet = (botId: string, name: string): Promise<boolean> =>
+    this.answer(botId, { t: "assistants.meet", botId, name, language: currentLocale() });
 
   private noticeServer(): NoticeServer {
     const call = (method: string, path: string, body?: unknown) =>

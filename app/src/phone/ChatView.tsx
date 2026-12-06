@@ -9,12 +9,15 @@ import type { PhoneApi, PhoneState } from "./client";
 import { asIs, FILE_MAX, FILES_MAX, type Outgoing, photo } from "./outgoing";
 import { BotDot, PhoneButton, PhoneMarkdown } from "./parts";
 import { SEND_MAX } from "./talk";
+import { followsWelcome } from "./Welcome";
 
 /** How far from the end still counts as reading the end. */
 const FOLLOW_PX = 120;
 
 export function ChatView({ api, state, back }: { api: PhoneApi; state: PhoneState; back(): void }) {
-  const c = useT().phone.chats;
+  const words = useT();
+  const c = words.phone.chats;
+  const named = words.assistants.welcome.named;
   const { convo } = state;
   const line = state.chats.find((one) => one.botId === convo?.botId);
   const [text, setText] = useState("");
@@ -145,9 +148,15 @@ export function ChatView({ api, state, back }: { api: PhoneApi; state: PhoneStat
         {convo.loaded && convo.items.length === 0 && convo.pending.length === 0 && (
           <p className="py-8 text-center text-muted text-sm">{c.nothing}</p>
         )}
-        {convo.items.map((item) => (
-          <ChatItem key={item.id} item={item} api={api} state={state} />
-        ))}
+        {convo.items.map((item, index) =>
+          followsWelcome(convo.items, index) ? (
+            <p key={item.id} className="self-center text-muted text-xs">
+              {named}
+            </p>
+          ) : (
+            <ChatItem key={item.id} item={item} api={api} state={state} />
+          ),
+        )}
         {convo.pending.map((pending) => (
           <PendingItem key={pending.clientId} pending={pending} />
         ))}

@@ -64,6 +64,7 @@ pub mod tasks;
 pub mod uploads;
 pub mod usage;
 pub mod versions;
+pub mod welcome;
 
 use botloft_core::protocol::{AgentKind, OwnerAccount, PROTOCOL_VERSION, SystemStatus, error_code};
 use botloft_core::slug;

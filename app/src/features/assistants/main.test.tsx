@@ -87,16 +87,14 @@ describe("the main assistant (spec 49.1)", () => {
     const fake = new FakeBotloft();
     fake.addCrew("Site");
     renderApp(fake);
+    // One click, no form: it gets its name in its own chat (spec 49.2).
     fireEvent.click(within(await invite()).getByRole("button", { name: "Create my assistant" }));
-    const dialog = await screen.findByRole("dialog", { name: "New assistant" });
-    fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: "Bia" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Create agent" }));
 
-    await screen.findByRole("heading", { level: 1, name: "Bia" });
-    const bia = [...fake.bots.values()].find((bot) => bot.name === "Bia");
-    expect(fake.mainAssistantId).toBe(bia?.id);
+    await screen.findByRole("heading", { level: 1, name: "Juno" });
+    const juno = [...fake.bots.values()].find((bot) => bot.name === "Juno");
+    expect(fake.mainAssistantId).toBe(juno?.id);
     // Its chat says so beside its state.
-    const header = screen.getByRole("heading", { level: 1, name: "Bia" }).closest("header");
+    const header = screen.getByRole("heading", { level: 1, name: "Juno" }).closest("header");
     expect(within(header as HTMLElement).getByTitle(/^Your main assistant/)).toBeTruthy();
   });
 
