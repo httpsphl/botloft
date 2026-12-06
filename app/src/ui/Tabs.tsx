@@ -26,12 +26,24 @@ export function Tabs<T extends string>({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-measured when the selection or the tabs change
   useLayoutEffect(() => {
-    const selected = list.current?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (selected) {
-      setLine({ left: selected.offsetLeft + 4, width: selected.offsetWidth - 8 });
-      // jsdom has no scrollIntoView.
-      selected.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-    }
+    const row = list.current;
+    const measure = () => {
+      const selected = row?.querySelector<HTMLElement>('[aria-selected="true"]');
+      if (selected) {
+        setLine({ left: selected.offsetLeft + 4, width: selected.offsetWidth - 8 });
+      }
+    };
+    measure();
+    // jsdom has no scrollIntoView.
+    row
+      ?.querySelector<HTMLElement>('[aria-selected="true"]')
+      ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    // The tabs change width after the first measure when the app's font
+    // arrives, or the window's text size changes: the line follows them.
+    if (!row || typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(measure);
+    for (const tab of row.querySelectorAll('[role="tab"]')) watch.observe(tab);
+    return () => watch.disconnect();
   }, [value, tabs]);
 
   // The tablist pattern: arrows move between the tabs (wrapping), Home and
