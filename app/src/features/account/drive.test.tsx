@@ -115,14 +115,22 @@ describe("the full backup in Google Drive", () => {
     expect(drive(fake, "drive.backup")).toHaveLength(1);
   });
 
-  test("an account without Google sees one line and no buttons", async () => {
-    const { section } = await openBackup({ google: false });
-    expect(
-      within(section).getByText(
-        "The full backup in Google Drive needs an account signed in with Google.",
-      ),
-    ).toBeDefined();
-    expect(within(section).queryByRole("button")).toBeNull();
+  test("an account made with an e-mail backs up through Google's page with that e-mail", async () => {
+    const { fake, section } = await openBackup({
+      google: false,
+      setup: (fake) => fakeDriveNeedsGoogle(fake),
+    });
+    expect(within(section).getByText(/choose the Google account of ana@/)).toBeDefined();
+    fireEvent.click(within(section).getByRole("button", { name: "Back up now" }));
+    await within(section).findByText(/Finish on Google's page/);
+    expect(drive(fake, "drive.connect")).toHaveLength(1);
+    act(() => finishFakeDrive(fake));
+    expect(await within(section).findByText(/^Backed up: .+\.$/)).toBeDefined();
+  });
+
+  test("a Google account sees no e-mail note", async () => {
+    const { section } = await openBackup();
+    expect(within(section).queryByText(/choose the Google account of/)).toBeNull();
   });
 
   test("a backup is deleted only after the owner confirms", async () => {

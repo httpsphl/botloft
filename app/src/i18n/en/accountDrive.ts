@@ -4,7 +4,9 @@ export const drive = {
   title: "Full backup in Google Drive",
   intro:
     "Saves everything: conversations, documents, memory, routines, settings and the files in the agents' folders. It stays in a hidden folder of your own Google Drive, locked with your account's key, so neither Google nor Botloft's server can read it. It can be big and take a while.",
-  needsGoogle: "The full backup in Google Drive needs an account signed in with Google.",
+  unavailable: "The full backup in Google Drive is not available in this Botloft.",
+  emailAccount: (email: string) =>
+    `Your account signs in with an e-mail. When Google's page opens, choose the Google account of ${email}: it has to be that same e-mail.`,
   backUp: "Back up now",
   backingUp: "Backing up…",
   preparing: "Preparing…",
@@ -37,7 +39,7 @@ export const drive = {
     needs_google: "Google did not give access to your Drive. Try again.",
     no_google: "Signing in with Google is not available in this Botloft.",
     no_drive:
-      "Botloft cannot use your Google Drive. The account must be signed in with Google, and Drive must stay ticked on Google's page.",
+      "Botloft cannot use your Google Drive. Drive must stay ticked on Google's page. Try again.",
     other_google_account:
       "Google's page came back with another Google account. Choose the one you use with Botloft.",
     no_key: "This computer does not have the key of your copies yet.",

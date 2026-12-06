@@ -27,19 +27,21 @@ export function DriveBackup() {
   if (!status?.url || !status.signedIn || !fresh) {
     return null;
   }
-  const google = status.google && status.withGoogle !== false;
+  // An account made with an e-mail uses the Drive of the Google account
+  // with that same e-mail; the daemon checks it on the way back.
+  const viaEmail = status.withGoogle === false ? status.email : undefined;
   return (
     <Section title={d.title}>
-      {google ? (
-        <DriveBackupBody />
+      {status.google ? (
+        <DriveBackupBody viaEmail={viaEmail ?? undefined} />
       ) : (
-        <p className="text-ink-soft text-sm leading-relaxed">{d.needsGoogle}</p>
+        <p className="text-ink-soft text-sm leading-relaxed">{d.unavailable}</p>
       )}
     </Section>
   );
 }
 
-function DriveBackupBody() {
+function DriveBackupBody({ viaEmail }: { viaEmail: string | undefined }) {
   const d = useT().account.drive;
   const api = useApi();
   const access = useDriveAccess();
@@ -69,6 +71,9 @@ function DriveBackupBody() {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-ink-soft text-sm leading-relaxed">{d.intro}</p>
+      {viaEmail && (
+        <p className="text-ink-soft text-sm leading-relaxed">{d.emailAccount(viaEmail)}</p>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button icon={CloudUpload} disabled={busy || restoring} onClick={() => void backUp()}>
           {busy ? d.backingUp : d.backUp}

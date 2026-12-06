@@ -5,7 +5,7 @@
 // called and `finishFakeDrive` played the owner saying yes on Google's page.
 
 import type { FakeBotloft, Handlers } from "./fake";
-import { fakeWithGoogle } from "./fakeCloud";
+import { fakeSignedIn } from "./fakeCloud";
 import { type DriveBackup, RpcErrorCode } from "./protocol.gen";
 import { RpcError } from "./rpc";
 
@@ -70,12 +70,12 @@ export function addFakeDriveBackup(
 export function driveHandlers(fake: FakeBotloft): Pick<Handlers, DriveMethods> {
   const state = stateOf(fake);
   const ready = () => {
-    if (!fakeWithGoogle(fake)) throw refused("no_drive", "the account does not use Google");
+    if (!fakeSignedIn(fake)) throw refused("not_signed_in", "not signed in");
     if (state.needsGoogle) throw refused("needs_google", "no Drive access right now");
   };
   return {
     "drive.connect": () => {
-      if (!fakeWithGoogle(fake)) throw refused("no_drive", "the account does not use Google");
+      if (!fakeSignedIn(fake)) throw refused("not_signed_in", "not signed in");
       state.connecting = true;
       return { url: FAKE_DRIVE_URL };
     },

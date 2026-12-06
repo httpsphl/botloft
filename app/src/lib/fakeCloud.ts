@@ -106,12 +106,6 @@ export function setFakeGoogleAccount(fake: FakeBotloft, withGoogle: boolean): vo
   stateOf(fake).withGoogle = withGoogle;
 }
 
-/** Whether the account signs in with Google, whose Drive holds full backups (47.11). */
-export function fakeWithGoogle(fake: FakeBotloft): boolean {
-  const state = stateOf(fake);
-  return state.signedIn && state.withGoogle;
-}
-
 /** This computer has the account's key, or the account has one it lacks. */
 export function setFakeCloudKey(fake: FakeBotloft, key: "ready" | "missing"): void {
   const state = stateOf(fake);

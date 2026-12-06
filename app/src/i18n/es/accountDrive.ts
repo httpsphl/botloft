@@ -4,7 +4,9 @@ export const drive: typeof en = {
   title: "Copia completa en Google Drive",
   intro:
     "Guarda todo: conversaciones, documentos, memoria, rutinas, ajustes y los archivos de las carpetas de los agentes. Queda en una carpeta oculta de tu propio Google Drive, cerrada con la llave de tu cuenta, así que ni Google ni el servidor de Botloft pueden leerla. Puede ser grande y tardar un rato.",
-  needsGoogle: "La copia completa en Google Drive necesita una cuenta en la que entras con Google.",
+  unavailable: "La copia completa en Google Drive no está disponible en este Botloft.",
+  emailAccount: (email: string) =>
+    `Tu cuenta entra con un correo. Cuando se abra la página de Google, elige la cuenta de Google de ${email}: tiene que ser ese mismo correo.`,
   backUp: "Hacer la copia ahora",
   backingUp: "Haciendo la copia…",
   preparing: "Preparando…",
@@ -37,7 +39,7 @@ export const drive: typeof en = {
     needs_google: "Google no dio acceso a tu Drive. Inténtalo de nuevo.",
     no_google: "Entrar con Google no está disponible en este Botloft.",
     no_drive:
-      "Botloft no puede usar tu Google Drive. Tienes que entrar en la cuenta con Google y dejar Drive marcado en la página de Google.",
+      "Botloft no puede usar tu Google Drive. Drive tiene que quedar marcado en la página de Google. Inténtalo de nuevo.",
     other_google_account:
       "La página de Google volvió con otra cuenta de Google. Elige la que usas con Botloft.",
     no_key: "Este ordenador aún no tiene la llave de tus copias.",
