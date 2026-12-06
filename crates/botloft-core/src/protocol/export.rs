@@ -12,7 +12,7 @@ use crate::avatar::PALETTE;
 use crate::ids::{
     ApprovalId, AttachmentId, BotId, BuildId, ChatItemId, ConversationId, CrewAccessId, CrewId,
     DeliveryId, DesktopGrantId, DeviceId, ImportId, McpServerId, MessageId, QuestionId, RoutineId,
-    RoutineRunId, RuleId, TaskId, VersionId,
+    RoutineRunId, RuleId, TaskId, TrackerId, TrackerUpdateId, VersionId,
 };
 
 #[path = "export_backup.rs"]
@@ -79,6 +79,8 @@ mod search;
 mod session;
 #[path = "export_skills.rs"]
 mod skills;
+#[path = "export_trackers.rs"]
+mod trackers;
 #[path = "export_transfer.rs"]
 mod transfer;
 #[path = "export_usage.rs"]
@@ -160,6 +162,8 @@ fn export_bindings() {
     out.decl::<AttachmentId>();
     out.decl::<RoutineId>();
     out.decl::<RoutineRunId>();
+    out.decl::<TrackerId>();
+    out.decl::<TrackerUpdateId>();
     out.decl::<RuleId>();
     out.decl::<QuestionId>();
     out.decl::<DesktopGrantId>();
@@ -301,6 +305,7 @@ fn export_bindings() {
     out.decl::<SettingsUpdateParams>();
     out.decl::<OwnerInstructions>();
     routines::decls(&mut out);
+    trackers::decls(&mut out);
     browser::decls(&mut out);
 
     let crew = out.name::<Crew>();
@@ -534,6 +539,7 @@ fn export_bindings() {
     connectors::methods(&mut out);
     logins::methods(&mut out);
     routines::methods(&mut out);
+    trackers::methods(&mut out);
     questions::methods(&mut out);
     reactions::methods(&mut out);
     search::methods(&mut out);
@@ -582,6 +588,7 @@ fn export_bindings() {
     session::notifications(&mut out);
     conversations::notifications(&mut out);
     routines::notifications(&mut out);
+    trackers::notifications(&mut out);
     questions::notifications(&mut out);
     reactions::notifications(&mut out);
     versions::notifications(&mut out);

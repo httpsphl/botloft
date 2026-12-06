@@ -12,7 +12,7 @@ use crate::service::{
     chat, cloud, cloud_key, cloud_profile, conversations, crew_access, crew_logo, crew_order,
     crews, delete, deliveries, desktop, files, home, keys, lead, links, main_assistant, mascot,
     mcp, mcp_claude, messages, mobile, models, modes, moves, permissions, questions, reactions,
-    routines, rules, screens, settings, tasks, usage, versions,
+    routines, rules, screens, settings, tasks, trackers, usage, versions,
 };
 use crate::state::Daemon;
 
@@ -224,6 +224,11 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::ROUTINES_RUN_NOW => reply(routines::run_now(daemon, parse(params)?)),
         method::ROUTINES_ARCHIVE => reply(routines::archive(daemon, parse(params)?)),
         method::ROUTINES_RUNS => reply(routines::runs(daemon, parse(params)?)),
+        method::TRACKERS_LIST => reply(trackers::list(daemon, parse(params)?)),
+        method::TRACKERS_SET_STATE => reply(trackers::set_state(daemon, parse(params)?)),
+        method::TRACKERS_SEEN => reply(trackers::seen(daemon, parse(params)?)),
+        method::TRACKERS_ARCHIVE => reply(trackers::archive(daemon, parse(params)?)),
+        method::TRACKERS_UPDATES => reply(trackers::updates(daemon, parse(params)?)),
         method::TASKS_LIST => reply(tasks::list(daemon, parse(params)?)),
         method::BROWSER_LIST => reply(Ok(daemon.browsers.list())),
         method::CARDS_LIST => reply(Ok::<_, ApiError>(home::cards(daemon))),

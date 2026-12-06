@@ -22,6 +22,7 @@ import {
 } from "../routines/RoutineChangeCard";
 import { ROUTINE_TOOL, RoutineRequestCard } from "../routines/RoutineRequestCard";
 import { SKILL_TOOL, SkillRequestCard } from "../skills/SkillRequestCard";
+import { TRACK_TOOL, TrackRequestCard } from "../trackers/TrackRequestCard";
 import { BotChangeCard, CHANGE_BOT_TOOL } from "./BotChangeCard";
 import { CREW_ACCESS_TOOL, CrewAccessCard } from "./CrewAccessCard";
 import { commandOf, isCommand } from "./command";
@@ -80,6 +81,8 @@ export function ApprovalCard({ approval, bot }: { approval: ApprovalItem; bot: B
       return <SuggestionCard approval={approval} bot={bot} />;
     case ROUTINE_TOOL:
       return <RoutineRequestCard approval={approval} bot={bot} />;
+    case TRACK_TOOL:
+      return <TrackRequestCard approval={approval} bot={bot} />;
     case CHANGE_ROUTINE_TOOL:
       return <RoutineChangeCard approval={approval} bot={bot} />;
     case DELETE_ROUTINE_TOOL:

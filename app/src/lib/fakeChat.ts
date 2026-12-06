@@ -5,6 +5,7 @@ import { mainConversationOf } from "./conversations";
 import type { FakeBotloft, Handlers } from "./fake";
 import { scopeOf } from "./fakeAllow";
 import { conflict, notFound } from "./fakeRules";
+import { TRACK_TOOL } from "./fakeTrackers";
 import type {
   Activity,
   ActivityKind,
@@ -315,6 +316,9 @@ export class FakeChat {
           if (runner) {
             this.fake.routines.handlers()["routines.create"]({ botId: runner.id, ...routine });
           }
+        }
+        if (allow && approval.toolName === TRACK_TOOL && bot) {
+          approval.input = this.fake.trackers.approved(bot.id, approval.input, input);
         }
         const once =
           allow &&

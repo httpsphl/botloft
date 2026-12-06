@@ -24,7 +24,7 @@ use super::share::{self, SHARE_FILE};
 use super::signal::{self, SEND_SIGNAL};
 use super::{
     activity, crew_logo, crew_reach, history, nothing_new, overview, retry, routine_change,
-    templates, wait,
+    templates, tracker, tracker_catalog, wait,
 };
 use crate::seat::Seat;
 use crate::service::tasks::{self, BotMessage};
@@ -64,6 +64,13 @@ pub(super) fn call(daemon: &Daemon, bot: &Seat, params: &Value) -> Result<Value,
             wait::WAIT_FOR => parse(arguments).and_then(|args| wait::call(daemon, bot, args)),
             routine_change::MY_ROUTINES => routine_change::mine(daemon, bot),
             nothing_new::NOTHING_NEW => nothing_new::call(daemon, bot),
+            tracker_catalog::TRACKER_UPDATE => {
+                parse(arguments).and_then(|args| tracker::update(daemon, bot, args))
+            }
+            tracker_catalog::MY_TRACKERS => tracker::mine(daemon, bot),
+            tracker_catalog::FINISH_TRACKER => {
+                parse(arguments).and_then(|args| tracker::finish(daemon, bot, args))
+            }
             retry::RETRY_AGENT => parse(arguments).and_then(|args| retry::call(daemon, bot, args)),
             activity::CREW_ACTIVITY => {
                 parse(arguments).and_then(|args| activity::call(daemon, bot, args))

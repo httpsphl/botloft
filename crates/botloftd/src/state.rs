@@ -12,6 +12,7 @@ use botloft_core::protocol::{
     CloudSigninFailed, Crew, CrewDeleted, CrewFolds, CrewOrder, Delivery, DesktopAwayUse,
     DesktopState, DeviceList, FolderRecycled, McpOverview, Message, MobilePairRequest,
     MobileStatus, Question, ReactionChanged, Routine, RoutineRun, ScreenDraft, Task, TextVersion,
+    Tracker,
 };
 use botloft_store::Store;
 use tokio::runtime::{Handle, RuntimeFlavor};
@@ -72,6 +73,8 @@ pub enum Event {
     TaskChanged(Task),
     RoutineChanged(Routine),
     RoutineRun(RoutineRun),
+    /// Something an agent follows changed, or its routine did (spec 49.4).
+    TrackerChanged(Tracker),
     /// A new version of a bot's memory or instructions (spec 8.10).
     VersionCreated(TextVersion),
     BrowserChanged(BrowserState),

@@ -44,6 +44,7 @@ import { skills } from "./skills";
 import { terminal } from "./terminal";
 import { todos } from "./todos";
 import { tools } from "./tools";
+import { trackers } from "./trackers";
 import { updates } from "./updates";
 import { versions } from "./versions";
 
@@ -94,6 +95,7 @@ export const en = {
   terminal,
   todos,
   tools,
+  trackers,
 };
 
 export type Messages = typeof en;

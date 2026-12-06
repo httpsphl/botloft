@@ -102,6 +102,7 @@ mod session;
 mod settings;
 mod skills;
 mod todos;
+mod trackers;
 mod transfer;
 mod usage;
 mod versions;
@@ -157,6 +158,7 @@ pub use session::*;
 pub use settings::*;
 pub use skills::*;
 pub use todos::*;
+pub use trackers::*;
 pub use transfer::*;
 pub use usage::*;
 pub use versions::*;
@@ -365,6 +367,11 @@ pub mod method {
     pub const ROUTINES_RUN_NOW: &str = "routines.runNow";
     pub const ROUTINES_ARCHIVE: &str = "routines.archive";
     pub const ROUTINES_RUNS: &str = "routines.runs";
+    pub const TRACKERS_LIST: &str = "trackers.list";
+    pub const TRACKERS_SET_STATE: &str = "trackers.setState";
+    pub const TRACKERS_SEEN: &str = "trackers.seen";
+    pub const TRACKERS_ARCHIVE: &str = "trackers.archive";
+    pub const TRACKERS_UPDATES: &str = "trackers.updates";
     pub const BROWSER_LIST: &str = "browser.list";
     pub const BROWSER_WATCH: &str = "browser.watch";
     pub const BROWSER_UNWATCH: &str = "browser.unwatch";
@@ -451,6 +458,7 @@ pub mod notification {
     pub const TASK_CHANGED: &str = "task.changed";
     pub const ROUTINE_CHANGED: &str = "routine.changed";
     pub const ROUTINE_RUN: &str = "routine.run";
+    pub const TRACKER_CHANGED: &str = "tracker.changed";
     pub const BROWSER_CHANGED: &str = "browser.changed";
     pub const BROWSER_ACTION: &str = "browser.action";
     /// Only to the connection watching that bot's browser (spec 21.7).

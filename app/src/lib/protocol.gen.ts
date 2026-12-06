@@ -66,6 +66,16 @@ export type RoutineId = string;
 export type RoutineRunId = string;
 
 /**
+ * Identifies something an agent follows for its owner (spec 49.4).
+ */
+export type TrackerId = string;
+
+/**
+ * Identifies one entry of a tracker's timeline.
+ */
+export type TrackerUpdateId = string;
+
+/**
  * Identifies a request a bot may make without asking (spec 10.1).
  */
 export type RuleId = string;
@@ -4179,6 +4189,72 @@ export type RoutineIdParams = { routineId: RoutineId, };
 
 export type RoutinesRunsParams = { routineId: RoutineId, before?: RoutineRunId, limit?: number, };
 
+export type TrackerKind = "watch" | "goal";
+
+export type TrackerState = "active" | "paused" | "done";
+
+export type UpdateLevel = "info" | "change" | "attention" | "done";
+
+export type Tracker = { id: TrackerId, botId: BotId, 
+/**
+ * The routine that checks it: what it checks, how often and "run now"
+ * are the routine's (spec 20.8).
+ */
+routineId: RoutineId, title: string, kind: TrackerKind, category: string | null, 
+/**
+ * Where it stands, in one line; empty until the first check says.
+ */
+status: string, 
+/**
+ * The latest update asked the owner to look, and they have not yet.
+ */
+attention: boolean, state: TrackerState, 
+/**
+ * Unix ms of the next check; `null` while paused or done.
+ */
+nextCheckAt: number | null, 
+/**
+ * Unix ms the latest check ended.
+ */
+checkedAt: number | null, 
+/**
+ * Unix ms the status last changed.
+ */
+changedAt: number | null, createdAt: number, updatedAt: number, archivedAt: number | null, };
+
+/**
+ * One entry of a tracker's timeline.
+ */
+export type TrackerUpdate = { id: TrackerUpdateId, trackerId: TrackerId, at: number, 
+/**
+ * The status it had from then on; for `done`, why it ended, or empty.
+ */
+text: string, 
+/**
+ * What else the agent wrote about it.
+ */
+note: string | null, level: UpdateLevel, 
+/**
+ * The routine run that found it, when one did.
+ */
+runId: RoutineRunId | null, };
+
+export type TrackersListParams = { botId?: BotId, };
+
+export type TrackersSetStateParams = { trackerId: TrackerId, state: TrackerState, };
+
+export type TrackerIdParams = { trackerId: TrackerId, };
+
+export type TrackersUpdatesParams = { trackerId: TrackerId, 
+/**
+ * Only entries older than this one: the last of the page before.
+ */
+before?: TrackerUpdateId, 
+/**
+ * At most this many, newest first; 50 when absent.
+ */
+limit?: number, };
+
 /**
  * Where a bot's browser is.
  */
@@ -4619,6 +4695,11 @@ export interface RpcMethods {
   "routines.runNow": { params: RoutineIdParams; result: RoutineRun };
   "routines.archive": { params: RoutineIdParams; result: Routine };
   "routines.runs": { params: RoutinesRunsParams; result: Array<RoutineRun> };
+  "trackers.list": { params: TrackersListParams; result: Array<Tracker> };
+  "trackers.setState": { params: TrackersSetStateParams; result: Tracker };
+  "trackers.seen": { params: TrackerIdParams; result: Tracker };
+  "trackers.archive": { params: TrackerIdParams; result: Tracker };
+  "trackers.updates": { params: TrackersUpdatesParams; result: Array<TrackerUpdate> };
   "questions.list": { params: QuestionsListParams; result: Array<Question> };
   "questions.answer": { params: QuestionsAnswerParams; result: Question };
   "questions.dismiss": { params: QuestionIdParams; result: Question };
@@ -4661,6 +4742,7 @@ export interface RpcNotifications {
   "conversation.changed": Conversation;
   "routine.changed": Routine;
   "routine.run": RoutineRun;
+  "tracker.changed": Tracker;
   "question.changed": Question;
   "reaction.changed": ReactionChanged;
   "version.created": TextVersion;

@@ -9,8 +9,8 @@ use rusqlite::Connection;
 use crate::{Result, Store};
 
 /// Emptied in the light copy, children before parents. The chats, what the
-/// bots were asked and answered, the runs of the routines, what the bots
-/// cost, what this computer let a bot use on the desktop and the devices
+/// bots were asked and answered, the runs of the routines, the timelines of
+/// what is followed (spec 49.4), what the bots cost, what this computer let a bot use on the desktop and the devices
 /// that reach this computer (spec 42.6).
 const EMPTIED: &[&str] = &[
     "reactions",
@@ -22,6 +22,7 @@ const EMPTIED: &[&str] = &[
     "messages",
     "chat_items",
     "routine_runs",
+    "tracker_updates",
     "turn_costs",
     "desktop_grants",
     "devices",

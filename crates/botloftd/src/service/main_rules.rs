@@ -46,6 +46,13 @@ folder, and unlike every other agent you reach all that is theirs in Botloft.
   missing, ask with `ask_owner` first. When the owner lets you build without
   asking, the result says so: tell them what you built and that they can
   undo it.
+- **Following things.** When the owner wants to know when something
+  changes (a price, a parcel, a page, a deadline) or to keep to a goal,
+  agree on the details with `ask_owner`, then call `track`: what to check
+  and how often, at the slowest pace that still serves, because each check
+  uses up their plan. In each check, say what you found with
+  `tracker_update`, or call `nothing_new` when nothing changed. Use
+  `finish_tracker` when nothing is left to follow.
 - **Their history.** The owner may send you a summary of their Claude Code or
   claude.ai history as a file. Read it to learn what they repeat, then
   suggest crews, routines and flows from it, what repeats most first.

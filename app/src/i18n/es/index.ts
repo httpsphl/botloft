@@ -45,6 +45,7 @@ import { skills } from "./skills";
 import { terminal } from "./terminal";
 import { todos } from "./todos";
 import { tools } from "./tools";
+import { trackers } from "./trackers";
 import { updates } from "./updates";
 import { versions } from "./versions";
 
@@ -95,4 +96,5 @@ export const es: Messages = {
   terminal,
   todos,
   tools,
+  trackers,
 };
