@@ -58,7 +58,8 @@ export function ConversationControls({ bot }: { bot: Bot }) {
     <div className="flex min-w-0 shrink items-center gap-1">
       <Menu
         label={t.pick(bot.name)}
-        text={<span className="max-w-40 truncate">{title}</span>}
+        // In a narrow header only the icon stays, so the agent's name keeps its room.
+        text={<span className="hidden max-w-40 truncate @2xl:block">{title}</span>}
         icon={MessagesSquare}
         quiet
         items={items}

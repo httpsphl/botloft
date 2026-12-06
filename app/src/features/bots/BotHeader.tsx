@@ -115,10 +115,11 @@ export function BotHeader({
             @{bot.handle}
           </span>
         </div>
-        <div className="flex items-center gap-3 text-xs">
+        {/* Clipped at the side: in a narrow window it never runs over the buttons. */}
+        <div className="flex min-w-0 items-center gap-3 overflow-x-clip text-xs">
           <BotStateBadge bot={bot} crewPaused={crew.paused} sleep />
           {chief && <ChiefBadge crew={crew} />}
-          {main && <MainBadge />}
+          {main && <MainBadge fit />}
           {bot.permissionMode === "bypass_permissions" && (
             <Badge tone="danger" icon={ShieldOff} title={t.chat.mode.badgeHint}>
               {t.chat.mode.badge}
@@ -129,11 +130,23 @@ export function BotHeader({
       </div>
       <ConversationControls bot={bot} />
       {bot.paused ? (
-        <Button variant="ghost" icon={Play} title={words.resume} onClick={() => setPaused(false)}>
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={Play}
+          title={words.resume}
+          onClick={() => setPaused(false)}
+        >
           <FitLabel>{words.resume}</FitLabel>
         </Button>
       ) : (
-        <Button variant="ghost" icon={Pause} title={words.pause} onClick={() => setPaused(true)}>
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={Pause}
+          title={words.pause}
+          onClick={() => setPaused(true)}
+        >
           <FitLabel>{words.pause}</FitLabel>
         </Button>
       )}

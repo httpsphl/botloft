@@ -9,6 +9,8 @@ export function seedMain(fake: FakeBotloft): void {
       name: "Nina",
       role: "My day, my bills and my reminders",
       instructions: "",
+      // Botloft's spark, as the daemon makes it (spec 49.1).
+      color: "#FFFFFF",
     })
     .then((bot) => fake.call("assistants.setMain", { botId: bot.id }));
 }
