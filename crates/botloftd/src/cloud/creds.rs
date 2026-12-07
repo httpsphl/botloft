@@ -23,6 +23,11 @@ pub struct Credentials {
     /// sign-in here saw it (47.4); unknown after an e-mail sign-in.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub drive: Option<bool>,
+    /// The Google account whose Drive keeps the full backups (47.11): the
+    /// one the owner chose on Google's page, or the one they signed in with.
+    /// It need not be the account's e-mail.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drive_account: Option<String>,
 }
 
 impl Credentials {
@@ -31,6 +36,23 @@ impl Credentials {
             .as_deref()
             .and_then(crate::backup::copy_key::CopyKey::from_text)
     }
+
+    /// Whose Drive the full backups go to: the one chosen, else the
+    /// account's own Google account when a Google sign-in here kept the key
+    /// in its Drive (sign-ins from before the choice existed).
+    pub fn backup_account(&self) -> Option<&str> {
+        self.drive_account
+            .as_deref()
+            .or_else(|| (self.drive == Some(true)).then_some(self.email.as_str()))
+    }
+}
+
+/// What a computer keeps for an account when it signs in to it again.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Kept {
+    pub key: Option<String>,
+    pub drive: Option<bool>,
+    pub drive_account: Option<String>,
 }
 
 impl fmt::Debug for Credentials {
@@ -50,13 +72,31 @@ pub fn load(secrets_dir: &Path) -> Option<Credentials> {
 }
 
 /// What this computer already holds for the account at `url` with `email`:
-/// the copy key and whether the Drive keeps it. Signing in again to the same
-/// account must not drop the key, or the copies would need the Drive,
-/// another computer or the recovery code.
-pub fn kept(secrets_dir: &Path, url: &str, email: &str) -> (Option<String>, Option<bool>) {
+/// the copy key, whether the Drive keeps it and whose Drive has the full
+/// backups. Signing in again to the same account must not drop the key, or
+/// the copies would need the Drive, another computer or the recovery code.
+pub fn kept(secrets_dir: &Path, url: &str, email: &str) -> Kept {
     load(secrets_dir)
         .filter(|held| held.url == url && held.email.eq_ignore_ascii_case(email))
-        .map_or((None, None), |held| (held.key, held.drive))
+        .map_or_else(Kept::default, |held| Kept {
+            key: held.key,
+            drive: held.drive,
+            drive_account: held.drive_account,
+        })
+}
+
+/// Notes the Google account whose Drive keeps the full backups (47.11).
+pub fn remember_drive_account(secrets_dir: &Path, google: &str) {
+    let Some(held) = load(secrets_dir) else {
+        return;
+    };
+    if held.drive_account.as_deref() != Some(google) {
+        let noted = Credentials {
+            drive_account: Some(google.to_owned()),
+            ..held
+        };
+        let _ = save(secrets_dir, &noted);
+    }
 }
 
 /// Notes whether the owner's Drive keeps the copy key.
@@ -105,20 +145,49 @@ mod tests {
             device: "dev_1".to_owned(),
             key: None,
             drive: None,
+            drive_account: None,
         };
         save(dir.path(), &credentials).expect("save");
         let back = load(dir.path()).expect("load");
         assert_eq!(back.token, "secret-token");
         assert_eq!(format!("{back:?}"), "Credentials(<redacted>)");
         remember_drive(dir.path(), false);
+        remember_drive_account(dir.path(), "ana.backup@gmail.example");
         let url = "https://cloud.example.org";
         assert_eq!(
             kept(dir.path(), url, "ANA@exemplo.com"),
-            (None, Some(false))
+            Kept {
+                key: None,
+                drive: Some(false),
+                drive_account: Some("ana.backup@gmail.example".into()),
+            }
         );
-        assert_eq!(kept(dir.path(), url, "bia@exemplo.com"), (None, None));
+        assert_eq!(kept(dir.path(), url, "bia@exemplo.com"), Kept::default());
         remove(dir.path());
         assert!(load(dir.path()).is_none());
+    }
+
+    #[test]
+    fn the_backups_go_to_the_chosen_google_account_else_the_signed_in_one() {
+        let mut credentials = Credentials {
+            url: "https://cloud.example.org".to_owned(),
+            token: "t".to_owned(),
+            email: "ana@empresa.example".to_owned(),
+            device: "dev_1".to_owned(),
+            key: None,
+            drive: None,
+            drive_account: None,
+        };
+        // An e-mail account that never chose: Google's page asks.
+        assert_eq!(credentials.backup_account(), None);
+        // A Google sign-in that kept the key in its Drive.
+        credentials.drive = Some(true);
+        assert_eq!(credentials.backup_account(), Some("ana@empresa.example"));
+        credentials.drive_account = Some("ana.backup@gmail.example".to_owned());
+        assert_eq!(
+            credentials.backup_account(),
+            Some("ana.backup@gmail.example")
+        );
     }
 
     #[test]

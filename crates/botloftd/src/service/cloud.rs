@@ -90,6 +90,7 @@ fn here(daemon: &Daemon) -> (CloudStatus, Option<Credentials>) {
         photo_at: None,
         with_google: None,
         key_in_drive: None,
+        drive_account: None,
     };
     let credentials = daemon.cloud.credentials(&daemon.paths.secrets());
     if let Some(credentials) = &credentials {
@@ -99,6 +100,7 @@ fn here(daemon: &Daemon) -> (CloudStatus, Option<Credentials>) {
         status.name = seen.name;
         status.photo_at = seen.photo_at;
         status.key_in_drive = credentials.drive;
+        status.drive_account = credentials.backup_account().map(str::to_owned);
     }
     (status, credentials)
 }

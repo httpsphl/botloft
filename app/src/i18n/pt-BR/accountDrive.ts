@@ -5,8 +5,11 @@ export const drive: typeof en = {
   intro:
     "Guarda tudo: conversas, documentos, memória, rotinas, configurações e os arquivos nas pastas dos agentes. Ele fica numa pasta escondida do seu próprio Google Drive, trancado com a chave da sua conta, então nem o Google nem o servidor do Botloft conseguem ler. Pode ficar grande e levar um tempo.",
   unavailable: "O backup completo no Google Drive não está disponível neste Botloft.",
-  emailAccount: (email: string) =>
-    `Sua conta entra com e-mail. Quando a página do Google abrir, escolha a conta Google de ${email}: precisa ser esse mesmo e-mail.`,
+  chooseAccount:
+    "Quando a página do Google abrir, escolha a conta Google que vai guardar os backups. Pode ser qualquer uma, até um Gmail diferente do e-mail da sua conta.",
+  account: (email: string) => `Os backups vão para o Google Drive de ${email}.`,
+  switchAccount: "Trocar conta",
+  switchFailed: "Não deu para trocar a conta",
   backUp: "Fazer backup agora",
   backingUp: "Fazendo o backup…",
   preparing: "Preparando…",
@@ -40,8 +43,6 @@ export const drive: typeof en = {
     no_google: "Entrar com Google não está disponível neste Botloft.",
     no_drive:
       "O Botloft não consegue usar o seu Google Drive. O Drive precisa ficar marcado na página do Google. Tente de novo.",
-    other_google_account:
-      "A página do Google voltou com outra conta do Google. Escolha a que você usa no Botloft.",
     no_key: "Este computador ainda não tem a chave das suas cópias.",
     drive_full: "Seu Google Drive está cheio. Libere espaço lá e tente de novo.",
     offline: "Não deu para falar com o Google. Veja a conexão e tente de novo.",

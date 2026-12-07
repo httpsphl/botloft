@@ -1,6 +1,7 @@
 //! Access to the owner's Google Drive for the full backup (spec 47.11). Google's
 //! page gives an access token for an hour; the daemon holds it in memory for
-//! that hour, never on disk, and asks Google's page again after it.
+//! that hour, never on disk, and asks Google's page again after it. The Drive
+//! is any Google account the owner picks there, not only the account's own.
 
 use std::time::{Duration, Instant};
 
@@ -11,8 +12,9 @@ use serde_json::Value;
 use super::google::{self, GoogleFlow, Purpose};
 use super::{Cloud, CloudError, drive};
 
-/// What Google's page is asked for here: who the owner is, to check it is the
-/// account's own Google account, and the app's hidden Drive folder.
+/// What Google's page is asked for here: which Google account the owner
+/// picked, to remember whose Drive keeps the backups, and the app's hidden
+/// Drive folder.
 pub const SCOPES: &str = "openid email https://www.googleapis.com/auth/drive.appdata";
 /// How long Google's access lasts when it does not say.
 const LASTS: Duration = Duration::from_secs(3600);
@@ -24,23 +26,31 @@ const MARGIN: Duration = Duration::from_secs(300);
 pub struct Held {
     token: String,
     until: Instant,
+    /// The Google account whose Drive it opens.
+    google: String,
 }
 
 impl Cloud {
-    /// Holds Google's access to the Drive for as long as it lasts.
-    pub(crate) fn hold_drive(&self, token: &str, expires_in: Option<u64>) {
+    /// Holds Google's access to `google`'s Drive for as long as it lasts.
+    pub(crate) fn hold_drive(&self, token: &str, expires_in: Option<u64>, google: &str) {
         let lasts = expires_in.map_or(LASTS, Duration::from_secs);
         *self.drive_held() = Some(Held {
             token: token.to_owned(),
             until: Instant::now() + lasts.saturating_sub(MARGIN),
+            google: google.to_owned(),
         });
     }
 
-    /// The Drive's access; `needs_google` when there is none or it ended.
-    pub(crate) fn drive_token(&self) -> Result<String, CloudError> {
+    /// The access to the Drive of the Google account `wanted`; `needs_google`
+    /// when there is none, it ended or it opens another Google account's
+    /// Drive (one left from an account signed out of, say).
+    pub(crate) fn drive_token(&self, wanted: &str) -> Result<String, CloudError> {
         let mut held = self.drive_held();
+        let usable = held.as_ref().is_some_and(|access| {
+            Instant::now() < access.until && wanted.eq_ignore_ascii_case(&access.google)
+        });
         match held.as_ref() {
-            Some(access) if Instant::now() < access.until => Ok(access.token.clone()),
+            Some(access) if usable => Ok(access.token.clone()),
             _ => {
                 held.take();
                 Err(CloudError::needs_google())
@@ -53,15 +63,15 @@ impl Cloud {
         self.drive_held().take();
     }
 
-    /// Google's page for the Drive of the account `email`, coming back to the
-    /// daemon on `port`.
+    /// Google's page for a Drive, coming back to the daemon on `port`: the
+    /// Google account `hint` without a chooser, or Google's chooser.
     pub fn start_drive(
         &self,
         port: u16,
         locale: String,
-        email: &str,
+        hint: Option<&str>,
     ) -> Result<String, CloudError> {
-        self.start_flow(port, locale, Purpose::Drive, Some(email))
+        self.start_flow(port, locale, Purpose::Drive, hint)
     }
 
     fn drive_held(&self) -> std::sync::MutexGuard<'_, Option<Held>> {
@@ -71,30 +81,24 @@ impl Cloud {
     }
 }
 
-/// Google's code for the Drive's access, held if it is the account's own
-/// Google account (`account`) and the owner let Botloft use the Drive.
-pub async fn finish(
-    cloud: &Cloud,
-    flow: &GoogleFlow,
-    code: &str,
-    account: &str,
-) -> Result<(), CloudError> {
+/// Google's code for the Drive's access, held if the owner let Botloft use
+/// the Drive. Answers with the Google account picked on Google's page: any,
+/// the account's own or another (47.11).
+pub async fn finish(cloud: &Cloud, flow: &GoogleFlow, code: &str) -> Result<String, CloudError> {
     let tokens = google::exchange(&cloud.settings.google, flow, code).await?;
     if !drive::granted(tokens.scope.as_deref()) {
         return Err(CloudError::no_drive());
     }
-    let same = email_of(&tokens.id_token).is_some_and(|email| email.eq_ignore_ascii_case(account));
-    if !same {
-        return Err(CloudError::other_google_account());
-    }
+    let google = email_of(&tokens.id_token)
+        .ok_or_else(|| CloudError::google_failed("Google's answer named no account"))?;
     let token = tokens.access_token.ok_or_else(CloudError::no_drive)?;
-    cloud.hold_drive(&token, tokens.expires_in);
-    Ok(())
+    cloud.hold_drive(&token, tokens.expires_in, &google);
+    Ok(google)
 }
 
 /// The e-mail in an ID token that came straight from Google's token address
 /// over TLS: read, not checked again.
-fn email_of(id_token: &str) -> Option<String> {
+pub(super) fn email_of(id_token: &str) -> Option<String> {
     let payload = id_token.split('.').nth(1)?;
     let claims: Value = serde_json::from_slice(&URL_SAFE_NO_PAD.decode(payload).ok()?).ok()?;
     claims["email"].as_str().map(str::to_owned)
@@ -120,39 +124,69 @@ mod tests {
     #[test]
     fn the_access_is_held_until_shortly_before_google_ends_it() {
         let cloud = cloud();
+        let ana = "ana@exemplo.com";
         assert_eq!(
-            cloud.drive_token().err().map(|err| err.reason),
+            cloud.drive_token(ana).err().map(|err| err.reason),
             Some("needs_google")
         );
-        cloud.hold_drive("ya29.a", Some(3599));
-        assert_eq!(cloud.drive_token().expect("held"), "ya29.a");
+        cloud.hold_drive("ya29.a", Some(3599), ana);
+        assert_eq!(cloud.drive_token(ana).expect("held"), "ya29.a");
+        assert_eq!(
+            cloud.drive_token("ANA@exemplo.com").expect("same"),
+            "ya29.a"
+        );
         // Less than the margin: not worth starting anything on.
-        cloud.hold_drive("ya29.b", Some(60));
-        assert!(cloud.drive_token().is_err());
-        cloud.hold_drive("ya29.c", None);
+        cloud.hold_drive("ya29.b", Some(60), ana);
+        assert!(cloud.drive_token(ana).is_err());
+        cloud.hold_drive("ya29.c", None, ana);
         cloud.drop_drive();
-        assert!(cloud.drive_token().is_err());
+        assert!(cloud.drive_token(ana).is_err());
     }
 
     #[test]
-    fn the_page_asks_for_the_accounts_own_google_account_and_its_drive() {
+    fn the_access_to_one_google_accounts_drive_does_not_open_anothers() {
         let cloud = cloud();
-        let url = cloud
-            .start_drive(45710, "en".into(), "ana@exemplo.com")
-            .expect("url");
-        let url = reqwest::Url::parse(&url).expect("parse");
-        let get = |name: &str| {
-            url.query_pairs()
-                .find(|(key, _)| key == name)
-                .map(|(_, value)| value.into_owned())
-        };
-        assert_eq!(get("login_hint").as_deref(), Some("ana@exemplo.com"));
-        assert_eq!(get("scope").as_deref(), Some(SCOPES));
-        assert_eq!(get("prompt"), None, "no account chooser: the hint picks it");
+        let ana = "ana@exemplo.com";
+        cloud.hold_drive("ya29.a", None, ana);
+        assert!(cloud.drive_token("ana.backup@gmail.example").is_err());
+        // Let go: the next call goes to Google's page.
+        assert!(cloud.drive_token(ana).is_err());
+    }
+
+    fn page(cloud: &Cloud, hint: Option<&str>) -> reqwest::Url {
+        let url = cloud.start_drive(45710, "en".into(), hint).expect("url");
+        reqwest::Url::parse(&url).expect("parse")
+    }
+
+    fn get(url: &reqwest::Url, name: &str) -> Option<String> {
+        url.query_pairs()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.into_owned())
+    }
+
+    #[test]
+    fn the_page_goes_straight_to_the_backups_google_account_and_its_drive() {
+        let cloud = cloud();
+        let url = page(&cloud, Some("ana@exemplo.com"));
+        assert_eq!(get(&url, "login_hint").as_deref(), Some("ana@exemplo.com"));
+        assert_eq!(get(&url, "scope").as_deref(), Some(SCOPES));
+        assert_eq!(
+            get(&url, "prompt"),
+            None,
+            "no account chooser: the hint picks it"
+        );
         let flow = cloud
-            .take_google(&get("state").expect("state"))
+            .take_google(&get(&url, "state").expect("state"))
             .expect("flow");
         assert_eq!(flow.purpose, Purpose::Drive);
+    }
+
+    #[test]
+    fn without_a_google_account_yet_the_page_lets_the_owner_choose() {
+        let cloud = cloud();
+        let url = page(&cloud, None);
+        assert_eq!(get(&url, "login_hint"), None);
+        assert_eq!(get(&url, "prompt").as_deref(), Some("select_account"));
     }
 
     #[test]

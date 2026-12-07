@@ -164,7 +164,7 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::CLOUD_DOWNLOAD => reply(cloud::download(daemon, parse(params)?)),
         method::CLOUD_DELETE => reply(cloud::delete(daemon, parse(params)?).map(|()| Value::Null)),
         method::CLOUD_DELETE_ACCOUNT => reply(cloud::delete_account(daemon).map(|()| Value::Null)),
-        method::DRIVE_CONNECT => reply(drive::connect(daemon)),
+        method::DRIVE_CONNECT => reply(drive::connect(daemon, parse(params)?)),
         method::DRIVE_BACKUPS => reply(drive::backups(daemon)),
         method::DRIVE_BACKUP => reply(drive::backup(daemon)),
         method::DRIVE_DOWNLOAD => reply(drive::download(daemon, parse(params)?)),
