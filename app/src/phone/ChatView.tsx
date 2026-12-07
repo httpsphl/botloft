@@ -9,6 +9,7 @@ import { asIs, FILE_MAX, FILES_MAX, type Outgoing, photo } from "./outgoing";
 import { BotDot, PhoneButton, PhoneMarkdown } from "./parts";
 import type { PhoneApi, PhoneState } from "./phoneApi";
 import { SEND_MAX } from "./sending";
+import { Skeleton } from "./shell/Skeleton";
 import { followsWelcome } from "./Welcome";
 
 /** How far from the end still counts as reading the end. */
@@ -179,7 +180,7 @@ export function ChatView({
                 {convo.older ? c.loadingOlder : c.older}
               </PhoneButton>
             )}
-            {!convo.loaded && <p className="text-center text-muted text-sm">{c.loadingChat}</p>}
+            {!convo.loaded && <Skeleton label={c.loadingChat} shape="chat" />}
             {convo.loaded && convo.items.length === 0 && convo.pending.length === 0 && (
               <p className="py-8 text-center text-muted text-sm">{c.nothing}</p>
             )}
@@ -208,7 +209,7 @@ export function ChatView({
           </div>
 
           <form
-            className="sticky bottom-0 flex flex-col gap-2 bg-panel pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+            className="sticky bottom-[var(--kb,0px)] flex flex-col gap-2 bg-panel pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
             onSubmit={(event) => {
               event.preventDefault();
               void submit();

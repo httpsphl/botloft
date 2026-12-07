@@ -23,7 +23,7 @@ export function TabBar<T extends string>({
   label: string;
 }) {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 border-line border-t bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+    <nav className="phone-tabbar fixed inset-x-0 bottom-0 z-20 border-line border-t bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
       <div role="tablist" aria-label={label} className="mx-auto flex max-w-md">
         {tabs.map(({ id, label: name, icon: Icon, mark }) => (
           <button

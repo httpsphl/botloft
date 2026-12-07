@@ -64,7 +64,7 @@ export function Sheet({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-40 flex flex-col justify-end">
+    <div className="fixed inset-x-0 top-0 bottom-[var(--kb,0px)] z-40 flex flex-col justify-end">
       <div aria-hidden className="phone-scrim absolute inset-0 bg-scrim" onClick={close} />
       <div
         ref={panel}
@@ -72,7 +72,7 @@ export function Sheet({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="phone-sheet relative mx-auto flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-3xl bg-panel shadow-lift outline-none"
+        className="phone-sheet relative mx-auto flex max-h-[90%] w-full max-w-md flex-col rounded-t-3xl bg-panel shadow-lift outline-none"
       >
         <header
           className="flex shrink-0 touch-none flex-col items-center px-4 pt-2"

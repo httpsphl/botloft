@@ -97,7 +97,7 @@ export function Chosen({ files, remove }: { files: Outgoing[]; remove(index: num
             type="button"
             aria-label={c.remove(file.name)}
             onClick={() => remove(index)}
-            className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-lg text-muted"
+            className="inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-muted"
           >
             <X aria-hidden size={16} />
           </button>

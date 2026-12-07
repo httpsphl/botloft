@@ -20,3 +20,12 @@ export function Shell({ children, tabs = false }: { children: React.ReactNode; t
     </main>
   );
 }
+
+/** The app's icon in the middle, as index.html shows it while the page starts. */
+export function Splash() {
+  return (
+    <div className="phone-splash" aria-hidden>
+      <img src="/m/icon-192.png" alt="" width={72} height={72} />
+    </div>
+  );
+}

@@ -69,6 +69,8 @@ export const phone: Messages["phone"] = {
     crewsLabel: "Equipos",
     bots: (n: number) => `${n} ${n === 1 ? "agente" : "agentes"}`,
     back: "Conversaciones",
+    /** A picture in an agent's message, which opens outside the app. */
+    openImage: "Abrir la imagen",
     loadingChat: "Cargando la conversación…",
     nothing: "Nada aquí todavía. Escribe el primer mensaje.",
     older: "Ver más antiguas",

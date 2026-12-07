@@ -2,7 +2,7 @@
 // 4.5:1 or more (WCAG AA) on every background, in both themes.
 
 import { describe, expect, test } from "vitest";
-import css from "../index.css?raw";
+import css from "../tokens.css?raw";
 
 /** The `--name: #hex` tokens of the first block that opens with `selector {`. */
 function tokens(selector: string): Record<string, string> {

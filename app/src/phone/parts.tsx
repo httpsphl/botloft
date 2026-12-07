@@ -1,11 +1,14 @@
 // The small pieces the phone's screens share: big buttons for a thumb, the
-// bot's toy, and a bot's markdown with no links and no pictures.
+// bot's toy, and a bot's markdown, whose web links open outside the app and
+// whose pictures are links to open (the page loads nothing from elsewhere).
 
+import { ImageIcon } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { BotAvatar } from "../features/bots/BotAvatar";
 import { moodOf } from "../features/bots/mascotMood";
+import { useT } from "../i18n";
 import { NO_WEAR } from "../lib/mascot";
 import type { BotState } from "../lib/protocol.gen";
 import { useChatLine } from "./chatLooks";
@@ -69,17 +72,42 @@ export function BotDot({
 }
 
 /** What a bot wrote as markdown; links and pictures are shown as words only. */
+/** Only the web and e-mail leave the page; anything else stays words. */
+export function outsideLink(href: string | undefined): href is string {
+  return href !== undefined && /^(https?:\/\/\S+|mailto:[^\s]+)$/i.test(href);
+}
+
+function Away({ href, children }: { href: string; children?: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="break-words underline">
+      {children}
+    </a>
+  );
+}
+
 export function PhoneMarkdown({ children }: { children: string }) {
+  const openImage = useT().phone.chats.openImage;
   return (
     <div className="chat-md text-base">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         skipHtml
         components={{
-          a: ({ children: label }: { children?: ReactNode }) => (
-            <span className="underline decoration-dotted">{label}</span>
-          ),
-          img: ({ alt }: { alt?: string | undefined }) => <span>{alt}</span>,
+          a: ({ href, children: label }: { href?: string | undefined; children?: ReactNode }) =>
+            outsideLink(href) ? (
+              <Away href={href}>{label}</Away>
+            ) : (
+              <span className="underline decoration-dotted">{label}</span>
+            ),
+          img: ({ src, alt }: { src?: string | Blob | undefined; alt?: string | undefined }) =>
+            typeof src === "string" && outsideLink(src) ? (
+              <Away href={src}>
+                <ImageIcon aria-hidden size={16} className="mr-1 inline align-[-3px]" />
+                {alt || openImage}
+              </Away>
+            ) : (
+              <span>{alt}</span>
+            ),
         }}
       >
         {children}
