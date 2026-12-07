@@ -41,7 +41,9 @@ fn token(daemon: &Daemon) -> ApiResult<String> {
 }
 
 fn backup_of(listed: Listed, here: &str) -> DriveBackup {
-    let from_here = listed.device.as_deref() == Some(here);
+    // The name was cut when the backup went up; a long one matches only cut.
+    let here = drive_files::device_label(here);
+    let from_here = listed.device.as_deref() == Some(here.as_str());
     DriveBackup {
         id: listed.id,
         size: listed.size,
@@ -186,4 +188,28 @@ pub fn delete(daemon: &Daemon, params: DriveBackupParams) -> ApiResult<()> {
         &params.id,
     ))
     .map_err(|err| drive_fail(daemon, err))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn listed(device: &str) -> Listed {
+        Listed {
+            id: "f1".into(),
+            size: 1,
+            created: 1,
+            device: Some(drive_files::device_label(device)),
+            sha256: None,
+        }
+    }
+
+    #[test]
+    fn a_long_computer_name_still_knows_its_own_backups() {
+        let long = "Mac-runner-".repeat(8);
+        assert!(long.chars().count() > 60);
+        assert_eq!(backup_of(listed(&long), &long).from_here, Some(true));
+        assert_eq!(backup_of(listed("Desk"), "Desk").from_here, Some(true));
+        assert_eq!(backup_of(listed("Desk"), "Laptop").from_here, None);
+    }
 }
