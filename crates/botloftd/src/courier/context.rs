@@ -15,6 +15,8 @@ pub(super) struct RoutineContext {
     /// The tracker it checks and where that stands (spec 49.4); empty
     /// before the first check.
     tracker: Option<(TrackerId, String)>,
+    /// What the run is for when it writes the owner's news (spec 49.5).
+    news: Option<String>,
 }
 
 enum Trigger {
@@ -40,6 +42,21 @@ impl RoutineContext {
     /// run checks something the agent follows.
     pub(super) fn render(&self, body: &str) -> String {
         let text = self.envelope(body).render();
+        let text = match &self.news {
+            Some(news) => text.replacen(
+                "
+
+",
+                &format!(
+                    "
+{news}
+
+"
+                ),
+                1,
+            ),
+            None => text,
+        };
         let Some((id, status)) = &self.tracker else {
             return text;
         };
@@ -126,6 +143,7 @@ pub(super) fn routine(
         name: routine.name,
         trigger,
         tracker: crate::service::tracker_view::status_for_run(store, id),
+        news: crate::service::post_items::news_line(store, &routine.bot_id, id),
     }))
 }
 

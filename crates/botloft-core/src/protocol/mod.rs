@@ -92,6 +92,7 @@ mod permissions;
 mod phone_files;
 mod phone_home;
 mod plugins;
+mod posts;
 mod questions;
 mod reactions;
 mod routines;
@@ -148,6 +149,7 @@ pub use permissions::*;
 pub use phone_files::*;
 pub use phone_home::*;
 pub use plugins::*;
+pub use posts::*;
 pub use questions::*;
 pub use reactions::*;
 pub use routines::*;
@@ -372,6 +374,11 @@ pub mod method {
     pub const TRACKERS_SEEN: &str = "trackers.seen";
     pub const TRACKERS_ARCHIVE: &str = "trackers.archive";
     pub const TRACKERS_UPDATES: &str = "trackers.updates";
+    pub const POSTS_LIST: &str = "posts.list";
+    pub const POSTS_ACT: &str = "posts.act";
+    pub const POSTS_READ: &str = "posts.read";
+    pub const POSTS_FEED: &str = "posts.feed";
+    pub const POSTS_START_FEED: &str = "posts.startFeed";
     pub const BROWSER_LIST: &str = "browser.list";
     pub const BROWSER_WATCH: &str = "browser.watch";
     pub const BROWSER_UNWATCH: &str = "browser.unwatch";
@@ -459,6 +466,8 @@ pub mod notification {
     pub const ROUTINE_CHANGED: &str = "routine.changed";
     pub const ROUTINE_RUN: &str = "routine.run";
     pub const TRACKER_CHANGED: &str = "tracker.changed";
+    /// The whole post, also when dismissed (spec 49.5). Never a push.
+    pub const POST_CHANGED: &str = "post.changed";
     pub const BROWSER_CHANGED: &str = "browser.changed";
     pub const BROWSER_ACTION: &str = "browser.action";
     /// Only to the connection watching that bot's browser (spec 21.7).

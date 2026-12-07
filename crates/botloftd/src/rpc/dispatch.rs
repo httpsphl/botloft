@@ -11,8 +11,8 @@ use crate::service::{
     self, ApiError, ApiResult, agents, archive, attachments, autobackup, backup, bots, catalog,
     chat, cloud, cloud_key, cloud_profile, conversations, crew_access, crew_logo, crew_order,
     crews, delete, deliveries, desktop, files, home, keys, lead, links, main_assistant, mascot,
-    mcp, mcp_claude, messages, mobile, models, modes, moves, permissions, questions, reactions,
-    routines, rules, screens, settings, tasks, trackers, usage, versions,
+    mcp, mcp_claude, messages, mobile, models, modes, moves, permissions, posts, questions,
+    reactions, routines, rules, screens, settings, tasks, trackers, usage, versions,
 };
 use crate::state::Daemon;
 
@@ -229,6 +229,11 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::TRACKERS_SEEN => reply(trackers::seen(daemon, parse(params)?)),
         method::TRACKERS_ARCHIVE => reply(trackers::archive(daemon, parse(params)?)),
         method::TRACKERS_UPDATES => reply(trackers::updates(daemon, parse(params)?)),
+        method::POSTS_LIST => reply(posts::list(daemon, parse(params)?)),
+        method::POSTS_ACT => reply(posts::act(daemon, parse(params)?)),
+        method::POSTS_READ => reply(posts::read(daemon, parse(params)?)),
+        method::POSTS_FEED => reply(posts::feed(daemon, parse(params)?)),
+        method::POSTS_START_FEED => reply(posts::start_feed(daemon, parse(params)?)),
         method::TASKS_LIST => reply(tasks::list(daemon, parse(params)?)),
         method::BROWSER_LIST => reply(Ok(daemon.browsers.list())),
         method::CARDS_LIST => reply(Ok::<_, ApiError>(home::cards(daemon))),

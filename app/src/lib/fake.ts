@@ -38,6 +38,7 @@ import { FakeMcp } from "./fakeMcp";
 import { mobileHandlers } from "./fakeMobile";
 import { FakeSites } from "./fakePermissions";
 import { FakePlugins } from "./fakePlugins";
+import { FakePosts } from "./fakePosts";
 import { FakeQuestions } from "./fakeQuestions";
 import { FakeReactions } from "./fakeReactions";
 import { FakeRoutines } from "./fakeRoutines";
@@ -145,6 +146,8 @@ export class FakeBotloft implements BotloftApi {
   readonly conversation = new FakeConversation(this);
   readonly routines = new FakeRoutines(this);
   readonly trackers = new FakeTrackers(this);
+  /** The news the main assistant leaves (spec 49.5). */
+  readonly posts = new FakePosts(this);
   /** The history of each bot's memory and instructions (spec 8.10). */
   readonly versions = new FakeVersions(this);
   readonly files = new FakeFiles(this);
@@ -417,6 +420,7 @@ export class FakeBotloft implements BotloftApi {
     ...this.screens.handlers(),
     ...this.routines.handlers(),
     ...this.trackers.handlers(),
+    ...this.posts.handlers(),
     ...this.questions.handlers(),
     ...this.cards.handlers(),
     ...this.keys.handlers(),

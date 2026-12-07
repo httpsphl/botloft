@@ -11,8 +11,8 @@ use super::*;
 use crate::avatar::PALETTE;
 use crate::ids::{
     ApprovalId, AttachmentId, BotId, BuildId, ChatItemId, ConversationId, CrewAccessId, CrewId,
-    DeliveryId, DesktopGrantId, DeviceId, ImportId, McpServerId, MessageId, QuestionId, RoutineId,
-    RoutineRunId, RuleId, TaskId, TrackerId, TrackerUpdateId, VersionId,
+    DeliveryId, DesktopGrantId, DeviceId, ImportId, McpServerId, MessageId, PostId, QuestionId,
+    RoutineId, RoutineRunId, RuleId, TaskId, TrackerId, TrackerUpdateId, VersionId,
 };
 
 #[path = "export_backup.rs"]
@@ -65,6 +65,8 @@ mod moves;
 mod permissions;
 #[path = "export_plugins.rs"]
 mod plugins;
+#[path = "export_posts.rs"]
+mod posts;
 #[path = "export_questions.rs"]
 mod questions;
 #[path = "export_reactions.rs"]
@@ -164,6 +166,7 @@ fn export_bindings() {
     out.decl::<RoutineRunId>();
     out.decl::<TrackerId>();
     out.decl::<TrackerUpdateId>();
+    out.decl::<PostId>();
     out.decl::<RuleId>();
     out.decl::<QuestionId>();
     out.decl::<DesktopGrantId>();
@@ -306,6 +309,7 @@ fn export_bindings() {
     out.decl::<OwnerInstructions>();
     routines::decls(&mut out);
     trackers::decls(&mut out);
+    posts::decls(&mut out);
     browser::decls(&mut out);
 
     let crew = out.name::<Crew>();
@@ -540,6 +544,7 @@ fn export_bindings() {
     logins::methods(&mut out);
     routines::methods(&mut out);
     trackers::methods(&mut out);
+    posts::methods(&mut out);
     questions::methods(&mut out);
     reactions::methods(&mut out);
     search::methods(&mut out);
@@ -589,6 +594,7 @@ fn export_bindings() {
     conversations::notifications(&mut out);
     routines::notifications(&mut out);
     trackers::notifications(&mut out);
+    posts::notifications(&mut out);
     questions::notifications(&mut out);
     reactions::notifications(&mut out);
     versions::notifications(&mut out);

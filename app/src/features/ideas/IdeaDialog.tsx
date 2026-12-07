@@ -9,6 +9,7 @@ import { useApi } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { attempt } from "../../ui/toast";
+import { useOpenMain } from "../conversations/useOpenMain";
 import { type IdeaId, ideaOf, startOf } from "./ideas";
 
 export function IdeaDialog({
@@ -26,6 +27,7 @@ export function IdeaDialog({
   const t = useT();
   const words = t.ideas;
   const api = useApi();
+  const openMain = useOpenMain(bot.id);
   const [sending, setSending] = useState(false);
   const idea = ideaOf(id);
   const text = words.items[id];
@@ -38,6 +40,9 @@ export function IdeaDialog({
     );
     setSending(false);
     if (sent) {
+      // An idea has no subject: it went to the main conversation, opened
+      // with it (from the chat of another conversation too).
+      openMain();
       onClose();
       onSent?.();
     }

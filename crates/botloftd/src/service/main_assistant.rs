@@ -44,6 +44,11 @@ pub fn set_main(daemon: &Daemon, params: MainAssistant) -> ApiResult<MainAssista
         for bot in before.iter().chain(&params.bot_id) {
             super::main_rules::refresh(daemon, bot);
         }
+        // Its news feed stops with it (spec 49.5); coming back does not
+        // turn it on again.
+        if let Some(before) = &before {
+            super::posts::stop_feed(daemon, before);
+        }
     }
     Ok(params)
 }
@@ -63,6 +68,8 @@ pub(crate) fn left(daemon: &Daemon, store: &Store, bot: &BotId) {
         tracing::warn!("could not take the main assistant out: {err}");
         return;
     }
+    // Its news feed stops with it (spec 49.5), as when another is chosen.
+    super::posts::stop_feed_held(daemon, store, bot);
     daemon.emit(Event::MainAssistant(MainAssistant { bot_id: None }));
 }
 

@@ -25,7 +25,7 @@ import { pastedKeys } from "../keys/pasted";
 import { ShortcutMenu } from "../routines/ShortcutMenu";
 import { AgentModelPicker } from "./AgentModelPicker";
 import { ContextMeter } from "./ContextMeter";
-import { draftOf, keepDraft } from "./drafts";
+import { draftOf, keepDraft, takeStarted } from "./drafts";
 import { EffortPicker } from "./EffortPicker";
 import { FileChip } from "./FileChip";
 import { rememberImage } from "./images";
@@ -80,6 +80,15 @@ export const ChatComposer = memo(function ChatComposer({
   const tooLong = text.length > FIELD_LIMITS.message;
   const slash = useSlashMenu(bot, text, setText);
   const empty = !text.trim() && files.files.length === 0;
+
+  // A message another tab started for the owner goes on in the field, at its end.
+  useEffect(() => {
+    const box = field.current;
+    if (box && takeStarted(draftKey)) {
+      box.focus();
+      box.setSelectionRange(box.value.length, box.value.length);
+    }
+  }, [draftKey]);
 
   // Replying starts in the field.
   useEffect(() => {

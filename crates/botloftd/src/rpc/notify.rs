@@ -40,6 +40,7 @@ pub(super) fn to_notification(event: &Event) -> Option<String> {
         Event::RoutineChanged(routine) => note(notification::ROUTINE_CHANGED, routine),
         Event::RoutineRun(run) => note(notification::ROUTINE_RUN, run),
         Event::TrackerChanged(tracker) => note(notification::TRACKER_CHANGED, tracker),
+        Event::PostChanged(post) => note(notification::POST_CHANGED, post),
         Event::VersionCreated(version) => note(notification::VERSION_CREATED, version),
         Event::BrowserChanged(state) => note(notification::BROWSER_CHANGED, state),
         Event::BrowserAction(action) => note(notification::BROWSER_ACTION, action),

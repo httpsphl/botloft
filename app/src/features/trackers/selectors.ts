@@ -5,6 +5,7 @@ import { useShallow } from "zustand/react/shallow";
 import type { BotId, Routine, RoutineId, Tracker } from "../../lib/protocol.gen";
 import { type AppState, routinesOf } from "../../store/app";
 import { useApp } from "../../store/context";
+import { hiddenNewsRoutine } from "../news/selectors";
 
 /** How many an agent follows at once: the daemon's limit (spec 49.4). */
 export const TRACKERS_PER_BOT = 20;
@@ -51,10 +52,16 @@ export function trackerRoutineIds(state: AppState): Set<RoutineId> {
   return new Set(Object.values(state.trackers).map((tracker) => tracker.routineId));
 }
 
-/** The routines of `botId` that no tracker owns, oldest first. */
+/**
+ * The routines of `botId` that no tracker owns, oldest first, and that are
+ * not the main assistant's news routine: that one is managed in News.
+ */
 export function listedRoutinesOf(state: AppState, botId: BotId): Routine[] {
   const owned = trackerRoutineIds(state);
-  return routinesOf(state, botId).filter((routine) => !owned.has(routine.id));
+  const news = hiddenNewsRoutine(state, botId);
+  return routinesOf(state, botId).filter(
+    (routine) => !owned.has(routine.id) && routine.id !== news,
+  );
 }
 
 /** The trackers of `botId` in the list's order; the same array while they hold. */

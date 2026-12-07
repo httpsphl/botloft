@@ -23,7 +23,7 @@ use super::question::{self, ASK_OWNER, TELL_OWNER};
 use super::share::{self, SHARE_FILE};
 use super::signal::{self, SEND_SIGNAL};
 use super::{
-    activity, crew_logo, crew_reach, history, nothing_new, overview, retry, routine_change,
+    activity, crew_logo, crew_reach, history, news, nothing_new, overview, retry, routine_change,
     templates, tracker, tracker_catalog, wait,
 };
 use crate::seat::Seat;
@@ -71,6 +71,7 @@ pub(super) fn call(daemon: &Daemon, bot: &Seat, params: &Value) -> Result<Value,
             tracker_catalog::FINISH_TRACKER => {
                 parse(arguments).and_then(|args| tracker::finish(daemon, bot, args))
             }
+            news::POST_NEWS => parse(arguments).and_then(|args| news::post(daemon, bot, args)),
             retry::RETRY_AGENT => parse(arguments).and_then(|args| retry::call(daemon, bot, args)),
             activity::CREW_ACTIVITY => {
                 parse(arguments).and_then(|args| activity::call(daemon, bot, args))

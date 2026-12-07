@@ -2,6 +2,7 @@
 // and its chat show as they do for an owner who chose one.
 
 import type { FakeBotloft } from "../lib/fake";
+import { seedNews } from "./seedNews";
 import { seedTrackers } from "./seedTrackers";
 
 export function seedMain(fake: FakeBotloft): void {
@@ -16,5 +17,6 @@ export function seedMain(fake: FakeBotloft): void {
     .then(async (bot) => {
       await fake.call("assistants.setMain", { botId: bot.id });
       seedTrackers(fake, bot.id);
+      await seedNews(fake, bot.id);
     });
 }

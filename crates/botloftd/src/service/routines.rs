@@ -284,7 +284,7 @@ fn plan(schedule: &Schedule, timezone: &str, now: i64) -> ApiResult<Plan> {
     Ok(plan)
 }
 
-fn changed(daemon: &Daemon, store: &Store, routine: Routine) -> Routine {
+pub(super) fn changed(daemon: &Daemon, store: &Store, routine: Routine) -> Routine {
     // With its latest run, as the list shows it.
     let routine = store.routine(&routine.id).ok().flatten().unwrap_or(routine);
     daemon.emit(Event::RoutineChanged(routine.clone()));

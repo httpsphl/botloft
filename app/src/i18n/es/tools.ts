@@ -48,6 +48,7 @@ export const tools: Messages["tools"] = {
     tracker_update: "Actualizar lo que sigue",
     my_trackers: "Ver lo que sigue",
     finish_tracker: "Dejar de seguir algo",
+    post_news: "Dejar una novedad",
     change_bot: "Cambiar un agente",
     ask_crew_access: "Acceder a otro equipo",
     set_crew_logo: "Cambiar el logo del equipo",

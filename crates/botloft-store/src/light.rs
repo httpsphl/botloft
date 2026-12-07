@@ -10,8 +10,9 @@ use crate::{Result, Store};
 
 /// Emptied in the light copy, children before parents. The chats, what the
 /// bots were asked and answered, the runs of the routines, the timelines of
-/// what is followed (spec 49.4), what the bots cost, what this computer let a bot use on the desktop and the devices
-/// that reach this computer (spec 42.6).
+/// what is followed (spec 49.4), the news left for the owner (spec 49.5),
+/// what the bots cost, what this computer let a bot use on the desktop and
+/// the devices that reach this computer (spec 42.6).
 const EMPTIED: &[&str] = &[
     "reactions",
     "questions",
@@ -23,6 +24,7 @@ const EMPTIED: &[&str] = &[
     "chat_items",
     "routine_runs",
     "tracker_updates",
+    "posts",
     "turn_costs",
     "desktop_grants",
     "devices",

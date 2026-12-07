@@ -76,6 +76,12 @@ export type TrackerId = string;
 export type TrackerUpdateId = string;
 
 /**
+ * Identifies one news item the main assistant left for its owner
+ * (spec 49.5).
+ */
+export type PostId = string;
+
+/**
  * Identifies a request a bot may make without asking (spec 10.1).
  */
 export type RuleId = string;
@@ -4255,6 +4261,76 @@ before?: TrackerUpdateId,
  */
 limit?: number, };
 
+export type PostSource = "agent" | "tracker";
+
+export type PostAct = "like" | "unlike" | "dismiss";
+
+/**
+ * A button on an item: pressing it sends `prompt` to the agent's chat as
+ * the owner's message.
+ */
+export type PostAction = { label: string, prompt: string, };
+
+export type Post = { id: PostId, botId: BotId, title: string, 
+/**
+ * Markdown.
+ */
+text: string, 
+/**
+ * One of [`POST_ICONS`].
+ */
+icon: string, action: PostAction | null, 
+/**
+ * The document card it links, shown by the same agent.
+ */
+cardId: ChatItemId | null, 
+/**
+ * The tracker that wrote it, for `source: tracker`.
+ */
+trackerId: TrackerId | null, source: PostSource, liked: boolean, readAt: number | null, 
+/**
+ * Set once the owner took it off the list; the app drops it then.
+ */
+dismissedAt: number | null, createdAt: number, updatedAt: number, };
+
+/**
+ * An agent's news feed: the routine that writes its news.
+ */
+export type NewsFeed = { botId: BotId, 
+/**
+ * `null` with no feed, or when its routine was archived.
+ */
+routineId: RoutineId | null, };
+
+export type PostsListParams = { botId: BotId, 
+/**
+ * Only items older than this one: the last of the page before.
+ */
+before?: PostId, 
+/**
+ * At most this many, newest first; [`POST_PAGE`] when absent, at most
+ * [`POST_PAGE_MAX`].
+ */
+limit?: number, };
+
+export type PostsActParams = { postId: PostId, action: PostAct, };
+
+export type PostsReadResult = { 
+/**
+ * How many items were unread and now are read.
+ */
+read: number, };
+
+/**
+ * Starts the main assistant's news feed: a routine of it, made the way
+ * `routines.create` makes one, that needs a time of its own.
+ */
+export type PostsStartFeedParams = { botId: BotId, name: string, 
+/**
+ * The owner's news request, in their language.
+ */
+prompt: string, schedule: Schedule, timezone: string, };
+
 /**
  * Where a bot's browser is.
  */
@@ -4700,6 +4776,11 @@ export interface RpcMethods {
   "trackers.seen": { params: TrackerIdParams; result: Tracker };
   "trackers.archive": { params: TrackerIdParams; result: Tracker };
   "trackers.updates": { params: TrackersUpdatesParams; result: Array<TrackerUpdate> };
+  "posts.list": { params: PostsListParams; result: Array<Post> };
+  "posts.act": { params: PostsActParams; result: Post };
+  "posts.read": { params: BotIdParams; result: PostsReadResult };
+  "posts.feed": { params: BotIdParams; result: NewsFeed };
+  "posts.startFeed": { params: PostsStartFeedParams; result: NewsFeed };
   "questions.list": { params: QuestionsListParams; result: Array<Question> };
   "questions.answer": { params: QuestionsAnswerParams; result: Question };
   "questions.dismiss": { params: QuestionIdParams; result: Question };
@@ -4743,6 +4824,7 @@ export interface RpcNotifications {
   "routine.changed": Routine;
   "routine.run": RoutineRun;
   "tracker.changed": Tracker;
+  "post.changed": Post;
   "question.changed": Question;
   "reaction.changed": ReactionChanged;
   "version.created": TextVersion;

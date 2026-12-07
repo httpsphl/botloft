@@ -14,6 +14,7 @@ pub mod google;
 pub mod maker;
 pub mod mcp;
 pub mod mobile;
+pub mod news;
 pub mod routines;
 pub mod site;
 pub mod skills;

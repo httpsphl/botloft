@@ -41,6 +41,7 @@ mod migrate;
 mod moves;
 #[cfg(test)]
 mod plans;
+mod posts;
 mod questions;
 mod reactions;
 mod routine_runs;
@@ -74,6 +75,7 @@ pub use history::Pruned;
 pub use key_scan::{Pasted, pasted_id};
 pub use messages::MessageFilter;
 pub use migrate::LATEST_VERSION;
+pub use posts::NewsFeedRecord;
 pub use questions::{Answered, QuestionRecord};
 pub use search::{Found, SearchFilter, fts_query};
 pub use tasks::TaskFilter;
