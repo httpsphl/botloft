@@ -2998,9 +2998,15 @@ code?: NoticeCode, text: string, };
 export type PhoneShortcut = { routineId: RoutineId, name: string, botId: BotId, };
 
 /**
+ * What the phone does to a followed thing (spec 49.4). Editing, ending
+ * and taking off the list stay on the computer.
+ */
+export type PhoneTrackerAct = "check" | "pause" | "resume" | "seen";
+
+/**
  * What the computer sends the phone, sealed (spec 28.3).
  */
-export type ToPhone = { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "crew.mark", crew: PhoneCrew, } | { "t": "crews.order", crewIds: Array<CrewId>, } | { "t": "assistants.main", botId: BotId | null, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, } | { "t": "sent", clientId: string, ok: boolean, reason?: string, } | { "t": "item", botId: BotId, item: PhoneItem, } | { "t": "live", botId: BotId, text: string, } | { "t": "state", botId: BotId, state: BotState, } | { "t": "line", bot: ChatLine, } | { "t": "read", botId: BotId, upto: number, } | { "t": "home", shortcuts: Array<PhoneShortcut>, today?: DayActivity, } | { "t": "ran", clientId: string, ok: boolean, reason?: string, };
+export type ToPhone = { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "crew.mark", crew: PhoneCrew, } | { "t": "crews.order", crewIds: Array<CrewId>, } | { "t": "assistants.main", botId: BotId | null, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, } | { "t": "sent", clientId: string, ok: boolean, reason?: string, } | { "t": "item", botId: BotId, item: PhoneItem, } | { "t": "live", botId: BotId, text: string, } | { "t": "state", botId: BotId, state: BotState, } | { "t": "line", bot: ChatLine, } | { "t": "read", botId: BotId, upto: number, } | { "t": "home", shortcuts: Array<PhoneShortcut>, today?: DayActivity, } | { "t": "ran", clientId: string, ok: boolean, reason?: string, } | { "t": "main.trackers", botId: BotId, trackers: Array<Tracker>, } | { "t": "main.tracker", tracker: Tracker, } | { "t": "main.updates", trackerId: TrackerId, updates: Array<TrackerUpdate>, } | { "t": "main.posts", botId: BotId, before?: PostId, posts: Array<Post>, more: boolean, } | { "t": "main.post", post: Post, } | { "t": "main.acted", clientId: string, ok: boolean, reason?: string, };
 
 export type PhoneFile = { 
 /**
@@ -3019,7 +3025,7 @@ size: number, };
 /**
  * What the phone sends the computer, sealed (spec 28.3).
  */
-export type FromPhone = { "t": "sync" } | { "t": "approval.answer", approvalId: ApprovalId, allow: boolean, note?: string, } | { "t": "question.answer", questionId: QuestionId, answer: string, } | { "t": "question.dismiss", questionId: QuestionId, } | { "t": "assistants.meet", botId: BotId, name: string, language?: string, } | { "t": "chats" } | { "t": "history", req: number, botId: BotId, before?: ChatItemId, } | { "t": "send", clientId: string, botId: BotId, text: string, files?: Array<PhoneFile>, } | { "t": "watch", botId?: BotId, } | { "t": "home", since: number, } | { "t": "routine.run", clientId: string, routineId: RoutineId, };
+export type FromPhone = { "t": "sync" } | { "t": "approval.answer", approvalId: ApprovalId, allow: boolean, note?: string, } | { "t": "question.answer", questionId: QuestionId, answer: string, } | { "t": "question.dismiss", questionId: QuestionId, } | { "t": "assistants.meet", botId: BotId, name: string, language?: string, } | { "t": "chats" } | { "t": "history", req: number, botId: BotId, before?: ChatItemId, } | { "t": "send", clientId: string, botId: BotId, text: string, files?: Array<PhoneFile>, } | { "t": "watch", botId?: BotId, } | { "t": "home", since: number, } | { "t": "routine.run", clientId: string, routineId: RoutineId, } | { "t": "main.trackers", botId: BotId, } | { "t": "main.updates", trackerId: TrackerId, } | { "t": "main.tracker", clientId: string, trackerId: TrackerId, action: PhoneTrackerAct, } | { "t": "main.posts", botId: BotId, before?: PostId, } | { "t": "main.post", clientId: string, postId: PostId, action: PostAct, } | { "t": "main.read", botId: BotId, };
 
 /**
  * A device the owner paired.

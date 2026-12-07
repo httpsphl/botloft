@@ -62,7 +62,12 @@ async fn set_main(t: &TestDaemon, app: &mut Client, bot: &Value) -> Mcp {
 
 pub async fn home() -> Home {
     let t = TestDaemon::start_supervised().await;
-    let mut app = t.session().await;
+    let app = t.session().await;
+    home_on(t, app).await
+}
+
+/// The same on a daemon already started, such as one with a phone.
+pub async fn home_on(t: TestDaemon, mut app: Client) -> Home {
     let (main, _) = assistant(&t, &mut app, "Juno").await;
     let (other, other_mcp) = assistant(&t, &mut app, "Ana").await;
     let mcp = set_main(&t, &mut app, &main).await;

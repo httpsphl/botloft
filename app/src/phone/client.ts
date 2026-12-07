@@ -6,12 +6,15 @@ import type {
   ApprovalCard,
   ApprovalStatus,
   FromPhone,
+  PhoneTrackerAct,
+  PostAct,
   QuestionCard,
   QuestionStatus,
   ToPhone,
 } from "../lib/protocol.gen";
 import { open, SealError, seal } from "./crypto";
 import { type HomePart, HomeTalk, noHome } from "./home";
+import { type MainPart, MainTalk, noMain } from "./mainTalk";
 import {
   keepNotices,
   type NoticePlatform,
@@ -27,7 +30,7 @@ import { type ChatPart, noChats, type SeenStore, Talk } from "./talk";
 
 export type Ended = Exclude<ApprovalStatus, "pending"> | Exclude<QuestionStatus, "open">;
 
-export interface PhoneState extends ChatPart, HomePart {
+export interface PhoneState extends ChatPart, HomePart, MainPart {
   /** `revoked`: the server or the computer cut this phone off. `left`: the owner left from here. */
   session: "ok" | "revoked" | "left";
   link: "connecting" | "online" | "offline";
@@ -66,6 +69,16 @@ export interface PhoneApi {
   askHome(): Promise<void>;
   /** Runs one of the owner's shortcuts. False if it could not even be sent. */
   runShortcut(routineId: string): Promise<boolean>;
+  /** Asks for what the main assistant follows and its news (spec 49.6). */
+  openMain(botId: string): Promise<void>;
+  /** Asks for the newest of what a followed thing's checks found. */
+  trackerUpdates(trackerId: string): Promise<void>;
+  /** False when it could not even be sent, or another act on it is on its way. */
+  actOnTracker(trackerId: string, action: PhoneTrackerAct): Promise<boolean>;
+  actOnPost(postId: string, action: PostAct): Promise<boolean>;
+  olderPosts(): Promise<void>;
+  /** Marks every news item of the main assistant as read. */
+  readPosts(): Promise<void>;
   /** Notices when something waits (spec 28.8). */
   noticeState(): Promise<NoticeState>;
   turnOnNotices(): Promise<NoticeState>;
@@ -111,6 +124,7 @@ export class PhoneClient implements PhoneApi {
   private saving: Promise<void> = Promise.resolve();
   private readonly talk: Talk;
   private readonly home: HomeTalk;
+  private readonly main: MainTalk;
 
   constructor(
     private session: Session,
@@ -129,8 +143,14 @@ export class PhoneClient implements PhoneApi {
       name: session.name,
       ...noChats,
       ...noHome,
+      ...noMain,
     };
     this.home = new HomeTalk(
+      this.getState,
+      (change) => this.set(change),
+      (message) => this.send(message),
+    );
+    this.main = new MainTalk(
       this.getState,
       (change) => this.set(change),
       (message) => this.send(message),
@@ -223,6 +243,7 @@ export class PhoneClient implements PhoneApi {
         await this.send({ t: "sync" });
         await this.talk.ask();
         await this.home.ask();
+        await this.askMain();
         break;
       case "presence":
         if (frame.device === this.session.peer) {
@@ -232,6 +253,7 @@ export class PhoneClient implements PhoneApi {
             await this.send({ t: "sync" });
             await this.talk.ask();
             await this.home.ask();
+            await this.askMain();
           }
         }
         break;
@@ -318,7 +340,7 @@ export class PhoneClient implements PhoneApi {
         }
         break;
       default:
-        if (!this.talk.handle(message)) {
+        if (!this.talk.handle(message) && !this.main.handle(message)) {
           this.home.handle(message);
         }
     }
@@ -330,6 +352,22 @@ export class PhoneClient implements PhoneApi {
   write = (text: string, files?: Outgoing[]): Promise<boolean> => this.talk.write(text, files);
   askHome = (): Promise<void> => this.home.ask();
   runShortcut = (routineId: string): Promise<boolean> => this.home.run(routineId);
+  openMain = (botId: string): Promise<void> => this.main.open(botId);
+  trackerUpdates = (trackerId: string): Promise<void> => this.main.updatesOf(trackerId);
+  actOnTracker = (trackerId: string, action: PhoneTrackerAct): Promise<boolean> =>
+    this.main.actOnTracker(trackerId, action);
+  actOnPost = (postId: string, action: PostAct): Promise<boolean> =>
+    this.main.actOnPost(postId, action);
+  olderPosts = (): Promise<void> => this.main.older();
+  readPosts = (): Promise<void> => this.main.read();
+
+  /** After a new connection, the main screen that was open asks again. */
+  private async askMain(): Promise<void> {
+    const { mainFor } = this.state;
+    if (mainFor) {
+      await this.main.open(mainFor);
+    }
+  }
 
   private close(id: string, status: Ended): void {
     const { state } = this;

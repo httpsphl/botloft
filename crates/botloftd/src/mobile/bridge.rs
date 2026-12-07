@@ -70,6 +70,14 @@ impl Mobile {
                 self.routine_failed(daemon, run);
                 None
             }
+            // The main assistant's screen (spec 49.6): what it follows and
+            // its news. Neither wakes a phone that is not on.
+            Event::TrackerChanged(tracker) => Some(ToPhone::Tracker {
+                tracker: tracker.clone(),
+            }),
+            Event::PostChanged(post) => Some(ToPhone::Post {
+                post: super::main::for_phone(post.clone()),
+            }),
             _ => None,
         };
         let Some(message) = message else {
@@ -237,6 +245,12 @@ impl Mobile {
             message @ (FromPhone::Home { .. } | FromPhone::RoutineRun { .. }) => {
                 self.home_apply(daemon, phone, message).await;
             }
+            message @ (FromPhone::Trackers { .. }
+            | FromPhone::TrackerUpdates { .. }
+            | FromPhone::TrackerAct { .. }
+            | FromPhone::Posts { .. }
+            | FromPhone::PostAct { .. }
+            | FromPhone::PostsRead { .. }) => self.main_apply(daemon, phone, message).await,
             FromPhone::Meet {
                 bot_id,
                 name,

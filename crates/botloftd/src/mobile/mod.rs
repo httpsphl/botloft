@@ -8,6 +8,7 @@ mod chats;
 pub mod files;
 mod home;
 pub(crate) mod kdf;
+mod main;
 mod pair;
 mod phones;
 mod relay;

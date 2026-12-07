@@ -33,6 +33,7 @@ import { onboarding } from "./onboarding";
 import { overview } from "./overview";
 import { permissions } from "./permissions";
 import { phone } from "./phone";
+import { phoneMain } from "./phoneMain";
 import { plugins } from "./plugins";
 import { questions } from "./questions";
 import { routines } from "./routines";
@@ -86,6 +87,7 @@ export const es: Messages = {
   overview,
   permissions,
   phone,
+  phoneMain,
   plugins,
   questions,
   routines,

@@ -25,6 +25,7 @@ pub(super) fn decls(out: &mut Out) {
     out.decl::<PhoneDocument>();
     out.decl::<PhoneItem>();
     out.decl::<PhoneShortcut>();
+    out.decl::<PhoneTrackerAct>();
     out.decl::<ToPhone>();
     out.decl::<PhoneFile>();
     out.decl::<FromPhone>();

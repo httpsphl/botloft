@@ -3,10 +3,11 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::ids::{ApprovalId, BotId, ChatItemId, CrewId, QuestionId, RoutineId};
+use crate::ids::{ApprovalId, BotId, ChatItemId, CrewId, PostId, QuestionId, RoutineId, TrackerId};
 use crate::protocol::{
     Activity, ApprovalStatus, BotShape, BotState, CrewIcon, DayActivity, LogoBackground, LogoTone,
-    NoticeCode, NoticeLevel, PhoneFile, PhoneShortcut, QuestionKind, QuestionStatus, Wear,
+    NoticeCode, NoticeLevel, PhoneFile, PhoneShortcut, PhoneTrackerAct, Post, PostAct,
+    QuestionKind, QuestionStatus, Tracker, TrackerUpdate, Wear,
 };
 
 /// Whether the computer's connection to the relay is up.
@@ -444,6 +445,47 @@ pub enum ToPhone {
         #[cfg_attr(test, ts(optional))]
         reason: Option<String>,
     },
+    /// What the main assistant's agent follows (spec 49.6): the answer to
+    /// `main.trackers`, as many as fit, those needing the owner first.
+    #[serde(rename = "main.trackers")]
+    Trackers {
+        bot_id: BotId,
+        trackers: Vec<Tracker>,
+    },
+    /// A followed thing changed; `archivedAt` set means it left the list.
+    #[serde(rename = "main.tracker")]
+    Tracker { tracker: Tracker },
+    /// The newest of what a check found, as many as fit: the answer to
+    /// `main.updates`.
+    #[serde(rename = "main.updates")]
+    TrackerUpdates {
+        tracker_id: TrackerId,
+        updates: Vec<TrackerUpdate>,
+    },
+    /// A page of news (49.5): the answer to `main.posts`. `more` says
+    /// older ones are left to ask for, before the last one here.
+    #[serde(rename = "main.posts")]
+    Posts {
+        bot_id: BotId,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        before: Option<PostId>,
+        posts: Vec<Post>,
+        more: bool,
+    },
+    /// A news item was written, rewritten, liked, read or taken off the list
+    /// (`dismissedAt`).
+    #[serde(rename = "main.post")]
+    Post { post: Post },
+    /// What came of a `main.tracker` or `main.post`.
+    #[serde(rename = "main.acted")]
+    Acted {
+        client_id: String,
+        ok: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        reason: Option<String>,
+    },
 }
 
 /// What the phone sends the computer, sealed (spec 28.3).
@@ -517,6 +559,38 @@ pub enum FromPhone {
         client_id: String,
         routine_id: RoutineId,
     },
+    /// Asks for what an agent follows (spec 49.6).
+    #[serde(rename = "main.trackers")]
+    Trackers { bot_id: BotId },
+    /// Asks for the newest of what a followed thing's checks found.
+    #[serde(rename = "main.updates")]
+    TrackerUpdates { tracker_id: TrackerId },
+    /// Checks now, pauses, resumes, or marks a followed thing as seen.
+    #[serde(rename = "main.tracker")]
+    TrackerAct {
+        client_id: String,
+        tracker_id: TrackerId,
+        action: PhoneTrackerAct,
+    },
+    /// Asks for a page of an agent's news: the newest, or those before
+    /// `before`.
+    #[serde(rename = "main.posts")]
+    Posts {
+        bot_id: BotId,
+        #[serde(default)]
+        #[cfg_attr(test, ts(optional))]
+        before: Option<PostId>,
+    },
+    /// Likes, unlikes or takes a news item off the list.
+    #[serde(rename = "main.post")]
+    PostAct {
+        client_id: String,
+        post_id: PostId,
+        action: PostAct,
+    },
+    /// Marks every news item of the agent as read.
+    #[serde(rename = "main.read")]
+    PostsRead { bot_id: BotId },
 }
 
 /// The biggest text of one chat item the phone gets, in bytes (spec 28.12).
