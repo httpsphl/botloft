@@ -4,8 +4,8 @@
 
 import { useState } from "react";
 import { useT } from "../i18n";
-import { Dialog } from "../ui/Dialog";
 import { PhoneButton } from "./parts";
+import { Sheet } from "./shell/Sheet";
 
 export function StartSheet({
   title,
@@ -43,9 +43,10 @@ export function StartSheet({
     }
   };
   return (
-    <Dialog
+    <Sheet
       title={title}
-      onClose={sending ? () => undefined : close}
+      onClose={close}
+      busy={sending}
       footer={
         <div className="flex w-full gap-2">
           <PhoneButton disabled={sending} onClick={close}>
@@ -62,7 +63,7 @@ export function StartSheet({
         <label className="flex flex-col gap-1.5">
           <span className="font-medium text-sm">{field}</span>
           <textarea
-            autoFocus
+            data-autofocus
             value={what}
             placeholder={placeholder}
             rows={3}
@@ -76,6 +77,6 @@ export function StartSheet({
           </p>
         )}
       </div>
-    </Dialog>
+    </Sheet>
   );
 }

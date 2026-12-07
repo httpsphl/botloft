@@ -5,9 +5,9 @@
 import { useState } from "react";
 import { GROUPS, IDEAS, type IdeaId, ideaOf, startOf } from "../features/ideas/ideas";
 import { useT } from "../i18n";
-import { Dialog } from "../ui/Dialog";
 import { PhoneButton } from "./parts";
 import type { PhoneApi, PhoneState } from "./phoneApi";
+import { Sheet } from "./shell/Sheet";
 
 interface Props {
   api: PhoneApi;
@@ -78,9 +78,10 @@ function IdeaSheet({
     }
   };
   return (
-    <Dialog
+    <Sheet
       title={text.title}
-      onClose={sending ? () => undefined : close}
+      onClose={close}
+      busy={sending}
       footer={
         <div className="flex w-full gap-2">
           <PhoneButton disabled={sending} onClick={close}>
@@ -109,6 +110,6 @@ function IdeaSheet({
           </p>
         )}
       </div>
-    </Dialog>
+    </Sheet>
   );
 }

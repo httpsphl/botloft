@@ -1,6 +1,7 @@
 /* The phone's page (spec 28.7): the app's colors and fonts, and a page that
    scrolls and whose text can be selected, as on any phone. */
 @import "../index.css";
+@import "./shell/shell.css";
 @source "../";
 
 @layer base {

@@ -29,7 +29,13 @@ export const phone = {
   },
   /** The Home (spec 28.15). */
   home: { running: "Starting…" },
-  tabs: { home: "Home", chats: "Chats", newReply: "new reply" },
+  tabs: { home: "Home", chats: "Chats", more: "More", label: "Sections", newReply: "new reply" },
+  /** The app's frame on the phone (spec 28.7). */
+  shell: {
+    refreshing: "Updating…",
+    needsYou: (bot: string) => `${bot} needs you`,
+    see: "See",
+  },
   /** A routine that failed (spec 28.12). */
   failed: {
     label: (routine: string, bot: string) => `${bot}'s routine “${routine}” failed`,

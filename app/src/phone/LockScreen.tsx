@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import { BrandMark } from "../features/bots/BrandMark";
 import { useT } from "../i18n";
 import { Callout } from "../ui/Callout";
-import { Confirm } from "../ui/Confirm";
 import { PhoneButton } from "./parts";
+import { ConfirmSheet } from "./shell/ConfirmSheet";
 import type { Session } from "./store";
 import type { Unlock } from "./vault";
 
@@ -121,7 +121,7 @@ export function LockScreen({
         </>
       )}
       {asking && (
-        <Confirm
+        <ConfirmSheet
           title={t.forgotTitle}
           confirmLabel={t.forgotConfirm}
           onConfirm={async () => {
@@ -131,7 +131,7 @@ export function LockScreen({
           onClose={() => setAsking(false)}
         >
           {t.forgotText}
-        </Confirm>
+        </ConfirmSheet>
       )}
     </main>
   );

@@ -129,13 +129,16 @@ describe("what waits for the owner", () => {
     ]);
   });
 
-  test("lists the oldest first and says when the computer is off or the connection is lost", () => {
+  test("says when the connection is lost, or else when the computer is off, one at a time", () => {
     const phone = new FakePhone();
     phone.add(approval());
     phone.set({ computer: "offline", link: "offline" });
     render(<PhoneApp api={phone} />);
-    expect(screen.getByText(/Your computer is off or has no internet/)).toBeTruthy();
     expect(screen.getByText("No connection. Trying again…")).toBeTruthy();
+    expect(screen.queryByText(/Your computer is off or has no internet/)).toBeNull();
+    act(() => phone.set({ link: "online" }));
+    expect(screen.getByText(/Your computer is off or has no internet/)).toBeTruthy();
+    expect(screen.queryByText("No connection. Trying again…")).toBeNull();
   });
 });
 
@@ -143,7 +146,7 @@ describe("this phone", () => {
   test("disconnecting asks first, then leaves", async () => {
     const phone = new FakePhone();
     render(<PhoneApp api={phone} />);
-    fireEvent.click(screen.getByRole("button", { name: "This phone" }));
+    fireEvent.click(screen.getByRole("tab", { name: "More" }));
     expect(screen.getByText("Celular da Ana", { exact: false })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Disconnect this phone" }));
     const dialog = await screen.findByRole("dialog", { name: "Disconnect this phone?" });
@@ -227,7 +230,7 @@ describe("notices", () => {
     render(<PhoneApp api={phone} />);
     // On: the inbox has nothing to say; this phone's page has the control.
     expect(screen.queryByRole("button", { name: "Turn on notices" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "This phone" }));
+    fireEvent.click(screen.getByRole("tab", { name: "More" }));
     expect(await screen.findByText(/Notices are on/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Turn off notices" }));
     expect(await screen.findByText("Notices are off.")).toBeTruthy();
@@ -243,7 +246,7 @@ describe("notices", () => {
       const phone = new FakePhone();
       phone.notices = state;
       render(<PhoneApp api={phone} />);
-      fireEvent.click(screen.getByRole("button", { name: "This phone" }));
+      fireEvent.click(screen.getByRole("tab", { name: "More" }));
       expect(await screen.findByText(words)).toBeTruthy();
       expect(screen.queryByRole("button", { name: "Turn on notices" })).toBeNull();
     }

@@ -222,6 +222,7 @@ export class PhoneClient implements PhoneApi {
   olderItems = (): Promise<void> => this.talk.older();
   write = (text: string, files?: Outgoing[]): Promise<boolean> => this.talk.write(text, files);
   askHome = (): Promise<void> => this.home.ask();
+  refresh = (): Promise<void> => this.askAll();
   runShortcut = (routineId: string): Promise<boolean> => this.home.run(routineId);
   openMain = (botId: string): Promise<void> => this.main.open(botId);
   trackerUpdates = (trackerId: string): Promise<void> => this.main.updatesOf(trackerId);
