@@ -144,6 +144,9 @@ export class FakePhone implements PhoneApi {
   olderItems = () => this.talk.older();
   write = (text: string, files?: Outgoing[]) => this.talk.write(text, files);
   askHome = () => this.home.ask();
+  refresh = async () => {
+    this.calls.push({ method: "refresh", args: [] });
+  };
   runShortcut = (routineId: string) => this.home.run(routineId);
   openMain = (botId: string) => this.main.open(botId);
   trackerUpdates = (trackerId: string) => this.main.updatesOf(trackerId);

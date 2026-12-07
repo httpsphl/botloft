@@ -402,7 +402,7 @@ describe("finding the way around", () => {
   test("the phone's back gesture closes the chat instead of leaving the app", async () => {
     const phone = withList(line());
     await openChat(phone, []);
-    expect(history.state).toMatchObject({ botloft: true });
+    expect(history.state).toMatchObject({ botloft: 1 });
     act(() => {
       window.dispatchEvent(new PopStateEvent("popstate"));
     });

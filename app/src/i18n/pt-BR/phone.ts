@@ -30,7 +30,19 @@ export const phone: Messages["phone"] = {
     inCrew: (crew: string) => `em ${crew}`,
   },
   home: { running: "Começando…" },
-  tabs: { home: "Início", chats: "Conversas", newReply: "resposta nova" },
+  tabs: {
+    home: "Início",
+    chats: "Conversas",
+    more: "Mais",
+    label: "Seções",
+    newReply: "resposta nova",
+  },
+  /** A moldura de app do celular (spec 28.7). */
+  shell: {
+    refreshing: "Atualizando…",
+    needsYou: (bot: string) => `${bot} precisa de você`,
+    see: "Ver",
+  },
   failed: {
     label: (routine, bot) => `A rotina “${routine}” de ${bot} falhou`,
     row: (routine) => `“${routine}” falhou`,

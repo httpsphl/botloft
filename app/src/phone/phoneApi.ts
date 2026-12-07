@@ -56,6 +56,8 @@ export interface PhoneApi {
   write(text: string, files?: Outgoing[]): Promise<boolean>;
   /** Asks for the Home again: the shortcuts and the day so far (spec 28.15). */
   askHome(): Promise<void>;
+  /** Asks the computer for everything on screen again (the page pulled down). */
+  refresh(): Promise<void>;
   /** Runs one of the owner's shortcuts. False if it could not even be sent. */
   runShortcut(routineId: string): Promise<boolean>;
   /** Asks for what the main assistant follows and its news (spec 49.6). */
