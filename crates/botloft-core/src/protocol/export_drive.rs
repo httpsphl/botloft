@@ -6,6 +6,7 @@ use super::super::*;
 use super::Out;
 
 pub(super) fn decls(out: &mut Out) {
+    out.decl::<DriveConnectParams>();
     out.decl::<DriveConnect>();
     out.decl::<DriveConnected>();
     out.decl::<DriveBackup>();
@@ -17,7 +18,7 @@ pub(super) fn methods(out: &mut Out) {
     let params = out.name::<DriveBackupParams>();
     out.method(
         method::DRIVE_CONNECT,
-        "undefined",
+        &out.name::<DriveConnectParams>(),
         &out.name::<DriveConnect>(),
     );
     out.method(

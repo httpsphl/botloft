@@ -93,13 +93,39 @@ describe("the full backup in Google Drive", () => {
     expect(drive(fake, "drive.backups")).toHaveLength(2);
   });
 
-  test("another Google account on Google's page is told in plain words", async () => {
-    const { fake, section } = await openBackup({ setup: (fake) => fakeDriveNeedsGoogle(fake) });
-    fireEvent.click(within(section).getByRole("button", { name: "Back up now" }));
+  test("the backups can go to another Google account", async () => {
+    const { fake, host, section } = await openBackup();
+    expect(
+      within(section).getByText("Backups go to the Google Drive of ana@exemplo.com."),
+    ).toBeDefined();
+    fireEvent.click(within(section).getByRole("button", { name: "Change account" }));
     await within(section).findByText(/Finish on Google's page/);
-    act(() => finishFakeDrive(fake, { ok: false, reason: "other_google_account" }));
-    expect(await within(section).findByText(/came back with another Google account/)).toBeDefined();
-    expect(drive(fake, "drive.backup")).toHaveLength(1);
+    expect(drive(fake, "drive.connect").map((each) => each.params)).toEqual([{ choose: true }]);
+    expect(host.opened).toEqual([FAKE_DRIVE_URL]);
+    expect(
+      within(section).getByRole("button", { name: "Change account" }).hasAttribute("disabled"),
+    ).toBe(true);
+
+    act(() => finishFakeDrive(fake, { account: "ana.backup@gmail.example" }));
+    expect(
+      await within(section).findByText(
+        "Backups go to the Google Drive of ana.backup@gmail.example.",
+      ),
+    ).toBeDefined();
+    expect(within(section).queryByText(/Finish on Google's page/)).toBeNull();
+    expect(within(section).queryByRole("alert")).toBeNull();
+  });
+
+  test("a failed change of account says so", async () => {
+    const { fake, section } = await openBackup();
+    fireEvent.click(within(section).getByRole("button", { name: "Change account" }));
+    await within(section).findByText(/Finish on Google's page/);
+    act(() => finishFakeDrive(fake, { ok: false, reason: "no_drive" }));
+    expect(await within(section).findByText("Could not change the account")).toBeDefined();
+    expect(within(section).getByText(/Drive must stay ticked/)).toBeDefined();
+    expect(
+      within(section).getByText("Backups go to the Google Drive of ana@exemplo.com."),
+    ).toBeDefined();
   });
 
   test("cancelling the wait for Google's page leaves things as they were", async () => {
@@ -115,22 +141,34 @@ describe("the full backup in Google Drive", () => {
     expect(drive(fake, "drive.backup")).toHaveLength(1);
   });
 
-  test("an account made with an e-mail backs up through Google's page with that e-mail", async () => {
+  test("an account made with an e-mail backs up to any Google account it picks", async () => {
     const { fake, section } = await openBackup({
       google: false,
       setup: (fake) => fakeDriveNeedsGoogle(fake),
     });
-    expect(within(section).getByText(/choose the Google account of ana@/)).toBeDefined();
+    expect(
+      within(section).getByText(/even a Gmail other than your account's e-mail/),
+    ).toBeDefined();
+    expect(within(section).queryByRole("button", { name: "Change account" })).toBeNull();
     fireEvent.click(within(section).getByRole("button", { name: "Back up now" }));
     await within(section).findByText(/Finish on Google's page/);
-    expect(drive(fake, "drive.connect")).toHaveLength(1);
-    act(() => finishFakeDrive(fake));
+    expect(drive(fake, "drive.connect").map((each) => each.params)).toEqual([{}]);
+    act(() => finishFakeDrive(fake, { account: "ana.backup@gmail.example" }));
     expect(await within(section).findByText(/^Backed up: .+\.$/)).toBeDefined();
+    expect(
+      await within(section).findByText(
+        "Backups go to the Google Drive of ana.backup@gmail.example.",
+      ),
+    ).toBeDefined();
+    expect(within(section).queryByText(/even a Gmail other than/)).toBeNull();
   });
 
-  test("a Google account sees no e-mail note", async () => {
+  test("a Google account's own Drive keeps the backups until the owner changes it", async () => {
     const { section } = await openBackup();
-    expect(within(section).queryByText(/choose the Google account of/)).toBeNull();
+    expect(
+      within(section).getByText("Backups go to the Google Drive of ana@exemplo.com."),
+    ).toBeDefined();
+    expect(within(section).queryByText(/even a Gmail other than/)).toBeNull();
   });
 
   test("a backup is deleted only after the owner confirms", async () => {

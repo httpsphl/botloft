@@ -83,14 +83,13 @@ pub async fn done(State(daemon): State<Arc<Daemon>>, Query(back): Query<Back>) -
     }
 }
 
-/// The Drive's access for the account's own Google account (47.11).
+/// The Drive's access for the Google account the owner picked, which keeps
+/// the full backups from now on (47.11).
 async fn drive_done(daemon: &Daemon, flow: &GoogleFlow, code: &str) -> Response {
-    let account = daemon
-        .cloud
-        .credentials(&daemon.paths.secrets())
-        .map(|credentials| credentials.email)
-        .unwrap_or_default();
-    let done = super::drive_access::finish(&daemon.cloud, flow, code, &account).await;
+    let done = super::drive_access::finish(&daemon.cloud, flow, code).await;
+    if let Ok(google) = &done {
+        super::creds::remember_drive_account(&daemon.paths.secrets(), google);
+    }
     let reason = done.as_ref().err().map(|err| err.reason.to_owned());
     if let Some(reason) = &reason {
         tracing::warn!("google drive access: {reason}");

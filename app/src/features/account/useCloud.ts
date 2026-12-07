@@ -48,6 +48,9 @@ export function useCloud() {
       } else if (event.name === "cloud.signin_failed") {
         setFailure(event.params.reason);
         void refresh();
+      } else if (event.name === "drive.connected" && event.params.ok) {
+        // The Google account picked keeps the full backups now (spec 47.11).
+        void refresh();
       }
     });
     return () => {

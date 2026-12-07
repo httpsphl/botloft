@@ -55,6 +55,11 @@ pub struct CloudStatus {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub key_in_drive: Option<bool>,
+    /// The Google account whose Drive keeps the full backups (47.11), when
+    /// known: chosen on Google's page, or the one the owner signed in with.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub drive_account: Option<String>,
 }
 
 /// Where this computer stands with the account's copy key (spec 47.4).
@@ -261,6 +266,7 @@ mod tests {
             photo_at: None,
             with_google: None,
             key_in_drive: None,
+            drive_account: None,
         };
         let json = serde_json::to_value(&out).expect("json");
         assert!(json.get("email").is_none() && json.get("used").is_none());

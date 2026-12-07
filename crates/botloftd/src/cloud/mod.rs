@@ -138,15 +138,6 @@ impl CloudError {
         }
     }
 
-    /// Google's page came back with a Google account that is not the
-    /// Botloft account's.
-    pub(crate) fn other_google_account() -> Self {
-        Self {
-            reason: "other_google_account",
-            message: "that Google account is not the one of your Botloft account".to_owned(),
-        }
-    }
-
     /// The owner's Drive has no room left.
     pub(crate) fn drive_full() -> Self {
         Self {
@@ -279,8 +270,11 @@ impl Cloud {
         creds::load(secrets_dir).filter(|credentials| credentials.url == self.settings.url)
     }
 
+    /// Signed out: the sign-in kept here goes, and the Drive's access too
+    /// (47.11), so the next account never uses the last one's Drive.
     pub fn forget(&self, secrets_dir: &Path) {
         creds::remove(secrets_dir);
+        self.drop_drive();
     }
 
     /// Held while a copy is made and sent.
