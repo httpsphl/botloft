@@ -12,6 +12,7 @@ import { CountBadge } from "../ui/Badge";
 import { ChatRow, Dot } from "./ChatRow";
 import { arranged, crewNames, withAssistants } from "./chatOrder";
 import { failureOf } from "./FailedRuns";
+import { Skeleton } from "./shell/Skeleton";
 
 export function isUnread(line: ChatLine, seen: Record<string, number>): boolean {
   return line.lastReplyAt !== undefined && line.lastReplyAt > (seen[line.botId] ?? 0);
@@ -86,7 +87,7 @@ export function CrewChips({
         type="button"
         aria-pressed={on}
         onClick={() => pick(name)}
-        className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 font-medium text-sm ${name === null ? "" : "pl-2"} ${on ? "border-ink bg-ink text-canvas" : "border-transparent bg-bubble text-ink"}`}
+        className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 font-medium text-sm ${name === null ? "" : "pl-2"} ${on ? "border-ink bg-ink text-canvas" : "border-transparent bg-bubble text-ink"}`}
       >
         {name !== null && <Mark name={name} chats={lines} marks={marks} size={24} />}
         {label}
@@ -127,17 +128,14 @@ export function ChatsList({
 }) {
   const t = useT();
   const words = t.phone;
+  if (chats.length === 0 && !loaded) {
+    return <Skeleton label={words.chats.loading} count={4} />;
+  }
   if (chats.length === 0) {
     return (
       <div className="flex flex-col items-center gap-2 py-16 text-center">
-        {loaded ? (
-          <>
-            <p className="font-medium text-base">{words.chats.empty}</p>
-            <p className="text-muted text-sm">{words.chats.emptyBody}</p>
-          </>
-        ) : (
-          <p className="text-muted text-sm">{words.chats.loading}</p>
-        )}
+        <p className="font-medium text-base">{words.chats.empty}</p>
+        <p className="text-muted text-sm">{words.chats.emptyBody}</p>
       </div>
     );
   }

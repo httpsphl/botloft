@@ -13,6 +13,7 @@ import { sortTrackers } from "./mainTalk";
 import { PhoneButton } from "./parts";
 import type { PhoneApi, PhoneState } from "./phoneApi";
 import { StartSheet } from "./StartSheet";
+import { Skeleton } from "./shell/Skeleton";
 
 interface Props {
   api: PhoneApi;
@@ -41,7 +42,7 @@ export function FollowingPanel({ api, state, name, send, opened, setOpened, toCh
   };
 
   if (!state.trackersLoaded) {
-    return <p className="py-8 text-center text-muted text-sm">{words.phoneMain.loading}</p>;
+    return <Skeleton label={words.phoneMain.loading} shape="cards" count={2} />;
   }
   const list = sortTrackers(state.trackers, opened);
   return (

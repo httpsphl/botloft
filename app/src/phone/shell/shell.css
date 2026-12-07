@@ -73,3 +73,10 @@
     animation: none;
   }
 }
+
+/* While a field has the keyboard up (shell/keyboard.ts), the tabs step aside. */
+@media (pointer: coarse) {
+  :root[data-typing] .phone-tabbar {
+    display: none;
+  }
+}

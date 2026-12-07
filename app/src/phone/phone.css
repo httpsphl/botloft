@@ -1,23 +1,115 @@
-/* The phone's page (spec 28.7): the app's colors and fonts, and a page that
-   scrolls and whose text can be selected, as on any phone. */
-@import "../index.css";
+/* The phone's page (spec 28.7): the app's tokens and only the styles the
+   phone uses (the mascots, the chat's markdown, the motion), a page that
+   scrolls and whose text can be selected, and text at 16 px, since an
+   iPhone zooms into a field with smaller text. */
+@import "tailwindcss";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "../tokens.css";
+@import "../motion-tokens.css";
+@import "../motion.css";
+@import "../mascot.css";
+@import "../mascot-flame.css";
+@import "../mascot-glance.css";
+@import "../mascot-look.css";
+@import "../mascot-maker.css";
+@import "../dialog.css";
+@import "../motion-life.css";
+@import "../chat-md.css";
+@import "../motion-less.css";
+@import "../paused.css";
 @import "./shell/shell.css";
 @source "../";
+
+@theme {
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.3125rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+}
 
 @layer base {
   html,
   body,
   #root {
-    height: auto;
     min-height: 100%;
   }
 
   body {
+    margin: 0;
     background: var(--panel);
-    overflow: auto;
-    user-select: text;
-    font-size: 1rem;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    -webkit-font-smoothing: antialiased;
     -webkit-text-size-adjust: 100%;
+    /* The page's own pull to refresh (shell/PullRefresh.tsx), not the browser's. */
     overscroll-behavior-y: contain;
+    /* No gray flash on a tap; buttons show their own press. */
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* A tap is a tap at once: no wait for a double tap that zooms. */
+  a,
+  button,
+  input,
+  label,
+  select,
+  textarea,
+  [role="button"],
+  [role="tab"] {
+    touch-action: manipulation;
+  }
+
+  /* Never under 16 px in a field, whatever the component asked for. */
+  input,
+  select,
+  textarea {
+    font-size: max(1rem, 1em);
+  }
+
+  /* A long press on a button does not select its words. */
+  button,
+  [role="tab"] {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+/* Before the page knows the phone's theme: the panel's color, so a dark
+   phone does not flash white while the page opens. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) body {
+    background: #141414;
+    color: #eeeeea;
+  }
+}
+
+/* What shows while the page starts (index.html and Splash.tsx), until the
+   app takes its place: the app's icon in the middle. */
+.phone-splash {
+  display: flex;
+  min-height: 100dvh;
+  align-items: center;
+  justify-content: center;
+}
+
+.phone-splash img {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  animation: phone-fade 400ms ease-out 150ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone-splash img {
+    animation: none;
   }
 }

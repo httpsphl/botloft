@@ -11,7 +11,9 @@ import { PairScreen } from "./PairScreen";
 import { PhoneApp } from "./PhoneApp";
 import type { LockApi } from "./PinSettings";
 import { pairing, parseFragment } from "./pair";
+import { Splash } from "./screen";
 import { browserSeen } from "./seen";
+import { followKeyboard } from "./shell/keyboard";
 import { browserRecords, type Session } from "./store";
 import { createVault } from "./vault";
 import "./phone.css";
@@ -158,7 +160,7 @@ function Boot() {
   );
 
   if (view === "loading") {
-    return null;
+    return <Splash />;
   }
   if (view === "locked") {
     return (
@@ -187,7 +189,9 @@ function Boot() {
           setView("pair");
         }}
       />
-    ) : null;
+    ) : (
+      <Splash />
+    );
   }
   const pair = fragment
     ? pairing(fragment, { origin, fetch: window.fetch.bind(window), sleep })
@@ -206,6 +210,7 @@ function Boot() {
 }
 
 followTheme();
+followKeyboard();
 createRoot(root).render(
   <StrictMode>
     <Boot />
