@@ -158,6 +158,9 @@ export const phone = {
       unsupported: "This browser cannot give notices.",
     },
     title: "This phone",
+    /** The Botloft on the computer, from its answer to the handshake (spec 28.3). */
+    computer: (version: string) => `Botloft ${version} on the computer`,
+    update: "Update Botloft on the computer to use everything here.",
     back: "Back",
     name: "Name",
     disconnect: "Disconnect this phone",

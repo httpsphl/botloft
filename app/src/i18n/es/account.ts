@@ -270,6 +270,7 @@ export const account: Messages["account"] = {
     phones: "Móviles conectados",
     none: "Todavía no hay ningún móvil conectado.",
     online: "En línea ahora",
+    onlineWithPin: "En línea ahora, bloqueado con PIN",
     seen: (when: string) => `Visto ${when}`,
     neverSeen: "Aún no visto",
     disconnect: "Desconectar",

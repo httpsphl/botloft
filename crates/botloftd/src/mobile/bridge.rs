@@ -209,6 +209,7 @@ impl Mobile {
 
     async fn apply(&self, daemon: &Arc<Daemon>, phone: &str, message: FromPhone) {
         match message {
+            FromPhone::Hello { caps, pin } => self.hello(daemon, phone, &caps, pin),
             FromPhone::Sync => self.snapshot(daemon, phone),
             FromPhone::ApprovalAnswer {
                 approval_id,

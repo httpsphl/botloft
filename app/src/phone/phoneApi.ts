@@ -9,6 +9,7 @@ import type {
   QuestionCard,
   QuestionStatus,
 } from "../lib/protocol.gen";
+import type { HelloPart } from "./hello";
 import type { HomePart } from "./home";
 import type { MainPart } from "./mainTalk";
 import type { NoticePlatform, NoticeState } from "./notices";
@@ -19,7 +20,7 @@ import type { ChatPart } from "./talk";
 
 export type Ended = Exclude<ApprovalStatus, "pending"> | Exclude<QuestionStatus, "open">;
 
-export interface PhoneState extends ChatPart, HomePart, MainPart {
+export interface PhoneState extends ChatPart, HomePart, MainPart, HelloPart {
   /** `revoked`: the server or the computer cut this phone off. `left`: the owner left from here. */
   session: "ok" | "revoked" | "left";
   link: "connecting" | "online" | "offline";
@@ -92,4 +93,6 @@ export interface Deps {
   seen?: SeenStore;
   /** How long a written message may wait to be taken. */
   sentWait?: number;
+  /** Whether this phone's PIN is on, for the computer (spec 28.3). */
+  pinOn?: () => Promise<boolean>;
 }

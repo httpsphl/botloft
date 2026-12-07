@@ -1,0 +1,60 @@
+// The handshake (spec 28.3). Before it asks for everything, the phone says
+// what this page can use and whether its PIN is on; the computer answers with
+// its version and what it can do. That answer comes before the `snapshot`
+// the phone asks next, so a `snapshot` with none before it is a computer
+// older than the handshake: it can do none of what the page knows.
+
+import type { FromPhone, ToPhone } from "../lib/protocol.gen";
+
+/** What this page can use beyond the first version; each slice adds its own. */
+export const PAGE_CAPS: readonly string[] = [];
+
+/** What the computer said it is: `old` when it said nothing, `null` until it answers. */
+export type ComputerApp = { version: string; caps: string[] } | "old" | null;
+
+export interface HelloPart {
+  computerApp: ComputerApp;
+}
+
+export const noHello: HelloPart = { computerApp: null };
+
+/** Whether the computer can do `cap` (only a page that asks for it ever checks). */
+export function can(state: HelloPart, cap: string): boolean {
+  const app = state.computerApp;
+  return app !== null && app !== "old" && app.caps.includes(cap);
+}
+
+/** The computer is older than this page: some of the page waits for an update there. */
+export function behind(state: HelloPart): boolean {
+  const app = state.computerApp;
+  return app === "old" || (app !== null && PAGE_CAPS.some((cap) => !app.caps.includes(cap)));
+}
+
+export class Handshake {
+  constructor(
+    private readonly get: () => HelloPart,
+    private readonly set: (change: Partial<HelloPart>) => void,
+    private readonly send: (message: FromPhone) => Promise<boolean>,
+    private readonly pinOn: () => Promise<boolean> = async () => false,
+  ) {}
+
+  /** Says hello. `again`: the computer is asked anew, and what it said before is forgotten. */
+  async say(again: boolean): Promise<void> {
+    if (again) {
+      this.set({ computerApp: null });
+    }
+    await this.send({ t: "hello", caps: [...PAGE_CAPS], pin: await this.pinOn() });
+  }
+
+  handle(message: ToPhone): boolean {
+    if (message.t === "hello") {
+      this.set({ computerApp: { version: message.version, caps: message.caps } });
+      return true;
+    }
+    if (message.t === "snapshot" && this.get().computerApp === null) {
+      this.set({ computerApp: "old" });
+    }
+    // The snapshot itself is the cards' to read.
+    return false;
+  }
+}
