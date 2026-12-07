@@ -19,6 +19,7 @@ import type { Outgoing } from "./outgoing";
 import type { SeenStore } from "./seen";
 import type { SessionStore } from "./store";
 import type { ChatPart } from "./talk";
+import type { Acted, ToolDetail } from "./turnTalk";
 
 export type Ended = Exclude<ApprovalStatus, "pending"> | Exclude<QuestionStatus, "open">;
 
@@ -79,6 +80,10 @@ export interface PhoneApi {
   openFile(file: PhoneFileRef): Promise<void>;
   /** Hands an open file to another app of the phone. False if it cannot. */
   shareFile(file: PhoneFileRef): Promise<boolean>;
+  /** A tool call's input and what it gave back (spec 28.12); `null` if they did not come. */
+  toolDetail(itemId: string): Promise<ToolDetail | null>;
+  /** Stops what the agent is doing, as the computer's Stop does (spec 9.2). */
+  stopAgent(botId: string): Promise<Acted>;
   /** Notices when something waits (spec 28.8). */
   noticeState(): Promise<NoticeState>;
   turnOnNotices(): Promise<NoticeState>;

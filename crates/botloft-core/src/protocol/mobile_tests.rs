@@ -1,7 +1,8 @@
 //! The shape of the sealed messages, as both sides read them (spec 28.3).
 
 use super::*;
-use crate::protocol::PhoneChatFile;
+use crate::ids::ChatItemId;
+use crate::protocol::{FromPhone, PhoneChatFile, PhoneFileRef, TodoState, ToolStatus};
 
 #[test]
 fn the_sealed_messages_have_the_shape_the_phone_reads() {
@@ -179,4 +180,85 @@ fn the_file_messages_have_the_shape_the_phone_reads() {
     assert_eq!(shared["kind"], "files");
     assert_eq!(shared["files"][0]["file"]["kind"], "attachment");
     assert!(shared["files"][0]["file"]["attachmentId"].is_string());
+}
+
+#[test]
+fn the_turn_messages_have_the_shape_the_phone_reads() {
+    let id = ChatItemId::generate();
+    let ask: FromPhone = serde_json::from_value(serde_json::json!({
+        "t": "tool.detail", "req": 2, "itemId": id.as_str(),
+    }))
+    .expect("tool.detail");
+    assert_eq!(
+        ask,
+        FromPhone::ToolDetail {
+            req: 2,
+            item_id: id.clone()
+        }
+    );
+    let stop: FromPhone = serde_json::from_value(serde_json::json!({
+        "t": "stop", "clientId": "c1", "botId": BotId::generate().as_str(),
+    }))
+    .expect("stop");
+    assert!(matches!(stop, FromPhone::Stop { .. }));
+
+    let tool = serde_json::to_value(PhoneItem::Tool {
+        id: id.clone(),
+        at: 1,
+        summary: "src/a.rs".into(),
+        name: Some("Edit".into()),
+        status: Some(ToolStatus::Done),
+        file: Some("/w/src/a.rs".into()),
+        lines: Some(crate::protocol::EditLines {
+            added: 2,
+            removed: 1,
+        }),
+    })
+    .expect("json");
+    assert_eq!(tool["status"], "done");
+    assert_eq!(
+        tool["lines"],
+        serde_json::json!({ "added": 2, "removed": 1 })
+    );
+    // An older computer's line still reads.
+    let old: PhoneItem = serde_json::from_value(serde_json::json!({
+        "kind": "tool", "id": id.as_str(), "at": 1, "summary": "ls",
+    }))
+    .expect("old tool");
+    assert!(matches!(
+        old,
+        PhoneItem::Tool {
+            name: None,
+            status: None,
+            ..
+        }
+    ));
+
+    let turn = serde_json::to_value(PhoneItem::Turn {
+        id,
+        at: 2,
+        duration_ms: 1500,
+        stopped: true,
+        quiet: false,
+        todos: Some(vec![TodoItem {
+            id: "1".into(),
+            subject: "Read the brief".into(),
+            active_form: None,
+            state: TodoState::Completed,
+        }]),
+    })
+    .expect("json");
+    assert_eq!(turn["kind"], "turn");
+    assert_eq!(turn["durationMs"], 1500);
+    assert_eq!(turn["todos"][0]["state"], "completed");
+    let acted = serde_json::to_value(ToPhone::ChatActed {
+        client_id: "c1".into(),
+        ok: false,
+        reason: Some("invalid".into()),
+    })
+    .expect("json");
+    assert_eq!(
+        acted,
+        serde_json::json!({ "t": "chat.acted", "clientId": "c1", "ok": false, "reason": "invalid" })
+    );
 }

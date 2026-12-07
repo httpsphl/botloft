@@ -15,8 +15,8 @@ import { useT } from "../../i18n";
 import type { Bot, TodoItem, TodoState } from "../../lib/protocol.gen";
 import { progressOf, stepText } from "./todos";
 
-/** Conversations whose card the owner folded, until the app closes. */
-const folded = new Set<string>();
+/** Whether the owner left each card open or folded, until the app closes. */
+const chosen = new Map<string, boolean>();
 
 function StepIcon({ state, live, popped }: { state: TodoState; live: boolean; popped: boolean }) {
   const size = 15;
@@ -97,30 +97,36 @@ function Steps({ todos, live }: { todos: TodoItem[]; live: boolean }) {
 }
 
 /**
- * The list over the composer while the agent (as the open conversation sees
- * it) works (spec 45.2). Its head folds it into one line: the step under
- * way and how many are done.
+ * The list while the agent works (spec 45.2). Its head folds it into one
+ * line: the step under way and how many are done. The phone shows it too
+ * (28.12), folded at first, where the screen is small.
  */
-export function TodoCard({ bot, conversationId }: { bot: Bot; conversationId: string }) {
+export function StepsCard({
+  todos,
+  name,
+  foldKey,
+  foldedAtFirst = false,
+  className = "mx-5 mt-2",
+}: {
+  todos: TodoItem[];
+  /** The agent's name, for screen readers. */
+  name: string;
+  /** Where the owner's choice to fold it is kept. */
+  foldKey: string;
+  foldedAtFirst?: boolean;
+  className?: string;
+}) {
   const t = useT();
-  const [open, setOpen] = useState(() => !folded.has(conversationId));
-  const todos = bot.todos;
-  if (bot.state !== "busy" || todos.length === 0) {
-    return null;
-  }
+  const [open, setOpen] = useState(() => chosen.get(foldKey) ?? !foldedAtFirst);
   const { done, total, current } = progressOf(todos);
   const toggle = () => {
-    if (open) {
-      folded.add(conversationId);
-    } else {
-      folded.delete(conversationId);
-    }
+    chosen.set(foldKey, !open);
     setOpen(!open);
   };
   return (
     <section
-      aria-label={t.todos.label(bot.name)}
-      className="mx-5 mt-2 animate-rise rounded-bubble border border-line bg-panel shadow-rest"
+      aria-label={t.todos.label(name)}
+      className={`${className} animate-rise rounded-bubble border border-line bg-panel shadow-rest`}
     >
       <button
         type="button"
@@ -153,6 +159,14 @@ export function TodoCard({ bot, conversationId }: { bot: Bot; conversationId: st
       )}
     </section>
   );
+}
+
+/** The list over the composer while the agent (as the open conversation sees it) works. */
+export function TodoCard({ bot, conversationId }: { bot: Bot; conversationId: string }) {
+  if (bot.state !== "busy" || bot.todos.length === 0) {
+    return null;
+  }
+  return <StepsCard todos={bot.todos} name={bot.name} foldKey={conversationId} />;
 }
 
 /** At the end of a turn that changed the list: how far it got, unfolding to the list. */

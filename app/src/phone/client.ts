@@ -20,6 +20,7 @@ import type { Deps, PhoneApi, PhoneState } from "./phoneApi";
 import { phoneNotices, pushServer } from "./pushServer";
 import type { Session } from "./store";
 import { noChats, Talk } from "./talk";
+import { type Acted, type ToolDetail, TurnTalk } from "./turnTalk";
 
 const OPEN = 1;
 
@@ -40,6 +41,7 @@ export class PhoneClient implements PhoneApi {
   private readonly main: MainTalk;
   private readonly handshake: Handshake;
   private readonly files: FileTalk;
+  private readonly turns: TurnTalk;
   private readonly notices: ReturnType<typeof phoneNotices>;
 
   constructor(
@@ -76,6 +78,7 @@ export class PhoneClient implements PhoneApi {
     this.files = new FileTalk(this.getState, set, send, (file) =>
       takeFromServer(this.server(), file),
     );
+    this.turns = new TurnTalk(send);
     this.notices = phoneNotices(deps.notices, () =>
       pushServer(this.deps.origin, this.deps.fetch, this.sealed.current.token),
     );
@@ -111,6 +114,7 @@ export class PhoneClient implements PhoneApi {
   stop(): void {
     this.stopped = true;
     this.files.dispose();
+    this.turns.dispose();
     if (this.timer) {
       clearTimeout(this.timer);
     }
@@ -210,7 +214,8 @@ export class PhoneClient implements PhoneApi {
       this.cards.handle(message) ||
       this.talk.handle(message) ||
       this.main.handle(message) ||
-      this.files.handle(message);
+      this.files.handle(message) ||
+      this.turns.handle(message);
     if (!handled) {
       this.home.handle(message);
     }
@@ -242,6 +247,8 @@ export class PhoneClient implements PhoneApi {
   thumbOf = (file: PhoneFileRef): void => this.files.thumbOf(file);
   openFile = (file: PhoneFileRef): Promise<void> => this.files.open(file);
   shareFile = (file: PhoneFileRef): Promise<boolean> => this.files.share(file);
+  toolDetail = (itemId: string): Promise<ToolDetail | null> => this.turns.toolDetail(itemId);
+  stopAgent = (botId: string): Promise<Acted> => this.turns.stop(botId);
 
   /** Seals and sends one message, after the ones before it. False if there is no connection. */
   private send(message: FromPhone): Promise<boolean> {

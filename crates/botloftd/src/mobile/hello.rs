@@ -5,16 +5,23 @@
 
 use botloft_core::protocol::{PhoneItem, ToPhone};
 
-use super::{Mobile, State, items};
+use super::items::{self, Understands};
+use super::{Mobile, State};
 use crate::state::Daemon;
 
 /// The files of a conversation: `file.get`, and the items that carry them
 /// (28.14).
 pub(crate) const FILES: &str = "files";
+/// A tool call's input and output on request: `tool.detail` (28.12).
+pub(crate) const TOOLS: &str = "tools";
+/// The agent's list of steps: the `turn` item and `todos` (45.2).
+pub(crate) const TODOS: &str = "todos";
+/// Stopping the agent: `stop` (9.2).
+pub(crate) const STOP: &str = "stop";
 
 /// What this computer can do for a phone beyond the first version (28.3).
 /// Each slice that sends the phone something new adds its name here.
-pub(crate) const CAPS: &[&str] = &[FILES];
+pub(crate) const CAPS: &[&str] = &[FILES, TOOLS, TODOS, STOP];
 
 /// What one phone said in its `hello`.
 #[derive(Debug, Clone, Default)]
@@ -71,13 +78,17 @@ impl Mobile {
             .is_some_and(|hello| hello.caps.contains(&cap))
     }
 
-    /// `item` as `phone` can show it.
-    pub(super) fn understood(&self, phone: &str, item: PhoneItem) -> PhoneItem {
-        if self.can(phone, FILES) {
-            item
-        } else {
-            items::without_files(item)
+    /// What `phone`'s page understands of the conversations' items.
+    pub(super) fn understands(&self, phone: &str) -> Understands {
+        Understands {
+            files: self.can(phone, FILES),
+            todos: self.can(phone, TODOS),
         }
+    }
+
+    /// `item` as `phone` can show it; `None` for an item it cannot show.
+    pub(super) fn understood(&self, phone: &str, item: PhoneItem) -> Option<PhoneItem> {
+        items::for_phone(item, self.understands(phone))
     }
 }
 

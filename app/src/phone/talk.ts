@@ -8,6 +8,7 @@ import type {
   FromPhone,
   PhoneCrew,
   PhoneItem,
+  TodoItem,
   ToPhone,
 } from "../lib/protocol.gen";
 import type { Outgoing } from "./outgoing";
@@ -29,6 +30,8 @@ export interface Convo {
   live: string;
   working: boolean;
   pending: Pending[];
+  /** The agent's list of steps as it works (spec 45.2); empty when none. */
+  todos: TodoItem[];
 }
 
 /** The part of the phone's state that is about conversations. */
@@ -126,6 +129,7 @@ export class Talk {
         live: "",
         working: this.list.find((line) => line.botId === botId)?.state === "busy",
         pending: [],
+        todos: [],
       },
     });
     this.markSeen(botId);
@@ -215,6 +219,11 @@ export class Talk {
       case "state":
         if (this.convo()?.botId === message.botId) {
           this.change({ working: working(message.state) });
+        }
+        return true;
+      case "todos":
+        if (this.convo()?.botId === message.botId) {
+          this.change({ todos: message.todos });
         }
         return true;
       case "sent":

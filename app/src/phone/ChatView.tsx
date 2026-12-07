@@ -5,11 +5,13 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useT } from "../i18n";
 import { AttachButtons, Chosen } from "./Attach";
 import { ChatItem, PendingItem } from "./ChatItems";
+import { can } from "./hello";
 import { asIs, FILE_MAX, FILES_MAX, type Outgoing, photo } from "./outgoing";
 import { BotDot, PhoneButton, PhoneMarkdown } from "./parts";
 import type { PhoneApi, PhoneState } from "./phoneApi";
 import { SEND_MAX } from "./sending";
 import { Skeleton } from "./shell/Skeleton";
+import { LiveSteps, StopButton } from "./TurnWork";
 import { followsWelcome } from "./Welcome";
 
 /** How far from the end still counts as reading the end. */
@@ -157,10 +159,13 @@ export function ChatView({
           {line && (
             <BotDot botId={line.botId} name={line.name} color={line.color} state={line.state} />
           )}
-          <div className="flex min-w-0 flex-col">
+          <div className="flex min-w-0 flex-1 flex-col">
             <h1 className="truncate font-semibold text-lg">{name}</h1>
             {line && <span className="truncate text-muted text-xs">{c.inCrew(line.crew)}</span>}
           </div>
+          {convo.working && can(state, "stop") && (
+            <StopButton api={api} botId={convo.botId} name={name} />
+          )}
         </div>
         {top}
       </header>
@@ -215,6 +220,7 @@ export function ChatView({
               void submit();
             }}
           >
+            <LiveSteps convo={convo} name={name} />
             {tooLong && (
               <p role="alert" className="text-danger text-sm">
                 {c.composer.tooLong}

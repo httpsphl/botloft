@@ -33,6 +33,7 @@ import { overview } from "./overview";
 import { permissions } from "./permissions";
 import { phone } from "./phone";
 import { phoneMain } from "./phoneMain";
+import { phoneTurn } from "./phoneTurn";
 import { plugins } from "./plugins";
 import { questions } from "./questions";
 import { routines } from "./routines";
@@ -87,6 +88,7 @@ export const en = {
   permissions,
   phone,
   phoneMain,
+  phoneTurn,
   plugins,
   questions,
   routines,

@@ -58,7 +58,7 @@ fn sender(store: &Store, item: &ChatItem) -> String {
 }
 
 /// The item as the phone shows it; `None` for what it does not show (a
-/// turn that worked).
+/// turn that worked and changed nothing in the list of steps).
 pub fn item(daemon: &Daemon, item: &ChatItem) -> Option<PhoneItem> {
     let (id, at) = (item.id.clone(), item.created_at);
     Some(match &item.body {
@@ -102,6 +102,10 @@ pub fn item(daemon: &Daemon, item: &ChatItem) -> Option<PhoneItem> {
                 id,
                 at,
                 summary: cut(&tool.summary).0,
+                name: Some(tool.name.clone()),
+                status: Some(tool.status),
+                file: tool.file.as_deref().map(|file| cut(file).0),
+                lines: tool.lines,
             },
         },
         ChatBody::Approval(shown) => PhoneItem::Approval {
@@ -138,14 +142,22 @@ pub fn item(daemon: &Daemon, item: &ChatItem) -> Option<PhoneItem> {
                 document,
             }
         }
-        ChatBody::Turn(turn) => {
-            let error = turn.error.as_deref()?;
-            PhoneItem::Failed {
+        ChatBody::Turn(turn) => match turn.error.as_deref() {
+            Some(error) => PhoneItem::Failed {
                 id,
                 at,
                 error: Some(cut(error).0),
-            }
-        }
+            },
+            None if turn.stopped || turn.todos.is_some() => PhoneItem::Turn {
+                id,
+                at,
+                duration_ms: turn.duration_ms,
+                stopped: turn.stopped,
+                quiet: turn.quiet,
+                todos: turn.todos.as_deref().map(super::turns::fit_todos),
+            },
+            None => return None,
+        },
         ChatBody::Notice(notice) => PhoneItem::Notice {
             id,
             at,
@@ -193,9 +205,30 @@ fn shared(tool: &ToolItem, bot_id: &BotId) -> Option<Vec<PhoneChatFile>> {
     (!files.is_empty()).then_some(files)
 }
 
+/// What a phone's page understands beyond the first version (28.3).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Understands {
+    pub files: bool,
+    pub todos: bool,
+}
+
+/// The item as a phone that understands `what` can show it; `None` for an
+/// item it cannot show at all (a turn's end, for a page without `todos`).
+pub fn for_phone(item: PhoneItem, what: Understands) -> Option<PhoneItem> {
+    let item = if what.files {
+        item
+    } else {
+        without_files(item)
+    };
+    match item {
+        PhoneItem::Turn { .. } if !what.todos => None,
+        other => Some(other),
+    }
+}
+
 /// The item for a phone that cannot ask for files (spec 28.3): shared files
 /// are a tool line with their names, and the owner's files only names.
-pub fn without_files(item: PhoneItem) -> PhoneItem {
+fn without_files(item: PhoneItem) -> PhoneItem {
     match item {
         PhoneItem::Files { id, at, files } => {
             let names: Vec<&str> = files.iter().map(|file| file.name.as_str()).collect();
@@ -203,6 +236,10 @@ pub fn without_files(item: PhoneItem) -> PhoneItem {
                 id,
                 at,
                 summary: cut(&names.join(", ")).0,
+                name: None,
+                status: None,
+                file: None,
+                lines: None,
             }
         }
         PhoneItem::You {

@@ -10,6 +10,12 @@ import type { FromPhone, ToPhone } from "../lib/protocol.gen";
 export const PAGE_CAPS: readonly string[] = [
   // The files of a conversation: `file.get`, and the items that carry them (28.14).
   "files",
+  // A tool call's input and output on request: `tool.detail` (28.12).
+  "tools",
+  // The agent's list of steps: the `turn` item and `todos` (45.2).
+  "todos",
+  // Stopping the agent: `stop` (9.2).
+  "stop",
 ];
 
 /** What the computer said it is: `old` when it said nothing, `null` until it answers. */

@@ -1,7 +1,8 @@
 // The things in an open conversation (spec 28.12): the owner's words on the
-// right, the bot's on the left, tool calls as one quiet line, files as tiles
-// that open on a tap (spec 28.14), and a request or a question that waits as
-// its card, with the same buttons as the inbox.
+// right, the bot's on the left, tool calls as one line each that opens to
+// what they used, files as tiles that open on a tap (spec 28.14), and a
+// request or a question that waits as its card, with the same buttons as the
+// inbox.
 
 import { useT } from "../i18n";
 import type { PhoneChatFile, PhoneItem } from "../lib/protocol.gen";
@@ -14,6 +15,7 @@ import { PhoneMarkdown } from "./parts";
 import type { PhoneApi, PhoneState } from "./phoneApi";
 import { QuestionView } from "./QuestionView";
 import type { Pending } from "./sending";
+import { ToolRow, TurnLine } from "./TurnWork";
 import { isWelcome, PhoneWelcome } from "./Welcome";
 
 function Cut() {
@@ -85,7 +87,9 @@ export function ChatItem({
         </div>
       );
     case "tool":
-      return <p className="break-words text-muted text-xs">{t.chats.tool(item.summary)}</p>;
+      return <ToolRow item={item} api={api} state={state} />;
+    case "turn":
+      return <TurnLine item={item} />;
     case "files":
       return <FileTiles files={item.files} label={t.files.shared} api={api} state={state} />;
     case "approval": {

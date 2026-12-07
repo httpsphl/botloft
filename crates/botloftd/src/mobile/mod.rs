@@ -2,6 +2,7 @@
 //! approvals and questions to it. Nothing opens until a phone is connected
 //! or being connected, and nothing of what passes goes in the log.
 
+mod answers;
 mod bridge;
 pub(crate) mod cards;
 mod chats;
@@ -19,6 +20,7 @@ mod relay;
 pub mod seal;
 mod talk;
 mod thumb;
+mod turns;
 #[cfg(test)]
 mod vectors;
 
