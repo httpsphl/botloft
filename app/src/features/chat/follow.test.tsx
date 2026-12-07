@@ -11,12 +11,19 @@ afterEach(() => {
 
 describe("following the end of the chat", () => {
   test("keeps the end in view as the chat grows, and leaves who scrolled up", async () => {
-    let grew = () => {};
+    // Every observer hears it: the chat's is not the only one on the page
+    // (the tabs above it watch their own width).
+    const callbacks: (() => void)[] = [];
+    const grew = () => {
+      for (const callback of callbacks) {
+        callback();
+      }
+    };
     vi.stubGlobal(
       "ResizeObserver",
       class {
         constructor(callback: ResizeObserverCallback) {
-          grew = () => callback([], this as unknown as ResizeObserver);
+          callbacks.push(() => callback([], this as unknown as ResizeObserver));
         }
         observe() {}
         disconnect() {}
