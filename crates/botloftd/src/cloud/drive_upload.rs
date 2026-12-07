@@ -11,7 +11,9 @@ use reqwest::header::{CONTENT_LENGTH, CONTENT_RANGE, LOCATION, RANGE};
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncSeekExt};
 
-use super::drive_files::{CALL, KIND, Listed, Meta, address, failed, listed_of, offline, refused};
+use super::drive_files::{
+    CALL, KIND, Listed, Meta, address, device_label, failed, listed_of, offline, refused,
+};
 use super::google::GoogleSettings;
 use super::{CloudError, Progress};
 
@@ -40,8 +42,7 @@ pub async fn upload(
         .build()
         .map_err(|_| failed("could not be reached"))?;
     let created = meta.created.to_string();
-    // Drive takes at most 124 bytes for a property's name and value.
-    let device: String = meta.device.chars().take(60).collect();
+    let device = device_label(meta.device);
     let about = json!({
         "name": meta.name,
         "parents": ["appDataFolder"],
