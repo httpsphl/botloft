@@ -1,115 +1,21 @@
 // The phone's connection (spec 28.4): one WebSocket to the relay, the sealed
 // messages both ways, and what the screen shows, which is in memory only.
 
-import { currentLocale } from "../i18n";
-import type {
-  ApprovalCard,
-  ApprovalStatus,
-  FromPhone,
-  PhoneTrackerAct,
-  PostAct,
-  QuestionCard,
-  QuestionStatus,
-  ToPhone,
-} from "../lib/protocol.gen";
+import type { FromPhone, PhoneTrackerAct, PostAct, ToPhone } from "../lib/protocol.gen";
+import { Cards } from "./cards";
 import { open, SealError, seal } from "./crypto";
-import { type HomePart, HomeTalk, noHome } from "./home";
-import { type MainPart, MainTalk, noMain } from "./mainTalk";
-import {
-  keepNotices,
-  type NoticePlatform,
-  type NoticeServer,
-  type NoticeState,
-  noticeState,
-  turnOff,
-  turnOn,
-} from "./notices";
+import { HomeTalk, noHome } from "./home";
+import { MainTalk, noMain } from "./mainTalk";
+import type { NoticeState } from "./notices";
 import { type Outgoing, upload } from "./outgoing";
-import type { Session, SessionStore } from "./store";
-import { type ChatPart, noChats, type SeenStore, Talk } from "./talk";
-
-export type Ended = Exclude<ApprovalStatus, "pending"> | Exclude<QuestionStatus, "open">;
-
-export interface PhoneState extends ChatPart, HomePart, MainPart {
-  /** `revoked`: the server or the computer cut this phone off. `left`: the owner left from here. */
-  session: "ok" | "revoked" | "left";
-  link: "connecting" | "online" | "offline";
-  /** Whether the computer is on, as the relay says. */
-  computer: "unknown" | "online" | "offline";
-  /** The first list from the computer arrived. */
-  loaded: boolean;
-  approvals: ApprovalCard[];
-  questions: QuestionCard[];
-  /** Answers on their way, by the id of what they answer. */
-  sending: string[];
-  /** How the last things that closed ended, for a word on screen. */
-  ended: Record<string, Ended>;
-  name: string;
-}
-
-/** What the screens use; the real client and the fake both are one. */
-export interface PhoneApi {
-  getState(): PhoneState;
-  subscribe(listener: () => void): () => void;
-  /** False when there is no connection to send it through. */
-  answerApproval(id: string, allow: boolean, note?: string): Promise<boolean>;
-  answerQuestion(id: string, answer: string): Promise<boolean>;
-  dismissQuestion(id: string): Promise<boolean>;
-  /** The name chosen in the main assistant's welcome (spec 49.2). */
-  meet(botId: string, name: string): Promise<boolean>;
-  /** Leaves from this side: the computer is told, and the keys go. */
-  disconnect(): Promise<void>;
-  /** Opens a conversation: its newest items come, and then what happens in it. */
-  openChat(botId: string): Promise<void>;
-  closeChat(): Promise<void>;
-  olderItems(): Promise<void>;
-  /** Writes to the open bot, with files if any. False if it could not even be sent. */
-  write(text: string, files?: Outgoing[]): Promise<boolean>;
-  /** Asks for the Home again: the shortcuts and the day so far (spec 28.15). */
-  askHome(): Promise<void>;
-  /** Runs one of the owner's shortcuts. False if it could not even be sent. */
-  runShortcut(routineId: string): Promise<boolean>;
-  /** Asks for what the main assistant follows and its news (spec 49.6). */
-  openMain(botId: string): Promise<void>;
-  /** Asks for the newest of what a followed thing's checks found. */
-  trackerUpdates(trackerId: string): Promise<void>;
-  /** False when it could not even be sent, or another act on it is on its way. */
-  actOnTracker(trackerId: string, action: PhoneTrackerAct): Promise<boolean>;
-  actOnPost(postId: string, action: PostAct): Promise<boolean>;
-  olderPosts(): Promise<void>;
-  /** Marks every news item of the main assistant as read. */
-  readPosts(): Promise<void>;
-  /** Notices when something waits (spec 28.8). */
-  noticeState(): Promise<NoticeState>;
-  turnOnNotices(): Promise<NoticeState>;
-  turnOffNotices(): Promise<NoticeState>;
-}
-
-export interface Deps {
-  /** The server's address, such as `https://cloud.example.org`. */
-  origin: string;
-  webSocket: typeof WebSocket;
-  fetch: typeof fetch;
-  store: SessionStore;
-  /** How long to wait before trying again: 1 s, doubling to 30 s. */
-  retry?: { min: number; max: number };
-  /** How long an answer may be on its way before the button comes back. */
-  answerWait?: number;
-  /** The browser's push; without it, this phone gives no notices. */
-  notices?: NoticePlatform;
-  /** Where the last reply seen of each bot is kept. */
-  seen?: SeenStore;
-  /** How long a written message may wait to be taken. */
-  sentWait?: number;
-}
+import type { Deps, PhoneApi, PhoneState } from "./phoneApi";
+import { phoneNotices, pushServer } from "./pushServer";
+import type { Session } from "./store";
+import { noChats, Talk } from "./talk";
 
 const text = new TextEncoder();
 const decode = new TextDecoder();
 const OPEN = 1;
-
-function oldestFirst<T extends { createdAt: number }>(cards: T[]): T[] {
-  return [...cards].sort((a, b) => a.createdAt - b.createdAt);
-}
 
 export class PhoneClient implements PhoneApi {
   private state: PhoneState;
@@ -122,9 +28,11 @@ export class PhoneClient implements PhoneApi {
   private inbox: Promise<void> = Promise.resolve();
   private outbox: Promise<unknown> = Promise.resolve();
   private saving: Promise<void> = Promise.resolve();
+  private readonly cards: Cards;
   private readonly talk: Talk;
   private readonly home: HomeTalk;
   private readonly main: MainTalk;
+  private readonly notices: ReturnType<typeof phoneNotices>;
 
   constructor(
     private session: Session,
@@ -145,27 +53,16 @@ export class PhoneClient implements PhoneApi {
       ...noHome,
       ...noMain,
     };
-    this.home = new HomeTalk(
-      this.getState,
-      (change) => this.set(change),
-      (message) => this.send(message),
+    const set = (change: Partial<PhoneState>) => this.set(change);
+    const send = (message: FromPhone) => this.send(message);
+    this.cards = new Cards(this.getState, set, send, deps.answerWait);
+    this.home = new HomeTalk(this.getState, set, send);
+    this.main = new MainTalk(this.getState, set, send);
+    this.talk = new Talk(this.getState, set, send, deps.seen, deps.sentWait, (file) =>
+      upload({ origin: this.deps.origin, fetch: this.deps.fetch, token: this.session.token }, file),
     );
-    this.main = new MainTalk(
-      this.getState,
-      (change) => this.set(change),
-      (message) => this.send(message),
-    );
-    this.talk = new Talk(
-      this.getState,
-      (change) => this.set(change),
-      (message) => this.send(message),
-      deps.seen,
-      deps.sentWait,
-      (file) =>
-        upload(
-          { origin: this.deps.origin, fetch: this.deps.fetch, token: this.session.token },
-          file,
-        ),
+    this.notices = phoneNotices(deps.notices, () =>
+      pushServer(this.deps.origin, this.deps.fetch, this.session.token),
     );
   }
 
@@ -238,22 +135,16 @@ export class PhoneClient implements PhoneApi {
       case "ready":
         this.delay = this.deps.retry?.min ?? 1000;
         // The server may have lost this phone's address for notices.
-        void this.keepNotices();
+        void this.notices.keep();
         this.set({ link: "online", computer: frame.online === true ? "online" : "offline" });
-        await this.send({ t: "sync" });
-        await this.talk.ask();
-        await this.home.ask();
-        await this.askMain();
+        await this.askAll();
         break;
       case "presence":
         if (frame.device === this.session.peer) {
           const online = frame.online === true;
           this.set({ computer: online ? "online" : "offline" });
           if (online) {
-            await this.send({ t: "sync" });
-            await this.talk.ask();
-            await this.home.ask();
-            await this.askMain();
+            await this.askAll();
           }
         }
         break;
@@ -266,6 +157,18 @@ export class PhoneClient implements PhoneApi {
         }
         break;
       default:
+    }
+  }
+
+  /** The computer can hear us (again): everything on screen is asked for. */
+  private async askAll(): Promise<void> {
+    await this.send({ t: "sync" });
+    await this.talk.ask();
+    await this.home.ask();
+    // The main screen that was open asks again.
+    const { mainFor } = this.state;
+    if (mainFor) {
+      await this.main.open(mainFor);
     }
   }
 
@@ -303,49 +206,17 @@ export class PhoneClient implements PhoneApi {
   }
 
   private apply(message: ToPhone): void {
-    const { state } = this;
-    switch (message.t) {
-      case "snapshot":
-        this.set({
-          loaded: true,
-          approvals: oldestFirst(message.approvals),
-          questions: oldestFirst(message.questions),
-        });
-        break;
-      case "approval.open":
-        this.set({
-          approvals: oldestFirst([
-            ...state.approvals.filter((card) => card.approvalId !== message.card.approvalId),
-            message.card,
-          ]),
-          sending: state.sending.filter((id) => id !== message.card.approvalId),
-        });
-        break;
-      case "approval.closed":
-        if (message.status !== "pending") {
-          this.close(message.approvalId, message.status);
-        }
-        break;
-      case "question.open":
-        this.set({
-          questions: oldestFirst([
-            ...state.questions.filter((card) => card.questionId !== message.card.questionId),
-            message.card,
-          ]),
-        });
-        break;
-      case "question.closed":
-        if (message.status !== "open") {
-          this.close(message.questionId, message.status);
-        }
-        break;
-      default:
-        if (!this.talk.handle(message) && !this.main.handle(message)) {
-          this.home.handle(message);
-        }
+    if (!this.cards.handle(message) && !this.talk.handle(message) && !this.main.handle(message)) {
+      this.home.handle(message);
     }
   }
 
+  answerApproval = (id: string, allow: boolean, note?: string): Promise<boolean> =>
+    this.cards.answerApproval(id, allow, note);
+  answerQuestion = (id: string, answer: string): Promise<boolean> =>
+    this.cards.answerQuestion(id, answer);
+  dismissQuestion = (id: string): Promise<boolean> => this.cards.dismissQuestion(id);
+  meet = (botId: string, name: string): Promise<boolean> => this.cards.meet(botId, name);
   openChat = (botId: string): Promise<void> => this.talk.open(botId);
   closeChat = (): Promise<void> => this.talk.leave();
   olderItems = (): Promise<void> => this.talk.older();
@@ -360,28 +231,6 @@ export class PhoneClient implements PhoneApi {
     this.main.actOnPost(postId, action);
   olderPosts = (): Promise<void> => this.main.older();
   readPosts = (): Promise<void> => this.main.read();
-
-  /** After a new connection, the main screen that was open asks again. */
-  private async askMain(): Promise<void> {
-    const { mainFor } = this.state;
-    if (mainFor) {
-      await this.main.open(mainFor);
-    }
-  }
-
-  private close(id: string, status: Ended): void {
-    const { state } = this;
-    const ended = { ...state.ended, [id]: status };
-    for (const old of Object.keys(ended).slice(0, -20)) {
-      delete ended[old];
-    }
-    this.set({
-      approvals: state.approvals.filter((card) => card.approvalId !== id),
-      questions: state.questions.filter((card) => card.questionId !== id),
-      sending: state.sending.filter((sending) => sending !== id),
-      ended,
-    });
-  }
 
   private persist(): Promise<void> {
     const session = this.session;
@@ -415,82 +264,9 @@ export class PhoneClient implements PhoneApi {
     return sent;
   }
 
-  private async answer(id: string, message: FromPhone): Promise<boolean> {
-    this.set({ sending: [...this.state.sending.filter((other) => other !== id), id] });
-    const sent = await this.send(message).catch(() => false);
-    if (!sent) {
-      this.set({ sending: this.state.sending.filter((other) => other !== id) });
-      return false;
-    }
-    // If nothing comes back, the button returns and the owner may try again.
-    setTimeout(
-      () => this.set({ sending: this.state.sending.filter((other) => other !== id) }),
-      this.deps.answerWait ?? 15000,
-    );
-    return true;
-  }
-
-  answerApproval = (id: string, allow: boolean, note?: string): Promise<boolean> => {
-    const trimmed = note?.trim();
-    return this.answer(id, {
-      t: "approval.answer",
-      approvalId: id,
-      allow,
-      ...(trimmed ? { note: trimmed } : {}),
-    });
-  };
-
-  answerQuestion = (id: string, answer: string): Promise<boolean> =>
-    this.answer(id, { t: "question.answer", questionId: id, answer });
-
-  dismissQuestion = (id: string): Promise<boolean> =>
-    this.answer(id, { t: "question.dismiss", questionId: id });
-
-  meet = (botId: string, name: string): Promise<boolean> =>
-    this.answer(botId, { t: "assistants.meet", botId, name, language: currentLocale() });
-
-  private noticeServer(): NoticeServer {
-    const call = (method: string, path: string, body?: unknown) =>
-      this.deps.fetch(`${this.deps.origin}/v1/push/${path}`, {
-        method,
-        headers: {
-          Authorization: `Bearer ${this.session.token}`,
-          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-        },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      });
-    return {
-      key: async () => {
-        const answer = await call("GET", "key");
-        return answer.ok ? (((await answer.json()) as { key?: string }).key ?? null) : null;
-      },
-      subscribe: async (endpoint) => (await call("POST", "subscribe", { endpoint })).ok,
-      unsubscribe: async () => {
-        await call("DELETE", "subscribe");
-      },
-    };
-  }
-
-  private async keepNotices(): Promise<void> {
-    if (this.deps.notices) {
-      await keepNotices(this.deps.notices, this.noticeServer()).catch(() => {});
-    }
-  }
-
-  noticeState = async (): Promise<NoticeState> =>
-    this.deps.notices
-      ? noticeState(this.deps.notices, this.noticeServer()).catch(() => "unsupported")
-      : "unsupported";
-
-  turnOnNotices = async (): Promise<NoticeState> =>
-    this.deps.notices
-      ? turnOn(this.deps.notices, this.noticeServer()).catch(() => "off")
-      : "unsupported";
-
-  turnOffNotices = async (): Promise<NoticeState> =>
-    this.deps.notices
-      ? turnOff(this.deps.notices, this.noticeServer()).catch(() => "off")
-      : "unsupported";
+  noticeState = (): Promise<NoticeState> => this.notices.state();
+  turnOnNotices = (): Promise<NoticeState> => this.notices.on();
+  turnOffNotices = (): Promise<NoticeState> => this.notices.off();
 
   private cut(session: "revoked" | "left"): void {
     this.stop();

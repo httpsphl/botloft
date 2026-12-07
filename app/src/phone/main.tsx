@@ -11,8 +11,8 @@ import { PairScreen } from "./PairScreen";
 import { PhoneApp } from "./PhoneApp";
 import type { LockApi } from "./PinSettings";
 import { pairing, parseFragment } from "./pair";
+import { browserSeen } from "./seen";
 import { browserRecords, type Session } from "./store";
-import { browserSeen } from "./talk";
 import { createVault } from "./vault";
 import "./phone.css";
 

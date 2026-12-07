@@ -9,9 +9,9 @@ import { metaLine } from "../features/trackers/trackerText";
 import { useT } from "../i18n";
 import { fromNow } from "../lib/format";
 import type { Tracker, TrackerKind } from "../lib/protocol.gen";
-import type { PhoneApi, PhoneState } from "./client";
 import { sortTrackers } from "./mainTalk";
 import { PhoneButton } from "./parts";
+import type { PhoneApi, PhoneState } from "./phoneApi";
 import { StartSheet } from "./StartSheet";
 
 interface Props {

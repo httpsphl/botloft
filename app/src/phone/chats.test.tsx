@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import type { ApprovalCard, ChatLine, PhoneItem } from "../lib/protocol.gen";
 import { FakePhone } from "./fake";
 import { PhoneApp } from "./PhoneApp";
-import type { SeenStore } from "./talk";
+import type { SeenStore } from "./seen";
 
 afterEach(cleanup);
 

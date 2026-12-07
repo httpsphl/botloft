@@ -5,10 +5,10 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useT } from "../i18n";
 import { AttachButtons, Chosen } from "./Attach";
 import { ChatItem, PendingItem } from "./ChatItems";
-import type { PhoneApi, PhoneState } from "./client";
 import { asIs, FILE_MAX, FILES_MAX, type Outgoing, photo } from "./outgoing";
 import { BotDot, PhoneButton, PhoneMarkdown } from "./parts";
-import { SEND_MAX } from "./talk";
+import type { PhoneApi, PhoneState } from "./phoneApi";
+import { SEND_MAX } from "./sending";
 import { followsWelcome } from "./Welcome";
 
 /** How far from the end still counts as reading the end. */

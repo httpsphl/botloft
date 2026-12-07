@@ -8,8 +8,8 @@ import { postIcon } from "../features/news/icons";
 import { useT } from "../i18n";
 import { fromNow } from "../lib/format";
 import type { Post } from "../lib/protocol.gen";
-import type { PhoneApi, PhoneState } from "./client";
 import { PhoneButton, PhoneMarkdown } from "./parts";
+import type { PhoneApi, PhoneState } from "./phoneApi";
 
 interface Props {
   api: PhoneApi;

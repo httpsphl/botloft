@@ -3,9 +3,9 @@
 
 import { useEffect, useState } from "react";
 import { useT } from "../i18n";
-import type { PhoneApi } from "./client";
 import type { NoticeState } from "./notices";
 import { PhoneButton } from "./parts";
+import type { PhoneApi } from "./phoneApi";
 
 export function Notices({ api, invite = false }: { api: PhoneApi; invite?: boolean }) {
   const n = useT().phone.settings.notices;

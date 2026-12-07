@@ -5,10 +5,10 @@
 import { useEffect, useState } from "react";
 import { useT } from "../i18n";
 import { ChatView, type Draft } from "./ChatView";
-import type { PhoneApi, PhoneState } from "./client";
 import { FollowingPanel } from "./FollowingPanel";
 import { IdeasPanel } from "./IdeasPanel";
 import { NewsPanel } from "./NewsPanel";
+import type { PhoneApi, PhoneState } from "./phoneApi";
 
 export type MainTab = "chat" | "news" | "following" | "ideas";
 

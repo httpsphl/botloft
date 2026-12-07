@@ -6,8 +6,8 @@ import { useState } from "react";
 import { GROUPS, IDEAS, type IdeaId, ideaOf, startOf } from "../features/ideas/ideas";
 import { useT } from "../i18n";
 import { Dialog } from "../ui/Dialog";
-import type { PhoneApi, PhoneState } from "./client";
 import { PhoneButton } from "./parts";
+import type { PhoneApi, PhoneState } from "./phoneApi";
 
 interface Props {
   api: PhoneApi;
