@@ -6,6 +6,7 @@ mod bridge;
 pub(crate) mod cards;
 mod chats;
 pub mod files;
+mod follow;
 mod home;
 pub(crate) mod kdf;
 mod main;
