@@ -7,11 +7,11 @@ import type { PhoneItem } from "../lib/protocol.gen";
 import { Callout } from "../ui/Callout";
 import { ApprovalView } from "./ApprovalView";
 import { Attached } from "./Attach";
-import type { PhoneApi, PhoneState } from "./client";
 import { DocumentReply } from "./DocumentReply";
 import { PhoneMarkdown } from "./parts";
+import type { PhoneApi, PhoneState } from "./phoneApi";
 import { QuestionView } from "./QuestionView";
-import type { Pending } from "./talk";
+import type { Pending } from "./sending";
 import { isWelcome, PhoneWelcome } from "./Welcome";
 
 function Cut() {

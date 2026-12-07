@@ -3,7 +3,7 @@
 // the conversations.
 
 import type { DayActivity, FromPhone, PhoneShortcut, ToPhone } from "../lib/protocol.gen";
-import type { PhoneState } from "./client";
+import type { PhoneState } from "./phoneApi";
 
 /** How a shortcut just tapped is doing. */
 export type Run = "running" | "started" | "failed";

@@ -9,13 +9,14 @@ import type {
   QuestionCard,
   ToPhone,
 } from "../lib/protocol.gen";
-import type { PhoneApi, PhoneState } from "./client";
 import { HomeTalk, noHome } from "./home";
 import { MainTalk, noMain } from "./mainTalk";
 import type { NoticeState } from "./notices";
 import { type Outgoing, UploadError } from "./outgoing";
 import type { LockApi } from "./PinSettings";
-import { noChats, type SeenStore, Talk } from "./talk";
+import type { PhoneApi, PhoneState } from "./phoneApi";
+import type { SeenStore } from "./seen";
+import { noChats, Talk } from "./talk";
 
 export class FakePhone implements PhoneApi {
   private state: PhoneState = {

@@ -2,74 +2,44 @@
 // owner, oldest first, and a small screen about this phone.
 
 import { Settings } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useT } from "../i18n";
 import { Callout } from "../ui/Callout";
-import { Confirm } from "../ui/Confirm";
 import { ChatsList, CrewChips, isUnread } from "./ChatsList";
 import { ChatView } from "./ChatView";
 import { ChatLooks } from "./chatLooks";
-import type { PhoneApi, PhoneState } from "./client";
 import { failureOf } from "./FailedRuns";
 import { HomeTab } from "./HomeTab";
 import { MainScreen } from "./MainScreen";
 import { Notices } from "./NoticesControl";
-import { type LockApi, PinNudge, PinSettings } from "./PinSettings";
+import { type LockApi, PinNudge } from "./PinSettings";
 import { PhoneButton } from "./parts";
+import type { PhoneApi } from "./phoneApi";
+import { needsHomeScreen, Shell, useBackGesture } from "./screen";
+import { ThisPhone } from "./ThisPhone";
+import { useFreshHome } from "./useFreshHome";
+
+/** Where the page starts (a preview opens a screen at once). */
+export interface Start {
+  tab?: "home" | "chats";
+  crew?: string;
+}
 
 export function usePhone(api: PhoneApi) {
   return useSyncExternalStore(api.subscribe, api.getState);
-}
-
-/** Safari on an iPhone gives notices only to a page on the Home Screen. */
-function needsHomeScreen(): boolean {
-  if (typeof navigator === "undefined") {
-    return false;
-  }
-  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
-  const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
-  return ios && !standalone && !window.matchMedia?.("(display-mode: standalone)").matches;
-}
-
-/**
- * The phone's own back gesture (or button) closes what was opened, instead
- * of leaving the app: opening pushes one step of history, and going back
- * pops it. Closing from the page takes the step back too.
- */
-function useBackGesture(open: boolean, back: () => void) {
-  const pushed = useRef(false);
-  const latest = useRef(back);
-  latest.current = back;
-  useEffect(() => {
-    if (open && !pushed.current) {
-      history.pushState({ botloft: true }, "");
-      pushed.current = true;
-    } else if (!open && pushed.current) {
-      pushed.current = false;
-      history.back();
-    }
-  }, [open]);
-  useEffect(() => {
-    const onPop = () => {
-      if (pushed.current) {
-        pushed.current = false;
-        latest.current();
-      }
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
 }
 
 export function PhoneApp({
   api,
   onGone,
   lock,
+  start = {},
 }: {
   api: PhoneApi;
   onGone?(): void;
   /** The PIN (spec 28.13); without it the page offers none. */
   lock?: LockApi;
+  start?: Start;
 }) {
   const state = usePhone(api);
   return (
@@ -78,6 +48,7 @@ export function PhoneApp({
       <PhoneScreens
         api={api}
         state={state}
+        start={start}
         {...(onGone ? { onGone } : {})}
         {...(lock ? { lock } : {})}
       />
@@ -88,18 +59,20 @@ export function PhoneApp({
 function PhoneScreens({
   api,
   state,
+  start,
   onGone,
   lock,
 }: {
   api: PhoneApi;
   state: ReturnType<typeof usePhone>;
+  start: Start;
   onGone?(): void;
   lock?: LockApi;
 }) {
   const t = useT().phone;
   const [view, setView] = useState<"inbox" | "phone">("inbox");
-  const [tab, setTab] = useState<"home" | "chats">("home");
-  const [crew, setCrew] = useState<string | null>(null);
+  const [tab, setTab] = useState<"home" | "chats">(start.tab ?? "home");
+  const [crew, setCrew] = useState<string | null>(start.crew ?? null);
   useBackGesture(state.convo !== null, () => void api.closeChat());
   useBackGesture(view === "phone", () => setView("inbox"));
   useFreshHome(api, state, tab === "home" && view === "inbox" && state.convo === null);
@@ -221,38 +194,6 @@ function PhoneScreens({
   );
 }
 
-/** How long the Home waits after an agent starts or stops before asking again. */
-const SETTLE_MS = 1500;
-
-/**
- * The Home's numbers are asked for again when it shows, when the page comes
- * back to the front, and a moment after an agent starts or stops working.
- */
-function useFreshHome(api: PhoneApi, state: PhoneState, showing: boolean) {
-  const working = state.chats.filter((line) => line.state === "busy").length;
-  const online = state.link === "online";
-  // biome-ignore lint/correctness/useExhaustiveDependencies: an agent that starts or stops asks again
-  useEffect(() => {
-    if (!showing || !online) {
-      return;
-    }
-    const timer = setTimeout(() => void api.askHome(), SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, [api, showing, online, working]);
-  useEffect(() => {
-    if (!showing) {
-      return;
-    }
-    const onShow = () => {
-      if (document.visibilityState === "visible") {
-        void api.askHome();
-      }
-    };
-    document.addEventListener("visibilitychange", onShow);
-    return () => document.removeEventListener("visibilitychange", onShow);
-  }, [api, showing]);
-}
-
 function Tab({ on, pick, children }: { on: boolean; pick(): void; children: React.ReactNode }) {
   return (
     <button
@@ -264,59 +205,5 @@ function Tab({ on, pick, children }: { on: boolean; pick(): void; children: Reac
     >
       {children}
     </button>
-  );
-}
-
-function Shell({ children }: { children: React.ReactNode }) {
-  return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
-      {children}
-    </main>
-  );
-}
-
-function ThisPhone({
-  api,
-  name,
-  lock,
-  back,
-}: {
-  api: PhoneApi;
-  name: string;
-  lock: LockApi | undefined;
-  back(): void;
-}) {
-  const t = useT().phone;
-  const [leaving, setLeaving] = useState(false);
-  return (
-    <Shell>
-      <header className="flex items-center gap-3 py-2">
-        <PhoneButton onClick={back} className="flex-none">
-          {t.settings.back}
-        </PhoneButton>
-        <h1 className="font-semibold text-xl">{t.settings.title}</h1>
-      </header>
-      <p className="text-ink-soft">
-        <span className="text-muted">{t.settings.name}: </span>
-        {name}
-      </p>
-      {needsHomeScreen() && <Callout tone="info" title={t.settings.install} />}
-      <p className="text-ink-soft text-sm">{t.chats.reach}</p>
-      <Notices api={api} />
-      {lock && <PinSettings lock={lock} />}
-      <PhoneButton look="danger" onClick={() => setLeaving(true)} className="flex-none">
-        {t.settings.disconnect}
-      </PhoneButton>
-      {leaving && (
-        <Confirm
-          title={t.settings.disconnectTitle}
-          confirmLabel={t.settings.disconnect}
-          onConfirm={() => api.disconnect()}
-          onClose={() => setLeaving(false)}
-        >
-          {t.settings.disconnectText}
-        </Confirm>
-      )}
-    </Shell>
   );
 }

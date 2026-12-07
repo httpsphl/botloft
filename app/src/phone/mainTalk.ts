@@ -11,7 +11,7 @@ import type {
   Tracker,
   TrackerUpdate,
 } from "../lib/protocol.gen";
-import type { PhoneState } from "./client";
+import type { PhoneState } from "./phoneApi";
 
 /** The word left on a tracker or item after the phone acted on it. */
 export type ActWord = "started" | "checking" | "notStarted" | "failed";

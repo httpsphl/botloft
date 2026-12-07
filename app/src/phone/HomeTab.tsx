@@ -8,9 +8,9 @@ import { useT } from "../i18n";
 import { duration } from "../lib/format";
 import type { ChatLine, DayActivity, PhoneShortcut } from "../lib/protocol.gen";
 import { ApprovalView } from "./ApprovalView";
-import type { PhoneApi, PhoneState } from "./client";
 import { FailedRuns } from "./FailedRuns";
 import { BotDot } from "./parts";
+import type { PhoneApi, PhoneState } from "./phoneApi";
 import { QuestionView } from "./QuestionView";
 
 const busy = (line: ChatLine) => line.state === "busy" || line.state === "launching";
