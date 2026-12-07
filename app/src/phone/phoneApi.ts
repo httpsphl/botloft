@@ -4,11 +4,13 @@
 import type {
   ApprovalCard,
   ApprovalStatus,
+  PhoneFileRef,
   PhoneTrackerAct,
   PostAct,
   QuestionCard,
   QuestionStatus,
 } from "../lib/protocol.gen";
+import type { FilesPart } from "./files";
 import type { HelloPart } from "./hello";
 import type { HomePart } from "./home";
 import type { MainPart } from "./mainTalk";
@@ -20,7 +22,7 @@ import type { ChatPart } from "./talk";
 
 export type Ended = Exclude<ApprovalStatus, "pending"> | Exclude<QuestionStatus, "open">;
 
-export interface PhoneState extends ChatPart, HomePart, MainPart, HelloPart {
+export interface PhoneState extends ChatPart, HomePart, MainPart, HelloPart, FilesPart {
   /** `revoked`: the server or the computer cut this phone off. `left`: the owner left from here. */
   session: "ok" | "revoked" | "left";
   link: "connecting" | "online" | "offline";
@@ -71,6 +73,12 @@ export interface PhoneApi {
   olderPosts(): Promise<void>;
   /** Marks every news item of the main assistant as read. */
   readPosts(): Promise<void>;
+  /** Asks for a file's small picture, once (spec 28.14). */
+  thumbOf(file: PhoneFileRef): void;
+  /** Asks for the file itself; it opens here, in memory only. */
+  openFile(file: PhoneFileRef): Promise<void>;
+  /** Hands an open file to another app of the phone. False if it cannot. */
+  shareFile(file: PhoneFileRef): Promise<boolean>;
   /** Notices when something waits (spec 28.8). */
   noticeState(): Promise<NoticeState>;
   turnOnNotices(): Promise<NoticeState>;

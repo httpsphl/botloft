@@ -6,12 +6,12 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use botloft_core::ids::{BotId, ChatItemId};
 use botloft_core::protocol::{
-    BotShape, ChatBody, ChatItem, ChatLine, Crew, ITEM_TEXT_MAX, MAKER_CREW, PhoneCrew,
-    PhoneDocument, PhoneItem, QuestionKind, RunFailure, SEALED_MAX, SenderKind, ToPhone, Wear,
+    BotShape, ChatLine, Crew, MAKER_CREW, PhoneCrew, PhoneItem, RunFailure, SEALED_MAX, ToPhone,
+    Wear,
 };
-use botloft_store::Store;
 use serde::Serialize;
 
+use super::items::item;
 use crate::service::{bots, lead};
 use crate::state::Daemon;
 
@@ -21,32 +21,6 @@ pub const PAGE: u32 = 20;
 /// What one message of a long answer may hold, leaving room for the frame
 /// around it.
 const PART_ROOM: usize = SEALED_MAX - 1024;
-
-/// `text` cut to the phone's limit on a character boundary, and whether it
-/// was cut.
-pub fn cut(text: &str) -> (String, bool) {
-    if text.len() <= ITEM_TEXT_MAX {
-        return (text.to_owned(), false);
-    }
-    let mut end = ITEM_TEXT_MAX;
-    while !text.is_char_boundary(end) {
-        end -= 1;
-    }
-    (text[..end].to_owned(), true)
-}
-
-/// The last `ITEM_TEXT_MAX` bytes of `text`: a reply being written is read
-/// at its end.
-pub fn tail(text: &str) -> String {
-    if text.len() <= ITEM_TEXT_MAX {
-        return text.to_owned();
-    }
-    let mut start = text.len() - ITEM_TEXT_MAX;
-    while !text.is_char_boundary(start) {
-        start += 1;
-    }
-    text[start..].to_owned()
-}
 
 /// The line of one active bot; `None` for one that is archived or gone.
 pub fn line(daemon: &Daemon, bot: &BotId) -> Option<ChatLine> {
@@ -144,124 +118,6 @@ pub fn main_assistant(daemon: &Daemon) -> ToPhone {
     }
 }
 
-/// Who wrote a message to a bot: the bot, the routine or the daemon.
-fn sender(store: &Store, item: &ChatItem) -> String {
-    let ChatBody::Inbound(inbound) = &item.body else {
-        return String::new();
-    };
-    let message = &inbound.message;
-    let routine = message
-        .routine_id
-        .as_ref()
-        .and_then(|id| store.routine(id).ok().flatten())
-        .map(|routine| routine.name);
-    let bot = message
-        .from_bot_id
-        .as_ref()
-        .and_then(|id| store.bot(id).ok().flatten())
-        .map(|bot| bot.name);
-    routine.or(bot).unwrap_or_else(|| "Botloft".to_owned())
-}
-
-/// The item as the phone shows it; `None` for what it does not show (a
-/// turn that worked).
-pub fn item(daemon: &Daemon, item: &ChatItem) -> Option<PhoneItem> {
-    let (id, at) = (item.id.clone(), item.created_at);
-    Some(match &item.body {
-        ChatBody::Inbound(inbound) => {
-            let (text, cut) = cut(&inbound.message.body);
-            if inbound.message.from_kind == SenderKind::Owner {
-                let files: Vec<String> = inbound
-                    .message
-                    .attachments
-                    .iter()
-                    .map(|file| file.name.clone())
-                    .collect();
-                PhoneItem::You {
-                    id,
-                    at,
-                    text,
-                    cut,
-                    files: (!files.is_empty()).then_some(files),
-                }
-            } else {
-                let from = sender(&daemon.store(), item);
-                PhoneItem::BotMessage {
-                    id,
-                    at,
-                    from,
-                    text,
-                    cut,
-                }
-            }
-        }
-        ChatBody::Reply(reply) => {
-            let (text, cut) = cut(&reply.text);
-            PhoneItem::Reply {
-                id,
-                at,
-                text,
-                cut,
-                document: None,
-            }
-        }
-        ChatBody::Tool(tool) => PhoneItem::Tool {
-            id,
-            at,
-            summary: cut(&tool.summary).0,
-        },
-        ChatBody::Approval(shown) => PhoneItem::Approval {
-            id,
-            at,
-            approval_id: shown.approval_id.clone(),
-            summary: cut(&shown.summary).0,
-            status: shown.status,
-        },
-        ChatBody::Question(shown) => PhoneItem::Question {
-            id,
-            at,
-            question_id: shown.question.id.clone(),
-            note: shown.question.kind == QuestionKind::Note,
-            text: cut(&shown.question.text).0,
-            status: shown.question.status,
-        },
-        // Pasting a key is for the computer (spec 32.5).
-        ChatBody::KeyRequest(_) => return None,
-        // Read-only on the phone: its buttons and form are at the computer.
-        // A document says what it is, to be shown as one (spec 48.4).
-        ChatBody::Card(card) => {
-            let (text, cut) = cut(&botloft_core::cards::as_markdown(card));
-            let document = card.document.as_ref().map(|document| PhoneDocument {
-                kind: document.kind,
-                title: card.title.clone(),
-                summary: document.summary.clone(),
-            });
-            PhoneItem::Reply {
-                id,
-                at,
-                text,
-                cut,
-                document,
-            }
-        }
-        ChatBody::Turn(turn) => {
-            let error = turn.error.as_deref()?;
-            PhoneItem::Failed {
-                id,
-                at,
-                error: Some(cut(error).0),
-            }
-        }
-        ChatBody::Notice(notice) => PhoneItem::Notice {
-            id,
-            at,
-            level: notice.level,
-            code: notice.code,
-            text: cut(&notice.text).0,
-        },
-    })
-}
-
 /// A page of the main conversation's chat, oldest first, and whether
 /// there are older ones: the phone shows only that one (spec 40.7).
 pub fn page(
@@ -334,16 +190,9 @@ pub fn history_parts(req: u32, bot: &BotId, items: Vec<PhoneItem>, more: bool) -
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use botloft_core::protocol::ITEM_TEXT_MAX;
 
-    #[test]
-    fn long_text_is_cut_on_a_character_and_marked() {
-        assert_eq!(cut("short"), ("short".to_owned(), false));
-        let (text, was_cut) = cut(&"é".repeat(ITEM_TEXT_MAX));
-        assert!(was_cut && text.len() <= ITEM_TEXT_MAX && text.chars().all(|c| c == 'é'));
-        let end = tail(&format!("{}fim", "é".repeat(ITEM_TEXT_MAX)));
-        assert!(end.len() <= ITEM_TEXT_MAX && end.ends_with("fim"));
-    }
+    use super::*;
 
     #[test]
     fn a_big_page_goes_in_parts_that_each_fit() {

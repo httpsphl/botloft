@@ -25,8 +25,8 @@ async fn the_computer_answers_hello_before_the_list_the_phone_asks_next() {
         first,
         ToPhone::Hello {
             version: env!("CARGO_PKG_VERSION").into(),
-            // A cap this computer does not know is not one it can do.
-            caps: vec![],
+            // What this computer can do, whatever the phone named.
+            caps: vec!["files".into()],
         }
     );
     assert!(matches!(phone.next().await, ToPhone::Snapshot { .. }));

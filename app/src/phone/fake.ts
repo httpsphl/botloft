@@ -4,11 +4,13 @@
 import type {
   ApprovalCard,
   FromPhone,
+  PhoneFileRef,
   PhoneTrackerAct,
   PostAct,
   QuestionCard,
   ToPhone,
 } from "../lib/protocol.gen";
+import { type BlobUrls, FileTalk, fileKey, noFiles } from "./files";
 import { PAGE_CAPS } from "./hello";
 import { HomeTalk, noHome } from "./home";
 import { MainTalk, noMain } from "./mainTalk";
@@ -33,11 +35,32 @@ export class FakePhone implements PhoneApi {
     ...noChats,
     ...noHome,
     ...noMain,
+    ...noFiles,
     computerApp: { version: "0.25.0", caps: [...PAGE_CAPS] },
   };
   /** What the screens asked of the computer, in order. */
   readonly asked: FromPhone[] = [];
   private readonly talk: Talk;
+  /**
+   * The files on the made-up computer, by `fileKey`: asked for, they come at
+   * once. One that is not here waits for a test to answer it.
+   */
+  readonly computerFiles: Record<string, { thumb?: string; blob?: Blob }> = {};
+  /** The addresses of opened files: names in a test, real ones in the preview. */
+  fileUrls: BlobUrls = { make: (blob) => `blob:fake/${blob.size}`, drop: () => {} };
+  private readonly files = new FileTalk(
+    () => this.state,
+    (change) => this.set(change),
+    async (message) => {
+      this.asked.push(message);
+      if (this.sendable && message.t === "file.get") {
+        this.serveFile(message.req, message.file, message.thumb === true);
+      }
+      return this.sendable;
+    },
+    async (file) => this.computerFiles[file.id]?.blob ?? new Blob([file.name]),
+    { make: (blob) => this.fileUrls.make(blob), drop: (url) => this.fileUrls.drop(url) },
+  );
 
   constructor(seen?: SeenStore) {
     this.talk = new Talk(
@@ -136,9 +159,39 @@ export class FakePhone implements PhoneApi {
   };
   /** Plays a message the computer sends about conversations or the Home. */
   receive(message: ToPhone): void {
-    if (!this.talk.handle(message) && !this.main.handle(message)) {
+    const handled =
+      this.talk.handle(message) || this.main.handle(message) || this.files.handle(message);
+    if (!handled) {
       this.home.handle(message);
     }
+  }
+
+  /** The made-up computer answers `file.get` for the files it has. */
+  private serveFile(req: number, file: PhoneFileRef, thumb: boolean): void {
+    const key = fileKey(file);
+    const there = this.computerFiles[key];
+    if (!there) {
+      return;
+    }
+    const answer = (): ToPhone => {
+      if (thumb) {
+        return there.thumb
+          ? { t: "file", req, ok: true, thumb: there.thumb }
+          : { t: "file", req, ok: false, reason: "no_thumb" };
+      }
+      const blob = there.blob ?? new Blob([key]);
+      // The download finds the bytes by the server's id.
+      const id = `fil_${req}`;
+      this.computerFiles[id] = { blob };
+      const name = file.kind === "bot_file" ? (file.path.split("/").at(-1) ?? "") : key;
+      return {
+        t: "file",
+        req,
+        ok: true,
+        file: { id, key: "fake", name, mediaType: blob.type, size: blob.size },
+      };
+    };
+    setTimeout(() => this.receive(answer()), 0);
   }
 
   openChat = (botId: string) => this.talk.open(botId);
@@ -157,6 +210,9 @@ export class FakePhone implements PhoneApi {
   actOnPost = (postId: string, action: PostAct) => this.main.actOnPost(postId, action);
   olderPosts = () => this.main.older();
   readPosts = () => this.main.read();
+  thumbOf = (file: PhoneFileRef) => this.files.thumbOf(file);
+  openFile = (file: PhoneFileRef) => this.files.open(file);
+  shareFile = (file: PhoneFileRef) => this.answer("shareFile", file);
   disconnect = async () => {
     this.calls.push({ method: "disconnect", args: [] });
     this.set({ session: "left" });

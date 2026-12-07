@@ -2,7 +2,7 @@
 //! `attachments\<yyyy-mm-dd>\` folder before the message is stored, and
 //! read back for the app to show.
 
-use std::path::{Component, Path};
+use std::path::{Component, Path, PathBuf};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
@@ -69,25 +69,7 @@ pub(crate) fn save(
 /// `attachments.read`: a file the owner sent, as it is now in the bot's
 /// folder. Archived bots keep theirs; the bot may have changed or removed it.
 pub fn read(daemon: &Daemon, params: AttachmentIdParams) -> ApiResult<AttachmentData> {
-    let id = params.attachment_id;
-    let store = daemon.store();
-    let (attachment, bot_id) = store
-        .attachment(&id)?
-        .ok_or_else(|| ApiError::NotFound(format!("attachment {id} does not exist")))?;
-    let bot = bots::find(&store, &bot_id)?;
-    let crew = crews::find(&store, &bot.crew_id)?;
-    drop(store);
-    let relative = Path::new(&attachment.path);
-    // The daemon wrote the path; a stored one that climbs out is refused all the same.
-    if !relative
-        .components()
-        .all(|part| matches!(part, Component::Normal(_)))
-    {
-        return Err(ApiError::NotFound(format!(
-            "attachment {id} does not exist"
-        )));
-    }
-    let path = daemon.paths.bot_workspace(&crew, &bot.slug).join(relative);
+    let (attachment, path) = located(daemon, &params.attachment_id)?;
     let gone = || {
         ApiError::NotFound(format!(
             "{} is no longer in the bot's folder",
@@ -107,6 +89,30 @@ pub fn read(daemon: &Daemon, params: AttachmentIdParams) -> ApiResult<Attachment
         media_type: attachment.media_type,
         data: BASE64.encode(bytes),
     })
+}
+
+/// A file the owner sent and where it is now, in the bot's folder; it may
+/// be gone from there.
+pub(crate) fn located(daemon: &Daemon, id: &AttachmentId) -> ApiResult<(Attachment, PathBuf)> {
+    let store = daemon.store();
+    let (attachment, bot_id) = store
+        .attachment(id)?
+        .ok_or_else(|| ApiError::NotFound(format!("attachment {id} does not exist")))?;
+    let bot = bots::find(&store, &bot_id)?;
+    let crew = crews::find(&store, &bot.crew_id)?;
+    drop(store);
+    let relative = Path::new(&attachment.path);
+    // The daemon wrote the path; a stored one that climbs out is refused all the same.
+    if !relative
+        .components()
+        .all(|part| matches!(part, Component::Normal(_)))
+    {
+        return Err(ApiError::NotFound(format!(
+            "attachment {id} does not exist"
+        )));
+    }
+    let path = daemon.paths.bot_workspace(&crew, &bot.slug).join(relative);
+    Ok((attachment, path))
 }
 
 /// A MIME type as given, or the generic one when it looks wrong.

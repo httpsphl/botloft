@@ -23,6 +23,8 @@ pub(super) fn decls(out: &mut Out) {
     out.decl::<ChatLine>();
     out.decl::<PhoneCrew>();
     out.decl::<PhoneDocument>();
+    out.decl::<PhoneFileRef>();
+    out.decl::<PhoneChatFile>();
     out.decl::<PhoneItem>();
     out.decl::<PhoneShortcut>();
     out.decl::<PhoneTrackerAct>();

@@ -3,14 +3,18 @@
 //! it can do. What a phone said lives in memory only, and goes when the
 //! phone does: a phone that comes back says it again.
 
-use botloft_core::protocol::ToPhone;
+use botloft_core::protocol::{PhoneItem, ToPhone};
 
-use super::{Mobile, State};
+use super::{Mobile, State, items};
 use crate::state::Daemon;
+
+/// The files of a conversation: `file.get`, and the items that carry them
+/// (28.14).
+pub(crate) const FILES: &str = "files";
 
 /// What this computer can do for a phone beyond the first version (28.3).
 /// Each slice that sends the phone something new adds its name here.
-pub(crate) const CAPS: &[&str] = &[];
+pub(crate) const CAPS: &[&str] = &[FILES];
 
 /// What one phone said in its `hello`.
 #[derive(Debug, Clone, Default)]
@@ -60,12 +64,20 @@ impl Mobile {
     /// Whether `phone` said its page understands `cap`. A phone that said
     /// nothing (an old page) understands none, and is never sent anything
     /// of a kind it did not ask for.
-    #[expect(dead_code, reason = "read by the slices that add caps (spec 28.3)")]
     pub(crate) fn can(&self, phone: &str, cap: &str) -> bool {
         self.lock()
             .hellos
             .get(phone)
             .is_some_and(|hello| hello.caps.contains(&cap))
+    }
+
+    /// `item` as `phone` can show it.
+    pub(super) fn understood(&self, phone: &str, item: PhoneItem) -> PhoneItem {
+        if self.can(phone, FILES) {
+            item
+        } else {
+            items::without_files(item)
+        }
     }
 }
 

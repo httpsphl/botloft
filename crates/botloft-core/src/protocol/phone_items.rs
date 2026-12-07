@@ -3,7 +3,17 @@
 use serde::{Deserialize, Serialize};
 
 use crate::ids::{ApprovalId, ChatItemId, QuestionId};
-use crate::protocol::{ApprovalStatus, NoticeCode, NoticeLevel, PhoneDocument, QuestionStatus};
+use crate::protocol::{ApprovalStatus, NoticeCode, NoticeLevel, PhoneChatFile, QuestionStatus};
+
+/// A document on the phone (spec 48.4): its kind, title and summary.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct PhoneDocument {
+    pub kind: super::DocumentKind,
+    pub title: String,
+    pub summary: String,
+}
 
 /// One thing in a conversation, as the phone shows it (spec 28.12): the
 /// text, and never the output of a tool.
@@ -15,7 +25,8 @@ use crate::protocol::{ApprovalStatus, NoticeCode, NoticeLevel, PhoneDocument, Qu
 )]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub enum PhoneItem {
-    /// The owner wrote it, with the names of the files that went with it.
+    /// The owner wrote it, with the names of the files that went with it;
+    /// `attachments` says how to ask for each (28.14), for a phone that can.
     You {
         id: ChatItemId,
         at: i64,
@@ -24,6 +35,9 @@ pub enum PhoneItem {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         files: Option<Vec<String>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        attachments: Option<Vec<PhoneChatFile>>,
     },
     /// Another bot, a routine or the daemon wrote it to this bot; `from` is
     /// the name.
@@ -50,6 +64,13 @@ pub enum PhoneItem {
         id: ChatItemId,
         at: i64,
         summary: String,
+    },
+    /// Files the agent shared (`share_file`, spec 10), for a phone that
+    /// said it can open them (28.3); any other gets the `tool` line.
+    Files {
+        id: ChatItemId,
+        at: i64,
+        files: Vec<PhoneChatFile>,
     },
     Approval {
         id: ChatItemId,

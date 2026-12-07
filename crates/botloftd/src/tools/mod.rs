@@ -72,6 +72,7 @@ use self::era::{Era, LEGACY, era, supported};
 pub(crate) use self::plan::check_answer as check_plan_answer;
 pub(crate) use self::routine::check_changed as check_changed_routine;
 pub(crate) use self::routine_change::check_changed as check_changed_routine_change;
+pub(crate) use self::share::SHARE_FILE;
 pub(crate) use self::tracker::check_changed as check_changed_tracker;
 use crate::approvals;
 use crate::rpc::jsonrpc::{self, Request};

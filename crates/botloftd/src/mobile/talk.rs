@@ -11,7 +11,8 @@ use botloft_core::protocol::{AttachmentUpload, BotState, FromPhone, MessagesSend
 
 use super::Mobile;
 use super::bridge::blocking_result;
-use super::{chats, files};
+use super::hello;
+use super::{chats, files, items};
 use crate::service::{ApiError, messages};
 use crate::state::Daemon;
 
@@ -115,10 +116,14 @@ impl Mobile {
                 before,
             } => {
                 let id = bot_id.clone();
+                let files = self.can(phone, hello::FILES);
                 let parts = blocking_result(daemon, move |daemon| {
-                    let (items, more) =
+                    let (mut shown, more) =
                         chats::page(daemon, &id, before.as_ref()).unwrap_or_default();
-                    chats::history_parts(req, &id, items, more)
+                    if !files {
+                        shown = shown.into_iter().map(items::without_files).collect();
+                    }
+                    chats::history_parts(req, &id, shown, more)
                 })
                 .await;
                 for part in parts.unwrap_or_default() {
@@ -213,7 +218,7 @@ impl Mobile {
                 phone,
                 &ToPhone::Live {
                     bot_id: bot,
-                    text: chats::tail(&live),
+                    text: items::tail(&live),
                 },
             );
         }

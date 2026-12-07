@@ -5,7 +5,7 @@ export const phone = {
   pair: {
     title: "Connect this phone",
     intro:
-      "This phone will approve your agents' requests and answer their questions and talk with them, from anywhere. Files stay on your computer.",
+      "This phone will approve your agents' requests and answer their questions and talk with them, from anywhere. Files stay on your computer, and the phone opens only the ones you tap.",
     nameLabel: "Name of this phone",
     connect: "Connect",
     connecting: "Connecting…",
@@ -111,6 +111,26 @@ export const phone = {
     },
     reach:
       "A phone that is connected and unlocked can read your agents' conversations and write to them.",
+  },
+  /** A file of a conversation, opened on the phone (spec 28.14). */
+  files: {
+    sent: "Files you sent",
+    shared: "Files the agent shared",
+    open: (name: string) => `Open ${name}`,
+    bringing: "Bringing the file from your computer…",
+    save: "Save",
+    share: "Share",
+    retry: "Try again",
+    saveOrShare:
+      "The phone does not show this kind of file here. Save it, or share it to an app that opens it.",
+    reasons: {
+      offline: "Check the connection and try again.",
+      not_found: "This file is no longer on your computer.",
+      too_big: "This file is too big for the phone.",
+      rate_limited: "Too many files in a minute. Wait a bit.",
+      queue_full: "Too many files wait for this phone. Try again in a few minutes.",
+      failed: "The file did not come. Try again.",
+    } as Record<string, string>,
   },
   approval: {
     asks: (bot: string) => `${bot} asks to`,
