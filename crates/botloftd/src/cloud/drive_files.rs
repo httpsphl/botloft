@@ -41,6 +41,12 @@ pub struct Meta<'a> {
     pub sha256: &'a str,
 }
 
+/// The computer's name as a backup carries it: Drive takes at most 124
+/// bytes for a property's name and value, so it is cut to 60 letters.
+pub fn device_label(name: &str) -> String {
+    name.chars().take(60).collect()
+}
+
 pub(super) fn offline(_: reqwest::Error) -> CloudError {
     CloudError::offline()
 }
