@@ -18,10 +18,16 @@ pub(crate) const TOOLS: &str = "tools";
 pub(crate) const TODOS: &str = "todos";
 /// Stopping the agent: `stop` (9.2).
 pub(crate) const STOP: &str = "stop";
+/// Reactions and replies (8.9, 9.3): `react`, `reaction`, the reply's
+/// `reaction`, the owner's `replyTo` and `send.replyTo`.
+pub(crate) const REACTIONS: &str = "reactions";
+/// Conversations by subject (40): `conversations`, `conversation` and
+/// `conversation.*`, and `conversationId` on what names a conversation.
+pub(crate) const CONVERSATIONS: &str = "conversations";
 
 /// What this computer can do for a phone beyond the first version (28.3).
 /// Each slice that sends the phone something new adds its name here.
-pub(crate) const CAPS: &[&str] = &[FILES, TOOLS, TODOS, STOP];
+pub(crate) const CAPS: &[&str] = &[FILES, TOOLS, TODOS, STOP, REACTIONS, CONVERSATIONS];
 
 /// What one phone said in its `hello`.
 #[derive(Debug, Clone, Default)]

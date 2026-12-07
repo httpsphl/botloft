@@ -12,6 +12,17 @@ export const phoneTurn = {
   loading: "Bringing it from the computer…",
   failed: "Could not bring it. The computer may be off, or this is no longer there.",
   retry: "Try again",
+  /** What the owner can do with a message, on a long press. */
+  about: (who: string) => `What ${who} wrote`,
+  options: (who: string) => `What to do with what ${who} wrote`,
+  yours: (emoji: string) => `Your reaction: ${emoji}`,
+  copy: "Copy the text",
+  copied: "Copied.",
+  copyFailed: "Could not copy on this phone.",
+  /** After archiving a conversation from the phone (spec 40). */
+  archiveBack: "To bring it back, open Archived conversations on your computer.",
+  /** The button under the agent's name that lists its conversations. */
+  convoPick: (bot: string, title: string) => `Conversations with ${bot}, now in ${title}`,
   stop: "Stop",
   stopLabel: (bot: string) => `Stop what ${bot} is doing`,
   stopping: "Stopping…",

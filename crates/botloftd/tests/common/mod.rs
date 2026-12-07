@@ -16,6 +16,7 @@ pub mod maker;
 pub mod mcp;
 pub mod mobile;
 pub mod news;
+pub mod phone_chat;
 pub mod routines;
 pub mod site;
 pub mod skills;

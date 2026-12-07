@@ -1,6 +1,7 @@
-//! The phone and an agent's other conversations (spec 28.12, 40.7): the
-//! open chat on the phone is the main conversation, and what happens in
-//! the others moves only the agent's line in the list.
+//! The phone and an agent's conversations (spec 28.12, 40.7): what happens
+//! in one reaches only the phones that have it open, and any of them moves
+//! the agent's line in the list. `mobile_conversation_acts.rs` has a page
+//! that lists, opens, writes to, names and archives them.
 
 mod common;
 
@@ -8,32 +9,11 @@ use std::time::Duration;
 
 use botloft_core::ids::BotId;
 use botloft_core::protocol::{BotState, FromPhone, PhoneItem, ToPhone};
-use botloftd::runtime::fake::FakeProcess;
 use common::bots::ready_bot;
-use common::conversations::{begin, open, send};
+use common::conversations::{begin, open, send, took};
 use common::mobile::{connect_phone, setup};
-use common::{TestDaemon, stream};
-use serde_json::{Value, json};
-
-/// The process of `bot` that was handed `body`, and that line.
-async fn took(t: &TestDaemon, bot: &BotId, body: &str) -> (FakeProcess, Value) {
-    for _ in 0..500 {
-        for process in t.runtime.processes() {
-            if process.env("BOTLOFT_BOT_ID").as_deref() != Some(bot.as_str()) {
-                continue;
-            }
-            if let Some(line) = process
-                .input_lines()
-                .into_iter()
-                .find(|line| line.to_string().contains(body))
-            {
-                return (process, line);
-            }
-        }
-        tokio::time::sleep(Duration::from_millis(10)).await;
-    }
-    panic!("no process got {body}");
-}
+use common::stream;
+use serde_json::json;
 
 #[tokio::test]
 async fn another_conversation_stays_off_the_open_chat_and_moves_the_list() {
@@ -48,6 +28,7 @@ async fn another_conversation_stays_off_the_open_chat_and_moves_the_list() {
     phone
         .send(&FromPhone::Watch {
             bot_id: Some(id.clone()),
+            conversation_id: None,
         })
         .await;
     assert!(matches!(
@@ -76,6 +57,7 @@ async fn another_conversation_stays_off_the_open_chat_and_moves_the_list() {
                 ToPhone::Item { item, .. } => panic!("another conversation's item: {item:?}"),
                 ToPhone::Live { text, .. } => panic!("another conversation's reply: {text}"),
                 ToPhone::State { state, .. } => panic!("another conversation's state: {state:?}"),
+                ToPhone::Conversation { .. } => panic!("a page that does not list conversations"),
                 _ => {}
             }
         }

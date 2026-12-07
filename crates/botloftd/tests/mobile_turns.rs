@@ -8,74 +8,9 @@ use botloft_core::ids::{BotId, ChatItemId};
 use botloft_core::protocol::{FromPhone, PhoneItem, ToPhone, TodoState, ToolStatus};
 use common::bots::ready_bot;
 use common::mobile::{Phone, connect_phone, setup};
+use common::phone_chat::{CAPS, acted, bot_id, hello, page, wait_for};
 use common::stream;
-use serde_json::{Value, json};
-
-const CAPS: &[&str] = &["files", "tools", "todos", "stop"];
-
-fn bot_id(bot: &Value) -> BotId {
-    bot["id"].as_str().expect("id").parse().expect("bot id")
-}
-
-async fn hello(phone: &mut Phone, caps: &[&str]) {
-    phone
-        .send(&FromPhone::Hello {
-            caps: caps.iter().map(|cap| (*cap).to_owned()).collect(),
-            pin: false,
-        })
-        .await;
-    loop {
-        if let ToPhone::Hello { caps: known, .. } = phone.next().await {
-            assert!(CAPS.iter().all(|cap| known.contains(&(*cap).to_owned())));
-            return;
-        }
-    }
-}
-
-/// The newest page of the bot's chat, as the phone sees it.
-async fn page(phone: &mut Phone, bot: &Value, req: u32) -> Vec<PhoneItem> {
-    phone
-        .send(&FromPhone::History {
-            req,
-            bot_id: bot_id(bot),
-            before: None,
-        })
-        .await;
-    let mut items = Vec::new();
-    loop {
-        if let ToPhone::History {
-            req: answered,
-            items: part,
-            done,
-            ..
-        } = phone.next().await
-            && answered == req
-        {
-            items.extend(part);
-            if done {
-                return items;
-            }
-        }
-    }
-}
-
-/// Asks for pages until one has an item `pick` takes.
-async fn wait_for<T>(
-    phone: &mut Phone,
-    bot: &Value,
-    first: u32,
-    pick: impl Fn(PhoneItem) -> Option<T>,
-) -> T {
-    let mut req = first;
-    loop {
-        req += 1;
-        if let Some(found) = page(phone, bot, req).await.into_iter().find_map(&pick) {
-            return found;
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-        assert!(req < first + 200, "the item never reached the phone");
-    }
-}
+use serde_json::json;
 
 async fn detail(phone: &mut Phone, req: u32, item_id: ChatItemId) -> ToPhone {
     phone.send(&FromPhone::ToolDetail { req, item_id }).await;
@@ -83,20 +18,6 @@ async fn detail(phone: &mut Phone, req: u32, item_id: ChatItemId) -> ToPhone {
         let message = phone.next().await;
         if matches!(&message, ToPhone::ToolDetail { req: answered, .. } if *answered == req) {
             return message;
-        }
-    }
-}
-
-async fn acted(phone: &mut Phone, client_id: &str) -> (bool, Option<String>) {
-    loop {
-        if let ToPhone::ChatActed {
-            client_id: answered,
-            ok,
-            reason,
-        } = phone.next().await
-            && answered == client_id
-        {
-            return (ok, reason);
         }
     }
 }
@@ -172,6 +93,7 @@ async fn the_list_of_steps_reaches_only_a_phone_that_can_show_it() {
     phone
         .send(&FromPhone::Watch {
             bot_id: Some(bot_id(&bot)),
+            conversation_id: None,
         })
         .await;
 
@@ -246,6 +168,7 @@ async fn stop_answers_whether_it_could() {
         .send(&FromPhone::Stop {
             client_id: "c1".into(),
             bot_id: bot_id(&bot),
+            conversation_id: None,
         })
         .await;
     assert_eq!(acted(&mut phone, "c1").await, (true, None));
@@ -254,6 +177,7 @@ async fn stop_answers_whether_it_could() {
         .send(&FromPhone::Stop {
             client_id: "c2".into(),
             bot_id: BotId::generate(),
+            conversation_id: None,
         })
         .await;
     assert_eq!(

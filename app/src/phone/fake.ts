@@ -4,12 +4,15 @@
 import type {
   ApprovalCard,
   FromPhone,
+  MessageReply,
   PhoneFileRef,
   PhoneTrackerAct,
   PostAct,
   QuestionCard,
   ToPhone,
 } from "../lib/protocol.gen";
+import { noConvos } from "./convos";
+import { FakeConvos } from "./fakeConvos";
 import { type BlobUrls, FileTalk, fileKey, noFiles } from "./files";
 import { PAGE_CAPS } from "./hello";
 import { HomeTalk, noHome } from "./home";
@@ -34,6 +37,7 @@ export class FakePhone implements PhoneApi {
     ended: {},
     name: "Celular da Ana",
     ...noChats,
+    ...noConvos,
     ...noHome,
     ...noMain,
     ...noFiles,
@@ -42,6 +46,13 @@ export class FakePhone implements PhoneApi {
   /** What the screens asked of the computer, in order. */
   readonly asked: FromPhone[] = [];
   private readonly talk: Talk;
+  /** The made-up computer's conversations of each agent (spec 40). */
+  readonly convos = new FakeConvos(
+    () => this.state,
+    (change) => this.set(change),
+    (method, args) => this.calls.push({ method, args }),
+    () => this.sendable,
+  );
   /**
    * The files on the made-up computer, by `fileKey`: asked for, they come at
    * once. One that is not here waits for a test to answer it.
@@ -117,6 +128,8 @@ export class FakePhone implements PhoneApi {
   readonly toolDetails: Record<string, ToolDetail> = {};
   /** What it answers to Stop. */
   stopAnswer: Acted = { ok: true };
+  /** What it answers to a reaction; one it takes comes back as the computer's. */
+  reactAnswer: Acted = { ok: true };
   readonly calls: { method: string; args: unknown[] }[] = [];
 
   getState = (): PhoneState => this.state;
@@ -165,7 +178,10 @@ export class FakePhone implements PhoneApi {
   /** Plays a message the computer sends about conversations or the Home. */
   receive(message: ToPhone): void {
     const handled =
-      this.talk.handle(message) || this.main.handle(message) || this.files.handle(message);
+      this.talk.handle(message) ||
+      this.convos.handle(message) ||
+      this.main.handle(message) ||
+      this.files.handle(message);
     if (!handled) {
       this.home.handle(message);
     }
@@ -199,10 +215,20 @@ export class FakePhone implements PhoneApi {
     setTimeout(() => this.receive(answer()), 0);
   }
 
-  openChat = (botId: string) => this.talk.open(botId);
-  closeChat = () => this.talk.leave();
+  openChat = async (botId: string, conversationId?: string) => {
+    await this.talk.open(botId, conversationId);
+    this.convos.listFor(botId);
+  };
+  closeChat = () => {
+    this.set({ convos: null });
+    return this.talk.leave();
+  };
+  newConversation = (botId: string) => this.convos.create(botId);
+  renameConversation = (id: string, title: string) => this.convos.rename(id, title);
+  archiveConversation = (id: string) => this.convos.archive(id);
   olderItems = () => this.talk.older();
-  write = (text: string, files?: Outgoing[]) => this.talk.write(text, files);
+  write = (text: string, files?: Outgoing[], replyTo?: MessageReply) =>
+    this.talk.write(text, files, replyTo);
   askHome = () => this.home.ask();
   refresh = async () => {
     this.calls.push({ method: "refresh", args: [] });
@@ -221,6 +247,17 @@ export class FakePhone implements PhoneApi {
   toolDetail = async (itemId: string): Promise<ToolDetail | null> => {
     this.calls.push({ method: "toolDetail", args: [itemId] });
     return this.sendable ? (this.toolDetails[itemId] ?? null) : null;
+  };
+  react = async (itemId: string, emoji: string | null): Promise<Acted> => {
+    this.calls.push({ method: "react", args: [itemId, emoji] });
+    const botId = this.state.convo?.botId;
+    if (!this.sendable || !botId) {
+      return { ok: false, reason: "offline" };
+    }
+    if (this.reactAnswer.ok) {
+      this.receive({ t: "reaction", botId, itemId, emoji });
+    }
+    return this.reactAnswer;
   };
   stopAgent = async (botId: string): Promise<Acted> => {
     this.calls.push({ method: "stopAgent", args: [botId] });

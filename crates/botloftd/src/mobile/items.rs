@@ -74,6 +74,7 @@ pub fn item(daemon: &Daemon, item: &ChatItem) -> Option<PhoneItem> {
                     cut,
                     files: (!files.is_empty()).then_some(files),
                     attachments: (!sent.is_empty()).then(|| sent.iter().map(attached).collect()),
+                    reply_to: inbound.message.reply_to.clone(),
                 }
             } else {
                 let from = sender(&daemon.store(), item);
@@ -94,6 +95,7 @@ pub fn item(daemon: &Daemon, item: &ChatItem) -> Option<PhoneItem> {
                 text,
                 cut,
                 document: None,
+                reaction: None,
             }
         }
         ChatBody::Tool(tool) => match shared(tool, &item.bot_id) {
@@ -140,6 +142,7 @@ pub fn item(daemon: &Daemon, item: &ChatItem) -> Option<PhoneItem> {
                 text,
                 cut,
                 document,
+                reaction: None,
             }
         }
         ChatBody::Turn(turn) => match turn.error.as_deref() {
@@ -248,6 +251,7 @@ fn without_files(item: PhoneItem) -> PhoneItem {
             text,
             cut,
             files,
+            reply_to,
             ..
         } => PhoneItem::You {
             id,
@@ -256,6 +260,7 @@ fn without_files(item: PhoneItem) -> PhoneItem {
             cut,
             files,
             attachments: None,
+            reply_to,
         },
         other => other,
     }

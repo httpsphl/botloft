@@ -3,6 +3,7 @@
 // the state, without clicking anything.
 
 import type { BotShape, PhoneItem } from "../lib/protocol.gen";
+import { mainOf } from "./convos";
 import { FakePhone } from "./fake";
 import type { Start } from "./PhoneApp";
 import { brief, chart, draft, seedFiles } from "./previewFiles";
@@ -178,17 +179,60 @@ export async function previewPhone(
       at: 3,
       text: "Pronto! Escrevi **três versões** do post:\n\n1. Direta\n2. Divertida\n3. Técnica\n\nQual você prefere?",
       cut: false,
+      reaction: "👍",
     },
     { kind: "files", id: "i3f", at: 3, files: [chart, draft] },
     ...turnItems,
-    { kind: "you", id: "i4", at: 4, text: "A divertida, e deixe mais curta", cut: false },
+    {
+      kind: "you",
+      id: "i4",
+      at: 4,
+      text: "A divertida, e deixe mais curta",
+      cut: false,
+      replyTo: { itemId: "i3", text: "Pronto! Escrevi três versões do post" },
+    },
   ];
   await seedFiles(phone);
 
+  // Redatora's conversations by subject (spec 40), under her name in the chat.
+  const hour = 3_600_000;
+  phone.convos.of.bot_2 = [
+    { id: mainOf("bot_2"), botId: "bot_2", main: true, state: "busy", lastActivity: now - 60_000 },
+    {
+      id: "cnv_blog",
+      botId: "bot_2",
+      main: false,
+      title: "Ideias para o blog",
+      state: "sleeping",
+      lastActivity: now - 3 * hour,
+    },
+  ];
+  const blog: PhoneItem[] = [
+    {
+      kind: "you",
+      id: "b1",
+      at: now - 3 * hour,
+      text: "Três ideias de post para dezembro?",
+      cut: false,
+    },
+    {
+      kind: "reply",
+      id: "b2",
+      at: now - 3 * hour,
+      text: "1. O ano em números\n2. Bastidores de um release\n3. Dicas para o fim de ano",
+      cut: false,
+    },
+  ];
+
   const original = phone.openChat;
-  phone.openChat = async (botId: string) => {
-    await original(botId);
+  phone.openChat = async (botId: string, conversationId?: string) => {
+    await original(botId, conversationId);
     const req = phone.asked.filter((ask) => ask.t === "history").at(-1);
+    if (req?.t === "history" && req.conversationId) {
+      const at = { req: req.req, botId, conversationId: req.conversationId };
+      phone.receive({ t: "history", ...at, items: [...blog], more: false, done: true });
+      return;
+    }
     if (req?.t === "history" && scene === "welcome") {
       // The main assistant's first contact (spec 49.2).
       const welcome = {

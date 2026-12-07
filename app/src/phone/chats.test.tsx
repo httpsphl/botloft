@@ -1,11 +1,17 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { ApprovalCard, ChatLine, PhoneItem } from "../lib/protocol.gen";
 import { FakePhone } from "./fake";
 import { PhoneApp } from "./PhoneApp";
 import type { SeenStore } from "./seen";
 
 afterEach(cleanup);
+// Each test starts on a history of its own: a chat the test before left
+// open takes its step back a moment after it is gone.
+beforeEach(async () => {
+  await new Promise((done) => setTimeout(done, 20));
+  history.replaceState(null, "");
+});
 
 const line = (change: Partial<ChatLine> = {}): ChatLine => ({
   botId: "bot_1",

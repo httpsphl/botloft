@@ -2,7 +2,8 @@
 // once as sending, its files go up to the server first, and it waits for the
 // computer to take it.
 
-import type { FromPhone, PhoneFile, PhoneItem } from "../lib/protocol.gen";
+import type { FromPhone, MessageReply, PhoneFile, PhoneItem } from "../lib/protocol.gen";
+import { mainOf } from "./convos";
 import { FILES_MAX, type Outgoing, UploadError } from "./outgoing";
 import type { Convo } from "./talk";
 
@@ -12,6 +13,8 @@ export interface Pending {
   text: string;
   /** The files that go with it, kept here to try again. */
   files?: Outgoing[];
+  /** What in the chat it answers (spec 9.3). */
+  replyTo?: MessageReply;
   /** `sent`: the computer took it; it shows when the bot gets it. */
   status: "sending" | "sent" | "failed";
   reason?: string;
@@ -42,7 +45,11 @@ export class Sending {
    * Writes to the open bot, with files if any; the message shows at once as
    * sending. The files go to the server first, and their keys with the text.
    */
-  write = async (text: string, files: Outgoing[] = []): Promise<boolean> => {
+  write = async (
+    text: string,
+    files: Outgoing[] = [],
+    replyTo?: MessageReply,
+  ): Promise<boolean> => {
     const convo = this.convo();
     const body = text.trim();
     if (
@@ -58,7 +65,13 @@ export class Sending {
     this.change({
       pending: [
         ...convo.pending.filter((pending) => pending.status !== "failed"),
-        { clientId, text: body, status: "sending", ...(files.length > 0 ? { files } : {}) },
+        {
+          clientId,
+          text: body,
+          status: "sending",
+          ...(files.length > 0 ? { files } : {}),
+          ...(replyTo ? { replyTo } : {}),
+        },
       ],
     });
     const left: PhoneFile[] = [];
@@ -79,6 +92,10 @@ export class Sending {
       botId: convo.botId,
       text: body,
       ...(left.length > 0 ? { files: left } : {}),
+      ...(replyTo ? { replyTo: replyTo.itemId } : {}),
+      ...(convo.conversationId === mainOf(convo.botId)
+        ? {}
+        : { conversationId: convo.conversationId }),
     };
     const sent = await this.send(message).catch(() => false);
     if (!sent) {

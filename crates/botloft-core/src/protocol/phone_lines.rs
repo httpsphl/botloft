@@ -3,9 +3,10 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::ids::{ApprovalId, BotId, CrewId, QuestionId};
+use crate::ids::{ApprovalId, BotId, ConversationId, CrewId, QuestionId};
 use crate::protocol::{
-    Activity, BotShape, BotState, CrewIcon, LogoBackground, LogoTone, QuestionKind, Wear,
+    Activity, BotShape, BotState, Conversation, CrewIcon, LogoBackground, LogoTone, QuestionKind,
+    Wear,
 };
 
 /// The bot that asks, as the phone shows it. The id lets the app's home
@@ -155,4 +156,48 @@ pub struct RunFailure {
     pub routine: String,
     /// Unix time in milliseconds.
     pub at: i64,
+}
+
+/// One conversation of an agent as the phone lists it (spec 28.12, 40).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct PhoneConversation {
+    pub id: ConversationId,
+    pub bot_id: BotId,
+    /// The owner's or the AI's title, or the start of its first message;
+    /// none for the main one, or for one with no message yet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub title: Option<String>,
+    pub main: bool,
+    pub state: BotState,
+    pub last_activity: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub last_reply_at: Option<i64>,
+    /// Up to which reply the owner read it on the computer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub read_through: Option<i64>,
+    /// When it was archived: the phone takes it off its list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub archived_at: Option<i64>,
+}
+
+impl From<&Conversation> for PhoneConversation {
+    fn from(conversation: &Conversation) -> Self {
+        Self {
+            id: conversation.id.clone(),
+            bot_id: conversation.bot_id.clone(),
+            title: conversation.title.clone(),
+            main: conversation.main,
+            state: conversation.state,
+            last_activity: conversation.last_activity,
+            last_reply_at: conversation.last_reply_at,
+            read_through: conversation.read_through,
+            archived_at: conversation.archived_at,
+        }
+    }
 }

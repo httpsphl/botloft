@@ -6,7 +6,8 @@
 use std::sync::Arc;
 
 use botloft_core::protocol::{
-    ApprovalStatus, ChatBody, FromPhone, QuestionStatus, RoutineRun, RunStatus, SEALED_MAX, ToPhone,
+    ApprovalStatus, BotConversationParams, ChatBody, FromPhone, QuestionStatus, ReactionsSetParams,
+    RoutineRun, RunStatus, SEALED_MAX, ToPhone,
 };
 use serde_json::json;
 use tracing::{debug, warn};
@@ -56,6 +57,14 @@ impl Mobile {
             }
             Event::BotTodos(change) => {
                 self.todos_changed(daemon, change);
+                None
+            }
+            Event::ReactionChanged(change) => {
+                self.reaction_changed(daemon, change);
+                None
+            }
+            Event::ConversationChanged(conversation) => {
+                self.conversation_changed(daemon, conversation);
                 None
             }
             // A new name, color or logo (spec 43.6).
@@ -231,8 +240,35 @@ impl Mobile {
             FromPhone::ToolDetail { req, item_id } => {
                 self.tool_detail(daemon, phone, req, item_id).await;
             }
-            FromPhone::Stop { client_id, bot_id } => {
-                self.stop(daemon, phone, client_id, bot_id).await;
+            FromPhone::Stop {
+                client_id,
+                bot_id,
+                conversation_id,
+            } => {
+                let params = BotConversationParams {
+                    bot_id,
+                    conversation_id,
+                };
+                self.stop(daemon, phone, client_id, params).await;
+            }
+            message @ (FromPhone::Conversations { .. }
+            | FromPhone::ConversationNew { .. }
+            | FromPhone::ConversationRename { .. }
+            | FromPhone::ConversationArchive { .. }) => {
+                self.conversations_apply(daemon, phone, message).await;
+            }
+            FromPhone::React {
+                client_id,
+                bot_id,
+                item_id,
+                emoji,
+            } => {
+                let params = ReactionsSetParams {
+                    bot_id,
+                    item_id,
+                    emoji,
+                };
+                self.react(daemon, phone, client_id, params).await;
             }
             FromPhone::FileGet { req, file, thumb } => {
                 self.file_get(daemon, phone, req, file, thumb == Some(true));

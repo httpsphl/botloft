@@ -1,18 +1,22 @@
-// The phone's connection (spec 28.4): one WebSocket to the relay, the sealed
-// messages both ways, and what the screen shows, which is in memory only.
+// The phone's connection (spec 28.4): the sealed messages both ways through
+// the relay (`net/relay.ts`), and what the screen shows, which is in memory
+// only.
 
 import type {
   FromPhone,
+  MessageReply,
   PhoneFileRef,
   PhoneTrackerAct,
   PostAct,
   ToPhone,
 } from "../lib/protocol.gen";
 import { Cards } from "./cards";
+import { ConvoTalk, noConvos } from "./convos";
 import { FileTalk, noFiles, takeFromServer } from "./files";
 import { Handshake, noHello } from "./hello";
 import { HomeTalk, noHome } from "./home";
 import { MainTalk, noMain } from "./mainTalk";
+import { Relay } from "./net/relay";
 import { Sealed } from "./net/sealed";
 import type { NoticeState } from "./notices";
 import { type Outgoing, upload } from "./outgoing";
@@ -22,18 +26,10 @@ import type { Session } from "./store";
 import { noChats, Talk } from "./talk";
 import { type Acted, type ToolDetail, TurnTalk } from "./turnTalk";
 
-const OPEN = 1;
-
 export class PhoneClient implements PhoneApi {
   private state: PhoneState;
   private readonly listeners = new Set<() => void>();
-  private socket: WebSocket | null = null;
-  private stopped = false;
-  private delay: number;
-  private timer: ReturnType<typeof setTimeout> | null = null;
-  /** Frames and sends go one at a time, in order: the counters depend on it. */
-  private inbox: Promise<void> = Promise.resolve();
-  private outbox: Promise<unknown> = Promise.resolve();
+  private readonly relay: Relay;
   private readonly sealed: Sealed;
   private readonly cards: Cards;
   private readonly talk: Talk;
@@ -42,6 +38,7 @@ export class PhoneClient implements PhoneApi {
   private readonly handshake: Handshake;
   private readonly files: FileTalk;
   private readonly turns: TurnTalk;
+  private readonly convos: ConvoTalk;
   private readonly notices: ReturnType<typeof phoneNotices>;
 
   constructor(
@@ -49,7 +46,6 @@ export class PhoneClient implements PhoneApi {
     private readonly deps: Deps,
   ) {
     this.sealed = new Sealed(session, deps.store);
-    this.delay = deps.retry?.min ?? 1000;
     this.state = {
       session: "ok",
       link: "connecting",
@@ -61,13 +57,21 @@ export class PhoneClient implements PhoneApi {
       ended: {},
       name: session.name,
       ...noChats,
+      ...noConvos,
       ...noHome,
       ...noMain,
       ...noHello,
       ...noFiles,
     };
+    this.relay = new Relay(deps, this.sealed, {
+      connecting: () => this.set({ link: "connecting" }),
+      keep: () => this.state.session === "ok",
+      dropped: () => this.set({ link: "offline", computer: "unknown" }),
+      ready: () => this.state.link === "online",
+      frame: (frame) => this.onFrame(frame),
+    });
     const set = (change: Partial<PhoneState>) => this.set(change);
-    const send = (message: FromPhone) => this.send(message);
+    const send = (message: FromPhone) => this.relay.send(message);
     this.cards = new Cards(this.getState, set, send, deps.answerWait);
     this.home = new HomeTalk(this.getState, set, send);
     this.main = new MainTalk(this.getState, set, send);
@@ -78,7 +82,10 @@ export class PhoneClient implements PhoneApi {
     this.files = new FileTalk(this.getState, set, send, (file) =>
       takeFromServer(this.server(), file),
     );
-    this.turns = new TurnTalk(send);
+    this.turns = new TurnTalk(send, () => this.state.convo ?? undefined);
+    this.convos = new ConvoTalk(this.getState, set, send, (kind, message) =>
+      this.turns.act(kind, message),
+    );
     this.notices = phoneNotices(deps.notices, () =>
       pushServer(this.deps.origin, this.deps.fetch, this.sealed.current.token),
     );
@@ -107,59 +114,19 @@ export class PhoneClient implements PhoneApi {
   }
 
   start(): void {
-    this.stopped = false;
-    this.connect();
+    this.relay.start();
   }
 
   stop(): void {
-    this.stopped = true;
     this.files.dispose();
     this.turns.dispose();
-    if (this.timer) {
-      clearTimeout(this.timer);
-    }
-    this.socket?.close();
-    this.socket = null;
+    this.relay.stop();
   }
 
-  private url(): string {
-    return `${this.deps.origin.replace(/^http/, "ws")}/v1/relay`;
-  }
-
-  private connect(): void {
-    this.set({ link: "connecting" });
-    const socket = new this.deps.webSocket(this.url());
-    this.socket = socket;
-    socket.onopen = () =>
-      socket.send(JSON.stringify({ t: "hello", token: this.sealed.current.token }));
-    socket.onmessage = (event) => {
-      const frame = String(event.data);
-      this.inbox = this.inbox.then(() => this.onFrame(frame)).catch(() => {});
-    };
-    socket.onclose = () => {
-      if (this.socket !== socket) {
-        return;
-      }
-      this.socket = null;
-      if (this.state.session !== "ok" || this.stopped) {
-        return;
-      }
-      this.set({ link: "offline", computer: "unknown" });
-      this.timer = setTimeout(() => this.connect(), this.delay);
-      this.delay = Math.min(this.delay * 2, this.deps.retry?.max ?? 30000);
-    };
-  }
-
-  private async onFrame(raw: string): Promise<void> {
-    let frame: Record<string, unknown>;
-    try {
-      frame = JSON.parse(raw);
-    } catch {
-      return;
-    }
+  private async onFrame(frame: Record<string, unknown>): Promise<void> {
     switch (frame.t) {
       case "ready":
-        this.delay = this.deps.retry?.min ?? 1000;
+        this.relay.reset();
         // The server may have lost this phone's address for notices.
         void this.notices.keep();
         this.set({ link: "online", computer: frame.online === true ? "online" : "offline" });
@@ -174,9 +141,13 @@ export class PhoneClient implements PhoneApi {
           }
         }
         break;
-      case "msg":
-        await this.onMessage(frame);
+      case "msg": {
+        const message = await this.sealed.open(frame);
+        if (message) {
+          this.apply(message);
+        }
         break;
+      }
       case "error":
         if (frame.reason === "unauthorized") {
           this.cut("revoked");
@@ -189,20 +160,16 @@ export class PhoneClient implements PhoneApi {
   /** The computer can hear us (again): everything on screen is asked for. */
   private async askAll(): Promise<void> {
     await this.handshake.say(true);
-    await this.send({ t: "sync" });
+    await this.relay.send({ t: "sync" });
     await this.talk.ask();
+    const { convo, mainFor } = this.state;
+    if (convo) {
+      await this.convos.ask(convo.botId);
+    }
     await this.home.ask();
     // The main screen that was open asks again.
-    const { mainFor } = this.state;
     if (mainFor) {
       await this.main.open(mainFor);
-    }
-  }
-
-  private async onMessage(frame: Record<string, unknown>): Promise<void> {
-    const message = await this.sealed.open(frame);
-    if (message) {
-      this.apply(message);
     }
   }
 
@@ -213,6 +180,7 @@ export class PhoneClient implements PhoneApi {
     const handled =
       this.cards.handle(message) ||
       this.talk.handle(message) ||
+      this.convos.handle(message) ||
       this.main.handle(message) ||
       this.files.handle(message) ||
       this.turns.handle(message);
@@ -227,10 +195,18 @@ export class PhoneClient implements PhoneApi {
     this.cards.answerQuestion(id, answer);
   dismissQuestion = (id: string): Promise<boolean> => this.cards.dismissQuestion(id);
   meet = (botId: string, name: string): Promise<boolean> => this.cards.meet(botId, name);
-  openChat = (botId: string): Promise<void> => this.talk.open(botId);
-  closeChat = (): Promise<void> => this.talk.leave();
+  /** Opens a conversation of `botId`, its main one unless named, and asks for its list. */
+  openChat = async (botId: string, conversationId?: string): Promise<void> => {
+    await this.talk.open(botId, conversationId);
+    await this.convos.ask(botId);
+  };
+  closeChat = (): Promise<void> => {
+    this.convos.forget();
+    return this.talk.leave();
+  };
   olderItems = (): Promise<void> => this.talk.older();
-  write = (text: string, files?: Outgoing[]): Promise<boolean> => this.talk.write(text, files);
+  write = (text: string, files?: Outgoing[], replyTo?: MessageReply): Promise<boolean> =>
+    this.talk.write(text, files, replyTo);
   askHome = (): Promise<void> => this.home.ask();
   refresh = (): Promise<void> => this.askAll();
   /** The PIN went on or off: the computer hears it. */
@@ -249,21 +225,12 @@ export class PhoneClient implements PhoneApi {
   shareFile = (file: PhoneFileRef): Promise<boolean> => this.files.share(file);
   toolDetail = (itemId: string): Promise<ToolDetail | null> => this.turns.toolDetail(itemId);
   stopAgent = (botId: string): Promise<Acted> => this.turns.stop(botId);
-
-  /** Seals and sends one message, after the ones before it. False if there is no connection. */
-  private send(message: FromPhone): Promise<boolean> {
-    const run = async (): Promise<boolean> => {
-      const socket = this.socket;
-      if (!socket || socket.readyState !== OPEN || this.state.link !== "online") {
-        return false;
-      }
-      socket.send(await this.sealed.seal(message));
-      return true;
-    };
-    const sent = this.outbox.then(run, run);
-    this.outbox = sent.catch(() => false);
-    return sent;
-  }
+  react = (itemId: string, emoji: string | null): Promise<Acted> => this.turns.react(itemId, emoji);
+  newConversation = (botId: string): Promise<Acted> => this.convos.create(botId);
+  renameConversation = (conversationId: string, title: string): Promise<Acted> =>
+    this.convos.rename(conversationId, title);
+  archiveConversation = (conversationId: string): Promise<Acted> =>
+    this.convos.archive(conversationId);
 
   noticeState = (): Promise<NoticeState> => this.notices.state();
   turnOnNotices = (): Promise<NoticeState> => this.notices.on();
@@ -279,19 +246,17 @@ export class PhoneClient implements PhoneApi {
       approvals: [],
       questions: [],
       ...noChats,
+      ...noConvos,
       ...noHome,
     });
   }
 
   disconnect = async (): Promise<void> => {
-    try {
-      await this.deps.fetch(`${this.deps.origin}/v1/logout`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${this.sealed.current.token}` },
-      });
-    } catch {
-      // The keys go either way; the computer drops the phone at its next look.
-    }
+    const headers = { Authorization: `Bearer ${this.sealed.current.token}` };
+    // The keys go either way; the computer drops the phone at its next look.
+    await this.deps
+      .fetch(`${this.deps.origin}/v1/logout`, { method: "POST", headers })
+      .catch(() => {});
     await this.forget("left");
   };
 

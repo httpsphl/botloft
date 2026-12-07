@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::ids::{ApprovalId, ChatItemId, QuestionId};
 use crate::protocol::{
-    ApprovalStatus, EditLines, NoticeCode, NoticeLevel, PhoneChatFile, QuestionStatus, TodoItem,
-    ToolStatus,
+    ApprovalStatus, EditLines, MessageReply, NoticeCode, NoticeLevel, PhoneChatFile,
+    QuestionStatus, TodoItem, ToolStatus,
 };
 
 /// A document on the phone (spec 48.4): its kind, title and summary.
@@ -30,6 +30,7 @@ pub struct PhoneDocument {
 pub enum PhoneItem {
     /// The owner wrote it, with the names of the files that went with it;
     /// `attachments` says how to ask for each (28.14), for a phone that can.
+    /// `replyTo` is what in the chat it replied to (9.3), quoted.
     You {
         id: ChatItemId,
         at: i64,
@@ -41,6 +42,9 @@ pub enum PhoneItem {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         attachments: Option<Vec<PhoneChatFile>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        reply_to: Option<MessageReply>,
     },
     /// Another bot, a routine or the daemon wrote it to this bot; `from` is
     /// the name.
@@ -54,6 +58,7 @@ pub enum PhoneItem {
     /// The bot wrote it, markdown. A document (spec 48.4) also says what
     /// it is, for the phone to show it as one; `text` still starts with the
     /// title and the summary, for a phone that does not know documents.
+    /// `reaction` is the owner's emoji on it (8.9), if any.
     Reply {
         id: ChatItemId,
         at: i64,
@@ -62,6 +67,9 @@ pub enum PhoneItem {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         document: Option<PhoneDocument>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        reaction: Option<String>,
     },
     /// A tool the agent used, on one line: its name and how it went, the
     /// file an edit changed and the lines it added and removed. Its input

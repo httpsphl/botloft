@@ -3,6 +3,7 @@
 // its own key; one that does not come in time is a failure.
 
 import type { FromPhone, ToPhone } from "../lib/protocol.gen";
+import { mainOf } from "./convos";
 
 /** What a tool call was given and gave back, cut to fit a message. */
 export interface ToolDetail {
@@ -16,6 +17,14 @@ export interface ToolDetail {
 export interface Acted {
   ok: boolean;
   reason?: string;
+  /** The conversation that `conversation.new` made. */
+  conversationId?: string;
+}
+
+/** The open conversation, if one is. */
+export interface Open {
+  botId: string;
+  conversationId: string;
 }
 
 const WAIT = 20_000;
@@ -59,7 +68,10 @@ export class TurnTalk {
   private readonly details = new Waiting<ToolDetail | false>();
   private readonly acts = new Waiting<Acted>();
 
-  constructor(private readonly send: (message: FromPhone) => Promise<boolean>) {}
+  constructor(
+    private readonly send: (message: FromPhone) => Promise<boolean>,
+    private readonly open: () => Open | undefined = () => undefined,
+  ) {}
 
   /** The call's input and output; `null` when they did not come. */
   async toolDetail(itemId: string): Promise<ToolDetail | null> {
@@ -71,11 +83,30 @@ export class TurnTalk {
     return answer || null;
   }
 
-  /** Stops what the agent is doing in its main conversation. */
-  async stop(botId: string): Promise<Acted> {
+  /** Puts the owner's reaction on a reply in the open conversation, or takes it off with `null`. */
+  async react(itemId: string, emoji: string | null): Promise<Acted> {
+    const botId = this.open()?.botId;
+    if (!botId) {
+      return { ok: false, reason: "not_found" };
+    }
+    return this.act("react", (clientId) => ({ t: "react", clientId, botId, itemId, emoji }));
+  }
+
+  /** Stops what the agent is doing in the open conversation, or its main one. */
+  stop(botId: string): Promise<Acted> {
+    const open = this.open();
+    const which =
+      open?.botId === botId && open.conversationId !== mainOf(botId)
+        ? { conversationId: open.conversationId }
+        : {};
+    return this.act("stop", (clientId) => ({ t: "stop", clientId, botId, ...which }));
+  }
+
+  /** Sends what `message` makes, and waits for its `chat.acted`. */
+  async act(kind: string, message: (clientId: string) => FromPhone): Promise<Acted> {
     this.counter += 1;
-    const clientId = `stop-${Date.now().toString(36)}-${this.counter}`;
-    const answer = await this.acts.ask(clientId, () => this.send({ t: "stop", clientId, botId }));
+    const clientId = `${kind}-${Date.now().toString(36)}-${this.counter}`;
+    const answer = await this.acts.ask(clientId, () => this.send(message(clientId)));
     return answer ?? { ok: false, reason: "offline" };
   }
 
@@ -98,6 +129,7 @@ export class TurnTalk {
       this.acts.settle(message.clientId, {
         ok: message.ok,
         ...(message.reason ? { reason: message.reason } : {}),
+        ...(message.conversationId ? { conversationId: message.conversationId } : {}),
       });
       return true;
     }
