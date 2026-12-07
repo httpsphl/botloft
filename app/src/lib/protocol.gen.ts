@@ -2982,10 +2982,21 @@ assistant?: boolean, };
 export type PhoneDocument = { kind: DocumentKind, title: string, summary: string, };
 
 /**
+ * A file in a conversation that the phone may ask the computer for: one
+ * the owner sent with a message, or one an agent shared (spec 10).
+ */
+export type PhoneFileRef = { "kind": "attachment", attachmentId: AttachmentId, } | { "kind": "bot_file", botId: BotId, path: string, };
+
+/**
+ * A file as a conversation on the phone shows it, before it is opened.
+ */
+export type PhoneChatFile = { file: PhoneFileRef, name: string, mediaType: string, size: number, };
+
+/**
  * One thing in a conversation, as the phone shows it (spec 28.12): the
  * text, and never the output of a tool.
  */
-export type PhoneItem = { "kind": "you", id: ChatItemId, at: number, text: string, cut: boolean, files?: Array<string>, } | { "kind": "bot_message", id: ChatItemId, at: number, from: string, text: string, cut: boolean, } | { "kind": "reply", id: ChatItemId, at: number, text: string, cut: boolean, document?: PhoneDocument, } | { "kind": "tool", id: ChatItemId, at: number, summary: string, } | { "kind": "approval", id: ChatItemId, at: number, approvalId: ApprovalId, summary: string, status: ApprovalStatus, } | { "kind": "question", id: ChatItemId, at: number, questionId: QuestionId, 
+export type PhoneItem = { "kind": "you", id: ChatItemId, at: number, text: string, cut: boolean, files?: Array<string>, attachments?: Array<PhoneChatFile>, } | { "kind": "bot_message", id: ChatItemId, at: number, from: string, text: string, cut: boolean, } | { "kind": "reply", id: ChatItemId, at: number, text: string, cut: boolean, document?: PhoneDocument, } | { "kind": "tool", id: ChatItemId, at: number, summary: string, } | { "kind": "files", id: ChatItemId, at: number, files: Array<PhoneChatFile>, } | { "kind": "approval", id: ChatItemId, at: number, approvalId: ApprovalId, summary: string, status: ApprovalStatus, } | { "kind": "question", id: ChatItemId, at: number, questionId: QuestionId, 
 /**
  * A note the bot left (spec 23.10), not a question.
  */
@@ -3011,8 +3022,16 @@ export type PhoneTrackerAct = "check" | "pause" | "resume" | "seen";
 /**
  * What the computer sends the phone, sealed (spec 28.3).
  */
-export type ToPhone = { "t": "hello", version: string, caps: Array<string>, } | { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "crew.mark", crew: PhoneCrew, } | { "t": "crews.order", crewIds: Array<CrewId>, } | { "t": "assistants.main", botId: BotId | null, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, } | { "t": "sent", clientId: string, ok: boolean, reason?: string, } | { "t": "item", botId: BotId, item: PhoneItem, } | { "t": "live", botId: BotId, text: string, } | { "t": "state", botId: BotId, state: BotState, } | { "t": "line", bot: ChatLine, } | { "t": "read", botId: BotId, upto: number, } | { "t": "home", shortcuts: Array<PhoneShortcut>, today?: DayActivity, } | { "t": "ran", clientId: string, ok: boolean, reason?: string, } | { "t": "main.trackers", botId: BotId, trackers: Array<Tracker>, } | { "t": "main.tracker", tracker: Tracker, } | { "t": "main.updates", trackerId: TrackerId, updates: Array<TrackerUpdate>, } | { "t": "main.posts", botId: BotId, before?: PostId, posts: Array<Post>, more: boolean, } | { "t": "main.post", post: Post, } | { "t": "main.acted", clientId: string, ok: boolean, reason?: string, };
+export type ToPhone = { "t": "hello", version: string, caps: Array<string>, } | { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "crew.mark", crew: PhoneCrew, } | { "t": "crews.order", crewIds: Array<CrewId>, } | { "t": "assistants.main", botId: BotId | null, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, } | { "t": "sent", clientId: string, ok: boolean, reason?: string, } | { "t": "item", botId: BotId, item: PhoneItem, } | { "t": "live", botId: BotId, text: string, } | { "t": "state", botId: BotId, state: BotState, } | { "t": "line", bot: ChatLine, } | { "t": "read", botId: BotId, upto: number, } | { "t": "home", shortcuts: Array<PhoneShortcut>, today?: DayActivity, } | { "t": "ran", clientId: string, ok: boolean, reason?: string, } | { "t": "main.trackers", botId: BotId, trackers: Array<Tracker>, } | { "t": "main.tracker", tracker: Tracker, } | { "t": "main.updates", trackerId: TrackerId, updates: Array<TrackerUpdate>, } | { "t": "main.posts", botId: BotId, before?: PostId, posts: Array<Post>, more: boolean, } | { "t": "main.post", post: Post, } | { "t": "main.acted", clientId: string, ok: boolean, reason?: string, } | { "t": "file", req: number, ok: boolean, reason?: string, 
+/**
+ * A `data:` address, at most 320 px on its longer side.
+ */
+thumb?: string, file?: PhoneFile, };
 
+/**
+ * A file sealed for the other side: the phone's in a `send`, the
+ * computer's in the answer to `file.get`.
+ */
 export type PhoneFile = { 
 /**
  * The file on the server (`fil_...`).
@@ -3030,7 +3049,7 @@ size: number, };
 /**
  * What the phone sends the computer, sealed (spec 28.3).
  */
-export type FromPhone = { "t": "hello", caps: Array<string>, pin: boolean, } | { "t": "sync" } | { "t": "approval.answer", approvalId: ApprovalId, allow: boolean, note?: string, } | { "t": "question.answer", questionId: QuestionId, answer: string, } | { "t": "question.dismiss", questionId: QuestionId, } | { "t": "assistants.meet", botId: BotId, name: string, language?: string, } | { "t": "chats" } | { "t": "history", req: number, botId: BotId, before?: ChatItemId, } | { "t": "send", clientId: string, botId: BotId, text: string, files?: Array<PhoneFile>, } | { "t": "watch", botId?: BotId, } | { "t": "home", since: number, } | { "t": "routine.run", clientId: string, routineId: RoutineId, } | { "t": "main.trackers", botId: BotId, } | { "t": "main.updates", trackerId: TrackerId, } | { "t": "main.tracker", clientId: string, trackerId: TrackerId, action: PhoneTrackerAct, } | { "t": "main.posts", botId: BotId, before?: PostId, } | { "t": "main.post", clientId: string, postId: PostId, action: PostAct, } | { "t": "main.read", botId: BotId, };
+export type FromPhone = { "t": "hello", caps: Array<string>, pin: boolean, } | { "t": "sync" } | { "t": "approval.answer", approvalId: ApprovalId, allow: boolean, note?: string, } | { "t": "question.answer", questionId: QuestionId, answer: string, } | { "t": "question.dismiss", questionId: QuestionId, } | { "t": "assistants.meet", botId: BotId, name: string, language?: string, } | { "t": "chats" } | { "t": "history", req: number, botId: BotId, before?: ChatItemId, } | { "t": "send", clientId: string, botId: BotId, text: string, files?: Array<PhoneFile>, } | { "t": "watch", botId?: BotId, } | { "t": "home", since: number, } | { "t": "routine.run", clientId: string, routineId: RoutineId, } | { "t": "main.trackers", botId: BotId, } | { "t": "main.updates", trackerId: TrackerId, } | { "t": "main.tracker", clientId: string, trackerId: TrackerId, action: PhoneTrackerAct, } | { "t": "main.posts", botId: BotId, before?: PostId, } | { "t": "main.post", clientId: string, postId: PostId, action: PostAct, } | { "t": "main.read", botId: BotId, } | { "t": "file.get", req: number, file: PhoneFileRef, thumb?: boolean, };
 
 /**
  * A device the owner paired.

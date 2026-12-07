@@ -21,6 +21,11 @@ const looks: Record<Look, string> = {
   quiet: "border-line-strong bg-panel text-ink",
 };
 
+/** How a phone button looks, also for a link that acts as one. */
+export function phoneButtonClass(look: Look = "quiet"): string {
+  return `inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border px-4 font-medium text-base active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 ${looks[look]}`;
+}
+
 /** 48 px tall: a target a thumb finds. */
 export function PhoneButton({
   look = "quiet",
@@ -28,13 +33,7 @@ export function PhoneButton({
   type = "button",
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { look?: Look }) {
-  return (
-    <button
-      type={type}
-      className={`inline-flex h-12 min-w-0 flex-1 items-center justify-center rounded-xl border px-4 font-medium text-base active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 ${looks[look]} ${className}`}
-      {...rest}
-    />
-  );
+  return <button type={type} className={`${phoneButtonClass(look)} ${className}`} {...rest} />;
 }
 
 /**

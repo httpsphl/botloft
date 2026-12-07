@@ -1,13 +1,15 @@
 // The things in an open conversation (spec 28.12): the owner's words on the
-// right, the bot's on the left, tool calls as one quiet line, and a request
-// or a question that waits as its card, with the same buttons as the inbox.
+// right, the bot's on the left, tool calls as one quiet line, files as tiles
+// that open on a tap (spec 28.14), and a request or a question that waits as
+// its card, with the same buttons as the inbox.
 
 import { useT } from "../i18n";
-import type { PhoneItem } from "../lib/protocol.gen";
+import type { PhoneChatFile, PhoneItem } from "../lib/protocol.gen";
 import { Callout } from "../ui/Callout";
 import { ApprovalView } from "./ApprovalView";
 import { Attached } from "./Attach";
 import { DocumentReply } from "./DocumentReply";
+import { FileTiles } from "./FileTile";
 import { PhoneMarkdown } from "./parts";
 import type { PhoneApi, PhoneState } from "./phoneApi";
 import { QuestionView } from "./QuestionView";
@@ -23,11 +25,14 @@ function Mine({
   cut,
   note,
   files,
+  tiles,
 }: {
   text: string;
   cut?: boolean;
   note?: string;
   files?: string[] | undefined;
+  /** The files as tiles that open, when the computer sent what they are. */
+  tiles?: React.ReactNode;
 }) {
   return (
     <div className="flex max-w-[85%] flex-col items-end gap-1 self-end">
@@ -36,7 +41,7 @@ function Mine({
           {text}
         </p>
       )}
-      {files && files.length > 0 && <Attached names={files} />}
+      {tiles ?? (files && files.length > 0 && <Attached names={files} />)}
       {cut && <Cut />}
       {note && <span className="text-muted text-xs">{note}</span>}
     </div>
@@ -54,8 +59,13 @@ export function ChatItem({
 }) {
   const t = useT().phone;
   switch (item.kind) {
-    case "you":
-      return <Mine text={item.text} cut={item.cut} files={item.files} />;
+    case "you": {
+      const attachments: PhoneChatFile[] = item.attachments ?? [];
+      const tiles = attachments.length > 0 && (
+        <FileTiles files={attachments} label={t.files.sent} api={api} state={state} mine />
+      );
+      return <Mine text={item.text} cut={item.cut} files={item.files} tiles={tiles || undefined} />;
+    }
     case "bot_message":
       return (
         <div className="flex max-w-[85%] flex-col gap-1 self-start rounded-bubble border border-line bg-panel px-4 py-2.5">
@@ -76,6 +86,8 @@ export function ChatItem({
       );
     case "tool":
       return <p className="break-words text-muted text-xs">{t.chats.tool(item.summary)}</p>;
+    case "files":
+      return <FileTiles files={item.files} label={t.files.shared} api={api} state={state} />;
     case "approval": {
       const card = state.approvals.find((one) => one.approvalId === item.approvalId);
       if (card) {

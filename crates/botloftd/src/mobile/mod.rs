@@ -6,9 +6,11 @@ mod bridge;
 pub(crate) mod cards;
 mod chats;
 pub mod files;
+mod files_down;
 mod follow;
 mod hello;
 mod home;
+mod items;
 pub(crate) mod kdf;
 mod main;
 mod pair;
@@ -16,6 +18,7 @@ mod phones;
 mod relay;
 pub mod seal;
 mod talk;
+mod thumb;
 #[cfg(test)]
 mod vectors;
 

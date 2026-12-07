@@ -8,8 +8,8 @@ use botloft_core::ids::BotId;
 use botloft_core::protocol::{ApprovalStatus, BotState, ChatBody, ChatDelta, PhoneItem, ToPhone};
 
 use super::Mobile;
-use super::chats;
 use super::talk::Talk;
+use super::{chats, items};
 use crate::seat::SeatState;
 use crate::state::Daemon;
 
@@ -70,7 +70,7 @@ impl Mobile {
         daemon: &Daemon,
         item: &botloft_core::protocol::ChatItem,
     ) {
-        let Some(shown) = chats::item(daemon, item) else {
+        let Some(shown) = items::item(daemon, item) else {
             return;
         };
         if item.conversation_id.is_main_of(&item.bot_id) {
@@ -133,7 +133,7 @@ impl Mobile {
                 &phone,
                 &ToPhone::Item {
                     bot_id: item.bot_id.clone(),
-                    item: shown.clone(),
+                    item: self.understood(&phone, shown.clone()),
                 },
             );
         }
@@ -155,7 +155,7 @@ impl Mobile {
                 }
                 live.drain(..start);
             }
-            chats::tail(live)
+            items::tail(live)
         };
         let now = daemon.clock.now_ms();
         for phone in self.watchers(daemon, &delta.bot_id) {

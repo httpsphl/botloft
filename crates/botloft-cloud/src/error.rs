@@ -150,6 +150,14 @@ impl ApiError {
         )
     }
 
+    pub fn phone_files_waiting() -> Self {
+        Self::new(
+            StatusCode::TOO_MANY_REQUESTS,
+            "queue_full",
+            "Too many files wait for the phone. Send more once it takes them.",
+        )
+    }
+
     pub fn quota() -> Self {
         Self::new(
             StatusCode::PAYLOAD_TOO_LARGE,

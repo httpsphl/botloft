@@ -7,9 +7,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::ids::{ApprovalId, BotId, ChatItemId, CrewId, PostId, QuestionId, RoutineId, TrackerId};
 use crate::protocol::{
-    ApprovalCard, ApprovalStatus, BotState, ChatLine, DayActivity, PhoneCrew, PhoneFile, PhoneItem,
-    PhoneShortcut, PhoneTrackerAct, Post, PostAct, QuestionCard, QuestionStatus, Tracker,
-    TrackerUpdate,
+    ApprovalCard, ApprovalStatus, BotState, ChatLine, DayActivity, PhoneCrew, PhoneFile,
+    PhoneFileRef, PhoneItem, PhoneShortcut, PhoneTrackerAct, Post, PostAct, QuestionCard,
+    QuestionStatus, Tracker, TrackerUpdate,
 };
 
 /// What the computer sends the phone, sealed (spec 28.3).
@@ -151,6 +151,23 @@ pub enum ToPhone {
         #[cfg_attr(test, ts(optional))]
         reason: Option<String>,
     },
+    /// The answer to `file.get` (spec 28.14): the small picture, or the
+    /// file itself, sealed on the server for this phone.
+    #[serde(rename = "file")]
+    File {
+        req: u32,
+        ok: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        reason: Option<String>,
+        /// A `data:` address, at most 320 px on its longer side.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        thumb: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        file: Option<PhoneFile>,
+    },
 }
 
 /// What the phone sends the computer, sealed (spec 28.3).
@@ -261,6 +278,16 @@ pub enum FromPhone {
     /// Marks every news item of the agent as read.
     #[serde(rename = "main.read")]
     PostsRead { bot_id: BotId },
+    /// Asks for a file of a conversation (spec 28.14): its small picture
+    /// (`thumb`), or the file itself.
+    #[serde(rename = "file.get")]
+    FileGet {
+        req: u32,
+        file: PhoneFileRef,
+        #[serde(default)]
+        #[cfg_attr(test, ts(optional))]
+        thumb: Option<bool>,
+    },
 }
 
 /// The biggest text of one chat item the phone gets, in bytes (spec 28.12).
@@ -271,136 +298,5 @@ pub const CARD_TEXT_MAX: usize = 8 * 1024;
 pub const SEALED_MAX: usize = 16 * 1024;
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_sealed_messages_have_the_shape_the_phone_reads() {
-        let sync = serde_json::to_value(FromPhone::Sync).expect("json");
-        assert_eq!(sync, serde_json::json!({ "t": "sync" }));
-        let id = QuestionId::generate();
-        let dismiss = serde_json::to_value(FromPhone::QuestionDismiss {
-            question_id: id.clone(),
-        })
-        .expect("json");
-        assert_eq!(
-            dismiss,
-            serde_json::json!({ "t": "question.dismiss", "questionId": id })
-        );
-        let back: FromPhone = serde_json::from_value(serde_json::json!({
-            "t": "approval.answer", "approvalId": ApprovalId::generate(), "allow": true,
-        }))
-        .expect("an answer without a note");
-        assert!(matches!(
-            back,
-            FromPhone::ApprovalAnswer {
-                allow: true,
-                note: None,
-                ..
-            }
-        ));
-        let closed = serde_json::to_value(ToPhone::QuestionClosed {
-            question_id: id,
-            status: QuestionStatus::Answered,
-        })
-        .expect("json");
-        assert_eq!(closed["t"], "question.closed");
-        assert_eq!(closed["status"], "answered");
-    }
-
-    #[test]
-    fn the_handshake_has_the_shape_both_sides_read() {
-        let hello: FromPhone = serde_json::from_value(serde_json::json!({
-            "t": "hello", "caps": ["files", "something-new"], "pin": true,
-        }))
-        .expect("the phone's hello");
-        assert_eq!(
-            hello,
-            FromPhone::Hello {
-                caps: vec!["files".into(), "something-new".into()],
-                pin: true,
-            }
-        );
-        let answer = serde_json::to_value(ToPhone::Hello {
-            version: "0.25.0".into(),
-            caps: vec![],
-        })
-        .expect("json");
-        assert_eq!(
-            answer,
-            serde_json::json!({ "t": "hello", "version": "0.25.0", "caps": [] })
-        );
-    }
-
-    #[test]
-    fn the_conversation_messages_have_the_shape_the_phone_reads() {
-        let bot = BotId::generate();
-        // What the phone asks for.
-        let history: FromPhone = serde_json::from_value(serde_json::json!({
-            "t": "history", "req": 3, "botId": bot,
-        }))
-        .expect("a first page has no `before`");
-        assert!(matches!(
-            history,
-            FromPhone::History {
-                req: 3,
-                before: None,
-                ..
-            }
-        ));
-        let watch: FromPhone =
-            serde_json::from_value(serde_json::json!({ "t": "watch" })).expect("nothing open");
-        assert!(matches!(watch, FromPhone::Watch { bot_id: None }));
-        let send = serde_json::to_value(FromPhone::Send {
-            client_id: "c1".into(),
-            bot_id: bot.clone(),
-            text: "oi".into(),
-            files: None,
-        })
-        .expect("json");
-        assert_eq!(
-            send,
-            serde_json::json!({ "t": "send", "clientId": "c1", "botId": bot, "text": "oi" })
-        );
-        // A phone of before the files still says the same thing.
-        let with_file: FromPhone = serde_json::from_value(serde_json::json!({
-            "t": "send", "clientId": "c2", "botId": bot, "text": "",
-            "files": [{ "id": "fil_a", "key": "k", "name": "a.jpg", "mediaType": "image/jpeg", "size": 3 }],
-        }))
-        .expect("with a file");
-        assert!(matches!(
-            with_file,
-            FromPhone::Send { files: Some(files), .. } if files[0].media_type == "image/jpeg"
-        ));
-        // What it gets: an item is told by its `kind`, in camelCase.
-        let item = PhoneItem::Approval {
-            id: ChatItemId::generate(),
-            at: 5,
-            approval_id: ApprovalId::generate(),
-            summary: "git status".into(),
-            status: ApprovalStatus::Allowed,
-        };
-        let shown = serde_json::to_value(ToPhone::Item { bot_id: bot, item }).expect("json");
-        assert_eq!(shown["t"], "item");
-        assert_eq!(shown["item"]["kind"], "approval");
-        assert_eq!(shown["item"]["status"], "allowed");
-        assert!(shown["item"]["approvalId"].is_string());
-        let failed = serde_json::to_value(PhoneItem::Failed {
-            id: ChatItemId::generate(),
-            at: 1,
-            error: None,
-        })
-        .expect("json");
-        assert!(failed.get("error").is_none(), "an absent error is left out");
-    }
-}
-
-/// A document on the phone (spec 48.4): its kind, title and summary.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub struct PhoneDocument {
-    pub kind: super::DocumentKind,
-    pub title: String,
-    pub summary: String,
-}
+#[path = "mobile_tests.rs"]
+mod tests;

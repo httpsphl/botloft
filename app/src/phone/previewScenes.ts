@@ -2,9 +2,10 @@
 // shows and what scenes.test.tsx renders. Each scene opens its screen from
 // the state, without clicking anything.
 
-import type { BotShape } from "../lib/protocol.gen";
+import type { BotShape, PhoneItem } from "../lib/protocol.gen";
 import { FakePhone } from "./fake";
 import type { Start } from "./PhoneApp";
+import { brief, chart, draft, seedFiles } from "./previewFiles";
 import { seedMain } from "./previewMain";
 
 /** The screens the preview opens at once, by `?scene=`. */
@@ -159,9 +160,17 @@ export async function previewPhone(
     ],
   });
 
-  const history = [
-    { kind: "you", id: "i1", at: 1, text: "Prepare o post de lançamento", cut: false },
-    { kind: "tool", id: "i2", at: 2, summary: "Read brief.md" },
+  const history: PhoneItem[] = [
+    {
+      kind: "you",
+      id: "i1",
+      at: 1,
+      text: "Prepare o post de lançamento",
+      cut: false,
+      files: [brief.name],
+      attachments: [brief],
+    },
+    { kind: "tool", id: "i2", at: 2, summary: "Read brief.pdf" },
     {
       kind: "reply",
       id: "i3",
@@ -169,8 +178,10 @@ export async function previewPhone(
       text: "Pronto! Escrevi **três versões** do post:\n\n1. Direta\n2. Divertida\n3. Técnica\n\nQual você prefere?",
       cut: false,
     },
+    { kind: "files", id: "i3f", at: 3, files: [chart, draft] },
     { kind: "you", id: "i4", at: 4, text: "A divertida, e deixe mais curta", cut: false },
-  ] as const;
+  ];
+  await seedFiles(phone);
 
   const original = phone.openChat;
   phone.openChat = async (botId: string) => {

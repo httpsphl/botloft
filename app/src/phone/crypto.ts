@@ -191,6 +191,27 @@ export async function sealFile(
   return new Uint8Array(sealed);
 }
 
+/** What the seal of a file from the computer is bound to (spec 28.14). */
+const FILE_DOWN_AAD = text.encode("botloft-file-down-1");
+
+/** A file the computer sealed for this phone; throws `SealError` if it does not open. */
+export async function openFileDown(
+  rawKey: Uint8Array,
+  sealed: Uint8Array,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const key = await crypto.subtle.importKey("raw", own(rawKey), "AES-GCM", false, ["decrypt"]);
+  try {
+    const plain = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: new Uint8Array(12), additionalData: own(FILE_DOWN_AAD) },
+      key,
+      own(sealed),
+    );
+    return new Uint8Array(plain);
+  } catch {
+    throw new SealError("the file does not open");
+  }
+}
+
 /** The SHA-256 of `bytes`, in hex, as the server checks an upload. */
 export async function sha256Hex(bytes: Uint8Array): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", own(bytes)));

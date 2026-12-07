@@ -6,7 +6,7 @@ export const phone: Messages["phone"] = {
   pair: {
     title: "Conectar este móvil",
     intro:
-      "Este móvil aprobará las solicitudes de tus agentes, responderá a sus preguntas y hablará con ellos, desde cualquier lugar. Los archivos se quedan en tu ordenador.",
+      "Este móvil aprobará las solicitudes de tus agentes, responderá a sus preguntas y hablará con ellos, desde cualquier lugar. Los archivos se quedan en tu ordenador, y el móvil abre solo los que toques.",
     nameLabel: "Nombre de este móvil",
     connect: "Conectar",
     connecting: "Conectando…",
@@ -117,6 +117,26 @@ export const phone: Messages["phone"] = {
     },
     reach:
       "Un móvil conectado y desbloqueado puede leer las conversaciones de tus agentes y escribirles.",
+  },
+  /** Un archivo de una conversación, abierto en el móvil (spec 28.14). */
+  files: {
+    sent: "Archivos que enviaste",
+    shared: "Archivos que compartió el agente",
+    open: (name: string) => `Abrir ${name}`,
+    bringing: "Trayendo el archivo de tu ordenador…",
+    save: "Guardar",
+    share: "Compartir",
+    retry: "Intentar de nuevo",
+    saveOrShare:
+      "El móvil no muestra este tipo de archivo aquí. Guárdalo o compártelo con una app que lo abra.",
+    reasons: {
+      offline: "Revisa la conexión e inténtalo de nuevo.",
+      not_found: "Este archivo ya no está en tu ordenador.",
+      too_big: "Este archivo es demasiado grande para el móvil.",
+      rate_limited: "Demasiados archivos en un minuto. Espera un poco.",
+      queue_full: "Demasiados archivos esperan a este móvil. Inténtalo en unos minutos.",
+      failed: "El archivo no llegó. Inténtalo de nuevo.",
+    } as Record<string, string>,
   },
   approval: {
     asks: (bot: string) => `${bot} pide`,

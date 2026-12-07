@@ -7,7 +7,10 @@
 import type { FromPhone, ToPhone } from "../lib/protocol.gen";
 
 /** What this page can use beyond the first version; each slice adds its own. */
-export const PAGE_CAPS: readonly string[] = [];
+export const PAGE_CAPS: readonly string[] = [
+  // The files of a conversation: `file.get`, and the items that carry them (28.14).
+  "files",
+];
 
 /** What the computer said it is: `old` when it said nothing, `null` until it answers. */
 export type ComputerApp = { version: string; caps: string[] } | "old" | null;

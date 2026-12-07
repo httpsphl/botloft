@@ -1,12 +1,19 @@
 // The phone's connection (spec 28.4): one WebSocket to the relay, the sealed
 // messages both ways, and what the screen shows, which is in memory only.
 
-import type { FromPhone, PhoneTrackerAct, PostAct, ToPhone } from "../lib/protocol.gen";
+import type {
+  FromPhone,
+  PhoneFileRef,
+  PhoneTrackerAct,
+  PostAct,
+  ToPhone,
+} from "../lib/protocol.gen";
 import { Cards } from "./cards";
-import { open, SealError, seal } from "./crypto";
+import { FileTalk, noFiles, takeFromServer } from "./files";
 import { Handshake, noHello } from "./hello";
 import { HomeTalk, noHome } from "./home";
 import { MainTalk, noMain } from "./mainTalk";
+import { Sealed } from "./net/sealed";
 import type { NoticeState } from "./notices";
 import { type Outgoing, upload } from "./outgoing";
 import type { Deps, PhoneApi, PhoneState } from "./phoneApi";
@@ -14,8 +21,6 @@ import { phoneNotices, pushServer } from "./pushServer";
 import type { Session } from "./store";
 import { noChats, Talk } from "./talk";
 
-const text = new TextEncoder();
-const decode = new TextDecoder();
 const OPEN = 1;
 
 export class PhoneClient implements PhoneApi {
@@ -28,18 +33,20 @@ export class PhoneClient implements PhoneApi {
   /** Frames and sends go one at a time, in order: the counters depend on it. */
   private inbox: Promise<void> = Promise.resolve();
   private outbox: Promise<unknown> = Promise.resolve();
-  private saving: Promise<void> = Promise.resolve();
+  private readonly sealed: Sealed;
   private readonly cards: Cards;
   private readonly talk: Talk;
   private readonly home: HomeTalk;
   private readonly main: MainTalk;
   private readonly handshake: Handshake;
+  private readonly files: FileTalk;
   private readonly notices: ReturnType<typeof phoneNotices>;
 
   constructor(
-    private session: Session,
+    session: Session,
     private readonly deps: Deps,
   ) {
+    this.sealed = new Sealed(session, deps.store);
     this.delay = deps.retry?.min ?? 1000;
     this.state = {
       session: "ok",
@@ -55,6 +62,7 @@ export class PhoneClient implements PhoneApi {
       ...noHome,
       ...noMain,
       ...noHello,
+      ...noFiles,
     };
     const set = (change: Partial<PhoneState>) => this.set(change);
     const send = (message: FromPhone) => this.send(message);
@@ -63,17 +71,25 @@ export class PhoneClient implements PhoneApi {
     this.main = new MainTalk(this.getState, set, send);
     this.handshake = new Handshake(this.getState, set, send, deps.pinOn);
     this.talk = new Talk(this.getState, set, send, deps.seen, deps.sentWait, (file) =>
-      upload({ origin: this.deps.origin, fetch: this.deps.fetch, token: this.session.token }, file),
+      upload(this.server(), file),
+    );
+    this.files = new FileTalk(this.getState, set, send, (file) =>
+      takeFromServer(this.server(), file),
     );
     this.notices = phoneNotices(deps.notices, () =>
-      pushServer(this.deps.origin, this.deps.fetch, this.session.token),
+      pushServer(this.deps.origin, this.deps.fetch, this.sealed.current.token),
     );
+  }
+
+  /** Where the files wait: this phone's server, with its token. */
+  private server() {
+    return { origin: this.deps.origin, fetch: this.deps.fetch, token: this.sealed.current.token };
   }
 
   getState = (): PhoneState => this.state;
 
   /** The session as it is now, counters and all (for locking it, spec 28.13). */
-  snapshot = (): Session => this.session;
+  snapshot = (): Session => this.sealed.current;
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -94,6 +110,7 @@ export class PhoneClient implements PhoneApi {
 
   stop(): void {
     this.stopped = true;
+    this.files.dispose();
     if (this.timer) {
       clearTimeout(this.timer);
     }
@@ -109,7 +126,8 @@ export class PhoneClient implements PhoneApi {
     this.set({ link: "connecting" });
     const socket = new this.deps.webSocket(this.url());
     this.socket = socket;
-    socket.onopen = () => socket.send(JSON.stringify({ t: "hello", token: this.session.token }));
+    socket.onopen = () =>
+      socket.send(JSON.stringify({ t: "hello", token: this.sealed.current.token }));
     socket.onmessage = (event) => {
       const frame = String(event.data);
       this.inbox = this.inbox.then(() => this.onFrame(frame)).catch(() => {});
@@ -144,7 +162,7 @@ export class PhoneClient implements PhoneApi {
         await this.askAll();
         break;
       case "presence":
-        if (frame.device === this.session.peer) {
+        if (frame.device === this.sealed.current.peer) {
           const online = frame.online === true;
           this.set({ computer: online ? "online" : "offline" });
           if (online) {
@@ -178,43 +196,22 @@ export class PhoneClient implements PhoneApi {
   }
 
   private async onMessage(frame: Record<string, unknown>): Promise<void> {
-    if (typeof frame.body !== "string") {
-      return;
+    const message = await this.sealed.open(frame);
+    if (message) {
+      this.apply(message);
     }
-    let opened: { seq: number; plain: Uint8Array };
-    try {
-      opened = await open(
-        this.session.keys.c2p,
-        "computerToPhone",
-        this.session.device,
-        frame.body,
-      );
-    } catch (failure) {
-      if (failure instanceof SealError) {
-        return;
-      }
-      throw failure;
-    }
-    // The same message again, or an old one sent back.
-    if (opened.seq !== frame.seq || opened.seq <= this.session.received) {
-      return;
-    }
-    this.session = { ...this.session, received: opened.seq };
-    await this.persist();
-    let message: ToPhone;
-    try {
-      message = JSON.parse(decode.decode(opened.plain));
-    } catch {
-      return;
-    }
-    this.apply(message);
   }
 
   private apply(message: ToPhone): void {
     if (this.handshake.handle(message)) {
       return;
     }
-    if (!this.cards.handle(message) && !this.talk.handle(message) && !this.main.handle(message)) {
+    const handled =
+      this.cards.handle(message) ||
+      this.talk.handle(message) ||
+      this.main.handle(message) ||
+      this.files.handle(message);
+    if (!handled) {
       this.home.handle(message);
     }
   }
@@ -242,12 +239,9 @@ export class PhoneClient implements PhoneApi {
     this.main.actOnPost(postId, action);
   olderPosts = (): Promise<void> => this.main.older();
   readPosts = (): Promise<void> => this.main.read();
-
-  private persist(): Promise<void> {
-    const session = this.session;
-    this.saving = this.saving.then(() => this.deps.store.save(session)).catch(() => {});
-    return this.saving;
-  }
+  thumbOf = (file: PhoneFileRef): void => this.files.thumbOf(file);
+  openFile = (file: PhoneFileRef): Promise<void> => this.files.open(file);
+  shareFile = (file: PhoneFileRef): Promise<boolean> => this.files.share(file);
 
   /** Seals and sends one message, after the ones before it. False if there is no connection. */
   private send(message: FromPhone): Promise<boolean> {
@@ -256,18 +250,7 @@ export class PhoneClient implements PhoneApi {
       if (!socket || socket.readyState !== OPEN || this.state.link !== "online") {
         return false;
       }
-      const seq = this.session.sent + 1;
-      this.session = { ...this.session, sent: seq };
-      // Saved before the message goes, so a counter is never used twice.
-      await this.persist();
-      const body = await seal(
-        this.session.keys.p2c,
-        "phoneToComputer",
-        this.session.device,
-        seq,
-        text.encode(JSON.stringify(message)),
-      );
-      socket.send(JSON.stringify({ t: "msg", seq, body }));
+      socket.send(await this.sealed.seal(message));
       return true;
     };
     const sent = this.outbox.then(run, run);
@@ -282,6 +265,7 @@ export class PhoneClient implements PhoneApi {
   private cut(session: "revoked" | "left"): void {
     this.stop();
     this.set({
+      ...noFiles,
       session,
       link: "offline",
       computer: "unknown",
@@ -296,7 +280,7 @@ export class PhoneClient implements PhoneApi {
     try {
       await this.deps.fetch(`${this.deps.origin}/v1/logout`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${this.session.token}` },
+        headers: { Authorization: `Bearer ${this.sealed.current.token}` },
       });
     } catch {
       // The keys go either way; the computer drops the phone at its next look.
