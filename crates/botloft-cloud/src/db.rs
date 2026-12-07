@@ -17,6 +17,7 @@ const MIGRATIONS: &[(u32, &str)] = &[
     (4, include_str!("../migrations/0004_push.sql")),
     (5, include_str!("../migrations/0005_phone_files.sql")),
     (6, include_str!("../migrations/0006_account_key.sql")),
+    (7, include_str!("../migrations/0007_files_down.sql")),
 ];
 
 #[derive(Clone)]

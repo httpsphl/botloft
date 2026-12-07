@@ -1,12 +1,68 @@
-//! Queries for the files phones send (spec 28.14). The server never opens
-//! one: what it keeps was sealed on the phone.
+//! Queries for the files between a phone and its computer (spec 28.14).
+//! The server never opens one: what it keeps was sealed on the side that
+//! sent it.
 
 use rusqlite::{Connection, OptionalExtension, params};
 
-/// How long a file waits for its computer.
+/// How long a file from a phone waits for its computer.
 pub const KEEP_MS: i64 = 2 * 3_600_000;
-/// How many files one phone may have waiting.
+/// How long a file from the computer waits for the phone.
+pub const KEEP_DOWN_MS: i64 = 30 * 60_000;
+/// How many files one phone may have waiting for its computer.
 pub const WAITING_MAX: i64 = 20;
+/// How many files may wait for one phone.
+pub const WAITING_DOWN_MAX: i64 = 30;
+
+/// Which way a file goes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Dir {
+    /// From a phone to its computer.
+    Up,
+    /// From the computer to one of its phones.
+    Down,
+}
+
+impl Dir {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Up => "up",
+            Self::Down => "down",
+        }
+    }
+
+    fn keep_ms(self) -> i64 {
+        match self {
+            Self::Up => KEEP_MS,
+            Self::Down => KEEP_DOWN_MS,
+        }
+    }
+
+    fn waiting_max(self) -> i64 {
+        match self {
+            Self::Up => WAITING_MAX,
+            Self::Down => WAITING_DOWN_MAX,
+        }
+    }
+}
+
+/// The side a file waits for: only it reads the file and removes it.
+#[derive(Debug, Clone, Copy)]
+pub enum Taker<'a> {
+    /// A computer, for the files its phones sent.
+    Computer(&'a str),
+    /// A phone, for the files its computer sent it.
+    Phone(&'a str),
+}
+
+impl<'a> Taker<'a> {
+    /// The rows this side may take, with its device as `?2`.
+    fn filter(self) -> (&'static str, &'a str) {
+        match self {
+            Self::Computer(device) => ("dir = 'up' AND computer = ?2", device),
+            Self::Phone(device) => ("dir = 'down' AND phone = ?2", device),
+        }
+    }
+}
 
 pub struct NewFile<'a> {
     pub id: &'a str,
@@ -15,6 +71,7 @@ pub struct NewFile<'a> {
     pub computer: &'a str,
     pub size: i64,
     pub sha256: &'a str,
+    pub dir: Dir,
     pub now: i64,
 }
 
@@ -29,23 +86,24 @@ pub fn blob_key(account_id: i64, id: &str) -> String {
     format!("{account_id}/files/{id}")
 }
 
-/// Whether the phone may leave one more file waiting.
-pub fn has_room(conn: &Connection, phone: &str, now: i64) -> rusqlite::Result<bool> {
+/// Whether one more file may wait on `phone`'s side of `dir`: sent by it
+/// (`Up`) or sent to it (`Down`).
+pub fn has_room(conn: &Connection, phone: &str, dir: Dir, now: i64) -> rusqlite::Result<bool> {
     let waiting: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM phone_files WHERE phone = ?1 AND expires_at > ?2",
-        params![phone, now],
+        "SELECT COUNT(*) FROM phone_files WHERE phone = ?1 AND dir = ?2 AND expires_at > ?3",
+        params![phone, dir.as_str(), now],
         |row| row.get(0),
     )?;
-    Ok(waiting < WAITING_MAX)
+    Ok(waiting < dir.waiting_max())
 }
 
 /// Gives back when the file runs out.
 pub fn add(conn: &Connection, file: &NewFile<'_>) -> rusqlite::Result<i64> {
-    let expires_at = file.now + KEEP_MS;
+    let expires_at = file.now + file.dir.keep_ms();
     conn.execute(
         "INSERT INTO phone_files \
-         (id, account_id, phone, computer, size, sha256, created_at, expires_at) \
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+         (id, account_id, phone, computer, size, sha256, created_at, expires_at, dir) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
         params![
             file.id,
             file.account_id,
@@ -54,23 +112,27 @@ pub fn add(conn: &Connection, file: &NewFile<'_>) -> rusqlite::Result<i64> {
             file.size,
             file.sha256,
             file.now,
-            expires_at
+            expires_at,
+            file.dir.as_str()
         ],
     )?;
     Ok(expires_at)
 }
 
-/// A file sent to `computer` that has not run out.
+/// A file that waits for `taker` and has not run out.
 pub fn find(
     conn: &Connection,
-    computer: &str,
+    taker: Taker<'_>,
     id: &str,
     now: i64,
 ) -> rusqlite::Result<Option<Waiting>> {
+    let (filter, device) = taker.filter();
     conn.query_row(
-        "SELECT account_id, size, sha256 FROM phone_files \
-         WHERE id = ?1 AND computer = ?2 AND expires_at > ?3",
-        params![id, computer, now],
+        &format!(
+            "SELECT account_id, size, sha256 FROM phone_files \
+             WHERE id = ?1 AND {filter} AND expires_at > ?3"
+        ),
+        params![id, device, now],
         |row| {
             Ok(Waiting {
                 account_id: row.get(0)?,
@@ -82,12 +144,14 @@ pub fn find(
     .optional()
 }
 
-/// The computer took a file: its row goes, and its key comes back for the bytes.
-pub fn take(conn: &Connection, computer: &str, id: &str) -> rusqlite::Result<Option<String>> {
+/// The side a file waited for took it: its row goes, and its key comes
+/// back for the bytes.
+pub fn take(conn: &Connection, taker: Taker<'_>, id: &str) -> rusqlite::Result<Option<String>> {
+    let (filter, device) = taker.filter();
     let account: Option<i64> = conn
         .query_row(
-            "DELETE FROM phone_files WHERE id = ?1 AND computer = ?2 RETURNING account_id",
-            params![id, computer],
+            &format!("DELETE FROM phone_files WHERE id = ?1 AND {filter} RETURNING account_id"),
+            params![id, device],
             |row| row.get(0),
         )
         .optional()?;

@@ -31,6 +31,12 @@ pub const PHONE_FILES: Rule = Rule {
     limit: 60,
     window_ms: 3_600_000,
 };
+/// Files a computer sends its phones (spec 28.14), per computer.
+pub const COMPUTER_FILES: Rule = Rule {
+    kind: "file_down",
+    limit: 300,
+    window_ms: 3_600_000,
+};
 /// A computer asking the others for the copy key (spec 47.4), per computer.
 pub const KEY_REQUESTS: Rule = Rule {
     kind: "key",

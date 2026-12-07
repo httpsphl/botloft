@@ -54,25 +54,6 @@ impl FromRequestParts<AppState> for Computer {
     }
 }
 
-/// A phone: it sends files to the computer it serves (spec 28.14).
-pub struct Phone(pub Who);
-
-impl FromRequestParts<AppState> for Phone {
-    type Rejection = ApiError;
-
-    async fn from_request_parts(
-        parts: &mut Parts,
-        state: &AppState,
-    ) -> Result<Self, Self::Rejection> {
-        let Authed(who) = Authed::from_request_parts(parts, state).await?;
-        if who.kind == Kind::Phone && who.peer.is_some() {
-            Ok(Self(who))
-        } else {
-            Err(ApiError::wrong_device())
-        }
-    }
-}
-
 /// `GET /v1/me`. A phone sees only whose it is, the profile, and which
 /// computer it serves.
 pub async fn me(

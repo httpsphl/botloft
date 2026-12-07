@@ -12,9 +12,12 @@ use crate::app::AppState;
 use crate::statics::send;
 
 /// What the page may load and talk to: its own address, and nothing more.
+/// `blob:` is a file from the computer, opened in the phone's memory (spec
+/// 28.14).
 const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self'; \
-img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; \
-worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+img-src 'self' data: blob:; media-src blob:; font-src 'self'; connect-src 'self'; \
+manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; \
+frame-ancestors 'none'";
 
 /// `GET /m` and `GET /m/`
 pub async fn index(State(state): State<AppState>) -> Response {
