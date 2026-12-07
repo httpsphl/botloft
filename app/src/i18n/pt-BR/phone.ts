@@ -6,7 +6,7 @@ export const phone: Messages["phone"] = {
   pair: {
     title: "Conectar este celular",
     intro:
-      "Este celular vai aprovar os pedidos dos seus agentes responder às perguntas deles e conversar com eles, de qualquer lugar. Os arquivos ficam no seu computador.",
+      "Este celular vai aprovar os pedidos dos seus agentes, responder às perguntas deles e conversar com eles, de qualquer lugar. Os arquivos ficam no seu computador, e o celular abre só os que você tocar.",
     nameLabel: "Nome deste celular",
     connect: "Conectar",
     connecting: "Conectando…",
@@ -30,7 +30,19 @@ export const phone: Messages["phone"] = {
     inCrew: (crew: string) => `em ${crew}`,
   },
   home: { running: "Começando…" },
-  tabs: { home: "Início", chats: "Conversas", newReply: "resposta nova" },
+  tabs: {
+    home: "Início",
+    chats: "Conversas",
+    more: "Mais",
+    label: "Seções",
+    newReply: "resposta nova",
+  },
+  /** A moldura de app do celular (spec 28.7). */
+  shell: {
+    refreshing: "Atualizando…",
+    needsYou: (bot: string) => `${bot} precisa de você`,
+    see: "Ver",
+  },
   failed: {
     label: (routine, bot) => `A rotina “${routine}” de ${bot} falhou`,
     row: (routine) => `“${routine}” falhou`,
@@ -57,6 +69,8 @@ export const phone: Messages["phone"] = {
     crewsLabel: "Equipes",
     bots: (n: number) => `${n} ${n === 1 ? "agente" : "agentes"}`,
     back: "Conversas",
+    /** A picture in an agent's message, which opens outside the app. */
+    openImage: "Abrir a imagem",
     loadingChat: "Carregando a conversa…",
     nothing: "Nada aqui ainda. Escreva a primeira mensagem.",
     older: "Ver mais antigas",
@@ -103,6 +117,26 @@ export const phone: Messages["phone"] = {
     reach:
       "Um celular conectado e desbloqueado pode ler as conversas dos seus agentes e escrever para eles.",
   },
+  /** Um arquivo de uma conversa, aberto no celular (spec 28.14). */
+  files: {
+    sent: "Arquivos que você mandou",
+    shared: "Arquivos que o agente compartilhou",
+    open: (name: string) => `Abrir ${name}`,
+    bringing: "Trazendo o arquivo do seu computador…",
+    save: "Salvar",
+    share: "Compartilhar",
+    retry: "Tentar de novo",
+    saveOrShare:
+      "O celular não mostra esse tipo de arquivo aqui. Salve, ou compartilhe com um app que o abra.",
+    reasons: {
+      offline: "Confira a conexão e tente de novo.",
+      not_found: "Esse arquivo não está mais no seu computador.",
+      too_big: "Esse arquivo é grande demais para o celular.",
+      rate_limited: "Arquivos demais em um minuto. Espere um pouco.",
+      queue_full: "Arquivos demais esperam este celular. Tente de novo em alguns minutos.",
+      failed: "O arquivo não veio. Tente de novo.",
+    } as Record<string, string>,
+  },
   approval: {
     asks: (bot: string) => `${bot} pede para`,
     explanationBy: (bot: string) => `${bot} escreveu isto`,
@@ -147,6 +181,9 @@ export const phone: Messages["phone"] = {
       unsupported: "Este navegador não consegue dar avisos.",
     },
     title: "Este celular",
+    /** The Botloft on the computer, from its answer to the handshake (spec 28.3). */
+    computer: (version: string) => `Botloft ${version} no computador`,
+    update: "Atualize o Botloft no computador para usar tudo daqui.",
     back: "Voltar",
     name: "Nome",
     disconnect: "Desconectar este celular",

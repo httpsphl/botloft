@@ -1,0 +1,82 @@
+/* The phone's app frame (spec 28.7): screens slide in from the right and out
+   the same way, sheets rise from the bottom, the word about a new request
+   drops from the top. With fewer animations asked of the phone, none moves. */
+
+@keyframes phone-layer-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes phone-layer-out {
+  from {
+    transform: translateX(var(--from, 0px));
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes phone-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes phone-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes phone-drop {
+  from {
+    transform: translateY(-140%);
+  }
+}
+
+.phone-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  background: var(--panel);
+  box-shadow: -8px 0 24px rgb(0 0 0 / 0.12);
+}
+
+.phone-layer-in {
+  animation: phone-layer-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.phone-layer-out {
+  animation: phone-layer-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.phone-sheet {
+  animation: phone-rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.phone-scrim {
+  animation: phone-fade 220ms ease-out;
+}
+
+.phone-toast {
+  animation: phone-drop 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone-layer-in,
+  .phone-layer-out,
+  .phone-sheet,
+  .phone-scrim,
+  .phone-toast {
+    animation: none;
+  }
+}
+
+/* While a field has the keyboard up (shell/keyboard.ts), the tabs step aside. */
+@media (pointer: coarse) {
+  :root[data-typing] .phone-tabbar {
+    display: none;
+  }
+}

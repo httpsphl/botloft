@@ -96,8 +96,9 @@ async fn only_the_phone_sends_and_only_its_computer_takes() {
 
     let id = id_of(&put_file(&s, &phone.token, &data).await);
     let path = format!("/v1/files/{id}");
+    // The phone that sent it does not get it back.
     let (by_phone, _, _) = s.fetch(&path, &phone.token, None).await;
-    assert_eq!(by_phone, StatusCode::FORBIDDEN);
+    assert_eq!(by_phone, StatusCode::NOT_FOUND);
 
     // Another computer of the same account, and a computer of another account.
     s.clock.advance(61_000);

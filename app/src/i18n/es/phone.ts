@@ -6,7 +6,7 @@ export const phone: Messages["phone"] = {
   pair: {
     title: "Conectar este móvil",
     intro:
-      "Este móvil aprobará las solicitudes de tus agentes, responderá a sus preguntas y hablará con ellos, desde cualquier lugar. Los archivos se quedan en tu ordenador.",
+      "Este móvil aprobará las solicitudes de tus agentes, responderá a sus preguntas y hablará con ellos, desde cualquier lugar. Los archivos se quedan en tu ordenador, y el móvil abre solo los que toques.",
     nameLabel: "Nombre de este móvil",
     connect: "Conectar",
     connecting: "Conectando…",
@@ -30,7 +30,19 @@ export const phone: Messages["phone"] = {
     inCrew: (crew: string) => `en ${crew}`,
   },
   home: { running: "Empezando…" },
-  tabs: { home: "Inicio", chats: "Conversaciones", newReply: "respuesta nueva" },
+  tabs: {
+    home: "Inicio",
+    chats: "Conversaciones",
+    more: "Más",
+    label: "Secciones",
+    newReply: "respuesta nueva",
+  },
+  /** El marco de app del móvil (spec 28.7). */
+  shell: {
+    refreshing: "Actualizando…",
+    needsYou: (bot: string) => `${bot} te necesita`,
+    see: "Ver",
+  },
   failed: {
     label: (routine, bot) => `La rutina “${routine}” de ${bot} falló`,
     row: (routine) => `“${routine}” falló`,
@@ -57,6 +69,8 @@ export const phone: Messages["phone"] = {
     crewsLabel: "Equipos",
     bots: (n: number) => `${n} ${n === 1 ? "agente" : "agentes"}`,
     back: "Conversaciones",
+    /** A picture in an agent's message, which opens outside the app. */
+    openImage: "Abrir la imagen",
     loadingChat: "Cargando la conversación…",
     nothing: "Nada aquí todavía. Escribe el primer mensaje.",
     older: "Ver más antiguas",
@@ -104,6 +118,26 @@ export const phone: Messages["phone"] = {
     reach:
       "Un móvil conectado y desbloqueado puede leer las conversaciones de tus agentes y escribirles.",
   },
+  /** Un archivo de una conversación, abierto en el móvil (spec 28.14). */
+  files: {
+    sent: "Archivos que enviaste",
+    shared: "Archivos que compartió el agente",
+    open: (name: string) => `Abrir ${name}`,
+    bringing: "Trayendo el archivo de tu ordenador…",
+    save: "Guardar",
+    share: "Compartir",
+    retry: "Intentar de nuevo",
+    saveOrShare:
+      "El móvil no muestra este tipo de archivo aquí. Guárdalo o compártelo con una app que lo abra.",
+    reasons: {
+      offline: "Revisa la conexión e inténtalo de nuevo.",
+      not_found: "Este archivo ya no está en tu ordenador.",
+      too_big: "Este archivo es demasiado grande para el móvil.",
+      rate_limited: "Demasiados archivos en un minuto. Espera un poco.",
+      queue_full: "Demasiados archivos esperan a este móvil. Inténtalo en unos minutos.",
+      failed: "El archivo no llegó. Inténtalo de nuevo.",
+    } as Record<string, string>,
+  },
   approval: {
     asks: (bot: string) => `${bot} pide`,
     explanationBy: (bot: string) => `${bot} escribió esto`,
@@ -149,6 +183,9 @@ export const phone: Messages["phone"] = {
       unsupported: "Este navegador no puede dar avisos.",
     },
     title: "Este móvil",
+    /** The Botloft on the computer, from its answer to the handshake (spec 28.3). */
+    computer: (version: string) => `Botloft ${version} en el ordenador`,
+    update: "Actualiza Botloft en el ordenador para usar todo desde aquí.",
     back: "Volver",
     name: "Nombre",
     disconnect: "Desconectar este móvil",

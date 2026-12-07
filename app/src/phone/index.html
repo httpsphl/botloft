@@ -2,16 +2,27 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0b0b0b" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141414" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Botloft" />
+    <meta name="format-detection" content="telephone=no" />
     <meta name="referrer" content="no-referrer" />
     <link rel="manifest" href="/m/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/m/apple-touch-icon.png" />
     <title>Botloft</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="phone-splash"><img src="/m/icon-192.png" alt="" width="72" height="72" /></div>
+    </div>
     <script type="module" src="./main.tsx"></script>
   </body>
 </html>

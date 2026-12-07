@@ -1,7 +1,8 @@
 // The Drive's access for the full backup (spec 47.11): Botloft holds it for
 // an hour after the owner says yes on Google's page. A call that finds none
 // (`needs_google`) opens that page, waits for `drive.connected` and is tried
-// once more.
+// once more. `switchAccount` opens Google's account chooser, for the backups
+// to go to another Google account.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RpcErrorCode } from "../../lib/protocol.gen";
@@ -27,6 +28,8 @@ export interface DriveAccess {
   waiting: string | null;
   /** Runs `call`; without the Drive's access, asks Google first and runs it again. */
   withDrive<T>(call: () => Promise<T>): Promise<T>;
+  /** Google's account chooser: the account picked keeps the backups from then on. */
+  switchAccount(): Promise<void>;
   openAgain(): void;
   cancel(): void;
 }
@@ -61,28 +64,31 @@ export function useDriveAccess(): DriveAccess {
     };
   }, [api]);
 
-  const connect = useCallback(async () => {
-    // Two calls that need Google wait for the same page.
-    if (pending.current) return pending.current.done;
-    // Ready before Google's page opens, so a quick answer is not missed.
-    let wait: Omit<Waiting, "done"> = { resolve: () => {}, reject: () => {} };
-    const done = new Promise<void>((resolve, reject) => {
-      wait = { resolve, reject };
-    });
-    pending.current = { ...wait, done };
-    // Whoever waits hears the end; nobody waiting is no failure.
-    done.catch(() => {});
-    try {
-      const { url } = await api.call("drive.connect");
-      setWaiting(url);
-      await host.openUrl(url).catch(() => null);
-    } catch (failure) {
-      pending.current = null;
-      setWaiting(null);
-      wait.reject(failure);
-    }
-    await done;
-  }, [api, host]);
+  const connect = useCallback(
+    async (choose = false) => {
+      // Two calls that need Google wait for the same page.
+      if (pending.current) return pending.current.done;
+      // Ready before Google's page opens, so a quick answer is not missed.
+      let wait: Omit<Waiting, "done"> = { resolve: () => {}, reject: () => {} };
+      const done = new Promise<void>((resolve, reject) => {
+        wait = { resolve, reject };
+      });
+      pending.current = { ...wait, done };
+      // Whoever waits hears the end; nobody waiting is no failure.
+      done.catch(() => {});
+      try {
+        const { url } = await api.call("drive.connect", choose ? { choose } : {});
+        setWaiting(url);
+        await host.openUrl(url).catch(() => null);
+      } catch (failure) {
+        pending.current = null;
+        setWaiting(null);
+        wait.reject(failure);
+      }
+      await done;
+    },
+    [api, host],
+  );
 
   const withDrive = useCallback(
     async <T>(call: () => Promise<T>): Promise<T> => {
@@ -97,6 +103,8 @@ export function useDriveAccess(): DriveAccess {
     [connect],
   );
 
+  const switchAccount = useCallback(() => connect(true), [connect]);
+
   const cancel = useCallback(() => {
     const wait = pending.current;
     pending.current = null;
@@ -108,5 +116,5 @@ export function useDriveAccess(): DriveAccess {
     if (waiting) void host.openUrl(waiting).catch(() => null);
   }, [host, waiting]);
 
-  return { waiting, withDrive, openAgain, cancel };
+  return { waiting, withDrive, switchAccount, openAgain, cancel };
 }

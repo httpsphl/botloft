@@ -281,7 +281,7 @@ impl Mobile {
             .remove(&credentials.url, &credentials.device, phone)
             .unwrap_or(false);
         let _ = server.remove_device(&credentials.token, phone).await;
-        self.lock().online.remove(phone);
+        self.phone_gone(phone);
         self.wake();
         self.changed(daemon);
         Ok(removed)
@@ -294,7 +294,7 @@ impl Mobile {
                 .phones
                 .remove(&credentials.url, &credentials.device, phone);
         }
-        self.lock().online.remove(phone);
+        self.phone_gone(phone);
         self.wake();
         self.changed(daemon);
     }

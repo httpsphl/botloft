@@ -9,6 +9,7 @@ import { modelName } from "../../lib/models";
 import type { Bot, BotEffort } from "../../lib/protocol.gen";
 import { useApi, useApp } from "../../store/context";
 import { usePresence } from "../../ui/presence";
+import { revealAbove } from "../../ui/reveal";
 import { POPOVER } from "../../ui/surface";
 import { attempt } from "../../ui/toast";
 import { useDismiss } from "../../ui/useDismiss";
@@ -21,10 +22,25 @@ const EDGE: Record<number, string> = { 0: "-4px", [LAST]: "calc(-100% + 4px)" };
 /** How long the slider rests on a stop before the bot is told. */
 const SETTLE_MS = 400;
 
+/**
+ * Where the menu opens: "end" over the chat's row, from its right edge, where
+ * the picker sits; "start" over the nearest positioned box around the
+ * picker, from its left edge, for a picker that sits on that box's left.
+ */
+export type OpensFrom = "end" | "start";
+
 const isLevel = (value: string | null): value is Level =>
   value !== null && (LEVELS as readonly string[]).includes(value);
 
-export function EffortPicker({ bot, onLater }: { bot: Bot; onLater(text: string): void }) {
+export function EffortPicker({
+  bot,
+  onLater,
+  opensFrom = "end",
+}: {
+  bot: Bot;
+  onLater(text: string): void;
+  opensFrom?: OpensFrom;
+}) {
   const api = useApi();
   const putBot = useApp((state) => state.putBot);
   const m = useT().chat.effort;
@@ -33,6 +49,7 @@ export function EffortPicker({ bot, onLater }: { bot: Bot; onLater(text: string)
   /** Where the owner left the slider, until the bot has it. */
   const [draft, setDraft] = useState<Level | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   /** The level the bot's model uses by itself, once Claude Code said it. */
@@ -77,6 +94,12 @@ export function EffortPicker({ bot, onLater }: { bot: Bot; onLater(text: string)
     setOpen(false);
   }, [flush]);
   useDismiss(open, root, close);
+  // Away from the chat's row the menu can open inside a scrolling box.
+  useEffect(() => {
+    if (open && opensFrom === "start" && menu.current) {
+      revealAbove(menu.current);
+    }
+  }, [open, opensFrom]);
 
   const slide = (index: number) => {
     const level = LEVELS[index];
@@ -96,11 +119,14 @@ export function EffortPicker({ bot, onLater }: { bot: Bot; onLater(text: string)
     <div ref={root} className="shrink-0">
       {pop.shown && (
         <div
+          ref={menu}
           data-leaving={pop.leaving || undefined}
           inert={pop.leaving || undefined}
           role="dialog"
           aria-label={m.title}
-          className={`absolute right-2.5 bottom-full mb-2 w-[22rem] max-w-[calc(100%-1.25rem)] origin-bottom-right ${POPOVER} px-3.5 pt-3 pb-3`}
+          className={`absolute bottom-full mb-2 w-[22rem] max-w-[calc(100%-1.25rem)] ${
+            opensFrom === "end" ? "right-2.5 origin-bottom-right" : "left-2.5 origin-bottom-left"
+          } ${POPOVER} px-3.5 pt-3 pb-3`}
         >
           <p className="font-medium text-muted text-xs">{m.title}</p>
           {unavailable ? (

@@ -1,0 +1,193 @@
+//! What the phone sends the computer, sealed (spec 28.3); the answers are
+//! in `mobile.rs`.
+
+use serde::{Deserialize, Serialize};
+
+use crate::ids::{
+    ApprovalId, BotId, ChatItemId, ConversationId, PostId, QuestionId, RoutineId, TrackerId,
+};
+use crate::protocol::{PhoneFile, PhoneFileRef, PhoneTrackerAct, PostAct};
+
+/// What the phone sends the computer, sealed (spec 28.3).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "t", rename_all_fields = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum FromPhone {
+    /// Asks for the `snapshot`.
+    /// What the page can use and whether its PIN is on (spec 28.3), sent
+    /// before `sync` whenever the phone connects, the computer comes back
+    /// or the PIN changes. A cap the computer does not know is ignored.
+    #[serde(rename = "hello")]
+    Hello { caps: Vec<String>, pin: bool },
+    #[serde(rename = "sync")]
+    Sync,
+    #[serde(rename = "approval.answer")]
+    ApprovalAnswer {
+        approval_id: ApprovalId,
+        allow: bool,
+        #[serde(default)]
+        #[cfg_attr(test, ts(optional))]
+        note: Option<String>,
+    },
+    #[serde(rename = "question.answer")]
+    QuestionAnswer {
+        question_id: QuestionId,
+        answer: String,
+    },
+    #[serde(rename = "question.dismiss")]
+    QuestionDismiss { question_id: QuestionId },
+    /// The name chosen in the main assistant's welcome (spec 49.2).
+    #[serde(rename = "assistants.meet")]
+    Meet {
+        bot_id: BotId,
+        name: String,
+        #[serde(default)]
+        #[cfg_attr(test, ts(optional))]
+        language: Option<String>,
+    },
+    /// Asks for the list of conversations (spec 28.12).
+    #[serde(rename = "chats")]
+    Chats,
+    /// A page of a conversation: the newest, or those before `before`.
+    #[serde(rename = "history")]
+    History {
+        req: u32,
+        bot_id: BotId,
+        #[serde(default)]
+        #[cfg_attr(test, ts(optional))]
+        before: Option<ChatItemId>,
+        /// The conversation (spec 40); the main one when there is none.
+        /// For a computer with `conversations`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        conversation_id: Option<ConversationId>,
+    },
+    /// The owner writes to a bot, maybe with files (spec 28.14).
+    #[serde(rename = "send")]
+    Send {
+        client_id: String,
+        bot_id: BotId,
+        text: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        files: Option<Vec<PhoneFile>>,
+        /// A reply of the bot, or a message it got, that this answers
+        /// (9.3); for a computer with `reactions`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        reply_to: Option<ChatItemId>,
+        /// The conversation (spec 40); the main one when there is none.
+        /// For a computer with `conversations`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        conversation_id: Option<ConversationId>,
+    },
+    /// Which conversation is open, if any.
+    #[serde(rename = "watch")]
+    Watch {
+        #[serde(default)]
+        #[cfg_attr(test, ts(optional))]
+        bot_id: Option<BotId>,
+        /// The conversation (spec 40); the main one when there is none.
+        /// For a computer with `conversations`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        conversation_id: Option<ConversationId>,
+    },
+    /// Asks for the Home (28.15); the day starts at `since`, the phone's
+    /// midnight.
+    #[serde(rename = "home")]
+    Home { since: i64 },
+    /// Runs one of the owner's shortcuts.
+    #[serde(rename = "routine.run")]
+    RoutineRun {
+        client_id: String,
+        routine_id: RoutineId,
+    },
+    /// Asks for what an agent follows (spec 49.6).
+    #[serde(rename = "main.trackers")]
+    Trackers { bot_id: BotId },
+    /// Asks for the newest of what a followed thing's checks found.
+    #[serde(rename = "main.updates")]
+    TrackerUpdates { tracker_id: TrackerId },
+    /// Checks now, pauses, resumes, or marks a followed thing as seen.
+    #[serde(rename = "main.tracker")]
+    TrackerAct {
+        client_id: String,
+        tracker_id: TrackerId,
+        action: PhoneTrackerAct,
+    },
+    /// Asks for a page of an agent's news: the newest, or those before
+    /// `before`.
+    #[serde(rename = "main.posts")]
+    Posts {
+        bot_id: BotId,
+        #[serde(default)]
+        #[cfg_attr(test, ts(optional))]
+        before: Option<PostId>,
+    },
+    /// Likes, unlikes or takes a news item off the list.
+    #[serde(rename = "main.post")]
+    PostAct {
+        client_id: String,
+        post_id: PostId,
+        action: PostAct,
+    },
+    /// Marks every news item of the agent as read.
+    #[serde(rename = "main.read")]
+    PostsRead { bot_id: BotId },
+    /// Asks for a tool call's input and what it returned (spec 28.12).
+    #[serde(rename = "tool.detail")]
+    ToolDetail { req: u32, item_id: ChatItemId },
+    /// Stops what the agent is doing in a conversation (spec 9.2).
+    #[serde(rename = "stop")]
+    Stop {
+        client_id: String,
+        bot_id: BotId,
+        /// The conversation (spec 40); the main one when there is none.
+        /// For a computer with `conversations`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        conversation_id: Option<ConversationId>,
+    },
+    /// The agent's open conversations (spec 40), for a computer with
+    /// `conversations`.
+    #[serde(rename = "conversations")]
+    Conversations { req: u32, bot_id: BotId },
+    /// A new conversation of the agent, asleep until its first message
+    /// (40.1); `chat.acted` answers with its id.
+    #[serde(rename = "conversation.new")]
+    ConversationNew { client_id: String, bot_id: BotId },
+    /// The owner's title for a conversation that is not the main one.
+    #[serde(rename = "conversation.rename")]
+    ConversationRename {
+        client_id: String,
+        conversation_id: ConversationId,
+        title: String,
+    },
+    /// Archives a conversation that is not the main one (40.3).
+    #[serde(rename = "conversation.archive")]
+    ConversationArchive {
+        client_id: String,
+        conversation_id: ConversationId,
+    },
+    /// Asks for a file of a conversation (spec 28.14): its small picture
+    /// (`thumb`), or the file itself.
+    #[serde(rename = "file.get")]
+    FileGet {
+        req: u32,
+        file: PhoneFileRef,
+        #[serde(default)]
+        #[cfg_attr(test, ts(optional))]
+        thumb: Option<bool>,
+    },
+    /// Puts the owner's reaction on a reply of the bot (8.9), or takes it
+    /// off with `null`; answered with `chat.acted`.
+    #[serde(rename = "react")]
+    React {
+        client_id: String,
+        bot_id: BotId,
+        item_id: ChatItemId,
+        emoji: Option<String>,
+    },
+}

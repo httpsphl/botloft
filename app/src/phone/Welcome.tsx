@@ -3,7 +3,7 @@
 
 import { WelcomeBody } from "../features/assistants/WelcomeBody";
 import type { PhoneItem } from "../lib/protocol.gen";
-import type { PhoneApi, PhoneState } from "./client";
+import type { PhoneApi, PhoneState } from "./phoneApi";
 
 type Notice = Extract<PhoneItem, { kind: "notice" }>;
 

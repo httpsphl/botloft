@@ -5,10 +5,10 @@
 import { useEffect, useState } from "react";
 import { useT } from "../i18n";
 import { ChatView, type Draft } from "./ChatView";
-import type { PhoneApi, PhoneState } from "./client";
 import { FollowingPanel } from "./FollowingPanel";
 import { IdeasPanel } from "./IdeasPanel";
 import { NewsPanel } from "./NewsPanel";
+import type { PhoneApi, PhoneState } from "./phoneApi";
 
 export type MainTab = "chat" | "news" | "following" | "ideas";
 
@@ -98,7 +98,7 @@ export function MainScreen({
               role="tab"
               aria-selected={tab === id}
               onClick={() => setTab(id)}
-              className={`inline-flex h-10 flex-none items-center rounded-full px-4 font-medium text-sm transition-colors ${tab === id ? "bg-ink text-canvas" : "bg-bubble text-ink-soft"}`}
+              className={`inline-flex h-11 flex-none items-center rounded-full px-4 font-medium text-sm transition-colors ${tab === id ? "bg-ink text-canvas" : "bg-bubble text-ink-soft"}`}
             >
               {label}
             </button>

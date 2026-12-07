@@ -85,9 +85,9 @@ export default defineConfig(({ mode }) => ({
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],
     // The mascot test reads its moods, flame and moment frames as text, and
-    // the messages test the color tokens; other CSS stays empty.
+    // the token and messages tests the color tokens; other CSS stays empty.
     css: {
-      include: [/mascot(-(flame|cheer|wake|sleep|glance))?\.css/, /src\/index\.css/],
+      include: [/mascot(-(flame|cheer|wake|sleep|glance))?\.css/, /src\/tokens\.css/],
     },
   },
 }));

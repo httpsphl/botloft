@@ -37,6 +37,7 @@ async fn history(phone: &mut Phone, bot: &Value, req: u32) -> (Vec<PhoneItem>, b
             req,
             bot_id: bot_id(bot),
             before: None,
+            conversation_id: None,
         })
         .await;
     let mut all = Vec::new();
@@ -77,6 +78,8 @@ async fn send(phone: &mut Phone, bot: &Value, id: &str, text: &str) -> (bool, Op
             bot_id: bot_id(bot),
             text: text.into(),
             files: None,
+            reply_to: None,
+            conversation_id: None,
         })
         .await;
     loop {
@@ -229,6 +232,7 @@ async fn the_open_conversation_follows_the_reply_and_the_list_hears_of_it() {
     phone
         .send(&FromPhone::Watch {
             bot_id: Some(id.clone()),
+            conversation_id: None,
         })
         .await;
     assert!(matches!(
@@ -281,7 +285,12 @@ async fn the_open_conversation_follows_the_reply_and_the_list_hears_of_it() {
     assert!(line.is_some_and(|line| line.last_reply_at.is_some() || line.last.is_some()));
 
     // Closed, the conversation stays quiet; the list still hears of replies.
-    phone.send(&FromPhone::Watch { bot_id: None }).await;
+    phone
+        .send(&FromPhone::Watch {
+            bot_id: None,
+            conversation_id: None,
+        })
+        .await;
     // What was still on its way from the first turn is read and dropped.
     t.until_state(&bot, BotState::Idle).await;
     chats(&mut phone).await;

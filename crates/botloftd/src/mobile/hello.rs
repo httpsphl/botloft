@@ -1,0 +1,104 @@
+//! The handshake (spec 28.3): each connected phone says what its page can
+//! use and whether its PIN is on, and hears this computer's version and what
+//! it can do. What a phone said lives in memory only, and goes when the
+//! phone does: a phone that comes back says it again.
+
+use botloft_core::protocol::{PhoneItem, ToPhone};
+
+use super::items::{self, Understands};
+use super::{Mobile, State};
+use crate::state::Daemon;
+
+/// The files of a conversation: `file.get`, and the items that carry them
+/// (28.14).
+pub(crate) const FILES: &str = "files";
+/// A tool call's input and output on request: `tool.detail` (28.12).
+pub(crate) const TOOLS: &str = "tools";
+/// The agent's list of steps: the `turn` item and `todos` (45.2).
+pub(crate) const TODOS: &str = "todos";
+/// Stopping the agent: `stop` (9.2).
+pub(crate) const STOP: &str = "stop";
+/// Reactions and replies (8.9, 9.3): `react`, `reaction`, the reply's
+/// `reaction`, the owner's `replyTo` and `send.replyTo`.
+pub(crate) const REACTIONS: &str = "reactions";
+/// Conversations by subject (40): `conversations`, `conversation` and
+/// `conversation.*`, and `conversationId` on what names a conversation.
+pub(crate) const CONVERSATIONS: &str = "conversations";
+
+/// What this computer can do for a phone beyond the first version (28.3).
+/// Each slice that sends the phone something new adds its name here.
+pub(crate) const CAPS: &[&str] = &[FILES, TOOLS, TODOS, STOP, REACTIONS, CONVERSATIONS];
+
+/// What one phone said in its `hello`.
+#[derive(Debug, Clone, Default)]
+pub(super) struct Hello {
+    /// Of what the phone named, what this computer knows.
+    caps: Vec<&'static str>,
+    pin: bool,
+}
+
+impl Mobile {
+    /// A phone said hello: keep what it said and answer with what this
+    /// computer is.
+    pub(super) fn hello(&self, daemon: &Daemon, phone: &str, caps: &[String], pin: bool) {
+        let known: Vec<&'static str> = CAPS
+            .iter()
+            .copied()
+            .filter(|cap| caps.iter().any(|said| said == cap))
+            .collect();
+        let pin_changed = {
+            let mut state = self.lock();
+            let before = state.hellos.get(phone).map(|hello| hello.pin);
+            state
+                .hellos
+                .insert(phone.to_owned(), Hello { caps: known, pin });
+            before != Some(pin)
+        };
+        self.send_to(
+            daemon,
+            phone,
+            &ToPhone::Hello {
+                version: env!("CARGO_PKG_VERSION").to_owned(),
+                caps: CAPS.iter().map(|cap| (*cap).to_owned()).collect(),
+            },
+        );
+        if pin_changed {
+            self.changed(daemon);
+        }
+    }
+
+    /// A phone was taken off: it is no longer on, and what it said goes.
+    pub(super) fn phone_gone(&self, phone: &str) {
+        let mut state = self.lock();
+        state.online.remove(phone);
+        state.hellos.remove(phone);
+    }
+
+    /// Whether `phone` said its page understands `cap`. A phone that said
+    /// nothing (an old page) understands none, and is never sent anything
+    /// of a kind it did not ask for.
+    pub(crate) fn can(&self, phone: &str, cap: &str) -> bool {
+        self.lock()
+            .hellos
+            .get(phone)
+            .is_some_and(|hello| hello.caps.contains(&cap))
+    }
+
+    /// What `phone`'s page understands of the conversations' items.
+    pub(super) fn understands(&self, phone: &str) -> Understands {
+        Understands {
+            files: self.can(phone, FILES),
+            todos: self.can(phone, TODOS),
+        }
+    }
+
+    /// `item` as `phone` can show it; `None` for an item it cannot show.
+    pub(super) fn understood(&self, phone: &str, item: PhoneItem) -> Option<PhoneItem> {
+        items::for_phone(item, self.understands(phone))
+    }
+}
+
+/// Whether `phone` said its PIN is on.
+pub(super) fn pin_on(state: &State, phone: &str) -> bool {
+    state.hellos.get(phone).is_some_and(|hello| hello.pin)
+}

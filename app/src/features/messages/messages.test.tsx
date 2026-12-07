@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import tokens from "../../index.css?raw";
 import { FakeBotloft } from "../../lib/fake";
 import { crewOpened, openTab, renderApp } from "../../test/app";
+import tokens from "../../tokens.css?raw";
 
 afterEach(cleanup);
 
@@ -210,7 +210,7 @@ describe("tasks", () => {
   });
 });
 
-/** The color tokens of one theme in index.css, by name. */
+/** The color tokens of one theme in tokens.css, by name. */
 function theme(selector: string): Record<string, string> {
   const block = tokens.slice(tokens.indexOf(`${selector} {`)).split("}")[0] ?? "";
   return Object.fromEntries(

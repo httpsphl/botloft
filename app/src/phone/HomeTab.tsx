@@ -8,10 +8,11 @@ import { useT } from "../i18n";
 import { duration } from "../lib/format";
 import type { ChatLine, DayActivity, PhoneShortcut } from "../lib/protocol.gen";
 import { ApprovalView } from "./ApprovalView";
-import type { PhoneApi, PhoneState } from "./client";
 import { FailedRuns } from "./FailedRuns";
 import { BotDot } from "./parts";
+import type { PhoneApi, PhoneState } from "./phoneApi";
 import { QuestionView } from "./QuestionView";
+import { Skeleton } from "./shell/Skeleton";
 
 const busy = (line: ChatLine) => line.state === "busy" || line.state === "launching";
 
@@ -116,17 +117,14 @@ function Part({ id, title, children }: { id: string; title: string; children: Re
 
 function Nothing({ state }: { state: PhoneState }) {
   const t = useT().phone.inbox;
+  if (!state.loaded && state.computer !== "offline") {
+    return <Skeleton label={t.loading} shape="cards" count={2} />;
+  }
   return (
     <div className="flex flex-col items-center gap-2 py-8 text-center">
       <Smartphone aria-hidden size={28} className="text-muted" />
-      {state.loaded || state.computer === "offline" ? (
-        <>
-          <p className="font-medium text-base">{t.empty}</p>
-          <p className="text-muted text-sm">{t.emptyBody}</p>
-        </>
-      ) : (
-        <p className="text-muted text-sm">{t.loading}</p>
-      )}
+      <p className="font-medium text-base">{t.empty}</p>
+      <p className="text-muted text-sm">{t.emptyBody}</p>
     </div>
   );
 }

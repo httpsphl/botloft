@@ -72,7 +72,7 @@ describe("the locked page", () => {
 });
 
 describe("the PIN on this phone's page", () => {
-  const openSettings = () => fireEvent.click(screen.getByRole("button", { name: "This phone" }));
+  const openSettings = () => fireEvent.click(screen.getByRole("tab", { name: "More" }));
   const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
 
   test("says why it is worth having and turns on with the same PIN twice", async () => {
@@ -134,12 +134,18 @@ describe("the PIN on this phone's page", () => {
   });
 });
 
-describe("the notice on the inbox", () => {
+describe("the notice on the Home", () => {
   const nudge = "Protect this phone with a PIN?";
+  /** Notices already on: the PIN is the next suggestion. */
+  const withNotices = () => {
+    const phone = new FakePhone();
+    phone.notices = "on";
+    return phone;
+  };
 
   test("gives the reason, and does not come back after not now", async () => {
     const lock = new FakeLock();
-    const first = render(<PhoneApp api={new FakePhone()} lock={lock} />);
+    const first = render(<PhoneApp api={withNotices()} lock={lock} />);
     expect(await screen.findByText(nudge)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Not now" }));
     await waitFor(() => expect(screen.queryByText(nudge)).toBeNull());
@@ -147,13 +153,13 @@ describe("the notice on the inbox", () => {
     first.unmount();
 
     // Opened again, it stays quiet.
-    render(<PhoneApp api={new FakePhone()} lock={lock} />);
+    render(<PhoneApp api={withNotices()} lock={lock} />);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.queryByText(nudge)).toBeNull();
   });
 
   test("yes takes the owner to the PIN", async () => {
-    render(<PhoneApp api={new FakePhone()} lock={new FakeLock()} />);
+    render(<PhoneApp api={withNotices()} lock={new FakeLock()} />);
     fireEvent.click(await screen.findByRole("button", { name: "Protect with a PIN" }));
     expect(await screen.findByText("The PIN is off.")).toBeTruthy();
   });
@@ -161,11 +167,11 @@ describe("the notice on the inbox", () => {
   test("is not there when the PIN is on, or when the page has no lock to offer", async () => {
     const on = new FakeLock();
     on.state_ = "on";
-    render(<PhoneApp api={new FakePhone()} lock={on} />);
+    render(<PhoneApp api={withNotices()} lock={on} />);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.queryByText(nudge)).toBeNull();
     cleanup();
-    render(<PhoneApp api={new FakePhone()} />);
+    render(<PhoneApp api={withNotices()} />);
     expect(screen.queryByText(nudge)).toBeNull();
   });
 });

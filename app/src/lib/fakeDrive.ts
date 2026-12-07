@@ -1,11 +1,11 @@
 // The fake daemon's full backups in the owner's Google Drive (spec 47.11),
-// all in memory. They need an account that signs in with Google
-// (`setFakeGoogleAccount`). `fakeDriveNeedsGoogle` plays Botloft holding no
-// Drive access: every call answers `needs_google` until `drive.connect` was
-// called and `finishFakeDrive` played the owner saying yes on Google's page.
+// all in memory. `fakeDriveNeedsGoogle` plays Botloft holding no Drive
+// access: every call answers `needs_google` until `drive.connect` was called
+// and `finishFakeDrive` played the owner picking a Google account and saying
+// yes on Google's page; that account keeps the backups from then on.
 
 import type { FakeBotloft, Handlers } from "./fake";
-import { fakeSignedIn } from "./fakeCloud";
+import { fakeSignedIn, setFakeDriveAccount } from "./fakeCloud";
 import { type DriveBackup, RpcErrorCode } from "./protocol.gen";
 import { RpcError } from "./rpc";
 
@@ -46,12 +46,19 @@ export function fakeDriveNeedsGoogle(fake: FakeBotloft, needs = true): void {
   stateOf(fake).needsGoogle = needs;
 }
 
-/** The owner finishes on Google's page: yes, or no for `reason`. */
-export function finishFakeDrive(fake: FakeBotloft, { ok = true, reason = "" } = {}): void {
+/** The owner finishes on Google's page: yes with the Google `account`, or no
+ * for `reason`. */
+export function finishFakeDrive(
+  fake: FakeBotloft,
+  { ok = true, reason = "", account = "ana@exemplo.com" } = {},
+): void {
   const state = stateOf(fake);
   if (!state.connecting) return;
   state.connecting = false;
-  if (ok) state.needsGoogle = false;
+  if (ok) {
+    state.needsGoogle = false;
+    setFakeDriveAccount(fake, account);
+  }
   fake.emit({ name: "drive.connected", params: ok ? { ok } : { ok, reason } });
 }
 

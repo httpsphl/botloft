@@ -34,6 +34,8 @@ interface CloudState {
   withGoogle: boolean;
   /** The owner's Drive keeps the key, as the last Google sign-in here saw it. */
   keyInDrive: boolean | null;
+  /** The Google account whose Drive keeps the full backups (spec 47.11). */
+  driveAccount: string | null;
   /** This computer has the account's key (spec 47.2). */
   key: "ready" | "missing";
   /** The account keeps the key sealed with a recovery code. */
@@ -54,6 +56,7 @@ function stateOf(fake: FakeBotloft): CloudState {
       google: false,
       withGoogle: false,
       keyInDrive: null,
+      driveAccount: null,
       key: "ready",
       recovery: false,
       copies: [],
@@ -103,7 +106,15 @@ export function signOutFakeCloud(fake: FakeBotloft): void {
 
 /** The account signs in with Google (spec 47.3), or with e-mail links only. */
 export function setFakeGoogleAccount(fake: FakeBotloft, withGoogle: boolean): void {
-  stateOf(fake).withGoogle = withGoogle;
+  const state = stateOf(fake);
+  state.withGoogle = withGoogle;
+  // Signed in with Google: its own Drive keeps the backups, as in the daemon.
+  state.driveAccount = withGoogle ? state.email : null;
+}
+
+/** The Google account picked on Google's page for the full backups. */
+export function setFakeDriveAccount(fake: FakeBotloft, email: string | null): void {
+  stateOf(fake).driveAccount = email;
 }
 
 /** This computer has the account's key, or the account has one it lacks. */
@@ -139,6 +150,7 @@ export function finishFakeGoogle(
   if (!state.google) return;
   state.withGoogle = true;
   state.keyInDrive = drive;
+  if (drive && !state.driveAccount) state.driveAccount = email;
   signIn(fake, state, email);
 }
 
@@ -176,6 +188,7 @@ export function cloudHandlers(fake: FakeBotloft): Pick<Handlers, CloudMethods> {
         status.recovery = state.recovery;
         status.withGoogle = state.withGoogle;
         if (state.keyInDrive !== null) status.keyInDrive = state.keyInDrive;
+        if (state.driveAccount) status.driveAccount = state.driveAccount;
         const profile = fakeProfile(fake);
         if (profile.name) status.name = profile.name;
         if (profile.photoAt !== null) status.photoAt = profile.photoAt;
@@ -191,6 +204,7 @@ export function cloudHandlers(fake: FakeBotloft): Pick<Handlers, CloudMethods> {
       };
       if (state.signedIn && state.email) {
         status.email = state.email;
+        if (state.driveAccount) status.driveAccount = state.driveAccount;
         const profile = fakeProfile(fake);
         if (profile.name) status.name = profile.name;
         if (profile.photoAt !== null) status.photoAt = profile.photoAt;
@@ -221,6 +235,7 @@ export function cloudHandlers(fake: FakeBotloft): Pick<Handlers, CloudMethods> {
       state.pending = null;
       state.google = false;
       state.withGoogle = false;
+      state.driveAccount = null;
       fake.emit({ name: "cloud.signed_out", params: null });
       return null;
     },

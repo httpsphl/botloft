@@ -276,6 +276,11 @@ impl Phone {
         }
     }
 
+    /// The phone drops its connection, as a page that closes does.
+    pub fn hang_up(&mut self) {
+        self.socket = None;
+    }
+
     /// The server closes the socket (the phone was cut off).
     pub async fn closed(&mut self) {
         let socket = self.socket.as_mut().expect("connected");

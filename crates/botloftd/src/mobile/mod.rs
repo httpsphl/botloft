@@ -2,18 +2,27 @@
 //! approvals and questions to it. Nothing opens until a phone is connected
 //! or being connected, and nothing of what passes goes in the log.
 
+mod answers;
 mod bridge;
 pub(crate) mod cards;
 mod chats;
+mod convos;
 pub mod files;
+mod files_down;
+mod follow;
+mod hello;
 mod home;
+mod items;
 pub(crate) mod kdf;
 mod main;
 mod pair;
 mod phones;
+mod reacts;
 mod relay;
 pub mod seal;
 mod talk;
+mod thumb;
+mod turns;
 #[cfg(test)]
 mod vectors;
 
@@ -76,6 +85,8 @@ pub(crate) struct Joined {
 struct State {
     relay: Option<MobileRelay>,
     online: HashSet<String>,
+    /// What each connected phone said in its `hello` (28.3).
+    hellos: HashMap<String, hello::Hello>,
     pairing: Option<Pairing>,
     /// When each phone answered lately, for the limit.
     answers: HashMap<String, VecDeque<i64>>,
@@ -163,6 +174,7 @@ impl Mobile {
             .into_iter()
             .map(|phone| MobilePhone {
                 online: state.online.contains(&phone.id),
+                pin: hello::pin_on(&state, &phone.id),
                 id: phone.id,
                 name: phone.name,
                 paired_at: phone.paired_at,
@@ -203,6 +215,7 @@ impl Mobile {
             if relay != MobileRelay::Connected {
                 state.live = None;
                 state.online.clear();
+                state.hellos.clear();
             }
             changed
         };
@@ -227,7 +240,9 @@ impl Mobile {
     }
 
     pub(crate) fn set_online(&self, online: HashSet<String>) {
-        self.lock().online = online;
+        let mut state = self.lock();
+        state.hellos.retain(|phone, _| online.contains(phone));
+        state.online = online;
     }
 
     /// A phone came or went. False if it is not one of ours.
@@ -241,6 +256,7 @@ impl Mobile {
                 state.online.insert(device.to_owned());
             } else {
                 state.online.remove(device);
+                state.hellos.remove(device);
             }
         }
         if !online {
@@ -308,6 +324,7 @@ impl Mobile {
             let mut state = self.lock();
             state.pairing = None;
             state.online.clear();
+            state.hellos.clear();
             state.answers.clear();
         }
         self.leave_all();

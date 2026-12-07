@@ -8,8 +8,9 @@ import { postIcon } from "../features/news/icons";
 import { useT } from "../i18n";
 import { fromNow } from "../lib/format";
 import type { Post } from "../lib/protocol.gen";
-import type { PhoneApi, PhoneState } from "./client";
 import { PhoneButton, PhoneMarkdown } from "./parts";
+import type { PhoneApi, PhoneState } from "./phoneApi";
+import { Skeleton } from "./shell/Skeleton";
 
 interface Props {
   api: PhoneApi;
@@ -40,7 +41,7 @@ export function NewsPanel({ api, state, name, send, talkAbout, seeTracker }: Pro
   }, [api, key]);
 
   if (!state.postsLoaded) {
-    return <p className="py-8 text-center text-muted text-sm">{w.page.loading}</p>;
+    return <Skeleton label={w.page.loading} shape="cards" count={2} />;
   }
   return (
     <section aria-label={w.page.listLabel} className="flex flex-col gap-3 pb-6">
@@ -123,7 +124,7 @@ function Item({
           aria-label={w.item.dismiss}
           disabled={busy}
           onClick={() => void api.actOnPost(post.id, "dismiss")}
-          className="inline-flex h-10 w-10 flex-none items-center justify-center rounded-xl text-ink-soft disabled:opacity-45"
+          className="inline-flex h-11 w-11 flex-none items-center justify-center rounded-xl text-ink-soft disabled:opacity-45"
         >
           <X aria-hidden size={18} />
         </button>

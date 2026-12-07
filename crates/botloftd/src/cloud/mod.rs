@@ -5,6 +5,7 @@
 pub(crate) mod approve;
 mod approve_seal;
 mod client;
+mod client_files;
 mod client_keys;
 mod client_requests;
 mod creds;
@@ -137,15 +138,6 @@ impl CloudError {
         }
     }
 
-    /// Google's page came back with a Google account that is not the
-    /// Botloft account's.
-    pub(crate) fn other_google_account() -> Self {
-        Self {
-            reason: "other_google_account",
-            message: "that Google account is not the one of your Botloft account".to_owned(),
-        }
-    }
-
     /// The owner's Drive has no room left.
     pub(crate) fn drive_full() -> Self {
         Self {
@@ -195,7 +187,7 @@ impl CloudError {
 
     /// The server's own `reason`; one this build does not know stays generic.
     pub(crate) fn from_server(reason: &str, message: String) -> Self {
-        const KNOWN: [&str; 22] = [
+        const KNOWN: [&str; 23] = [
             "unauthorized",
             "not_found",
             "bad_email",
@@ -218,6 +210,7 @@ impl CloudError {
             "key_exists",
             "key_changed",
             "request_expired",
+            "queue_full",
         ];
         Self {
             reason: KNOWN
@@ -277,8 +270,11 @@ impl Cloud {
         creds::load(secrets_dir).filter(|credentials| credentials.url == self.settings.url)
     }
 
+    /// Signed out: the sign-in kept here goes, and the Drive's access too
+    /// (47.11), so the next account never uses the last one's Drive.
     pub fn forget(&self, secrets_dir: &Path) {
         creds::remove(secrets_dir);
+        self.drop_drive();
     }
 
     /// Held while a copy is made and sent.

@@ -1,11 +1,17 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { ApprovalCard, ChatLine, PhoneItem } from "../lib/protocol.gen";
 import { FakePhone } from "./fake";
 import { PhoneApp } from "./PhoneApp";
-import type { SeenStore } from "./talk";
+import type { SeenStore } from "./seen";
 
 afterEach(cleanup);
+// Each test starts on a history of its own: a chat the test before left
+// open takes its step back a moment after it is gone.
+beforeEach(async () => {
+  await new Promise((done) => setTimeout(done, 20));
+  history.replaceState(null, "");
+});
 
 const line = (change: Partial<ChatLine> = {}): ChatLine => ({
   botId: "bot_1",
@@ -402,7 +408,7 @@ describe("finding the way around", () => {
   test("the phone's back gesture closes the chat instead of leaving the app", async () => {
     const phone = withList(line());
     await openChat(phone, []);
-    expect(history.state).toMatchObject({ botloft: true });
+    expect(history.state).toMatchObject({ botloft: 1 });
     act(() => {
       window.dispatchEvent(new PopStateEvent("popstate"));
     });

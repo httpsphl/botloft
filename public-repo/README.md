@@ -324,6 +324,8 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
   with your phone's camera: Botloft opens there as a web page you can add to the Home Screen.
 - **From anywhere.** Approve requests, answer questions, chat with your agents, send them photos and
   files and run your shortcuts, with a notice when one needs you.
+- **Like an app.** Tabs, screens that slide in and sheets from below; the files your agents made,
+  the steps of what they are doing with Stop, and their conversations by subject.
 - **Sealed end to end.** What passes between the phone and your computer goes through the server,
   which cannot read it. Anyone holding the phone unlocked can do the same, so you can lock the page
   with a PIN. Checked on Android, not yet on iPhone.
@@ -335,9 +337,9 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
 
 - **A sealed backup file**, saved wherever you want.
 - **A full backup in your Google Drive.** Agents, chats, files and memory, sealed on your computer
-  and kept in a hidden folder of your own Drive; the 3 newest stay. Restore one on any computer,
-  a Mac backup on Windows included. Works with an e-mail account too, through the Google account
-  with the same address.
+  and kept in a hidden folder of the Drive you choose; the 3 newest stay. Restore one on any
+  computer, a Mac backup on Windows included. Any Google account can keep it, even a Gmail other
+  than the one you sign in with, and you can change it later.
 - **Your agents on any computer.** Your account keeps a light copy of your crews, the agents'
   memory and the routines, sent by itself when something changed. Sign in on a new computer and
   your agents come back. The server cannot read the copy: its key stays with you (see the
