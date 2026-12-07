@@ -1,16 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
 import type { Bot, BotFile, Crew } from "../../lib/protocol.gen";
 import { useWindowVisible } from "../../shell/visibility";
-import { routinesOf } from "../../store/app";
 import { useApp } from "../../store/context";
 import { openConversationOf } from "../../store/conversations";
 import { seenKey } from "../../store/seen";
 import { PanelClosing, PanelRestored } from "../../ui/panelMotion";
-import { type Tab, Tabs, tabId } from "../../ui/Tabs";
+import { Tabs, tabId } from "../../ui/Tabs";
 import { useStable } from "../../ui/useStable";
-import { useIsMain } from "../assistants/useMain";
 import { BrowserPanel } from "../browser/BrowserPanel";
 import { ShowBrowser } from "../browser/showBrowser";
 import { ChatView } from "../chat/ChatView";
@@ -32,15 +29,14 @@ import { useScreens } from "../screens/useScreens";
 import { Dock } from "../terminal/ComputerDock";
 import { ShowTerminal } from "../terminal/showTerminal";
 import { TerminalPanel } from "../terminal/TerminalPanel";
+import { FollowingPane } from "../trackers/FollowingPane";
 import { Details } from "./BotDetails";
 import { BotHeader } from "./BotHeader";
 import { Notices } from "./BotPanels";
 import { stateView } from "./BotStateBadge";
+import { type Pane, useBotTabs } from "./useBotTabs";
 import { useFollowBot } from "./useFollowBot";
 import { usePanel } from "./usePanel";
-
-/** Ideas only on the main assistant's page (spec 49.3). */
-type Pane = "chat" | "routines" | "ideas";
 
 /**
  * A bot's conversation and its routines, with its details in a side panel
@@ -52,8 +48,7 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
   // they come back to the bot, and one they closed stays closed (spec 15.1).
   const { side, setSide, beside, restored, closing } = usePanel(bot.id);
   const [chosen, setPane] = useState<Pane>("chat");
-  const main = useIsMain(bot.id);
-  const pane = chosen === "ideas" && !main ? "chat" : chosen;
+  const { tabs, pane } = useBotTabs(bot.id, chosen);
   const files = useBotFiles(bot, side === "files");
   // What the owner has seen: files newer than this are new to them.
   const [seenAt, setSeenAt] = useState(() => Date.now());
@@ -105,7 +100,6 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
     () => ({ files: files.files, open: openFiles }),
     [files.files, openFiles],
   );
-  const routines = useApp(useShallow((state) => routinesOf(state, bot.id)));
   // While the owner can see the chat, each new reply of the open
   // conversation is seen (spec 15.1, 40.7).
   const visible = useWindowVisible();
@@ -195,14 +189,6 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
     },
   };
   const view = stateView(bot, crew.paused, t);
-  const tabs: Tab<Pane>[] = [
-    { id: "chat", label: t.routines.chatTab },
-    {
-      id: "routines",
-      label: routines.length > 0 ? `${t.routines.tab} (${routines.length})` : t.routines.tab,
-    },
-    ...(main ? [{ id: "ideas" as const, label: t.ideas.tab }] : []),
-  ];
 
   return (
     <section aria-label={bot.name} className="flex min-h-0 flex-1 flex-col">
@@ -254,6 +240,8 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
             </ShowFile.Provider>
           ) : pane === "ideas" ? (
             <IdeasPane bot={bot} onSent={() => setPane("chat")} />
+          ) : pane === "trackers" ? (
+            <FollowingPane bot={bot} onChat={() => setPane("chat")} />
           ) : (
             <BotRoutines bot={bot} />
           )}

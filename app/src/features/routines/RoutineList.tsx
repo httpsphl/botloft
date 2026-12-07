@@ -9,6 +9,7 @@ import type { Bot, Crew } from "../../lib/protocol.gen";
 import { botsOf, routinesOf } from "../../store/app";
 import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
+import { useListedRoutines } from "../trackers/selectors";
 import { DailySummary } from "./DailySummary";
 import { NewRoutine } from "./NewRoutine";
 import { RoutineDialog } from "./RoutineDialog";
@@ -17,7 +18,7 @@ import { RoutineRow } from "./RoutineRow";
 /** A bot's routines, as a tab of its page. */
 export function BotRoutines({ bot }: { bot: Bot }) {
   const r = useT().routines;
-  const routines = useApp(useShallow((state) => routinesOf(state, bot.id)));
+  const routines = useListedRoutines(bot.id);
   const [creating, setCreating] = useState(false);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
