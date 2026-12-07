@@ -54,7 +54,7 @@ impl Mobile {
         }
     }
 
-    fn watchers(&self, daemon: &Daemon, bot: &BotId) -> Vec<String> {
+    pub(super) fn watchers(&self, daemon: &Daemon, bot: &BotId) -> Vec<String> {
         let online = self.online_phones(daemon);
         let talk = Talk::lock(&self.talk);
         online
@@ -128,14 +128,16 @@ impl Mobile {
             }
         }
         for phone in self.watchers(daemon, &item.bot_id) {
-            self.send_to(
-                daemon,
-                &phone,
-                &ToPhone::Item {
-                    bot_id: item.bot_id.clone(),
-                    item: self.understood(&phone, shown.clone()),
-                },
-            );
+            if let Some(shown) = self.understood(&phone, shown.clone()) {
+                self.send_to(
+                    daemon,
+                    &phone,
+                    &ToPhone::Item {
+                        bot_id: item.bot_id.clone(),
+                        item: shown,
+                    },
+                );
+            }
         }
     }
 

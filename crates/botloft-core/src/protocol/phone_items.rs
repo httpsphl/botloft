@@ -3,7 +3,10 @@
 use serde::{Deserialize, Serialize};
 
 use crate::ids::{ApprovalId, ChatItemId, QuestionId};
-use crate::protocol::{ApprovalStatus, NoticeCode, NoticeLevel, PhoneChatFile, QuestionStatus};
+use crate::protocol::{
+    ApprovalStatus, EditLines, NoticeCode, NoticeLevel, PhoneChatFile, QuestionStatus, TodoItem,
+    ToolStatus,
+};
 
 /// A document on the phone (spec 48.4): its kind, title and summary.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -16,7 +19,7 @@ pub struct PhoneDocument {
 }
 
 /// One thing in a conversation, as the phone shows it (spec 28.12): the
-/// text, and never the output of a tool.
+/// text, and a tool's output only when the phone asks.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(
     tag = "kind",
@@ -60,10 +63,40 @@ pub enum PhoneItem {
         #[cfg_attr(test, ts(optional))]
         document: Option<PhoneDocument>,
     },
+    /// A tool the agent used, on one line: its name and how it went, the
+    /// file an edit changed and the lines it added and removed. Its input
+    /// and what it returned come only when asked (`tool.detail`). A
+    /// computer older than that sends only the summary.
     Tool {
         id: ChatItemId,
         at: i64,
         summary: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        name: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        status: Option<ToolStatus>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        file: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        lines: Option<EditLines>,
+    },
+    /// The end of a turn the owner (or Botloft, `quiet`) stopped, or that
+    /// changed the agent's list of steps (spec 45.2), for a phone with
+    /// `todos` (28.3). Other turns that worked are not shown.
+    Turn {
+        id: ChatItemId,
+        at: i64,
+        duration_ms: u64,
+        stopped: bool,
+        #[serde(default)]
+        quiet: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        todos: Option<Vec<TodoItem>>,
     },
     /// Files the agent shared (`share_file`, spec 10), for a phone that
     /// said it can open them (28.3); any other gets the `tool` line.

@@ -74,6 +74,7 @@ mod drive;
 #[cfg(test)]
 mod export;
 mod files;
+mod from_phone;
 mod home;
 mod imports;
 mod keys;
@@ -136,6 +137,7 @@ pub use devices::*;
 pub use documents::*;
 pub use drive::*;
 pub use files::*;
+pub use from_phone::*;
 pub use home::*;
 pub use imports::*;
 pub use keys::*;

@@ -7,6 +7,7 @@ import { FakePhone } from "./fake";
 import type { Start } from "./PhoneApp";
 import { brief, chart, draft, seedFiles } from "./previewFiles";
 import { seedMain } from "./previewMain";
+import { readLine, seedTurns, turnItems } from "./previewTurns";
 
 /** The screens the preview opens at once, by `?scene=`. */
 export const SCENES = ["home", "chats", "crew", "chat", "welcome", "main"] as const;
@@ -170,7 +171,7 @@ export async function previewPhone(
       files: [brief.name],
       attachments: [brief],
     },
-    { kind: "tool", id: "i2", at: 2, summary: "Read brief.pdf" },
+    readLine,
     {
       kind: "reply",
       id: "i3",
@@ -179,6 +180,7 @@ export async function previewPhone(
       cut: false,
     },
     { kind: "files", id: "i3f", at: 3, files: [chart, draft] },
+    ...turnItems,
     { kind: "you", id: "i4", at: 4, text: "A divertida, e deixe mais curta", cut: false },
   ];
   await seedFiles(phone);
@@ -221,6 +223,7 @@ export async function previewPhone(
         botId,
         text: "Aqui vai a versão curta:\n\nHoje o Botloft ganhou um…",
       });
+      seedTurns(phone, botId);
     }
   };
 

@@ -20,6 +20,7 @@ import type { LockApi } from "./PinSettings";
 import type { PhoneApi, PhoneState } from "./phoneApi";
 import type { SeenStore } from "./seen";
 import { noChats, Talk } from "./talk";
+import type { Acted, ToolDetail } from "./turnTalk";
 
 export class FakePhone implements PhoneApi {
   private state: PhoneState = {
@@ -112,6 +113,10 @@ export class FakePhone implements PhoneApi {
   notices: NoticeState = "off";
   /** Whether an answer can be sent, for a test of the failure. */
   sendable = true;
+  /** What the made-up computer answers to `tool.detail`, by item id. */
+  readonly toolDetails: Record<string, ToolDetail> = {};
+  /** What it answers to Stop. */
+  stopAnswer: Acted = { ok: true };
   readonly calls: { method: string; args: unknown[] }[] = [];
 
   getState = (): PhoneState => this.state;
@@ -213,6 +218,14 @@ export class FakePhone implements PhoneApi {
   thumbOf = (file: PhoneFileRef) => this.files.thumbOf(file);
   openFile = (file: PhoneFileRef) => this.files.open(file);
   shareFile = (file: PhoneFileRef) => this.answer("shareFile", file);
+  toolDetail = async (itemId: string): Promise<ToolDetail | null> => {
+    this.calls.push({ method: "toolDetail", args: [itemId] });
+    return this.sendable ? (this.toolDetails[itemId] ?? null) : null;
+  };
+  stopAgent = async (botId: string): Promise<Acted> => {
+    this.calls.push({ method: "stopAgent", args: [botId] });
+    return this.sendable ? this.stopAnswer : { ok: false, reason: "offline" };
+  };
   disconnect = async () => {
     this.calls.push({ method: "disconnect", args: [] });
     this.set({ session: "left" });

@@ -11,7 +11,6 @@ use botloft_core::protocol::{AttachmentUpload, BotState, FromPhone, MessagesSend
 
 use super::Mobile;
 use super::bridge::blocking_result;
-use super::hello;
 use super::{chats, files, items};
 use crate::service::{ApiError, messages};
 use crate::state::Daemon;
@@ -116,13 +115,14 @@ impl Mobile {
                 before,
             } => {
                 let id = bot_id.clone();
-                let files = self.can(phone, hello::FILES);
+                let what = self.understands(phone);
                 let parts = blocking_result(daemon, move |daemon| {
-                    let (mut shown, more) =
+                    let (shown, more) =
                         chats::page(daemon, &id, before.as_ref()).unwrap_or_default();
-                    if !files {
-                        shown = shown.into_iter().map(items::without_files).collect();
-                    }
+                    let shown = shown
+                        .into_iter()
+                        .filter_map(|item| items::for_phone(item, what))
+                        .collect();
                     chats::history_parts(req, &id, shown, more)
                 })
                 .await;
@@ -211,6 +211,7 @@ impl Mobile {
                 state,
             },
         );
+        self.todos_on_open(daemon, phone, &bot);
         let live = Talk::lock(&self.talk).live.get(&bot).cloned();
         if let Some(live) = live {
             self.send_to(
