@@ -98,9 +98,10 @@ has the details for each system.
   </tr>
   <tr>
     <td colspan="2" align="center">
-      <img src="docs/assets/demo-maker.gif" width="640" alt="The Maker, a white sparkle, is asked for a crew for a bakery's online shop, fills in the plan line by line (a crew with a Chief, a designer, a clerk and a routine) and builds it, with Undo">
-      <br><b>The Maker builds for you.</b> Ask for crews, agents and routines in your own words. You
-      see the whole plan before anything is made, and Undo takes it back.
+      <img src="docs/assets/demo-maker.gif" width="640" alt="A white sparkle is asked for a crew for a bakery's online shop, fills in the plan line by line (a crew with a Chief, a designer, a clerk and a routine) and builds it, with Undo">
+      <br><b>Your assistant builds for you.</b> Ask your main assistant for crews, agents and
+      routines in your own words. You see the whole plan before anything is made, and Undo takes it
+      back.
     </td>
   </tr>
   <tr>
@@ -137,19 +138,38 @@ has the details for each system.
 Open an area to see all of it. Areas marked (Windows) work on Windows only for now.
 
 <details>
-<summary><b>Crews, agents and the Maker</b></summary>
+<summary><b>Your main assistant</b></summary>
+
+- **One assistant that is yours.** Botloft starts with a main assistant, first in the list. It
+  introduces itself in the chat, lets you pick its name, and asks before acting, with answers you
+  tap.
+- **Ideas to start from.** A catalog of things to ask for, by group: tap one, read how it goes,
+  and its first message goes to the chat.
+- **It follows things for you.** Ask it to watch a price, a parcel, a page or a deadline, or to
+  help with a goal. You approve once, and the Following tab shows each one's status, what each
+  check found, and Check now, Pause and Resume.
+- **News it leaves for you.** What it found or what changed lands in the News tab, to read when you
+  like: Like it, Talk about it, or tap the button it left to have it done.
+- **It builds your crews.** Ask in your own words, or open the Build crews tab. It works by subject
+  in separate conversations (crews, schedule, bills and shopping, research).
+- **On the phone too.** Its Chat, News, Following and Ideas tabs work on the phone page.
+
+</details>
+
+<details>
+<summary><b>Crews and agents</b></summary>
 
 - **Start a crew from a goal.** Say what the crew is for. Its Chief plans the work and suggests the
   agents it needs; you create each one with a click, or say why not.
 - **Pick ready-made agents.** The Agent agency has dozens of agents ready for a job, like a
   developer, a designer, a writer, a researcher or customer support. Add one to a crew with a click
   and change anything about it afterwards. The Chief uses the same list when it suggests an agent.
-- **Let the Maker build for you.** The Maker, a white sparkle, builds crews, agents and
-  routines from what you ask. It shows the whole plan as a card you change before anything is made,
+- **Let your main assistant build for you.** It builds crews, agents and routines from what you
+  ask. It shows the whole plan as a card you change before anything is made,
   and Undo takes it back. Bring your Claude Code history or your claude.ai export so it knows your
   projects: you choose what goes and read the whole summary first, with keys, e-mails and numbers
   swapped out.
-- **Let the Maker change what you have.** Ask it to make a writer's posts shorter, add an agent to
+- **Let it change what you have.** Ask it to make a writer's posts shorter, add an agent to
   a crew or turn a routine off: the card shows each change as before and after. Archiving an agent
   or deleting a routine always asks, and Undo puts everything back.
 - **Instructions for all your agents.** Write once what every agent should follow, like the
@@ -315,6 +335,10 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
 <summary><b>Backup and the cloud copy</b></summary>
 
 - **A sealed backup file**, saved wherever you want.
+- **A full backup in your Google Drive.** Agents, chats, files and memory, sealed on your computer
+  and kept in a hidden folder of your own Drive; the 3 newest stay. Restore one on any computer,
+  a Mac backup on Windows included. Works with an e-mail account too, through the Google account
+  with the same address.
 - **Your agents on any computer.** Your account keeps a light copy of your crews, the agents'
   memory and the routines, sent by itself when something changed. Sign in on a new computer and
   your agents come back. The server cannot read the copy: its key stays with you (see the
@@ -408,7 +432,7 @@ was checked.
    Claude Code's official installer and closes, and then Claude's sign-in opens: sign in once with
    your own account. (You can also [install it by hand](https://code.claude.com/docs/en/setup).
    Antigravity and Codex work with their own accounts; see [Engines](#engines).)
-4. Create your first crew and tell it what it is for, or ask the Maker for one.
+4. Create your first crew and tell it what it is for, or ask your main assistant for one.
 
 When a new version is out, an **Update available** button shows in the title bar.
 
@@ -569,7 +593,7 @@ your computer and is not affiliated with or endorsed by Anthropic, Google or Ope
 ## Status
 
 Botloft is young (version 0.x) and moves fast: the latest release is
-[0.23.0](https://github.com/httpsphl/botloft/releases/tag/v0.23.0) (2026-12-04), and the
+[0.24.0](https://github.com/httpsphl/botloft/releases/tag/v0.24.0) (2026-12-07), and the
 [releases page](https://github.com/httpsphl/botloft/releases) says what each version brought. Still
 open: a code-signed installer, and checking the phone page on an iPhone.
 
