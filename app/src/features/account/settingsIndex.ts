@@ -74,7 +74,7 @@ export function settingsIndex(t: ReturnType<typeof useT>): Entry[] {
     ...entry(
       "maker",
       t.maker.settings.show,
-      t.maker.settings.withoutAsking,
+      t.maker.settings.withoutAsking(t.maker.who),
       t.maker.history.open,
       t.maker.claudeAi.open,
     ),

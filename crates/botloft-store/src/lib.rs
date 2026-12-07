@@ -33,6 +33,7 @@ mod history;
 mod imports;
 mod key_scan;
 mod light;
+mod main_assistant;
 mod mascot;
 mod mcp_servers;
 mod messages;
@@ -40,6 +41,7 @@ mod migrate;
 mod moves;
 #[cfg(test)]
 mod plans;
+mod posts;
 mod questions;
 mod reactions;
 mod routine_runs;
@@ -50,6 +52,7 @@ mod signals;
 mod site_logins;
 mod tasks;
 mod today;
+mod trackers;
 mod usage;
 mod versions;
 
@@ -72,9 +75,11 @@ pub use history::Pruned;
 pub use key_scan::{Pasted, pasted_id};
 pub use messages::MessageFilter;
 pub use migrate::LATEST_VERSION;
+pub use posts::NewsFeedRecord;
 pub use questions::{Answered, QuestionRecord};
 pub use search::{Found, SearchFilter, fts_query};
 pub use tasks::TaskFilter;
+pub use trackers::TrackerRecord;
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {

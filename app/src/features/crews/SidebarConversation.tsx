@@ -5,10 +5,12 @@ import { when } from "../../lib/format";
 import { plainText } from "../../lib/plainText";
 import type { Activity, Bot, Crew } from "../../lib/protocol.gen";
 import { activityOf } from "../../store/app";
+import { isMain } from "../../store/assistants";
 import { useApp } from "../../store/context";
 import { isUnread } from "../../store/seen";
 import { ContextMenu, menuPoint, type Point } from "../../ui/ContextMenu";
 import { APP_OPENED } from "../../ui/motion";
+import { MainBadge } from "../assistants/MainBadge";
 import { BotStateBadge, stateView } from "../bots/BotStateBadge";
 import { useBotActions } from "../bots/botActions";
 import { ChiefBadge, isChief } from "../bots/ChiefBadge";
@@ -31,6 +33,7 @@ export const Conversation = memo(function Conversation({ bot, crew }: { bot: Bot
   const closeMenu = useCallback(() => setMenuAt(null), []);
   const activity = useApp((state) => activityOf(state, bot.id));
   const unread = useApp((state) => isUnread(state, bot.id));
+  const main = useApp((state) => isMain(state, bot));
   return (
     <li className={bot.createdAt > APP_OPENED ? "animate-rise" : undefined}>
       <button
@@ -54,6 +57,7 @@ export const Conversation = memo(function Conversation({ bot, crew }: { bot: Bot
                 {bot.name}
               </span>
               {isChief(bot, crew) && <ChiefBadge crew={crew} compact />}
+              {main && <MainBadge compact />}
             </span>
             {activity && (
               <time

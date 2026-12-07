@@ -11,14 +11,17 @@ pub mod conversations;
 #[cfg(windows)]
 pub mod desktop;
 pub mod google;
+pub mod google_drive;
 pub mod maker;
 pub mod mcp;
 pub mod mobile;
+pub mod news;
 pub mod routines;
 pub mod site;
 pub mod skills;
 pub mod stream;
 pub mod supervised;
+pub mod trackers;
 
 use std::collections::VecDeque;
 use std::net::SocketAddr;

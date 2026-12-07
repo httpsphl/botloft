@@ -11,7 +11,8 @@ use botloft_core::protocol::{
     BrowserAction, BrowserState, ChatDelta, ChatItemChanged, CloudProgress, CloudSignedIn,
     CloudSigninFailed, Crew, CrewDeleted, CrewFolds, CrewOrder, Delivery, DesktopAwayUse,
     DesktopState, DeviceList, FolderRecycled, McpOverview, Message, MobilePairRequest,
-    MobileStatus, Question, ReactionChanged, Routine, RoutineRun, ScreenDraft, Task, TextVersion,
+    MobileStatus, Post, Question, ReactionChanged, Routine, RoutineRun, ScreenDraft, Task,
+    TextVersion, Tracker,
 };
 use botloft_store::Store;
 use tokio::runtime::{Handle, RuntimeFlavor};
@@ -43,6 +44,8 @@ pub enum Event {
     CrewOrder(CrewOrder),
     /// The owner folded or opened crews in the sidebar (spec 15.1).
     CrewFolds(CrewFolds),
+    /// The owner chose another main assistant, or none (spec 49.1).
+    MainAssistant(botloft_core::protocol::MainAssistant),
     BotChanged(Bot),
     BotDeleted(BotDeleted),
     FolderRecycled(FolderRecycled),
@@ -70,6 +73,10 @@ pub enum Event {
     TaskChanged(Task),
     RoutineChanged(Routine),
     RoutineRun(RoutineRun),
+    /// Something an agent follows changed, or its routine did (spec 49.4).
+    TrackerChanged(Tracker),
+    /// An item of an agent's news changed or was left (spec 49.5). Never a push.
+    PostChanged(Post),
     /// A new version of a bot's memory or instructions (spec 8.10).
     VersionCreated(TextVersion),
     BrowserChanged(BrowserState),
@@ -82,6 +89,8 @@ pub enum Event {
     CloudSigninExpired,
     /// A Google sign-in did not end in the account (spec 47.3).
     CloudSigninFailed(CloudSigninFailed),
+    /// Google's page for the Drive came back (spec 47.11).
+    DriveConnected(botloft_core::protocol::DriveConnected),
     /// The account's other computers asking for the copy key (spec 47.4).
     CloudKeyRequests(botloft_core::protocol::CloudKeyRequests),
     /// This computer left the account, or the server sent it away (47.7).

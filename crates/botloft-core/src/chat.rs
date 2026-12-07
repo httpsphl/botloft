@@ -20,6 +20,8 @@ pub const ROUTINE_TOOL: &str = "mcp__botloft__schedule_routine";
 pub const CHANGE_ROUTINE_TOOL: &str = "mcp__botloft__change_routine";
 /// A bot asking the owner to delete one of its routines (spec 20.12).
 pub const DELETE_ROUTINE_TOOL: &str = "mcp__botloft__delete_routine";
+/// The tool the main assistant asks to follow something with (spec 49.4).
+pub const TRACK_TOOL: &str = "mcp__botloft__track";
 /// A bot asking to rename or change itself, or the chief another bot
 /// (spec 10.3).
 pub const CHANGE_BOT_TOOL: &str = "mcp__botloft__change_bot";
@@ -88,7 +90,9 @@ pub fn one_line(text: &str, max: usize) -> String {
 pub fn tool_input_max(tool: &str) -> usize {
     match tool {
         PLAN_TOOL | SHOW_PLAN_TOOL => PLAN_INPUT_MAX,
-        SUGGEST_TOOL | ROUTINE_TOOL | CHANGE_ROUTINE_TOOL | CHANGE_BOT_TOOL => SUGGESTION_INPUT_MAX,
+        SUGGEST_TOOL | ROUTINE_TOOL | CHANGE_ROUTINE_TOOL | CHANGE_BOT_TOOL | TRACK_TOOL => {
+            SUGGESTION_INPUT_MAX
+        }
         BUILD_TOOL => BUILD_INPUT_MAX,
         tool if is_command(tool) => COMMAND_INPUT_MAX,
         _ => TOOL_INPUT_MAX,
@@ -137,7 +141,7 @@ pub fn tool_summary(name: &str, input: &Value) -> String {
         BROWSER_SITE_TOOL => field(input, "site").map(str::to_owned),
         CREW_ACCESS_TOOL => field(input, "crew").map(str::to_owned),
         SHOW_PLAN_TOOL => field(input, "summary").map(str::to_owned),
-        BUILD_TOOL => field(input, "title").map(str::to_owned),
+        BUILD_TOOL | TRACK_TOOL => field(input, "title").map(str::to_owned),
         DESKTOP_TOOL => field(input, "app").map(str::to_owned),
         "mcp__botloft__desktop_look" | "mcp__botloft__desktop_screenshot" => {
             field(input, "why").map(str::to_owned)
@@ -226,7 +230,12 @@ pub fn activity(body: &ChatBody, at: i64) -> Option<Activity> {
         ChatBody::Notice(item)
             if matches!(
                 item.code,
-                Some(NoticeCode::Compacted | NoticeCode::AutoCompacted | NoticeCode::CompactFailed)
+                Some(
+                    NoticeCode::Compacted
+                        | NoticeCode::AutoCompacted
+                        | NoticeCode::CompactFailed
+                        | NoticeCode::Welcome
+                )
             ) =>
         {
             return None;
@@ -380,6 +389,8 @@ mod tests {
         assert_eq!(activity(&notice(NoticeCode::Compacted), 1), None);
         assert_eq!(activity(&notice(NoticeCode::AutoCompacted), 1), None);
         assert_eq!(activity(&notice(NoticeCode::CompactFailed), 1), None);
+        // Nor does the main assistant's welcome, which the app words (spec 49.2).
+        assert_eq!(activity(&notice(NoticeCode::Welcome), 1), None);
         let limit = activity(&notice(NoticeCode::UsageLimit), 1).expect("a line");
         assert_eq!(limit.kind, ActivityKind::Notice);
     }

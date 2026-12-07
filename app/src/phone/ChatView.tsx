@@ -1,7 +1,7 @@
 // One conversation (spec 28.12): the newest items at the bottom, older ones
 // a tap away, the reply as it is written, and the box to write in.
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useT } from "../i18n";
 import { AttachButtons, Chosen } from "./Attach";
 import { ChatItem, PendingItem } from "./ChatItems";
@@ -9,12 +9,38 @@ import type { PhoneApi, PhoneState } from "./client";
 import { asIs, FILE_MAX, FILES_MAX, type Outgoing, photo } from "./outgoing";
 import { BotDot, PhoneButton, PhoneMarkdown } from "./parts";
 import { SEND_MAX } from "./talk";
+import { followsWelcome } from "./Welcome";
 
 /** How far from the end still counts as reading the end. */
 const FOLLOW_PX = 120;
 
-export function ChatView({ api, state, back }: { api: PhoneApi; state: PhoneState; back(): void }) {
-  const c = useT().phone.chats;
+/** Text left in the box from elsewhere; a new `at` leaves it again. */
+export interface Draft {
+  text: string;
+  at: number;
+}
+
+export function ChatView({
+  api,
+  state,
+  back,
+  top,
+  panel,
+  draft,
+}: {
+  api: PhoneApi;
+  state: PhoneState;
+  back(): void;
+  /** Under the name, such as the main assistant's tabs (spec 49.6). */
+  top?: ReactNode;
+  /** Shown in place of the conversation and the box. */
+  panel?: ReactNode;
+  /** Goes in the box when the box is empty; a draft already there stays. */
+  draft?: Draft | undefined;
+}) {
+  const words = useT();
+  const c = words.phone.chats;
+  const named = words.assistants.welcome.named;
   const { convo } = state;
   const line = state.chats.find((one) => one.botId === convo?.botId);
   const [text, setText] = useState("");
@@ -31,7 +57,9 @@ export function ChatView({ api, state, back }: { api: PhoneApi; state: PhoneStat
   // Whatever makes the conversation taller (a new item, the reply as it is
   // written, "working…", a card) keeps its end in view for whoever is
   // reading the end; someone who scrolled up is left where they are.
-  const open = convo !== null;
+  // A panel in its place (the main assistant's tabs) puts the column back
+  // when it closes: it is followed again from the end.
+  const open = convo !== null && !panel;
   useEffect(() => {
     const node = column.current;
     if (!open || !node) {
@@ -71,6 +99,11 @@ export function ChatView({ api, state, back }: { api: PhoneApi; state: PhoneStat
       setFiles((now) => (now.length === 0 ? failedFiles : now));
     }
   }, [failedFiles]);
+  useEffect(() => {
+    if (draft) {
+      setText((now) => (now.trim() === "" ? draft.text : now));
+    }
+  }, [draft]);
 
   if (!convo) {
     return null;
@@ -115,102 +148,118 @@ export function ChatView({ api, state, back }: { api: PhoneApi; state: PhoneStat
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <header className="sticky top-0 z-10 -mx-4 flex items-center gap-3 bg-panel px-4 py-2">
-        <PhoneButton onClick={back} className="flex-none">
-          {c.back}
-        </PhoneButton>
-        {line && (
-          <BotDot botId={line.botId} name={line.name} color={line.color} state={line.state} />
-        )}
-        <div className="flex min-w-0 flex-col">
-          <h1 className="truncate font-semibold text-lg">{name}</h1>
-          {line && <span className="truncate text-muted text-xs">{c.inCrew(line.crew)}</span>}
+      <header className="sticky top-0 z-10 -mx-4 flex flex-col gap-2 bg-panel px-4 py-2">
+        <div className="flex items-center gap-3">
+          <PhoneButton onClick={back} className="flex-none">
+            {c.back}
+          </PhoneButton>
+          {line && (
+            <BotDot botId={line.botId} name={line.name} color={line.color} state={line.state} />
+          )}
+          <div className="flex min-w-0 flex-col">
+            <h1 className="truncate font-semibold text-lg">{name}</h1>
+            {line && <span className="truncate text-muted text-xs">{c.inCrew(line.crew)}</span>}
+          </div>
         </div>
+        {top}
       </header>
 
-      <div ref={column} className="flex flex-1 flex-col gap-3">
-        {convo.more && (
-          <PhoneButton
-            className="flex-none"
-            onClick={() => {
-              atEnd.current = false;
-              void api.olderItems();
-            }}
-            disabled={convo.older}
-          >
-            {convo.older ? c.loadingOlder : c.older}
-          </PhoneButton>
-        )}
-        {!convo.loaded && <p className="text-center text-muted text-sm">{c.loadingChat}</p>}
-        {convo.loaded && convo.items.length === 0 && convo.pending.length === 0 && (
-          <p className="py-8 text-center text-muted text-sm">{c.nothing}</p>
-        )}
-        {convo.items.map((item) => (
-          <ChatItem key={item.id} item={item} api={api} state={state} />
-        ))}
-        {convo.pending.map((pending) => (
-          <PendingItem key={pending.clientId} pending={pending} />
-        ))}
-        {convo.live !== "" && (
-          <div className="chat-bubble self-start rounded-bubble bg-bubble px-4 py-2.5">
-            <PhoneMarkdown>{convo.live}</PhoneMarkdown>
+      {panel ?? (
+        <>
+          <div ref={column} className="flex flex-1 flex-col gap-3">
+            {convo.more && (
+              <PhoneButton
+                className="flex-none"
+                onClick={() => {
+                  atEnd.current = false;
+                  void api.olderItems();
+                }}
+                disabled={convo.older}
+              >
+                {convo.older ? c.loadingOlder : c.older}
+              </PhoneButton>
+            )}
+            {!convo.loaded && <p className="text-center text-muted text-sm">{c.loadingChat}</p>}
+            {convo.loaded && convo.items.length === 0 && convo.pending.length === 0 && (
+              <p className="py-8 text-center text-muted text-sm">{c.nothing}</p>
+            )}
+            {convo.items.map((item, index) =>
+              followsWelcome(convo.items, index) ? (
+                <p key={item.id} className="self-center text-muted text-xs">
+                  {named}
+                </p>
+              ) : (
+                <ChatItem key={item.id} item={item} api={api} state={state} />
+              ),
+            )}
+            {convo.pending.map((pending) => (
+              <PendingItem key={pending.clientId} pending={pending} />
+            ))}
+            {convo.live !== "" && (
+              <div className="chat-bubble self-start rounded-bubble bg-bubble px-4 py-2.5">
+                <PhoneMarkdown>{convo.live}</PhoneMarkdown>
+              </div>
+            )}
+            {convo.working && convo.live === "" && (
+              <p role="status" className="text-muted text-sm">
+                {c.busy(name)}
+              </p>
+            )}
           </div>
-        )}
-        {convo.working && convo.live === "" && (
-          <p role="status" className="text-muted text-sm">
-            {c.busy(name)}
-          </p>
-        )}
-      </div>
 
-      <form
-        className="sticky bottom-0 flex flex-col gap-2 bg-panel pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submit();
-        }}
-      >
-        {tooLong && (
-          <p role="alert" className="text-danger text-sm">
-            {c.composer.tooLong}
-          </p>
-        )}
-        {fileNote && (
-          <p role="alert" className="text-danger text-sm">
-            {fileNote}
-          </p>
-        )}
-        {preparing && (
-          <p role="status" className="text-muted text-sm">
-            {c.composer.preparing}
-          </p>
-        )}
-        <Chosen files={files} remove={(at) => setFiles((now) => now.filter((_, i) => i !== at))} />
-        <div className="flex items-end gap-2">
-          <AttachButtons disabled={preparing || files.length >= FILES_MAX} pick={pick} />
-          <textarea
-            aria-label={c.composer.label(name)}
-            placeholder={c.composer.placeholder}
-            value={text}
-            rows={2}
-            onChange={(event) => {
-              setText(event.target.value);
-              setTooLong(false);
+          <form
+            className="sticky bottom-0 flex flex-col gap-2 bg-panel pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submit();
             }}
-            className="max-h-40 min-h-12 min-w-0 flex-1 resize-none rounded-bubble border border-line bg-panel px-4 py-2.5 text-base text-ink shadow-rest"
-          />
-          <PhoneButton
-            look="primary"
-            type="submit"
-            disabled={
-              (text.trim() === "" && files.length === 0) || preparing || state.link !== "online"
-            }
-            className="flex-none"
           >
-            {c.composer.send}
-          </PhoneButton>
-        </div>
-      </form>
+            {tooLong && (
+              <p role="alert" className="text-danger text-sm">
+                {c.composer.tooLong}
+              </p>
+            )}
+            {fileNote && (
+              <p role="alert" className="text-danger text-sm">
+                {fileNote}
+              </p>
+            )}
+            {preparing && (
+              <p role="status" className="text-muted text-sm">
+                {c.composer.preparing}
+              </p>
+            )}
+            <Chosen
+              files={files}
+              remove={(at) => setFiles((now) => now.filter((_, i) => i !== at))}
+            />
+            <div className="flex items-end gap-2">
+              <AttachButtons disabled={preparing || files.length >= FILES_MAX} pick={pick} />
+              <textarea
+                aria-label={c.composer.label(name)}
+                placeholder={c.composer.placeholder}
+                value={text}
+                rows={2}
+                onChange={(event) => {
+                  setText(event.target.value);
+                  setTooLong(false);
+                }}
+                className="max-h-40 min-h-12 min-w-0 flex-1 resize-none rounded-bubble border border-line bg-panel px-4 py-2.5 text-base text-ink shadow-rest"
+              />
+              <PhoneButton
+                look="primary"
+                type="submit"
+                disabled={
+                  (text.trim() === "" && files.length === 0) || preparing || state.link !== "online"
+                }
+                className="flex-none"
+              >
+                {c.composer.send}
+              </PhoneButton>
+            </div>
+          </form>
+        </>
+      )}
     </div>
   );
 }

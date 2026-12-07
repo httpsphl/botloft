@@ -97,6 +97,44 @@ async fn the_owner_can_choose_where_the_crew_works() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_chosen_folder_missing_here_is_left_out() {
+    // A Mac's folder after its backup was restored on Windows (spec 14.2):
+    // not a path here, or one under a folder nobody may write to.
+    let parts = new_daemon(test_settings());
+    let mut crew = crew(&parts, None).expect("crew");
+    crew.work_folder = "/Users/chefe/Projetos/site".into();
+    crew.work_folder_chosen = true;
+    parts
+        .daemon
+        .store()
+        .update_crew(&crew)
+        .expect("the Mac's folder");
+    bot(&parts, &crew);
+    tokio::spawn(supervisor::run(Arc::clone(&parts.daemon)));
+    let process = parts.runtime.process(1).await;
+    assert_eq!(arg_after(&process, "--add-dir"), None);
+    // The choice stays, for the owner to make again.
+    let listed = crews::list(&parts.daemon).expect("list");
+    assert!(listed[0].work_folder_chosen);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_chosen_folder_that_went_missing_comes_back() {
+    let parts = new_daemon(test_settings());
+    let chosen = parts.dir.path().join("Projects").join("Site");
+    let crew = crew(&parts, Some(&chosen)).expect("crew");
+    std::fs::remove_dir_all(&chosen).expect("gone");
+    bot(&parts, &crew);
+    tokio::spawn(supervisor::run(Arc::clone(&parts.daemon)));
+    let process = parts.runtime.process(1).await;
+    assert_eq!(
+        arg_after(&process, "--add-dir").map(std::path::PathBuf::from),
+        Some(chosen.clone())
+    );
+    assert!(chosen.is_dir());
+}
+
+#[tokio::test(start_paused = true)]
 async fn moving_the_crew_restarts_its_bots_in_the_new_folder() {
     let parts = new_daemon(test_settings());
     let crew = crew(&parts, None).expect("crew");

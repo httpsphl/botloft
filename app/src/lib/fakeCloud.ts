@@ -101,6 +101,11 @@ export function signOutFakeCloud(fake: FakeBotloft): void {
   fakeAutoBackupOn(fake, false);
 }
 
+/** The account signs in with Google (spec 47.3), or with e-mail links only. */
+export function setFakeGoogleAccount(fake: FakeBotloft, withGoogle: boolean): void {
+  stateOf(fake).withGoogle = withGoogle;
+}
+
 /** This computer has the account's key, or the account has one it lacks. */
 export function setFakeCloudKey(fake: FakeBotloft, key: "ready" | "missing"): void {
   const state = stateOf(fake);

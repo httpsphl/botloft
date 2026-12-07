@@ -20,6 +20,7 @@ import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Callout } from "../../ui/Callout";
 import { SeenSince } from "../../ui/motion";
+import { welcomeRow } from "../assistants/welcomeRow";
 import { CallPills, useLiveCalls } from "../messages/CallPills";
 import { Reminders } from "../routines/Reminders";
 import { BotRun, type Live } from "./BotRun";
@@ -160,6 +161,11 @@ export const ChatView = memo(function ChatView({
           </span>
         </li>
       );
+    }
+    // The main assistant's first contact draws its own two rows (spec 49.2).
+    const welcome = welcomeRow(rows, index, bot, live !== undefined);
+    if (welcome) {
+      return welcome;
     }
     if (row.kind === "inbound") {
       return (

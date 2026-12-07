@@ -2,6 +2,7 @@
 // in a hidden crew of its own, named after it, whose folder is its own.
 
 import type { FakeBotloft, Handlers } from "./fake";
+import { leftMain } from "./fakeMainAssistant";
 import { invalid, slugify } from "./fakeRules";
 import { NO_WEAR } from "./mascot";
 import { AVATAR_PALETTE, type Crew } from "./protocol.gen";
@@ -91,6 +92,9 @@ export function moveHandlers(fake: FakeBotloft): Pick<Handlers, MoveMethods> {
           : `C:\\Users\\owner\\Botloft\\${to.slug}\\${bot.handle}`;
       if (to.autoMode) {
         bot.permissionMode = "auto";
+      }
+      if (to.system !== SOLO) {
+        leftMain(fake, botId);
       }
       const moved = fake.changedBot(bot);
       if (from.system === SOLO) {

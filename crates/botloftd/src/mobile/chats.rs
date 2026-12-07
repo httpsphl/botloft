@@ -136,6 +136,14 @@ pub fn order(daemon: &Daemon) -> ToPhone {
     }
 }
 
+/// The main assistant (spec 49.1), for the phone to open on it.
+pub fn main_assistant(daemon: &Daemon) -> ToPhone {
+    let store = daemon.store();
+    ToPhone::MainAssistant {
+        bot_id: crate::service::main_assistant::current(&store).unwrap_or_default(),
+    }
+}
+
 /// Who wrote a message to a bot: the bot, the routine or the daemon.
 fn sender(store: &Store, item: &ChatItem) -> String {
     let ChatBody::Inbound(inbound) = &item.body else {
@@ -248,6 +256,7 @@ pub fn item(daemon: &Daemon, item: &ChatItem) -> Option<PhoneItem> {
             id,
             at,
             level: notice.level,
+            code: notice.code,
             text: cut(&notice.text).0,
         },
     })

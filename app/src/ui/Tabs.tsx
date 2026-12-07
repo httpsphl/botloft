@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 
 export interface Tab<T extends string> {
   id: T;
@@ -7,7 +7,8 @@ export interface Tab<T extends string> {
 
 /**
  * A row of tabs; the panels are the caller's, labelled by `tabId(id)`. The
- * accent line under the selected tab slides to the next one.
+ * accent line under the selected tab slides to the next one. A row wider
+ * than the window scrolls sideways, and the selected tab comes into view.
  */
 export function Tabs<T extends string>({
   label,
@@ -25,18 +26,61 @@ export function Tabs<T extends string>({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-measured when the selection or the tabs change
   useLayoutEffect(() => {
-    const selected = list.current?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (selected) {
-      setLine({ left: selected.offsetLeft + 4, width: selected.offsetWidth - 8 });
-    }
+    const row = list.current;
+    const measure = () => {
+      const selected = row?.querySelector<HTMLElement>('[aria-selected="true"]');
+      if (selected) {
+        setLine({ left: selected.offsetLeft + 4, width: selected.offsetWidth - 8 });
+      }
+    };
+    measure();
+    // jsdom has no scrollIntoView.
+    row
+      ?.querySelector<HTMLElement>('[aria-selected="true"]')
+      ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    // The tabs change width after the first measure when the app's font
+    // arrives, or the window's text size changes: the line follows them.
+    if (!row || typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(measure);
+    for (const tab of row.querySelectorAll('[role="tab"]')) watch.observe(tab);
+    return () => watch.disconnect();
   }, [value, tabs]);
+
+  // The tablist pattern: arrows move between the tabs (wrapping), Home and
+  // End jump to the ends, and focus follows the selection.
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const at = tabs.findIndex((tab) => tab.id === value);
+    const last = tabs.length - 1;
+    const to =
+      event.key === "ArrowRight"
+        ? at >= last
+          ? 0
+          : at + 1
+        : event.key === "ArrowLeft"
+          ? at <= 0
+            ? last
+            : at - 1
+          : event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? last
+              : -1;
+    const next = tabs[to];
+    if (!next) {
+      return;
+    }
+    event.preventDefault();
+    onChange(next.id);
+    list.current?.querySelectorAll<HTMLElement>('[role="tab"]')[to]?.focus();
+  };
 
   return (
     <div
       ref={list}
       role="tablist"
       aria-label={label}
-      className="relative flex h-9 shrink-0 gap-1 border-line border-b px-3"
+      onKeyDown={onKeyDown}
+      className="relative flex h-9 shrink-0 gap-1 overflow-x-auto overflow-y-hidden border-line border-b px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {tabs.map((tab) => {
         const selected = tab.id === value;
@@ -47,8 +91,9 @@ export function Tabs<T extends string>({
             type="button"
             role="tab"
             aria-selected={selected}
+            tabIndex={selected ? 0 : -1}
             onClick={() => onChange(tab.id)}
-            className={`px-2.5 font-medium text-sm transition-colors ${selected ? "text-ink" : "text-muted hover:text-ink"}`}
+            className={`shrink-0 whitespace-nowrap px-2.5 font-medium text-sm transition-colors ${selected ? "text-ink" : "text-muted hover:text-ink"}`}
           >
             {tab.label}
           </button>

@@ -42,6 +42,11 @@ const DELETE_BOT: &[&str] = &[
     "DELETE FROM messages WHERE to_bot_id = ?1",
     "UPDATE messages SET routine_id = NULL \
      WHERE routine_id IN (SELECT id FROM routines WHERE bot_id = ?1)",
+    "DELETE FROM tracker_updates \
+     WHERE tracker_id IN (SELECT id FROM trackers WHERE bot_id = ?1)",
+    "DELETE FROM trackers WHERE bot_id = ?1",
+    "DELETE FROM posts WHERE bot_id = ?1",
+    "DELETE FROM news_feeds WHERE bot_id = ?1",
     "DELETE FROM routines WHERE bot_id = ?1",
     // What it sent stays with who received it, without a sender.
     "UPDATE messages SET from_bot_id = NULL WHERE from_bot_id = ?1",

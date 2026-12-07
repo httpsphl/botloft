@@ -10,9 +10,9 @@ use crate::approvals;
 use crate::service::{
     self, ApiError, ApiResult, agents, archive, attachments, autobackup, backup, bots, catalog,
     chat, cloud, cloud_key, cloud_profile, conversations, crew_access, crew_logo, crew_order,
-    crews, delete, deliveries, desktop, files, home, keys, lead, links, mascot, mcp, mcp_claude,
-    messages, mobile, models, modes, moves, permissions, questions, reactions, routines, rules,
-    screens, settings, tasks, usage, versions,
+    crews, delete, deliveries, desktop, drive, files, home, keys, lead, links, main_assistant,
+    mascot, mcp, mcp_claude, messages, mobile, models, modes, moves, permissions, posts, questions,
+    reactions, routines, rules, screens, settings, tasks, trackers, usage, versions,
 };
 use crate::state::Daemon;
 
@@ -24,6 +24,7 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
             let params: botloft_core::protocol::LocaleParams = parse(params)?;
             daemon.desktop.set_locale(&params.locale);
             crate::service::maker::localize(daemon, &params.locale);
+            crate::service::first_assistant::localize(daemon, &params.locale);
             Ok(Value::Null)
         }
         // Asks for a new check and answers at once; the app polls the result.
@@ -109,6 +110,9 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::BOTS_DELETE => reply(delete::bot(daemon, parse(params)?)),
         method::BOTS_RESTART => reply(bots::restart(daemon, parse(params)?)),
         method::BOTS_MOVE => reply(moves::move_bot(daemon, parse(params)?)),
+        method::ASSISTANTS_MAIN => reply(main_assistant::main(daemon)),
+        method::ASSISTANTS_SET_MAIN => reply(main_assistant::set_main(daemon, parse(params)?)),
+        method::ASSISTANTS_MEET => reply(service::welcome::meet(daemon, parse(params)?)),
         method::CHAT_HISTORY => reply(chat::history(daemon, parse(params)?)),
         method::CONVERSATIONS_LIST => reply(conversations::list(daemon, parse(params)?)),
         method::CONVERSATIONS_CREATE => reply(conversations::create(daemon, parse(params)?)),
@@ -160,6 +164,11 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::CLOUD_DOWNLOAD => reply(cloud::download(daemon, parse(params)?)),
         method::CLOUD_DELETE => reply(cloud::delete(daemon, parse(params)?).map(|()| Value::Null)),
         method::CLOUD_DELETE_ACCOUNT => reply(cloud::delete_account(daemon).map(|()| Value::Null)),
+        method::DRIVE_CONNECT => reply(drive::connect(daemon)),
+        method::DRIVE_BACKUPS => reply(drive::backups(daemon)),
+        method::DRIVE_BACKUP => reply(drive::backup(daemon)),
+        method::DRIVE_DOWNLOAD => reply(drive::download(daemon, parse(params)?)),
+        method::DRIVE_DELETE => reply(drive::delete(daemon, parse(params)?).map(|()| Value::Null)),
         method::AUTOBACKUP_STATUS => reply(Ok::<_, ApiError>(autobackup::status(daemon))),
         method::MOBILE_STATUS => reply(Ok::<_, ApiError>(mobile::status(daemon))),
         method::MOBILE_PAIR_START => reply(mobile::pair_start(daemon)),
@@ -220,6 +229,16 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::ROUTINES_RUN_NOW => reply(routines::run_now(daemon, parse(params)?)),
         method::ROUTINES_ARCHIVE => reply(routines::archive(daemon, parse(params)?)),
         method::ROUTINES_RUNS => reply(routines::runs(daemon, parse(params)?)),
+        method::TRACKERS_LIST => reply(trackers::list(daemon, parse(params)?)),
+        method::TRACKERS_SET_STATE => reply(trackers::set_state(daemon, parse(params)?)),
+        method::TRACKERS_SEEN => reply(trackers::seen(daemon, parse(params)?)),
+        method::TRACKERS_ARCHIVE => reply(trackers::archive(daemon, parse(params)?)),
+        method::TRACKERS_UPDATES => reply(trackers::updates(daemon, parse(params)?)),
+        method::POSTS_LIST => reply(posts::list(daemon, parse(params)?)),
+        method::POSTS_ACT => reply(posts::act(daemon, parse(params)?)),
+        method::POSTS_READ => reply(posts::read(daemon, parse(params)?)),
+        method::POSTS_FEED => reply(posts::feed(daemon, parse(params)?)),
+        method::POSTS_START_FEED => reply(posts::start_feed(daemon, parse(params)?)),
         method::TASKS_LIST => reply(tasks::list(daemon, parse(params)?)),
         method::BROWSER_LIST => reply(Ok(daemon.browsers.list())),
         method::CARDS_LIST => reply(Ok::<_, ApiError>(home::cards(daemon))),

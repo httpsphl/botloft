@@ -62,7 +62,8 @@ describe("assistants (spec 46)", () => {
     fireEvent.click(await within(await list()).findByRole("button", { name: /^Assistants/ }));
     const page = await screen.findByRole("region", { name: "Assistants" });
     expect(within(page).getByRole("heading", { level: 1, name: "Assistants" })).toBeTruthy();
-    expect(within(page).getByRole("button", { name: /Ana/ })).toBeTruthy();
+    // Its card; the invitation to choose a main assistant names it too (spec 49.1).
+    expect(within(page).getByRole("button", { name: /^Ana/ })).toBeTruthy();
 
     const roles = within(page).getByRole("region", { name: "Start from a role in the Agency" });
     fireEvent.click(

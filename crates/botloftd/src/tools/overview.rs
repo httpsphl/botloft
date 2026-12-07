@@ -1,4 +1,5 @@
-//! `crews_overview` (spec 36.8): only for the Maker. The owner's crews as
+//! `crews_overview` (spec 36.8): only for the Maker and, with the
+//! assistants too, for the main assistant (spec 49.8). The owner's crews as
 //! they are set up: the bots with their role, model and effort, and the
 //! routines. With `crew`, one crew in full, with each bot's instructions and
 //! each routine's text, so the Maker can rewrite them. Never messages,
@@ -10,7 +11,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::calls::explain;
-use crate::service::{bots, lead, maker, routines};
+use crate::service::{bots, lead, main_assistant, maker, routines};
 use crate::state::Daemon;
 
 pub const CREWS_OVERVIEW: &str = "crews_overview";
@@ -29,9 +30,11 @@ pub(super) fn tool() -> Value {
     json!({
         "name": CREWS_OVERVIEW,
         "title": "The owner's crews",
-        "description": "Only for the Maker. The owner's crews as they are set up: each crew's \
-            chief and goal, its bots (handle, name, role, model, effort, state) and its \
-            routines (name, bot, when, on or off). Give `crew` (a crew's name) to see that crew \
+        "description": "Only for the Maker and the owner's main assistant. The owner's \
+            crews as they are set up: each crew's chief and goal, its bots (handle, name, \
+            role, model, effort, state, and what of theirs waits for the owner) and its \
+            routines (name, bot, when, on or off). The main assistant sees the other \
+            assistants too, each as a crew of one with `assistant: true`. Give `crew` (a crew's name) to see that crew \
             in full, with each bot's instructions and each routine's text, before you change \
             them with build. It never shows messages, tasks or files.",
         "inputSchema": {
@@ -46,16 +49,25 @@ pub(super) fn tool() -> Value {
 }
 
 pub(super) fn call(daemon: &Daemon, bot: &BotId, args: Args) -> Result<Value, String> {
-    if !maker::is_maker(&daemon.store(), bot).map_err(explain)? {
-        return Err("only the Maker sees all the crews".to_owned());
+    let main = main_assistant::is_main(&daemon.store(), bot).map_err(explain)?;
+    if !main && !maker::is_maker(&daemon.store(), bot).map_err(explain)? {
+        return Err("only the Maker and the owner's main assistant see all the crews".to_owned());
     }
+    let own = daemon
+        .store()
+        .bot(bot)
+        .map_err(|err| explain(err.into()))?
+        .map(|record| record.crew_id);
     let crews: Vec<Crew> = daemon
         .store()
         .crews(false)
         .map_err(|err| explain(err.into()))?
         .into_iter()
-        // Nor an assistant's, which is no crew of the owner's (spec 46.2).
-        .filter(|crew| crew.system.is_none())
+        // Nor an assistant's, which is no crew of the owner's (spec 46.2),
+        // but for the main assistant, who works with the others.
+        .filter(|crew| {
+            crew.system.is_none() || (main && crew.is_solo() && Some(&crew.id) != own.as_ref())
+        })
         .collect();
     let Some(wanted) = args.crew else {
         let list = crews
@@ -110,6 +122,10 @@ fn shown(daemon: &Daemon, crew: &Crew, full: bool) -> Result<Value, String> {
             "effort": bot.effort,
             "state": bot.state,
         });
+        let (approvals, questions) = waiting(daemon, &bot.id);
+        if approvals + questions > 0 {
+            agent["waiting_for_owner"] = json!({ "requests": approvals, "questions": questions });
+        }
         if full {
             agent["instructions"] = json!(instructions);
         }
@@ -136,11 +152,25 @@ fn shown(daemon: &Daemon, crew: &Crew, full: bool) -> Result<Value, String> {
             routine_list.push(item);
         }
     }
-    Ok(json!({
+    let mut shown = json!({
         "crew": crew.name,
         "paused": crew.paused,
         "goal": goal,
         "agents": agents,
         "routines": routine_list,
-    }))
+    });
+    if crew.is_solo() {
+        shown["assistant"] = json!(true);
+    }
+    Ok(shown)
+}
+
+/// How many requests and questions of `bot` wait for the owner.
+fn waiting(daemon: &Daemon, bot: &BotId) -> (usize, usize) {
+    let store = daemon.store();
+    let approvals = store
+        .pending_approvals(bot)
+        .map_or(0, |pending| pending.len());
+    let questions = store.open_questions(bot).unwrap_or(0);
+    (approvals, questions)
 }

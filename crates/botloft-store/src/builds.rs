@@ -1,7 +1,7 @@
 //! `builds` table: what the Maker built in one go, so the owner can undo it
 //! (spec 36.4). The crews it made are kept as a JSON list of ids.
 
-use botloft_core::ids::{BotId, BuildId, CrewId};
+use botloft_core::ids::{BuildId, CrewId};
 use botloft_core::protocol::{BUILD_UNDO_DAYS, Build};
 use rusqlite::{OptionalExtension, Row, params};
 
@@ -60,13 +60,13 @@ impl Store {
             .optional()?)
     }
 
-    /// The builds of `bot`, newest first, at most `limit`.
-    pub fn builds(&self, bot: &BotId, limit: u32) -> Result<Vec<Build>> {
+    /// Every build, newest first, at most `limit`: the Maker's and the
+    /// main assistant's (spec 49.8).
+    pub fn builds(&self, limit: u32) -> Result<Vec<Build>> {
         let mut stmt = self.conn.prepare_cached(&format!(
-            "SELECT {COLUMNS} FROM builds WHERE bot_id = ?1 \
-             ORDER BY applied_at DESC, id DESC LIMIT ?2"
+            "SELECT {COLUMNS} FROM builds ORDER BY applied_at DESC, id DESC LIMIT ?1"
         ))?;
-        let rows = stmt.query_map(params![bot.as_str(), limit], from_row)?;
+        let rows = stmt.query_map(params![limit], from_row)?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
@@ -103,6 +103,8 @@ impl Store {
 
 #[cfg(test)]
 mod tests {
+    use botloft_core::ids::BotId;
+
     use super::*;
 
     #[test]
@@ -121,16 +123,8 @@ mod tests {
         };
         store.insert_build(&build).expect("insert");
         assert_eq!(store.build(&build.id).expect("get"), Some(build.clone()));
-        assert_eq!(
-            store.builds(&bot, 5).expect("list"),
-            std::slice::from_ref(&build)
-        );
-        assert!(
-            store
-                .builds(&BotId::generate(), 5)
-                .expect("list")
-                .is_empty()
-        );
+        assert_eq!(store.builds(5).expect("list"), std::slice::from_ref(&build));
+        assert!(store.builds(0).expect("none").is_empty());
 
         assert!(store.undo_build(&build.id, 20).expect("undo"));
         assert!(!store.undo_build(&build.id, 30).expect("again"));

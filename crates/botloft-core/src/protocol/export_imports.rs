@@ -13,6 +13,7 @@ pub(super) fn decls(out: &mut Out) {
     out.decl::<ImportsCreateParams>();
     out.decl::<ImportDraft>();
     out.decl::<ImportIdParams>();
+    out.decl::<ImportsSendParams>();
     out.decl::<ImportSent>();
     out.decl::<Import>();
 }
@@ -30,7 +31,7 @@ pub(super) fn methods(out: &mut Out) {
     );
     out.method(
         method::IMPORTS_SEND,
-        &out.name::<ImportIdParams>(),
+        &out.name::<ImportsSendParams>(),
         &out.name::<ImportSent>(),
     );
     out.method(

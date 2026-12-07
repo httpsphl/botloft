@@ -6,9 +6,13 @@ import { type BotloftApi, type ConnectionState, errorText } from "../lib/api";
 import type { Delivery } from "../lib/protocol.gen";
 import { onVisibility, windowHidden } from "../shell/visibility";
 import { type AppStore, applyEvent } from "./app";
+import { onlyMain } from "./assistants";
 import { withConversations } from "./conversations";
+import { readFeed } from "./feed";
+import { forgotten } from "./posts";
 import { questionsById } from "./questions";
 import { withReply } from "./seen";
+import { trackersById } from "./trackers";
 
 /**
  * How often `system.status` is refreshed; it has no notification. Not while
@@ -31,7 +35,13 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
   // Each part is applied as soon as it arrives: a notification that comes
   // later in the stream is newer than the list and must win.
   const load = () => {
-    store.setState({ loaded: false, loadError: null });
+    // What was held of the news may have changed while the connection was down.
+    store.setState((state) => ({
+      loaded: false,
+      loadError: null,
+      posts: forgotten(state.posts),
+      feeds: {},
+    }));
     const fail = (error: unknown) => alive && store.setState({ loadError: errorText(error) });
     refreshStatus();
     api.call("settings.get").then(
@@ -72,6 +82,19 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
         forgetLegacyFolds();
       },
       // An older daemon keeps no folds: this computer's stay.
+      () => {},
+    );
+    // Which assistant is the main one (spec 49.1).
+    const main = api.call("assistants.main").then(
+      (main) => {
+        if (alive) {
+          store.setState({ mainAssistantId: main.botId });
+          if (main.botId) {
+            readFeed(store, api, main.botId);
+          }
+        }
+      },
+      // An older daemon has none.
       () => {},
     );
     const crews = api.call("crews.list").then((list) => {
@@ -117,6 +140,11 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
       )
       .catch(() => {});
     api
+      .call("trackers.list", {})
+      .then((list) => alive && store.setState({ trackers: trackersById(list) }))
+      // An older daemon follows nothing.
+      .catch(() => {});
+    api
       .call("browser.list")
       .then(
         (list) =>
@@ -135,7 +163,7 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
           alive && store.setState({ tasks: Object.fromEntries(list.map((t) => [t.id, t])) }),
       )
       .catch(() => {});
-    Promise.all([crews, bots]).then(() => {
+    Promise.all([crews, bots, main]).then(() => {
       if (!alive) {
         return;
       }
@@ -144,6 +172,12 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
       // owner back there, and what was open stays across a reconnection.
       if (state.selectedCrewId !== null && !state.crews[state.selectedCrewId]) {
         state.selectCrew(null);
+      }
+      // With nothing else of the owner's yet, it opens on the main
+      // assistant, who is there from the start (spec 49.1).
+      const first = state.loaded ? undefined : onlyMain(state);
+      if (first && !state.page && !state.selectedCrewId && !state.selectedBotId) {
+        state.selectBot(first.id);
       }
       store.setState({ loaded: true });
     }, fail);
@@ -162,6 +196,9 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
     // The account's name is the owner's name on the rail (spec 47.6).
     if (event.name === "cloud.profile") {
       refreshStatus();
+    }
+    if (event.name === "assistants.mainChanged" && event.params.botId) {
+      readFeed(store, api, event.params.botId);
     }
     const change = applyEvent(store.getState(), event);
     if (change) {

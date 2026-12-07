@@ -1,6 +1,6 @@
 // The list of conversations (spec 28.12), arranged and drawn as the
-// computer's sidebar (spec 15.1): the Maker first, the assistants together
-// (spec 46.7), then each crew in the owner's order with its mark (its logo,
+// computer's sidebar (spec 15.1): the main assistant on top (spec 49.1),
+// the Maker, the assistants together (spec 46.7), then each crew in the owner's order with its mark (its logo,
 // or its initial in its color, spec 43.6) and its agents in the order they
 // were made. Chips at the top narrow it to one crew, or the assistants.
 
@@ -111,6 +111,7 @@ export function ChatsList({
   seen,
   marks,
   order,
+  main,
   crew,
   open,
 }: {
@@ -119,6 +120,8 @@ export function ChatsList({
   seen: Record<string, number>;
   marks: Record<string, PhoneCrew>;
   order: readonly string[];
+  /** The main assistant's id, or `null` with none. */
+  main: string | null;
   crew: string | null;
   open(botId: string): void;
 }) {
@@ -140,7 +143,14 @@ export function ChatsList({
   }
   const lines = withAssistants(chats, marks, t.assistants.title);
   const shown = crew === null ? lines : lines.filter((line) => line.crew === crew);
-  const { maker, groups } = arranged(shown, marks, order);
+  const arrangedLines = arranged(shown, marks, order);
+  // The main assistant is the first of the assistants, as on the computer.
+  const groups = arrangedLines.groups.map((group) => ({
+    ...group,
+    lines: [...group.lines].sort((a, b) => Number(b.botId === main) - Number(a.botId === main)),
+  }));
+  // With a main assistant the Maker is out of the list (spec 49.9).
+  const maker = lines.some((line) => line.botId === main) ? [] : arrangedLines.maker;
   const headings = crew === null && groups.length > 1;
   const row = (line: ChatLine) => (
     <li key={line.botId}>
@@ -150,6 +160,7 @@ export function ChatsList({
         failed={failureOf(line, seen)?.routine ?? null}
         open={() => open(line.botId)}
         showCrew={!headings && crew === null && maker.length === 0}
+        main={line.botId === main}
       />
     </li>
   );

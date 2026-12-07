@@ -13,7 +13,7 @@ export const home: Messages["home"] = {
   needsYou: "Te necesita",
   working: "Trabajando ahora",
   replies: "Respuestas nuevas",
-  crews: "Crews",
+  crews: "Equipos",
   today: {
     title: "Hoy",
     nothing: "Nada hecho todavía hoy.",

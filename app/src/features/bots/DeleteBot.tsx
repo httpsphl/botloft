@@ -5,6 +5,7 @@ import { useApi, useApp } from "../../store/context";
 import { Confirm } from "../../ui/Confirm";
 import { KeptFolder } from "../../ui/KeptFolder";
 import { attempt } from "../../ui/toast";
+import { useIsMain } from "../assistants/useMain";
 import { LoseChief } from "../crews/LoseChief";
 
 /**
@@ -26,6 +27,7 @@ export function DeleteBot({
 }) {
   const t = useT();
   const words = t.bots.header;
+  const main = useIsMain(bot.id);
   const api = useApi();
   const dropBot = useApp((state) => state.dropBot);
   // The folder stays unless the owner says otherwise.
@@ -72,6 +74,7 @@ export function DeleteBot({
         {words.deleteConfirm.removed(bot.name, bot.archivedAt === null)}
         {chiefOf !== undefined && ` ${words.deleteConfirm.chief(chiefOf.name)}`}
       </p>
+      {main && <p>{t.assistants.main.losesNote(bot.name)}</p>}
       <KeptFolder
         path={bot.workspace}
         recycle={{ label: words.deleteConfirm.recycle, checked: recycle, onChange: setRecycle }}

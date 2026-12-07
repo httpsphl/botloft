@@ -41,6 +41,8 @@ pub fn tools(server: bool) -> Value {
         .into_iter()
         .chain(super::routine_catalog::tools())
         .chain([super::nothing_new::tool()])
+        .chain(super::tracker_catalog::tools())
+        .chain([super::news::tool()])
         .chain([
             super::bot_change::tool(),
             super::crew_access::tool(),

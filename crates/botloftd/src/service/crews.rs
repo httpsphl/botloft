@@ -216,6 +216,8 @@ pub fn archive(daemon: &Daemon, params: CrewIdParams) -> ApiResult<Crew> {
     let crew = find(&store, &crew.id)?;
     for bot in &bots {
         super::routines::archive_of(daemon, &store, &bot.id, at);
+        // An assistant archived with its crew is the main one no more.
+        super::main_assistant::left(daemon, &store, &bot.id);
         daemon.browsers.forget(&bot.id);
         crate::logins::forget_bot(daemon, &store, &bot.id);
     }

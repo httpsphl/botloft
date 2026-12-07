@@ -20,16 +20,19 @@ import { documents } from "./documents";
 import { files } from "./files";
 import { gate } from "./gate";
 import { home } from "./home";
+import { ideas } from "./ideas";
 import { instructions } from "./instructions";
 import { keys } from "./keys";
 import { links } from "./links";
 import { logins } from "./logins";
 import { maker } from "./maker";
 import { messages } from "./messages";
+import { news } from "./news";
 import { onboarding } from "./onboarding";
 import { overview } from "./overview";
 import { permissions } from "./permissions";
 import { phone } from "./phone";
+import { phoneMain } from "./phoneMain";
 import { plugins } from "./plugins";
 import { questions } from "./questions";
 import { routines } from "./routines";
@@ -43,6 +46,7 @@ import { skills } from "./skills";
 import { terminal } from "./terminal";
 import { todos } from "./todos";
 import { tools } from "./tools";
+import { trackers } from "./trackers";
 import { updates } from "./updates";
 import { versions } from "./versions";
 
@@ -71,15 +75,18 @@ export const en = {
   documents,
   files,
   home,
+  ideas,
   gate,
   instructions,
   versions,
   agentCards,
   keys,
   messages,
+  news,
   overview,
   permissions,
   phone,
+  phoneMain,
   plugins,
   questions,
   routines,
@@ -92,6 +99,7 @@ export const en = {
   terminal,
   todos,
   tools,
+  trackers,
 };
 
 export type Messages = typeof en;

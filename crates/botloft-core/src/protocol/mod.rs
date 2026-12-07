@@ -70,6 +70,7 @@ mod crew_order;
 mod desktop;
 mod devices;
 mod documents;
+mod drive;
 #[cfg(test)]
 mod export;
 mod files;
@@ -79,6 +80,7 @@ mod keys;
 mod lesson;
 mod limits;
 mod logins;
+mod main_assistant;
 mod mascot;
 mod mcp;
 mod mcp_claude;
@@ -90,7 +92,9 @@ mod moves;
 mod permissions;
 mod phone_files;
 mod phone_home;
+mod phone_main;
 mod plugins;
+mod posts;
 mod questions;
 mod reactions;
 mod routines;
@@ -101,6 +105,7 @@ mod session;
 mod settings;
 mod skills;
 mod todos;
+mod trackers;
 mod transfer;
 mod usage;
 mod versions;
@@ -126,6 +131,7 @@ pub use crew_order::*;
 pub use desktop::*;
 pub use devices::*;
 pub use documents::*;
+pub use drive::*;
 pub use files::*;
 pub use home::*;
 pub use imports::*;
@@ -133,6 +139,7 @@ pub use keys::*;
 pub use lesson::*;
 pub use limits::*;
 pub use logins::*;
+pub use main_assistant::*;
 pub use mascot::*;
 pub use mcp::*;
 pub use mcp_claude::*;
@@ -144,7 +151,9 @@ pub use moves::*;
 pub use permissions::*;
 pub use phone_files::*;
 pub use phone_home::*;
+pub use phone_main::*;
 pub use plugins::*;
+pub use posts::*;
 pub use questions::*;
 pub use reactions::*;
 pub use routines::*;
@@ -155,6 +164,7 @@ pub use session::*;
 pub use settings::*;
 pub use skills::*;
 pub use todos::*;
+pub use trackers::*;
 pub use transfer::*;
 pub use usage::*;
 pub use versions::*;
@@ -252,6 +262,10 @@ pub mod method {
     pub const BOTS_RESTART: &str = "bots.restart";
     /// Into another crew, or to the assistants (spec 46.8).
     pub const BOTS_MOVE: &str = "bots.move";
+    /// The one assistant the app and the phone open on (spec 49.1).
+    pub const ASSISTANTS_MAIN: &str = "assistants.main";
+    pub const ASSISTANTS_SET_MAIN: &str = "assistants.setMain";
+    pub const ASSISTANTS_MEET: &str = "assistants.meet";
     pub const CHAT_HISTORY: &str = "chat.history";
     /// The conversations of an agent (spec 40.5).
     pub const CONVERSATIONS_LIST: &str = "conversations.list";
@@ -305,6 +319,12 @@ pub mod method {
     pub const CLOUD_DOWNLOAD: &str = "cloud.download";
     pub const CLOUD_DELETE: &str = "cloud.delete";
     pub const CLOUD_DELETE_ACCOUNT: &str = "cloud.delete_account";
+    /// The full backup in the owner's Google Drive (spec 47.11).
+    pub const DRIVE_CONNECT: &str = "drive.connect";
+    pub const DRIVE_BACKUPS: &str = "drive.backups";
+    pub const DRIVE_BACKUP: &str = "drive.backup";
+    pub const DRIVE_DOWNLOAD: &str = "drive.download";
+    pub const DRIVE_DELETE: &str = "drive.delete";
     pub const AUTOBACKUP_STATUS: &str = "autobackup.status";
     pub const MOBILE_STATUS: &str = "mobile.status";
     pub const MOBILE_PAIR_START: &str = "mobile.pair_start";
@@ -359,6 +379,16 @@ pub mod method {
     pub const ROUTINES_RUN_NOW: &str = "routines.runNow";
     pub const ROUTINES_ARCHIVE: &str = "routines.archive";
     pub const ROUTINES_RUNS: &str = "routines.runs";
+    pub const TRACKERS_LIST: &str = "trackers.list";
+    pub const TRACKERS_SET_STATE: &str = "trackers.setState";
+    pub const TRACKERS_SEEN: &str = "trackers.seen";
+    pub const TRACKERS_ARCHIVE: &str = "trackers.archive";
+    pub const TRACKERS_UPDATES: &str = "trackers.updates";
+    pub const POSTS_LIST: &str = "posts.list";
+    pub const POSTS_ACT: &str = "posts.act";
+    pub const POSTS_READ: &str = "posts.read";
+    pub const POSTS_FEED: &str = "posts.feed";
+    pub const POSTS_START_FEED: &str = "posts.startFeed";
     pub const BROWSER_LIST: &str = "browser.list";
     pub const BROWSER_WATCH: &str = "browser.watch";
     pub const BROWSER_UNWATCH: &str = "browser.unwatch";
@@ -408,6 +438,8 @@ pub mod notification {
     pub const CREWS_ORDERED: &str = "crews.ordered";
     /// The owner folded or opened crews in the sidebar (spec 15.1).
     pub const CREWS_FOLDED: &str = "crews.folded";
+    /// The owner chose another main assistant, or none (spec 49.1).
+    pub const ASSISTANTS_MAIN_CHANGED: &str = "assistants.mainChanged";
     pub const BOT_CHANGED: &str = "bot.changed";
     pub const BOT_DELETED: &str = "bot.deleted";
     pub const FOLDER_RECYCLED: &str = "folder.recycled";
@@ -443,6 +475,9 @@ pub mod notification {
     pub const TASK_CHANGED: &str = "task.changed";
     pub const ROUTINE_CHANGED: &str = "routine.changed";
     pub const ROUTINE_RUN: &str = "routine.run";
+    pub const TRACKER_CHANGED: &str = "tracker.changed";
+    /// The whole post, also when dismissed (spec 49.5). Never a push.
+    pub const POST_CHANGED: &str = "post.changed";
     pub const BROWSER_CHANGED: &str = "browser.changed";
     pub const BROWSER_ACTION: &str = "browser.action";
     /// Only to the connection watching that bot's browser (spec 21.7).
@@ -456,6 +491,7 @@ pub mod notification {
     pub const CLOUD_PROGRESS: &str = "cloud.progress";
     pub const CLOUD_SIGNIN_EXPIRED: &str = "cloud.signin_expired";
     pub const CLOUD_SIGNIN_FAILED: &str = "cloud.signin_failed";
+    pub const DRIVE_CONNECTED: &str = "drive.connected";
     pub const CLOUD_KEY_REQUESTS: &str = "cloud.key_requests";
     pub const CLOUD_PROFILE: &str = "cloud.profile";
     pub const CLOUD_SIGNED_OUT: &str = "cloud.signed_out";

@@ -15,6 +15,7 @@ import { Dialog } from "../../ui/Dialog";
 import { attempt } from "../../ui/toast";
 import { CrewMark } from "../crews/CrewMark";
 import { AssistantsMark } from "./AssistantsEntry";
+import { useIsMain } from "./useMain";
 
 /** Where it may go: `null` for the assistants. */
 interface Place {
@@ -62,6 +63,7 @@ export function MoveBot({ bot, crew, onClose }: { bot: Bot; crew: Crew; onClose(
   const [chosen, setChosen] = useState<CrewId | null | undefined>(places[0]?.id);
   const [busy, setBusy] = useState(false);
   const chief = crew.leadBotId === bot.id;
+  const main = useIsMain(bot.id);
 
   const move = async () => {
     if (chosen === undefined) {
@@ -118,6 +120,11 @@ export function MoveBot({ bot, crew, onClose }: { bot: Bot; crew: Crew; onClose(
           ))}
         </ul>
         <p className="text-ink-soft text-sm leading-relaxed">{words.body(bot.name)}</p>
+        {main && chosen !== undefined && chosen !== null && (
+          <p role="note" className="rounded-lg bg-sunken p-2.5 text-ink-soft text-sm">
+            {t.assistants.main.losesNote(bot.name)}
+          </p>
+        )}
         {chief && (
           <p role="note" className="rounded-lg bg-sunken p-2.5 text-ink-soft text-sm">
             {words.chief(crew.name)}

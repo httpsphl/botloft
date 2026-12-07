@@ -4,8 +4,10 @@ import { useT } from "../../i18n";
 import { when } from "../../lib/format";
 import type { Bot, Crew } from "../../lib/protocol.gen";
 import { activityOf } from "../../store/app";
+import { isMain } from "../../store/assistants";
 import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
+import { MainBadge } from "../assistants/MainBadge";
 import { BotStateBadge, stateView } from "../bots/BotStateBadge";
 import { ChiefBadge, isChief } from "../bots/ChiefBadge";
 import { ListAvatar } from "../bots/ListAvatar";
@@ -58,6 +60,7 @@ function BotCards({ crew, bots }: { crew: Crew; bots: Bot[] }) {
 /** One agent's card: a click opens its chat. */
 export function BotCard({ bot, crew }: { bot: Bot; crew: Crew }) {
   const t = useT();
+  const main = useApp((state) => isMain(state, bot));
   const selectBot = useApp((state) => state.selectBot);
   return (
     <li>
@@ -72,6 +75,7 @@ export function BotCard({ bot, crew }: { bot: Bot; crew: Crew }) {
             <p className="flex items-center gap-1.5">
               <span className="break-words font-semibold text-base">{bot.name}</span>
               {isChief(bot, crew) && <ChiefBadge crew={crew} compact />}
+              {main && <MainBadge compact />}
             </p>
             <p className="truncate text-muted text-xs">@{bot.handle}</p>
           </div>

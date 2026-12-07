@@ -192,6 +192,12 @@ const ASIDE: &[&str] = &[
     method::CLOUD_DOWNLOAD,
     method::CLOUD_DELETE,
     method::CLOUD_DELETE_ACCOUNT,
+    // The full backup in the Drive: sealing gigabytes, then sending them (47.11).
+    method::DRIVE_CONNECT,
+    method::DRIVE_BACKUPS,
+    method::DRIVE_BACKUP,
+    method::DRIVE_DOWNLOAD,
+    method::DRIVE_DELETE,
     // The phone: they ask the server (spec 28.5).
     method::MOBILE_PAIR_START,
     method::MOBILE_PAIR_CANCEL,

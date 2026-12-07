@@ -190,6 +190,7 @@ export class FakeRoutines {
 
   private changed(routine: Routine): Routine {
     this.fake.emit({ name: "routine.changed", params: routine });
+    this.fake.trackers.routineChanged(routine);
     return routine;
   }
 }

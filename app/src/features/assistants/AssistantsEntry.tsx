@@ -8,7 +8,8 @@ import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
 import type { Bot } from "../../lib/protocol.gen";
 import { prefs, usePref } from "../../shell/prefs";
-import { assistantList } from "../../store/assistants";
+import type { AppState } from "../../store/app";
+import { assistantList, isMain, mainAssistant } from "../../store/assistants";
 import { useApp } from "../../store/context";
 import { isUnread } from "../../store/seen";
 import { CountBadge } from "../../ui/Badge";
@@ -36,25 +37,26 @@ export function AssistantsEntry() {
   const filter = useStateFilter();
   const bots = useApp(
     useShallow((state) =>
-      assistantList(state).filter((bot) => matchesFilter(filter, bot, isUnread(state, bot.id))),
+      listed(state).filter((bot) => matchesFilter(filter, bot, isUnread(state, bot.id))),
     ),
   );
-  const unread = useApp(
-    (state) => assistantList(state).filter((bot) => isUnread(state, bot.id)).length,
-  );
+  const unread = useApp((state) => listed(state).filter((bot) => isUnread(state, bot.id)).length);
   const selected = useApp((state) => state.page === "assistants");
   const openPage = useApp((state) => state.openPage);
   const openBotId = useApp((state) => state.selectedBotId);
+  // The main one comes first and stays in view, folded or filtered (spec 49.1).
+  const main = useApp(mainAssistant);
   // Folded like a crew; kept by the app, since the daemon keeps crews' folds.
   const collapsed = usePref(prefs.assistantsFolded);
   const [creating, setCreating] = useState(false);
   // Folded, the open conversation still shows, and a dot tells one waits.
-  const shown = collapsed ? bots.filter((bot) => bot.id === openBotId) : bots;
+  const others = collapsed ? bots.filter((bot) => bot.id === openBotId) : bots;
+  const shown = main ? [main, ...others] : others;
   const waiting =
     collapsed && bots.some((bot) => bot.state === "needs_approval" || bot.state === "auth_error");
 
   // Filtering, the section with nothing to show steps aside.
-  if (filter !== "all" && bots.length === 0) {
+  if (filter !== "all" && bots.length === 0 && !main) {
     return null;
   }
   return (
@@ -113,6 +115,11 @@ export function AssistantsEntry() {
         createPortal(<BotDialog crewId={null} onClose={() => setCreating(false)} />, document.body)}
     </li>
   );
+}
+
+/** The assistants after the main one, who has the section's first line (spec 49.1). */
+function listed(state: AppState): Bot[] {
+  return assistantList(state).filter((bot) => !isMain(state, bot));
 }
 
 function AssistantRow({ bot }: { bot: Bot }) {

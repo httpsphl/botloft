@@ -23,6 +23,7 @@ import { crewOrderHandlers } from "./fakeCrewOrder";
 import { crewHandlers } from "./fakeCrews";
 import { FakeDesktop } from "./fakeDesktop";
 import { deviceHandlers } from "./fakeDevices";
+import { driveHandlers } from "./fakeDrive";
 import { FakeFiles } from "./fakeFiles";
 import { homeHandlers } from "./fakeHome";
 import { FakeImports } from "./fakeImports";
@@ -31,12 +32,14 @@ import { FakeKeys } from "./fakeKeys";
 import { FakeLesson } from "./fakeLesson";
 import { FakeLinks } from "./fakeLinks";
 import { FakeLogins } from "./fakeLogins";
+import { mainAssistantHandlers } from "./fakeMainAssistant";
 import { FakeMaker } from "./fakeMaker";
 import { mascotHandlers } from "./fakeMascot";
 import { FakeMcp } from "./fakeMcp";
 import { mobileHandlers } from "./fakeMobile";
 import { FakeSites } from "./fakePermissions";
 import { FakePlugins } from "./fakePlugins";
+import { FakePosts } from "./fakePosts";
 import { FakeQuestions } from "./fakeQuestions";
 import { FakeReactions } from "./fakeReactions";
 import { FakeRoutines } from "./fakeRoutines";
@@ -44,6 +47,7 @@ import { conflict, invalid, notFound, slugify } from "./fakeRules";
 import { FakeScreens } from "./fakeScreens";
 import { searchHandlers } from "./fakeSearch";
 import { FakeSkills } from "./fakeSkills";
+import { FakeTrackers } from "./fakeTrackers";
 import { uploadHandlers } from "./fakeUploads";
 import { type FakeCostPart, usageHandlers } from "./fakeUsage";
 import { FakeVersions } from "./fakeVersions";
@@ -79,6 +83,8 @@ let counter = 0;
 export class FakeBotloft implements BotloftApi {
   readonly crews = new Map<CrewId, Crew>();
   readonly bots = new Map<BotId, Bot>();
+  /** The main assistant (spec 49.1), as `fakeMainAssistant.ts` keeps it. */
+  mainAssistantId: BotId | null = null;
   system: SystemStatus = {
     daemonVersion: "0.1.0",
     protocol: PROTOCOL_VERSION,
@@ -140,6 +146,9 @@ export class FakeBotloft implements BotloftApi {
   locale: string | null = null;
   readonly conversation = new FakeConversation(this);
   readonly routines = new FakeRoutines(this);
+  readonly trackers = new FakeTrackers(this);
+  /** The news the main assistant leaves (spec 49.5). */
+  readonly posts = new FakePosts(this);
   /** The history of each bot's memory and instructions (spec 8.10). */
   readonly versions = new FakeVersions(this);
   readonly files = new FakeFiles(this);
@@ -390,6 +399,7 @@ export class FakeBotloft implements BotloftApi {
     ...crewLogoHandlers(this),
     ...mascotHandlers(this),
     ...crewOrderHandlers(this),
+    ...mainAssistantHandlers(this),
     ...botHandlers(this),
     ...moveHandlers(this),
     ...catalogHandlers(this),
@@ -410,6 +420,8 @@ export class FakeBotloft implements BotloftApi {
     ...this.browser.handlers(),
     ...this.screens.handlers(),
     ...this.routines.handlers(),
+    ...this.trackers.handlers(),
+    ...this.posts.handlers(),
     ...this.questions.handlers(),
     ...this.cards.handlers(),
     ...this.keys.handlers(),
@@ -424,6 +436,7 @@ export class FakeBotloft implements BotloftApi {
     ...homeHandlers(this),
     ...backupHandlers(this),
     ...cloudHandlers(this),
+    ...driveHandlers(this),
     ...autoBackupHandlers(this),
     ...mobileHandlers(this),
     ...deviceHandlers(this),

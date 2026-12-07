@@ -2,6 +2,7 @@
 //! routine that sent it (spec 20.5) or the question it answers (spec 23.4).
 
 use botloft_core::envelope::{RoutineEnvelope, RoutineWhen};
+use botloft_core::ids::TrackerId;
 use botloft_core::protocol::{ChatBody, Message, Question, Schedule, WaitEnd, WaitOn};
 use botloft_store::{Store, StoreError};
 
@@ -11,6 +12,11 @@ use crate::routines;
 pub(super) struct RoutineContext {
     name: String,
     trigger: Trigger,
+    /// The tracker it checks and where that stands (spec 49.4); empty
+    /// before the first check.
+    tracker: Option<(TrackerId, String)>,
+    /// What the run is for when it writes the owner's news (spec 49.5).
+    news: Option<String>,
 }
 
 enum Trigger {
@@ -32,7 +38,42 @@ enum Trigger {
 }
 
 impl RoutineContext {
-    pub(super) fn envelope<'a>(&'a self, body: &'a str) -> RoutineEnvelope<'a> {
+    /// The routine's message, saying what to do with the result when the
+    /// run checks something the agent follows.
+    pub(super) fn render(&self, body: &str) -> String {
+        let text = self.envelope(body).render();
+        let text = match &self.news {
+            Some(news) => text.replacen(
+                "
+
+",
+                &format!(
+                    "
+{news}
+
+"
+                ),
+                1,
+            ),
+            None => text,
+        };
+        let Some((id, status)) = &self.tracker else {
+            return text;
+        };
+        let stands = if status.is_empty() {
+            "It has no status yet: this is its first check.".to_owned()
+        } else {
+            format!("Where it stands: \"{status}\".")
+        };
+        let note = format!(
+            "This run checks something you follow for the owner (tracker_id {id}). {stands} \
+             If this is the first check or something changed, call tracker_update with the new \
+             status in one line; if nothing changed, call nothing_new."
+        );
+        text.replacen("\n\n", &format!("\n{note}\n\n"), 1)
+    }
+
+    fn envelope<'a>(&'a self, body: &'a str) -> RoutineEnvelope<'a> {
         let when = match &self.trigger {
             Trigger::Scheduled { at, timezone } => RoutineWhen::Scheduled { at, timezone },
             Trigger::Signal { name, from, note } => RoutineWhen::Signal {
@@ -101,6 +142,8 @@ pub(super) fn routine(
     Ok(Some(RoutineContext {
         name: routine.name,
         trigger,
+        tracker: crate::service::tracker_view::status_for_run(store, id),
+        news: crate::service::post_items::news_line(store, &routine.bot_id, id),
     }))
 }
 

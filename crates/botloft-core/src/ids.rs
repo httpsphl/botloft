@@ -129,6 +129,25 @@ prefixed_id!(
     "rrn_"
 );
 prefixed_id!(
+    /// Identifies something an agent follows for its owner (spec 49.4).
+    TrackerId,
+    "tracker",
+    "trk_"
+);
+prefixed_id!(
+    /// Identifies one entry of a tracker's timeline.
+    TrackerUpdateId,
+    "tracker update",
+    "tku_"
+);
+prefixed_id!(
+    /// Identifies one news item the main assistant left for its owner
+    /// (spec 49.5).
+    PostId,
+    "post",
+    "pst_"
+);
+prefixed_id!(
     /// Identifies one version of a bot's memory or instructions (spec 8.10).
     VersionId,
     "version",

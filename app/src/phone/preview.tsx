@@ -164,6 +164,19 @@ const original = phone.openChat;
 phone.openChat = async (botId: string) => {
   await original(botId);
   const req = phone.asked.filter((ask) => ask.t === "history").at(-1);
+  if (req?.t === "history" && params.get("scene") === "welcome") {
+    // The main assistant's first contact (spec 49.2).
+    const welcome = {
+      kind: "notice",
+      id: "w1",
+      at: 1,
+      level: "info",
+      code: "welcome",
+      text: "",
+    } as const;
+    phone.receive({ t: "history", req: req.req, botId, items: [welcome], more: false, done: true });
+    return;
+  }
   if (req?.t === "history") {
     phone.receive({
       t: "history",
@@ -181,17 +194,23 @@ phone.openChat = async (botId: string) => {
   }
 };
 
+if (params.get("scene") === "main") {
+  const { seedMain } = await import("./previewMain");
+  seedMain(phone, "bot_2", now);
+}
+
 const root = document.getElementById("root");
 if (root) {
   createRoot(root).render(<PhoneApp api={phone} />);
 }
 
-// ?scene=requests | chats | crew | chat shows that screen at once.
+// ?scene=requests | chats | crew | chat | welcome | main shows that screen at once.
 const scene = params.get("scene");
 const click = (find: (el: HTMLElement) => boolean) =>
   [...document.querySelectorAll<HTMLElement>("button, [role=tab]")].find(find)?.click();
 setTimeout(() => {
-  if (scene === "chats" || scene === "crew" || scene === "chat") {
+  const chat = scene === "chat" || scene === "welcome" || scene === "main";
+  if (scene === "chats" || scene === "crew" || chat) {
     click(
       (el) => el.getAttribute("role") === "tab" && /Conversas|Chats/.test(el.textContent ?? ""),
     );
@@ -206,7 +225,7 @@ setTimeout(() => {
       50,
     );
   }
-  if (scene === "chat") {
+  if (chat) {
     setTimeout(
       () => click((el) => /Redatora/.test(el.textContent ?? "") && el.tagName === "BUTTON"),
       50,

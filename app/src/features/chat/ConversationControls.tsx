@@ -13,7 +13,7 @@ import { useApp } from "../../store/context";
 import { conversationOf, openConversationOf } from "../../store/conversations";
 import { Button, FitLabel } from "../../ui/Button";
 import { Menu, type MenuItem } from "../../ui/Menu";
-import { attempt } from "../../ui/toast";
+import { useStartConversation } from "../assistants/TopicDialog";
 import { ArchiveConfirm, conversationTitle, RenameDialog } from "../crews/SidebarConversations";
 import { ArchivedConversations } from "./ArchivedConversations";
 
@@ -25,7 +25,7 @@ export function ConversationControls({ bot }: { bot: Bot }) {
   const conversation = useApp((state) => conversationOf(state, bot.id));
   const list = useApp((state) => state.conversations[bot.id] ?? NONE);
   const openConversation = useApp((state) => state.openConversation);
-  const newConversation = useApp((state) => state.newConversation);
+  const { start: startNew, dialog: choosing } = useStartConversation(bot);
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState<"rename" | "archive" | "archived" | null>(null);
   if (bot.agent !== "claude") {
@@ -35,9 +35,7 @@ export function ConversationControls({ bot }: { bot: Bot }) {
   const title = main ? t.main : (conversation?.title ?? t.untitled);
   const start = async () => {
     setBusy(true);
-    await attempt(t.newFailed, async () => {
-      await newConversation(bot.id);
-    });
+    await startNew();
     setBusy(false);
   };
   const items: MenuItem[] = [
@@ -60,7 +58,8 @@ export function ConversationControls({ bot }: { bot: Bot }) {
     <div className="flex min-w-0 shrink items-center gap-1">
       <Menu
         label={t.pick(bot.name)}
-        text={<span className="max-w-40 truncate">{title}</span>}
+        // In a narrow header only the icon stays, so the agent's name keeps its room.
+        text={<span className="hidden max-w-40 truncate @2xl:block">{title}</span>}
         icon={MessagesSquare}
         quiet
         items={items}
@@ -75,6 +74,7 @@ export function ConversationControls({ bot }: { bot: Bot }) {
       >
         <FitLabel>{t.new}</FitLabel>
       </Button>
+      {choosing}
       {dialog === "rename" && conversation && (
         <RenameDialog conversation={conversation} onClose={() => setDialog(null)} />
       )}

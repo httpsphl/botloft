@@ -9,7 +9,7 @@ export const sitePolicy: SiteMessages["policy"] = {
       "O que o Botloft guarda, o que o servidor dele vê e não vê, e o que ele faz com o login do Google.",
   },
   title: "Política de privacidade",
-  updated: "Atualizada em 4 de dezembro de 2026",
+  updated: "Atualizada em 7 de dezembro de 2026",
   lead: "O Botloft roda no seu computador. Esta página diz o que sai dele, o que o nosso servidor guarda, o que o servidor não consegue ver e como apagar tudo.",
   sections: {
     who: {
@@ -51,10 +51,11 @@ export const sitePolicy: SiteMessages["policy"] = {
       title: "Entrar com o Google",
       body: [
         "Se você escolhe o Google, o Botloft pede ao Google seu nome, seu e-mail e sua foto, e permissão para guardar arquivos numa pasta escondida do seu Google Drive que só o Botloft usa (a pasta de dados do app). Ele não vê nenhum outro arquivo do seu Drive.",
-        "O Botloft guarda um único arquivo lá: a chave das suas cópias, para que um computador novo em que você entrar consiga abri-las. Seu nome e sua foto aparecem no Botloft e nos seus outros computadores; seu e-mail identifica sua conta.",
-        "Seu computador fala direto com o Google. Nosso servidor recebe só a prova assinada pelo Google de quem você é, e a confere. Ele nunca vê seu Drive nem o acesso que o Google dá ao seu computador, que é usado na hora e nunca fica salvo.",
+        "O Botloft guarda lá a chave das suas cópias, para que um computador novo em que você entrar consiga abri-las. Seu nome e sua foto aparecem no Botloft e nos seus outros computadores; seu e-mail identifica sua conta.",
+        "Se você pedir um backup completo, ele também vai para essa pasta escondida: seus agentes, as conversas, os arquivos e a memória deles, lacrados no seu computador com a chave das suas cópias antes de sair. Cada backup leva junto o nome do computador que o fez e a data. Uma conta feita com e-mail também pode usar o backup completo: na página do Google, você escolhe a conta Google desse mesmo e-mail, e o Botloft pede só o seu e-mail e essa pasta.",
+        "Seu computador fala direto com o Google. Nosso servidor recebe só a prova assinada pelo Google de quem você é, e a confere. Ele nunca vê seu Drive, nem os backups completos, nem o acesso que o Google dá ao seu computador. Esse acesso fica só na memória do seu computador, por no máximo uma hora, e nunca é salvo.",
         "O uso e a transferência, pelo Botloft, de informações recebidas das APIs do Google para qualquer outro app seguem a [Política de Dados do Usuário dos Serviços de API do Google](https://developers.google.com/terms/api-services-user-data-policy), incluindo os requisitos de Uso Limitado. Não vendemos essas informações, não as usamos para anúncios e não deixamos ninguém lê-las.",
-        "Você pode tirar o acesso do Botloft quando quiser na [sua Conta do Google](https://myaccount.google.com/connections). Para apagar também o arquivo da chave, escolha “Excluir dados ocultos do app” para o Botloft nas configurações do Google Drive, em “Gerenciar apps”.",
+        "Você pode tirar o acesso do Botloft quando quiser na [sua Conta do Google](https://myaccount.google.com/connections). Cada backup completo pode ser apagado no Botloft, em Configurações, Histórico e cópias. Para apagar de uma vez a chave e todos os backups, escolha “Excluir dados ocultos do app” para o Botloft nas configurações do Google Drive, em “Gerenciar apps”.",
       ],
     },
     phone: {
@@ -73,14 +74,14 @@ export const sitePolicy: SiteMessages["policy"] = {
         "a Hostinger mantém a máquina em que o servidor roda;",
         "a Cloudflare leva o tráfego do site e guarda as cópias lacradas e os arquivos do celular;",
         "o Resend entrega os e-mails de entrada e de confirmação;",
-        "o Google, só se você entra com o Google;",
+        "o Google, só se você entra com o Google ou faz um backup completo no seu Drive;",
         "o GitHub hospeda os downloads e as atualizações.",
       ],
     },
     keep: {
       title: "Por quanto tempo guardamos",
       body: [
-        "Sua conta fica até você apagá-la. Ela guarda as 5 cópias mais novas: cada nova tira a mais antiga. O proxy na frente do servidor guarda o IP de quem visita por 7 dias, para frear abuso.",
+        "Sua conta fica até você apagá-la. Ela guarda as 5 cópias mais novas: cada nova tira a mais antiga. No seu Drive ficam os 3 backups completos mais novos: cada novo tira o mais antigo. Eles são seus e ficam lá até você apagá-los, mesmo se apagar a conta. O proxy na frente do servidor guarda o IP de quem visita por 7 dias, para frear abuso.",
         "Apagar a conta, nas Configurações do Botloft, em Conta, manda uma confirmação ao seu e-mail. Confirmar apaga de uma vez a conta, os computadores e celulares dela e todas as cópias. Sair da conta num computador tira só o acesso daquele computador; os agentes dele continuam lá.",
       ],
     },

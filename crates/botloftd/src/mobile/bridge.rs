@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use botloft_core::ids::{ApprovalId, QuestionId};
 use botloft_core::protocol::{
-    ApprovalStatus, ApprovalsAnswerParams, ChatBody, FromPhone, QuestionIdParams, QuestionStatus,
-    QuestionsAnswerParams, RoutineRun, RunStatus, SEALED_MAX, ToPhone,
+    ApprovalStatus, ApprovalsAnswerParams, ChatBody, FromPhone, MeetParams, QuestionIdParams,
+    QuestionStatus, QuestionsAnswerParams, RoutineRun, RunStatus, SEALED_MAX, ToPhone,
 };
 use serde_json::json;
 use tracing::{debug, warn};
@@ -17,7 +17,7 @@ use super::cards;
 use super::seal::{self, Dir};
 use super::{Mobile, identity};
 use crate::approvals;
-use crate::service::questions;
+use crate::service::{questions, welcome};
 use crate::state::{Daemon, Event};
 
 /// How much of a snapshot's cards go in one message: the rest follow as
@@ -63,10 +63,21 @@ impl Mobile {
             Event::CrewOrder(order) => Some(ToPhone::CrewOrder {
                 crew_ids: order.crew_ids.clone(),
             }),
+            Event::MainAssistant(main) => Some(ToPhone::MainAssistant {
+                bot_id: main.bot_id.clone(),
+            }),
             Event::RoutineRun(run) if run.status == RunStatus::Failed => {
                 self.routine_failed(daemon, run);
                 None
             }
+            // The main assistant's screen (spec 49.6): what it follows and
+            // its news. Neither wakes a phone that is not on.
+            Event::TrackerChanged(tracker) => Some(ToPhone::Tracker {
+                tracker: tracker.clone(),
+            }),
+            Event::PostChanged(post) => Some(ToPhone::Post {
+                post: super::main::for_phone(post.clone()),
+            }),
             _ => None,
         };
         let Some(message) = message else {
@@ -233,6 +244,32 @@ impl Mobile {
             | FromPhone::Watch { .. }) => self.talk_apply(daemon, phone, message).await,
             message @ (FromPhone::Home { .. } | FromPhone::RoutineRun { .. }) => {
                 self.home_apply(daemon, phone, message).await;
+            }
+            message @ (FromPhone::Trackers { .. }
+            | FromPhone::TrackerUpdates { .. }
+            | FromPhone::TrackerAct { .. }
+            | FromPhone::Posts { .. }
+            | FromPhone::PostAct { .. }
+            | FromPhone::PostsRead { .. }) => self.main_apply(daemon, phone, message).await,
+            FromPhone::Meet {
+                bot_id,
+                name,
+                language,
+            } => {
+                // The welcome closes for every phone and app as the chat moves
+                // on; one that lost the race just sees it closed (spec 49.2).
+                if self.may_answer(daemon, phone) {
+                    let params = MeetParams {
+                        bot_id,
+                        name,
+                        language,
+                    };
+                    let met =
+                        blocking(daemon, move |daemon| welcome::meet(daemon, params).is_ok()).await;
+                    if !met {
+                        debug!("a phone answered a welcome that is closed");
+                    }
+                }
             }
             FromPhone::QuestionDismiss { question_id } => {
                 if self.may_answer(daemon, phone) {

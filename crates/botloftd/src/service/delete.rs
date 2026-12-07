@@ -50,6 +50,7 @@ pub fn bot(daemon: &Daemon, params: BotsDeleteParams) -> ApiResult<BotDeleted> {
         bot_id: record.id,
         crew_id: crew.id.clone(),
     };
+    super::main_assistant::left(daemon, &store, &deleted.bot_id);
     daemon.emit(Event::BotDeleted(deleted.clone()));
     for (to, body) in notices {
         tell(daemon, &store, &crew, to, body);

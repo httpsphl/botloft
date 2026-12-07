@@ -1,9 +1,17 @@
 // A phone connection for the tests and the preview: the screens read its
 // state and call its methods, and nothing leaves the page.
 
-import type { ApprovalCard, FromPhone, QuestionCard, ToPhone } from "../lib/protocol.gen";
+import type {
+  ApprovalCard,
+  FromPhone,
+  PhoneTrackerAct,
+  PostAct,
+  QuestionCard,
+  ToPhone,
+} from "../lib/protocol.gen";
 import type { PhoneApi, PhoneState } from "./client";
 import { HomeTalk, noHome } from "./home";
+import { MainTalk, noMain } from "./mainTalk";
 import type { NoticeState } from "./notices";
 import { type Outgoing, UploadError } from "./outgoing";
 import type { LockApi } from "./PinSettings";
@@ -22,6 +30,7 @@ export class FakePhone implements PhoneApi {
     name: "Celular da Ana",
     ...noChats,
     ...noHome,
+    ...noMain,
   };
   /** What the screens asked of the computer, in order. */
   readonly asked: FromPhone[] = [];
@@ -53,6 +62,14 @@ export class FakePhone implements PhoneApi {
     );
   }
   private readonly home = new HomeTalk(
+    () => this.state,
+    (change) => this.set(change),
+    async (message) => {
+      this.asked.push(message);
+      return this.sendable;
+    },
+  );
+  private readonly main = new MainTalk(
     () => this.state,
     (change) => this.set(change),
     async (message) => {
@@ -102,6 +119,7 @@ export class FakePhone implements PhoneApi {
     this.answer("answerApproval", id, allow, note);
   answerQuestion = (id: string, text: string) => this.answer("answerQuestion", id, text);
   dismissQuestion = (id: string) => this.answer("dismissQuestion", id);
+  meet = (botId: string, name: string) => this.answer("meet", botId, name);
   noticeState = async (): Promise<NoticeState> => this.notices;
   turnOnNotices = async (): Promise<NoticeState> => {
     this.calls.push({ method: "turnOnNotices", args: [] });
@@ -115,7 +133,7 @@ export class FakePhone implements PhoneApi {
   };
   /** Plays a message the computer sends about conversations or the Home. */
   receive(message: ToPhone): void {
-    if (!this.talk.handle(message)) {
+    if (!this.talk.handle(message) && !this.main.handle(message)) {
       this.home.handle(message);
     }
   }
@@ -126,6 +144,13 @@ export class FakePhone implements PhoneApi {
   write = (text: string, files?: Outgoing[]) => this.talk.write(text, files);
   askHome = () => this.home.ask();
   runShortcut = (routineId: string) => this.home.run(routineId);
+  openMain = (botId: string) => this.main.open(botId);
+  trackerUpdates = (trackerId: string) => this.main.updatesOf(trackerId);
+  actOnTracker = (trackerId: string, action: PhoneTrackerAct) =>
+    this.main.actOnTracker(trackerId, action);
+  actOnPost = (postId: string, action: PostAct) => this.main.actOnPost(postId, action);
+  olderPosts = () => this.main.older();
+  readPosts = () => this.main.read();
   disconnect = async () => {
     this.calls.push({ method: "disconnect", args: [] });
     this.set({ session: "left" });

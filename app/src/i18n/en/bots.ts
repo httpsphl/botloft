@@ -142,6 +142,8 @@ export const bots = {
     },
     color: "Color",
     swatch: (color: string) => `Color ${color}`,
+    spark: "Botloft's spark",
+    sparkNote: "Botloft's own toy: it has no shape or accessories to choose.",
     logoColors: "The crew's logo colors",
     colorUnset: "Left unset, the agent gets the crew's next color.",
     custom: "Pick any color",

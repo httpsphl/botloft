@@ -33,14 +33,23 @@ pub struct WorkspaceEnv<'a> {
 
 /// Creates the crew folder, its `shared` folder and the work folder the
 /// owner chose, if it went missing. An assistant's crew has no `shared`:
-/// its folder is the assistant's own (spec 46.2).
+/// its folder is the assistant's own (spec 46.2). A chosen folder that
+/// cannot be made here, as a Mac's path after a restore on Windows (14.2) or
+/// one on a drive that is not there, stays out: the agents start without it.
 pub fn prepare_crew(paths: &Paths, crew: &Crew) -> io::Result<()> {
     if crew.is_solo() {
         std::fs::create_dir_all(paths.crew_dir(&crew.slug))?;
     } else {
         std::fs::create_dir_all(paths.shared_dir(&crew.slug))?;
     }
-    std::fs::create_dir_all(paths.work_folder(crew))
+    let work = paths.work_folder(crew);
+    if !crew.work_folder_chosen {
+        return std::fs::create_dir_all(work);
+    }
+    if !work.is_absolute() || std::fs::create_dir_all(&work).is_err() {
+        tracing::warn!(crew = %crew.slug, "the crew's chosen folder is not on this computer");
+    }
+    Ok(())
 }
 
 /// What a bot of `crew` must not read or edit with its own tools (spec 7.5):

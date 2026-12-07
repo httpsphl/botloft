@@ -16,7 +16,7 @@ pub(crate) fn tool() -> Value {
     json!({
         "name": BUILD,
         "title": "Build crews for the owner",
-        "description": "Only for the Maker. Builds a plan in one go: new crews with their \
+        "description": "Only for the Maker and the owner's main assistant. Builds a plan in one go: new crews with their \
             chief and memory, their bots and their routines, and changes to the owner's crews \
             that already exist (add, change or archive a bot, rewrite its instructions; add, \
             change, turn off or delete a routine). The owner sees the plan in your chat, may \

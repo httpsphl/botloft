@@ -59,6 +59,8 @@ export interface ChatPart {
   marks: Record<string, PhoneCrew>;
   /** The crews in the owner's order, as on the computer (spec 15.1). */
   crewOrder: string[];
+  /** The owner's main assistant (spec 49.1), first in the list. */
+  mainBotId: string | null;
 }
 
 /** The number kept for each bot: the last reply the owner has seen. */
@@ -96,6 +98,7 @@ export const noChats: ChatPart = {
   seen: {},
   marks: {},
   crewOrder: [],
+  mainBotId: null,
 };
 
 /** Longest text the phone sends, in bytes: the sealed message holds 16 KiB. */
@@ -334,6 +337,9 @@ export class Talk {
         return true;
       case "crews.order":
         this.set({ crewOrder: message.crewIds });
+        return true;
+      case "assistants.main":
+        this.set({ mainBotId: message.botId });
         return true;
       case "line": {
         const rest = this.list.filter((line) => line.botId !== message.bot.botId);

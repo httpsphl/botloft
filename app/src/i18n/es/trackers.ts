@@ -1,0 +1,106 @@
+import type { Messages } from "../en";
+
+export const trackers: Messages["trackers"] = {
+  title: (bot) => `${bot} quiere seguir algo por ti`,
+  kindWatch: "Algo que puede cambiar",
+  kindGoal: "Una meta tuya",
+  fieldTitle: "Qué seguir",
+  fieldCheck: (bot) => `¿Qué debe mirar ${bot} cada vez?`,
+  explain: (bot) =>
+    `${bot} revisará por su cuenta en los horarios de abajo y te avisará cuando algo cambie. Cada revisión usa tu plan. Puedes pausarlo o detenerlo después.`,
+  noteLabel: (bot) => `Qué decirle a ${bot} si dices que no`,
+  notePlaceholder: (bot) => `Si dices que no, dile a ${bot} por qué (opcional)`,
+  follow: "Seguir esto",
+  decline: "Ahora no",
+  followFailed: "No se pudo empezar a seguirlo",
+  declineFailed: "No se pudo enviar la respuesta",
+  followed: (title) => `Dijiste que sí: seguir ${title}`,
+  declined: (title) => `Dijiste que no: seguir ${title}`,
+  expired: (title) => `Sin respuesta a tiempo: seguir ${title}`,
+
+  tab: "Seguimiento",
+  page: {
+    intro: (bot) => `${bot} revisa esto por su cuenta y te avisa cuando algo cambie.`,
+    listLabel: "Lo que sigues",
+    newWatch: "Seguir algo nuevo",
+    newGoal: "Crear una meta",
+    emptyTitle: "Aún no sigues nada",
+    emptyBody: (bot) =>
+      `Pídele a ${bot} que vigile algo por ti. Aparecerá aquí, con lo que encontró en cada revisión.`,
+    examples: [
+      "El precio de algo que quieres comprar",
+      "Dónde está un paquete que viene en camino",
+      "Un plazo que se acerca",
+      "Una meta, como ahorrar para un viaje",
+    ],
+  },
+  row: {
+    noStatus: "Aún sin revisar",
+    attention: "Necesita tu atención",
+    kindWatch: "Algo que sigues",
+    kindGoal: "Meta",
+    changed: (ago) => `Cambió ${ago}`,
+    checked: (ago) => `Revisado ${ago}`,
+    next: (when) => `Próxima revisión ${when}`,
+    paused: "En pausa",
+    done: "Terminado",
+  },
+  open: {
+    checks: "Qué revisa",
+    often: "Cada cuánto",
+    more: "Mostrar más",
+    less: "Mostrar menos",
+    timeline: "Lo que encontró",
+    timelineEmpty: "Aún no encontró nada.",
+    timelineFailed: "No se pudo cargar lo que encontró",
+    older: "Mostrar anteriores",
+    levelChange: "Algo cambió",
+    levelAttention: "Necesita tu atención",
+    levelDone: "Terminado",
+    levelInfo: "Revisado",
+  },
+  actions: {
+    checkNow: "Revisar ahora",
+    checkStarted: (bot) => `${bot} va a revisar ahora. Lo que encuentre aparece aquí.`,
+    checking: (bot) => `${bot} ya está revisando esto.`,
+    notStarted: "La revisión no empezó ahora. Inténtalo de nuevo en un momento.",
+    full: (bot, most) => `${bot} ya sigue ${most} cosas. Termina una para retomar esta.`,
+    pause: "Pausar",
+    resume: "Reanudar",
+    edit: "Editar",
+    end: "Terminar",
+    remove: "Quitar de la lista",
+    talk: "Hablar de esto",
+    removeTitle: (title) => `¿Quitar “${title}” de la lista?`,
+    removeBody: "Deja de seguirse y sale de esta lista. No se puede deshacer.",
+    failed: {
+      checkNow: "No se pudo revisar ahora",
+      state: "No se pudo cambiar esto",
+      seen: "No se pudo marcar como visto",
+      remove: "No se pudo quitar de la lista",
+    },
+  },
+  start: {
+    watch: {
+      title: "Seguir algo nuevo",
+      explain: (bot) =>
+        `Primero tú y ${bot} acuerdan los detalles en el chat. Cuando lo apruebes, aparece aquí.`,
+      field: "¿Qué quieres seguir?",
+      placeholder: "El precio de la cafetera que vi",
+      go: (bot) => `Hablar con ${bot}`,
+      phrase: (what) =>
+        `Quiero que sigas esto por mí: ${what}\n\nPrimero acuerda los detalles conmigo: qué mirar y cada cuánto, al ritmo más espaciado que aún me sirva. Luego pídeme aprobación para seguirlo.`,
+    },
+    goal: {
+      title: "Crear una meta",
+      explain: (bot) =>
+        `Primero tú y ${bot} acuerdan los detalles en el chat. Cuando lo apruebes, aparece aquí.`,
+      field: "¿Cuál es tu meta?",
+      placeholder: "Ahorrar lo suficiente para un viaje en julio",
+      go: (bot) => `Hablar con ${bot}`,
+      phrase: (what) =>
+        `Tengo una meta: ${what}\n\nPrimero acuerda los detalles conmigo: cómo sabremos si va bien, qué mirar y cada cuánto, al ritmo más espaciado que aún me sirva. Luego pídeme aprobación para seguirla y, de vez en cuando, conversa conmigo sobre cómo va.`,
+    },
+    sendFailed: (bot) => `No se pudo enviar a ${bot}`,
+  },
+};

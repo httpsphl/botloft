@@ -129,6 +129,8 @@ pub(super) fn launch_spec(
     crate::agent_keys::write_rules(&workspace, &keys)?;
     // The sites its browser is signed in to (spec 35.3).
     crate::logins::write_rules(daemon, &bot.id, &workspace)?;
+    // What only the main assistant may do (spec 49.8).
+    crate::service::main_rules::write_rules(daemon, &bot.id, &workspace)?;
     let token = secrets::random_token()?;
     let (session, resumed) = match session {
         Some(session) => (session.to_owned(), true),
@@ -144,8 +146,11 @@ pub(super) fn launch_spec(
     )?;
     let mcp = workspace.join(".botloft").join("mcp.json");
     let work_folder = daemon.paths.work_folder(crew);
-    // An assistant works in its own folder: nothing to add (spec 46.2).
-    let extra_folder = (work_folder != workspace).then_some(work_folder.as_path());
+    // An assistant works in its own folder: nothing to add (spec 46.2). A
+    // chosen one missing here, as a Mac's after a restore on Windows (14.2),
+    // is left out until the owner chooses again.
+    let extra_folder =
+        (work_folder != workspace && work_folder.is_dir()).then_some(work_folder.as_path());
     // The claude.ai connectors it may use (spec 34.5).
     let connectors = crate::connectors::launch(daemon, &bot.id, &workspace)?;
     // The owner's own Chrome, when they gave it (spec 37.2).

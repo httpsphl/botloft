@@ -41,6 +41,9 @@ struct Turn {
     others: bool,
     /// The bot called `nothing_new` for its runs (spec 20.5).
     quiet: bool,
+    /// The runs whose check said what changed (`tracker_update`, spec
+    /// 49.4): `nothing_new` is not for them, and the reply is shown.
+    reported: Vec<RoutineRunId>,
 }
 
 pub struct Routines {
@@ -85,12 +88,30 @@ impl Routines {
             .and_then(|turn| turn.runs.first().cloned())
     }
 
+    /// Every run the seat's open turn carries.
+    pub fn runs_of_turn(&self, seat: &Seat) -> Vec<RoutineRunId> {
+        self.turns()
+            .get(seat)
+            .map(|turn| turn.runs.clone())
+            .unwrap_or_default()
+    }
+
+    /// A run of the seat's open turn said what changed: the turn's reply is
+    /// shown, and `nothing_new` leaves that run alone.
+    pub fn mark_reported(&self, seat: &Seat, run: &RoutineRunId) {
+        if let Some(turn) = self.turns().get_mut(seat)
+            && !turn.reported.contains(run)
+        {
+            turn.reported.push(run.clone());
+        }
+    }
+
     /// The seat's open turn ended its runs quietly and was for nobody else:
     /// a reply the bot writes anyway is not shown (spec 20.5).
     pub fn quiet_turn(&self, seat: &Seat) -> bool {
         self.turns()
             .get(seat)
-            .is_some_and(|turn| turn.quiet && !turn.others)
+            .is_some_and(|turn| turn.quiet && !turn.others && turn.reported.is_empty())
     }
 
     /// What the waits look at now.
@@ -196,7 +217,10 @@ pub fn mark_nothing_new(daemon: &Daemon, bot: &Seat) -> bool {
         .routines
         .turns()
         .get(bot)
-        .map(|turn| turn.runs.clone())
+        .map(|turn| {
+            let quiet = turn.runs.iter().filter(|run| !turn.reported.contains(run));
+            quiet.cloned().collect::<Vec<_>>()
+        })
         .unwrap_or_default();
     let mut marked = false;
     for run in runs {

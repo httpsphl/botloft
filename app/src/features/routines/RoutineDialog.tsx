@@ -25,9 +25,18 @@ type Props = {
   onClose(): void;
   /** A new routine's name and request, already written (a lesson, spec 21.13). */
   start?: { name: string; prompt: string };
+  /** Only schedules that repeat by themselves (the news routine, spec 49.5). */
+  repeating?: boolean;
 } & ({ routine?: undefined } | { routine: Routine });
 
-export function RoutineDialog({ bot: first, choices, routine, start, onClose }: Props) {
+export function RoutineDialog({
+  bot: first,
+  choices,
+  routine,
+  start,
+  repeating = false,
+  onClose,
+}: Props) {
   const t = useT();
   const d = t.routines.dialog;
   const api = useApi();
@@ -119,7 +128,7 @@ export function RoutineDialog({ bot: first, choices, routine, start, onClose }: 
           placeholder={d.promptPlaceholder}
           required
         />
-        <ScheduleFields form={form} change={change} bot={bot.name} />
+        <ScheduleFields form={form} change={change} bot={bot.name} repeating={repeating} />
         <MoreOptions form={form} change={change} />
         {error && (
           <p role="alert" className="text-danger text-sm">

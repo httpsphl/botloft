@@ -59,6 +59,9 @@ text_enum!(
         /// The turn printed nothing for half an hour and Botloft stopped
         /// it (spec 7.9).
         StuckTurn => "stuck_turn",
+        /// The main assistant's welcome, where the owner chooses what to
+        /// call it (spec 49.2); the app draws it.
+        Welcome => "welcome",
     }
 );
 

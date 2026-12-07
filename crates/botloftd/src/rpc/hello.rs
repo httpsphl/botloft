@@ -93,6 +93,7 @@ fn hello(daemon: &Daemon, request: jsonrpc::Request) -> Result<(HelloResult, Pee
     if let Some(locale) = &params.client.locale {
         daemon.desktop.set_locale(locale);
         crate::service::maker::localize(daemon, locale);
+        crate::service::first_assistant::localize(daemon, locale);
     }
     if let Some(zone) = &params.client.time_zone {
         keep_owner_zone(daemon, zone);

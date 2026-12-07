@@ -66,6 +66,22 @@ export type RoutineId = string;
 export type RoutineRunId = string;
 
 /**
+ * Identifies something an agent follows for its owner (spec 49.4).
+ */
+export type TrackerId = string;
+
+/**
+ * Identifies one entry of a tracker's timeline.
+ */
+export type TrackerUpdateId = string;
+
+/**
+ * Identifies one news item the main assistant left for its owner
+ * (spec 49.5).
+ */
+export type PostId = string;
+
+/**
  * Identifies a request a bot may make without asking (spec 10.1).
  */
 export type RuleId = string;
@@ -333,6 +349,23 @@ export type CrewFolds = { crewIds: Array<CrewId>, };
  * Its folder moves with it, and it starts a new conversation.
  */
 export type BotsMoveParams = { botId: BotId, crewId?: CrewId, };
+
+/**
+ * Which assistant is the main one; `null` when the owner chose none. Also
+ * the params of `assistants.setMain`, where `null` takes the choice back.
+ */
+export type MainAssistant = { botId: BotId | null, };
+
+/**
+ * Params of `assistants.meet` (spec 49.2): what the owner chose to call
+ * the main assistant in its welcome.
+ */
+export type MeetParams = { botId: BotId, name: string, 
+/**
+ * The app's language (`en`, `pt-BR`, `es`), for the assistant's first
+ * words; another value is ignored.
+ */
+language?: string, };
 
 /**
  * A plan of the Maker that was built.
@@ -1521,7 +1554,7 @@ export type NoticeLevel = "info" | "warning" | "error";
 /**
  * What a notice is about, so the app can say it in the owner's language.
  */
-export type NoticeCode = "signed_out" | "api_key_failed" | "usage_limit" | "turn_failed" | "model_unavailable" | "compacted" | "auto_compacted" | "compact_failed" | "fresh_start" | "stuck_turn";
+export type NoticeCode = "signed_out" | "api_key_failed" | "usage_limit" | "turn_failed" | "model_unavailable" | "compacted" | "auto_compacted" | "compact_failed" | "fresh_start" | "stuck_turn" | "welcome";
 
 export type InboundItem = { message: Message, };
 
@@ -2388,9 +2421,16 @@ from: number | null, to: number | null, };
 
 export type ImportIdParams = { importId: ImportId, };
 
+export type ImportsSendParams = { importId: ImportId, 
+/**
+ * Which conversation of whoever builds gets it; its main one when
+ * left out (spec 49.9).
+ */
+conversationId?: ConversationId, };
+
 export type ImportSent = { 
 /**
- * The owner's message to the Maker that carries the summary.
+ * The owner's message, to whoever builds, that carries the summary.
  */
 messageId: MessageId, };
 
@@ -2944,7 +2984,12 @@ export type PhoneItem = { "kind": "you", id: ChatItemId, at: number, text: strin
 /**
  * A note the bot left (spec 23.10), not a question.
  */
-note: boolean, text: string, status: QuestionStatus, } | { "kind": "failed", id: ChatItemId, at: number, error?: string, } | { "kind": "notice", id: ChatItemId, at: number, level: NoticeLevel, text: string, };
+note: boolean, text: string, status: QuestionStatus, } | { "kind": "failed", id: ChatItemId, at: number, error?: string, } | { "kind": "notice", id: ChatItemId, at: number, level: NoticeLevel, 
+/**
+ * What it is about, for the phone's own words (spec 49.2); absent
+ * from a computer older than that.
+ */
+code?: NoticeCode, text: string, };
 
 /**
  * A routine the owner runs with a tap (spec 20.2), as the phone shows it.
@@ -2953,9 +2998,15 @@ note: boolean, text: string, status: QuestionStatus, } | { "kind": "failed", id:
 export type PhoneShortcut = { routineId: RoutineId, name: string, botId: BotId, };
 
 /**
+ * What the phone does to a followed thing (spec 49.4). Editing, ending
+ * and taking off the list stay on the computer.
+ */
+export type PhoneTrackerAct = "check" | "pause" | "resume" | "seen";
+
+/**
  * What the computer sends the phone, sealed (spec 28.3).
  */
-export type ToPhone = { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "crew.mark", crew: PhoneCrew, } | { "t": "crews.order", crewIds: Array<CrewId>, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, } | { "t": "sent", clientId: string, ok: boolean, reason?: string, } | { "t": "item", botId: BotId, item: PhoneItem, } | { "t": "live", botId: BotId, text: string, } | { "t": "state", botId: BotId, state: BotState, } | { "t": "line", bot: ChatLine, } | { "t": "read", botId: BotId, upto: number, } | { "t": "home", shortcuts: Array<PhoneShortcut>, today?: DayActivity, } | { "t": "ran", clientId: string, ok: boolean, reason?: string, };
+export type ToPhone = { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "crew.mark", crew: PhoneCrew, } | { "t": "crews.order", crewIds: Array<CrewId>, } | { "t": "assistants.main", botId: BotId | null, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, } | { "t": "sent", clientId: string, ok: boolean, reason?: string, } | { "t": "item", botId: BotId, item: PhoneItem, } | { "t": "live", botId: BotId, text: string, } | { "t": "state", botId: BotId, state: BotState, } | { "t": "line", bot: ChatLine, } | { "t": "read", botId: BotId, upto: number, } | { "t": "home", shortcuts: Array<PhoneShortcut>, today?: DayActivity, } | { "t": "ran", clientId: string, ok: boolean, reason?: string, } | { "t": "main.trackers", botId: BotId, trackers: Array<Tracker>, } | { "t": "main.tracker", tracker: Tracker, } | { "t": "main.updates", trackerId: TrackerId, updates: Array<TrackerUpdate>, } | { "t": "main.posts", botId: BotId, before?: PostId, posts: Array<Post>, more: boolean, } | { "t": "main.post", post: Post, } | { "t": "main.acted", clientId: string, ok: boolean, reason?: string, };
 
 export type PhoneFile = { 
 /**
@@ -2974,7 +3025,7 @@ size: number, };
 /**
  * What the phone sends the computer, sealed (spec 28.3).
  */
-export type FromPhone = { "t": "sync" } | { "t": "approval.answer", approvalId: ApprovalId, allow: boolean, note?: string, } | { "t": "question.answer", questionId: QuestionId, answer: string, } | { "t": "question.dismiss", questionId: QuestionId, } | { "t": "chats" } | { "t": "history", req: number, botId: BotId, before?: ChatItemId, } | { "t": "send", clientId: string, botId: BotId, text: string, files?: Array<PhoneFile>, } | { "t": "watch", botId?: BotId, } | { "t": "home", since: number, } | { "t": "routine.run", clientId: string, routineId: RoutineId, };
+export type FromPhone = { "t": "sync" } | { "t": "approval.answer", approvalId: ApprovalId, allow: boolean, note?: string, } | { "t": "question.answer", questionId: QuestionId, answer: string, } | { "t": "question.dismiss", questionId: QuestionId, } | { "t": "assistants.meet", botId: BotId, name: string, language?: string, } | { "t": "chats" } | { "t": "history", req: number, botId: BotId, before?: ChatItemId, } | { "t": "send", clientId: string, botId: BotId, text: string, files?: Array<PhoneFile>, } | { "t": "watch", botId?: BotId, } | { "t": "home", since: number, } | { "t": "routine.run", clientId: string, routineId: RoutineId, } | { "t": "main.trackers", botId: BotId, } | { "t": "main.updates", trackerId: TrackerId, } | { "t": "main.tracker", clientId: string, trackerId: TrackerId, action: PhoneTrackerAct, } | { "t": "main.posts", botId: BotId, before?: PostId, } | { "t": "main.post", clientId: string, postId: PostId, action: PostAct, } | { "t": "main.read", botId: BotId, };
 
 /**
  * A device the owner paired.
@@ -4150,6 +4201,193 @@ export type RoutineIdParams = { routineId: RoutineId, };
 
 export type RoutinesRunsParams = { routineId: RoutineId, before?: RoutineRunId, limit?: number, };
 
+export type TrackerKind = "watch" | "goal";
+
+export type TrackerState = "active" | "paused" | "done";
+
+export type UpdateLevel = "info" | "change" | "attention" | "done";
+
+export type Tracker = { id: TrackerId, botId: BotId, 
+/**
+ * The routine that checks it: what it checks, how often and "run now"
+ * are the routine's (spec 20.8).
+ */
+routineId: RoutineId, title: string, kind: TrackerKind, category: string | null, 
+/**
+ * Where it stands, in one line; empty until the first check says.
+ */
+status: string, 
+/**
+ * The latest update asked the owner to look, and they have not yet.
+ */
+attention: boolean, state: TrackerState, 
+/**
+ * Unix ms of the next check; `null` while paused or done.
+ */
+nextCheckAt: number | null, 
+/**
+ * Unix ms the latest check ended.
+ */
+checkedAt: number | null, 
+/**
+ * Unix ms the status last changed.
+ */
+changedAt: number | null, createdAt: number, updatedAt: number, archivedAt: number | null, };
+
+/**
+ * One entry of a tracker's timeline.
+ */
+export type TrackerUpdate = { id: TrackerUpdateId, trackerId: TrackerId, at: number, 
+/**
+ * The status it had from then on; for `done`, why it ended, or empty.
+ */
+text: string, 
+/**
+ * What else the agent wrote about it.
+ */
+note: string | null, level: UpdateLevel, 
+/**
+ * The routine run that found it, when one did.
+ */
+runId: RoutineRunId | null, };
+
+export type TrackersListParams = { botId?: BotId, };
+
+export type TrackersSetStateParams = { trackerId: TrackerId, state: TrackerState, };
+
+export type TrackerIdParams = { trackerId: TrackerId, };
+
+export type TrackersUpdatesParams = { trackerId: TrackerId, 
+/**
+ * Only entries older than this one: the last of the page before.
+ */
+before?: TrackerUpdateId, 
+/**
+ * At most this many, newest first; 50 when absent.
+ */
+limit?: number, };
+
+export type PostSource = "agent" | "tracker";
+
+export type PostAct = "like" | "unlike" | "dismiss";
+
+/**
+ * A button on an item: pressing it sends `prompt` to the agent's chat as
+ * the owner's message.
+ */
+export type PostAction = { label: string, prompt: string, };
+
+export type Post = { id: PostId, botId: BotId, title: string, 
+/**
+ * Markdown.
+ */
+text: string, 
+/**
+ * One of [`POST_ICONS`].
+ */
+icon: string, action: PostAction | null, 
+/**
+ * The document card it links, shown by the same agent.
+ */
+cardId: ChatItemId | null, 
+/**
+ * The tracker that wrote it, for `source: tracker`.
+ */
+trackerId: TrackerId | null, source: PostSource, liked: boolean, readAt: number | null, 
+/**
+ * Set once the owner took it off the list; the app drops it then.
+ */
+dismissedAt: number | null, createdAt: number, updatedAt: number, };
+
+/**
+ * An agent's news feed: the routine that writes its news.
+ */
+export type NewsFeed = { botId: BotId, 
+/**
+ * `null` with no feed, or when its routine was archived.
+ */
+routineId: RoutineId | null, };
+
+export type PostsListParams = { botId: BotId, 
+/**
+ * Only items older than this one: the last of the page before.
+ */
+before?: PostId, 
+/**
+ * At most this many, newest first; [`POST_PAGE`] when absent, at most
+ * [`POST_PAGE_MAX`].
+ */
+limit?: number, };
+
+export type PostsActParams = { postId: PostId, action: PostAct, };
+
+export type PostsReadResult = { 
+/**
+ * How many items were unread and now are read.
+ */
+read: number, };
+
+/**
+ * Starts the main assistant's news feed: a routine of it, made the way
+ * `routines.create` makes one, that needs a time of its own.
+ */
+export type PostsStartFeedParams = { botId: BotId, name: string, 
+/**
+ * The owner's news request, in their language.
+ */
+prompt: string, schedule: Schedule, timezone: string, };
+
+/**
+ * `drive.connect`: Google's page, for the app to open. The daemon holds the
+ * Drive's access for the hour it lasts and says so with `drive.connected`.
+ */
+export type DriveConnect = { url: string, };
+
+/**
+ * `drive.connected`: Google's page came back.
+ */
+export type DriveConnected = { ok: boolean, 
+/**
+ * Why not, for the app to word (`google_refused`, `google_failed`,
+ * `other_google_account`, `no_drive`).
+ */
+reason?: string, };
+
+/**
+ * One full backup in the owner's Drive.
+ */
+export type DriveBackup = { 
+/**
+ * Drive's id of the file.
+ */
+id: string, 
+/**
+ * Bytes.
+ */
+size: number, 
+/**
+ * Unix time in milliseconds.
+ */
+created: number, 
+/**
+ * The computer that made it.
+ */
+device?: string, 
+/**
+ * `true` when this computer made it.
+ */
+fromHere?: boolean, };
+
+/**
+ * `drive.backups`, newest first.
+ */
+export type DriveBackups = { backups: Array<DriveBackup>, };
+
+/**
+ * `drive.download` and `drive.delete`.
+ */
+export type DriveBackupParams = { id: string, };
+
 /**
  * Where a bot's browser is.
  */
@@ -4424,6 +4662,9 @@ export interface RpcMethods {
   "crews.folds": { params: undefined; result: CrewFolds };
   "crews.setFolds": { params: CrewFolds; result: CrewFolds };
   "bots.move": { params: BotsMoveParams; result: Bot };
+  "assistants.main": { params: undefined; result: MainAssistant };
+  "assistants.setMain": { params: MainAssistant; result: MainAssistant };
+  "assistants.meet": { params: MeetParams; result: Bot };
   "bots.setMascot": { params: BotsSetMascotParams; result: Bot };
   "crews.setWear": { params: CrewsSetWearParams; result: Crew };
   "crews.setPaused": { params: CrewsSetPausedParams; result: Crew };
@@ -4525,7 +4766,7 @@ export interface RpcMethods {
   "builds.undo": { params: BuildIdParams; result: Build };
   "imports.scan": { params: ImportsScanParams; result: ImportScan };
   "imports.create": { params: ImportsCreateParams; result: ImportDraft };
-  "imports.send": { params: ImportIdParams; result: ImportSent };
+  "imports.send": { params: ImportsSendParams; result: ImportSent };
   "imports.forget": { params: ImportIdParams; result: null };
   "imports.list": { params: undefined; result: Array<Import> };
   "backup.export": { params: BackupExportParams; result: BackupExported };
@@ -4587,6 +4828,21 @@ export interface RpcMethods {
   "routines.runNow": { params: RoutineIdParams; result: RoutineRun };
   "routines.archive": { params: RoutineIdParams; result: Routine };
   "routines.runs": { params: RoutinesRunsParams; result: Array<RoutineRun> };
+  "trackers.list": { params: TrackersListParams; result: Array<Tracker> };
+  "trackers.setState": { params: TrackersSetStateParams; result: Tracker };
+  "trackers.seen": { params: TrackerIdParams; result: Tracker };
+  "trackers.archive": { params: TrackerIdParams; result: Tracker };
+  "trackers.updates": { params: TrackersUpdatesParams; result: Array<TrackerUpdate> };
+  "posts.list": { params: PostsListParams; result: Array<Post> };
+  "posts.act": { params: PostsActParams; result: Post };
+  "posts.read": { params: BotIdParams; result: PostsReadResult };
+  "posts.feed": { params: BotIdParams; result: NewsFeed };
+  "posts.startFeed": { params: PostsStartFeedParams; result: NewsFeed };
+  "drive.connect": { params: undefined; result: DriveConnect };
+  "drive.backups": { params: undefined; result: DriveBackups };
+  "drive.backup": { params: undefined; result: DriveBackup };
+  "drive.download": { params: DriveBackupParams; result: CloudDownloaded };
+  "drive.delete": { params: DriveBackupParams; result: null };
   "questions.list": { params: QuestionsListParams; result: Array<Question> };
   "questions.answer": { params: QuestionsAnswerParams; result: Question };
   "questions.dismiss": { params: QuestionIdParams; result: Question };
@@ -4629,11 +4885,15 @@ export interface RpcNotifications {
   "conversation.changed": Conversation;
   "routine.changed": Routine;
   "routine.run": RoutineRun;
+  "tracker.changed": Tracker;
+  "post.changed": Post;
+  "drive.connected": DriveConnected;
   "question.changed": Question;
   "reaction.changed": ReactionChanged;
   "version.created": TextVersion;
   "crews.ordered": CrewOrder;
   "crews.folded": CrewFolds;
+  "assistants.mainChanged": MainAssistant;
   "links.changed": Array<CrewLink>;
   "bot.rules": BotRules;
   "bot.desktop": BotDesktop;

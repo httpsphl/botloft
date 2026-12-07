@@ -84,7 +84,7 @@ pub(super) fn render(
             envelope(message, context, from, now)
         }
         SenderKind::System => match context.routine {
-            Some(routine) => routine.envelope(&message.body).render(),
+            Some(routine) => routine.render(&message.body),
             None => envelope(message, context, Sender::Botloft, now),
         },
     };

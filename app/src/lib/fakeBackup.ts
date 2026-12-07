@@ -52,8 +52,10 @@ export function backupHandlers(fake: FakeBotloft): Pick<Handlers, BackupMethods>
       if (!withKey && passphrase !== FAKE_PASSPHRASE) {
         throw refused("wrong_passphrase", "the passphrase is wrong, or the file is damaged");
       }
-      // A copy that came down from the cloud is a light one (spec 14.2).
-      return manifestOf(fake, path.includes("cloud-download") ? "light" : "full");
+      // A copy that came down from the cloud is a light one (spec 14.2); a
+      // backup from the owner's Drive holds everything (47.11).
+      const light = path.includes("cloud-download") && !path.includes("drive-full");
+      return manifestOf(fake, light ? "light" : "full");
     },
     "backup.confirm": () => null,
     "backup.cancel": () => null,

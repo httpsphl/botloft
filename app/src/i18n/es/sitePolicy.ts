@@ -9,7 +9,7 @@ export const sitePolicy: SiteMessages["policy"] = {
       "Qué guarda Botloft, qué puede y qué no puede ver su servidor, y qué hace con el inicio de sesión de Google.",
   },
   title: "Política de privacidad",
-  updated: "Actualizada el 4 de diciembre de 2026",
+  updated: "Actualizada el 7 de diciembre de 2026",
   lead: "Botloft funciona en tu computadora. Esta página dice qué sale de ella, qué guarda nuestro servidor, qué no puede ver el servidor y cómo borrarlo todo.",
   sections: {
     who: {
@@ -51,10 +51,11 @@ export const sitePolicy: SiteMessages["policy"] = {
       title: "Iniciar sesión con Google",
       body: [
         "Si eliges Google, Botloft le pide a Google tu nombre, tu correo y tu foto, y permiso para guardar archivos en una carpeta oculta de tu Google Drive que solo Botloft usa (la carpeta de datos de la app). No puede ver ningún otro archivo de tu Drive.",
-        "Botloft guarda un solo archivo allí: la clave de tus copias, para que una computadora nueva en la que inicies sesión pueda abrirlas. Tu nombre y tu foto aparecen en Botloft y en tus otras computadoras; tu correo identifica tu cuenta.",
-        "Tu computadora habla directamente con Google. Nuestro servidor solo recibe la prueba firmada por Google de quién eres, y la verifica. Nunca ve tu Drive ni el acceso que Google le da a tu computadora, que se usa en el momento y nunca se guarda.",
+        "Botloft guarda allí la clave de tus copias, para que una computadora nueva en la que inicies sesión pueda abrirlas. Tu nombre y tu foto aparecen en Botloft y en tus otras computadoras; tu correo identifica tu cuenta.",
+        "Si pides una copia de seguridad completa, también va a esa carpeta oculta: tus agentes, sus conversaciones, archivos y memoria, sellados en tu computadora con la clave de tus copias antes de salir. Cada copia completa lleva el nombre de la computadora que la hizo y la fecha. Una cuenta creada con correo también puede usarla: en la página de Google eliges la cuenta de Google con ese mismo correo, y Botloft solo pide tu correo y esa carpeta.",
+        "Tu computadora habla directamente con Google. Nuestro servidor solo recibe la prueba firmada por Google de quién eres, y la verifica. Nunca ve tu Drive, ni tus copias completas, ni el acceso que Google le da a tu computadora. Ese acceso queda solo en la memoria de tu computadora, durante una hora como máximo, y nunca se guarda.",
         "El uso y la transferencia, por parte de Botloft, de la información recibida de las API de Google a cualquier otra app cumplirán la [Política de Datos del Usuario de los Servicios de API de Google](https://developers.google.com/terms/api-services-user-data-policy), incluidos los requisitos de Uso Limitado. No la vendemos, no la usamos para anuncios y no dejamos que nadie la lea.",
-        "Puedes quitarle el acceso a Botloft cuando quieras en [tu Cuenta de Google](https://myaccount.google.com/connections). Para borrar también el archivo de la clave, elige “Eliminar datos ocultos de la app” para Botloft en la configuración de Google Drive, en “Administrar apps”.",
+        "Puedes quitarle el acceso a Botloft cuando quieras en [tu Cuenta de Google](https://myaccount.google.com/connections). Cada copia completa se puede borrar en Botloft, en Ajustes, Historial y copias. Para borrar de una vez la clave y todas las copias completas, elige “Eliminar datos ocultos de la app” para Botloft en la configuración de Google Drive, en “Administrar apps”.",
       ],
     },
     phone: {
@@ -73,14 +74,14 @@ export const sitePolicy: SiteMessages["policy"] = {
         "Hostinger mantiene la máquina en la que funciona el servidor;",
         "Cloudflare lleva el tráfico del sitio y guarda las copias selladas y los archivos del teléfono;",
         "Resend entrega los correos de inicio de sesión y de confirmación;",
-        "Google, solo si inicias sesión con Google;",
+        "Google, solo si inicias sesión con Google o haces una copia completa en tu Drive;",
         "GitHub aloja las descargas y las actualizaciones.",
       ],
     },
     keep: {
       title: "Cuánto tiempo lo guardamos",
       body: [
-        "Tu cuenta se queda hasta que la borres. Guarda sus 5 copias más nuevas: cada nueva quita la más antigua. El proxy delante del servidor guarda la IP de quien visita durante 7 días, para frenar abusos.",
+        "Tu cuenta se queda hasta que la borres. Guarda sus 5 copias más nuevas: cada nueva quita la más antigua. Tu Drive guarda las 3 copias completas más nuevas: cada nueva quita la más antigua. Son tuyas y se quedan allí hasta que las borres, aunque borres la cuenta. El proxy delante del servidor guarda la IP de quien visita durante 7 días, para frenar abusos.",
         "Borrar la cuenta, en los Ajustes de Botloft, en Cuenta, envía una confirmación a tu correo. Confirmar borra de una vez la cuenta, sus computadoras y teléfonos y todas las copias. Cerrar sesión en una computadora quita solo el acceso de esa computadora; sus agentes se quedan en ella.",
       ],
     },

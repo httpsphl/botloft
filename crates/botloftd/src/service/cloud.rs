@@ -25,12 +25,12 @@ use crate::state::{Daemon, Event};
 const STATUS_WAIT: Duration = Duration::from_secs(5);
 
 /// The service runs on the blocking pool, where the network waits belong.
-pub(super) fn run<T>(work: impl Future<Output = T>) -> T {
+pub(crate) fn run<T>(work: impl Future<Output = T>) -> T {
     tokio::runtime::Handle::current().block_on(work)
 }
 
 /// A refused token ends the sign-in on this computer: it was revoked.
-pub(super) fn fail(daemon: &Daemon, err: CloudError) -> ApiError {
+pub(crate) fn fail(daemon: &Daemon, err: CloudError) -> ApiError {
     if err.reason == "unauthorized" {
         daemon.cloud.forget(&daemon.paths.secrets());
         crate::cloud::profile::forget(&daemon.paths.home);
@@ -47,7 +47,7 @@ pub(super) fn fail(daemon: &Daemon, err: CloudError) -> ApiError {
     }
 }
 
-pub(super) fn signed_in(daemon: &Daemon) -> ApiResult<(Server, Credentials)> {
+pub(crate) fn signed_in(daemon: &Daemon) -> ApiResult<(Server, Credentials)> {
     let server = daemon.cloud.server().map_err(|err| fail(daemon, err))?;
     let credentials = daemon
         .cloud
@@ -57,7 +57,7 @@ pub(super) fn signed_in(daemon: &Daemon) -> ApiResult<(Server, Credentials)> {
 }
 
 /// Tells the apps how a transfer goes, at most every 100 ms.
-fn progress(daemon: &Daemon, direction: CloudDirection) -> Progress {
+pub(crate) fn progress(daemon: &Daemon, direction: CloudDirection) -> Progress {
     let events = daemon.events();
     let last = Mutex::new(Instant::now() - Duration::from_secs(1));
     Arc::new(move |sent, total| {

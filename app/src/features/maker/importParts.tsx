@@ -5,11 +5,12 @@
 import { FileClock } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { currentLocale, useT } from "../../i18n";
-import type { ImportDraft, ImportsCreateParams } from "../../lib/protocol.gen";
+import type { ConversationId, ImportDraft, ImportsCreateParams } from "../../lib/protocol.gen";
 import { useApi } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { attempt, notify } from "../../ui/toast";
 import { ReadWith } from "./ReadWith";
+import { useBuilder } from "./useBuilder";
 
 type Kind = "key" | "email" | "number" | "card";
 const KINDS: Kind[] = ["key", "email", "number", "card"];
@@ -50,9 +51,13 @@ export function Check({
   );
 }
 
-/** A summary being made, then sent to the Maker or forgotten. */
-export function useImportDraft(onClose: () => void) {
+/**
+ * A summary being made, then sent to whoever builds (spec 49.9) or
+ * forgotten. With `conversationId`, it goes to that conversation.
+ */
+export function useImportDraft(onClose: () => void, conversationId?: ConversationId) {
   const h = useT().maker.history;
+  const { who } = useBuilder();
   const api = useApi();
   const [draft, setDraft] = useState<ImportDraft | null>(null);
   const [busy, setBusy] = useState(false);
@@ -80,11 +85,14 @@ export function useImportDraft(onClose: () => void) {
     if (!draft) return;
     setBusy(true);
     const ok = await attempt(h.sendFailed, () =>
-      api.call("imports.send", { importId: draft.importId }),
+      api.call("imports.send", {
+        importId: draft.importId,
+        ...(conversationId ? { conversationId } : {}),
+      }),
     );
     setBusy(false);
     if (ok) {
-      notify(h.sent);
+      notify(h.sent(who));
       onClose();
     }
   };
@@ -95,7 +103,7 @@ export function useImportDraft(onClose: () => void) {
         {h.forget}
       </Button>
       <Button variant="primary" onClick={send} disabled={busy}>
-        {h.send}
+        {h.send(who)}
       </Button>
     </>
   );
@@ -116,6 +124,7 @@ export function DraftReview({
   children?: ReactNode;
 }) {
   const h = useT().maker.history;
+  const { who } = useBuilder();
   const swapped = KINDS.filter((kind) => (draft.redactions[kind] ?? 0) > 0).map((kind) =>
     h.kinds[kind](draft.redactions[kind] ?? 0),
   );
@@ -124,7 +133,7 @@ export function DraftReview({
       <div className="flex items-start gap-3 rounded-xl border border-line bg-sunken px-4 py-3">
         <FileClock size={18} className="mt-0.5 shrink-0 text-muted" aria-hidden />
         <div className="flex flex-col gap-1">
-          <p>{h.size(Math.max(1, Math.round(draft.tokensEstimate / 1000)))}</p>
+          <p>{h.size(Math.max(1, Math.round(draft.tokensEstimate / 1000)), who)}</p>
           {swapped.length > 0 && (
             <p className="text-ink-soft">
               {h.swapped}: {swapped.join(", ")}
@@ -142,7 +151,7 @@ export function DraftReview({
         {draft.text}
       </pre>
       <ReadWith />
-      <p className="text-muted text-xs leading-relaxed">{h.after}</p>
+      <p className="text-muted text-xs leading-relaxed">{h.after(who)}</p>
     </>
   );
 }

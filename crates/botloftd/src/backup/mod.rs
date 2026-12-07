@@ -5,6 +5,7 @@
 pub mod copy_key;
 pub mod export;
 pub mod fingerprint;
+mod fit_names;
 pub mod restore;
 pub mod seal;
 mod seal_key;

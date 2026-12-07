@@ -26,6 +26,8 @@ import type {
   SystemStatus,
   Task,
   TaskId,
+  Tracker,
+  TrackerId,
 } from "../lib/protocol.gen";
 import { type Call, withCall } from "./calls";
 import {
@@ -35,8 +37,10 @@ import {
   rememberConversation,
   withConversation,
 } from "./conversations";
+import { type HeldPosts, withFeed, withoutBotsNews, withPost } from "./posts";
 import { withQuestion } from "./questions";
 import { loadMarked, loadSeen, loadSeenSince, seenActions, seenKey, withReply } from "./seen";
+import { withTracker } from "./trackers";
 
 /** Parts of Settings the rest of the app opens them on. */
 export type SettingsPart = "tools" | "skills" | "keys" | "usage";
@@ -78,6 +82,12 @@ export interface AppState {
   tasks: Record<TaskId, Task>;
   /** Every routine that is not archived (spec 20), then every change. */
   routines: Record<RoutineId, Routine>;
+  /** What the main assistant follows, not archived (spec 49.4), then every change. */
+  trackers: Record<TrackerId, Tracker>;
+  /** The news of each agent whose page opened (spec 49.5, `posts.ts`). */
+  posts: Record<BotId, HeldPosts>;
+  /** Each agent's news routine, null with none; absent until read (spec 49.5). */
+  feeds: Record<BotId, RoutineId | null>;
   /** The bots' browsers that are not closed (spec 21.7), then every change. */
   browsers: Record<BotId, BrowserState>;
   /** Questions waiting for the owner (spec 23.5), then every change. */
@@ -121,6 +131,10 @@ export interface AppState {
   foldedCrews: CrewId[];
   /** Folds exactly these crews here at once, then on the daemon. */
   foldCrews(ids: CrewId[]): void;
+  /** The assistant the app opens on, kept by the daemon (spec 49.1); `mainAssistant` reads it. */
+  mainAssistantId: BotId | null;
+  /** Keeps what the daemon answered to `assistants.setMain`. */
+  putMainAssistant(botId: BotId | null): void;
   selectedCrewId: CrewId | null;
   selectedBotId: BotId | null;
   selectCrew(crewId: CrewId | null): void;
@@ -143,7 +157,8 @@ export interface AppState {
   /** Opens the agent's chat on one of its conversations. */
   openConversation(botId: BotId, conversationId: ConversationId): void;
   /** Opens a new conversation of the agent, and its chat on it. */
-  newConversation(botId: BotId): Promise<Conversation>;
+  /** A new conversation, opened; with `title`, already named (spec 49.9). */
+  newConversation(botId: BotId, title?: string): Promise<Conversation>;
   /** The owner is looking at the bot's chat: what it said so far is seen. */
   markSeen(botId: BotId): void;
   /** The same for one conversation of the bot (spec 40.7). */
@@ -253,6 +268,9 @@ export function createAppStore(api: BotloftApi): AppStore {
       calls: {},
       tasks: {},
       routines: {},
+      trackers: {},
+      posts: {},
+      feeds: {},
       browsers: {},
       questions: {},
       page: null,
@@ -279,6 +297,8 @@ export function createAppStore(api: BotloftApi): AppStore {
         // An older daemon keeps no folds: these last until the app closes.
         api.call("crews.setFolds", { crewIds: ids }).catch(() => {});
       },
+      mainAssistantId: null,
+      putMainAssistant: (botId) => set({ mainAssistantId: botId }),
       selectedCrewId: null,
       selectedBotId: null,
       selectCrew: (crewId) => {
@@ -377,6 +397,8 @@ function withoutBots(state: AppState, botIds: BotId[]): Partial<AppState> {
     activity: Object.fromEntries(Object.entries(state.activity).filter(([id]) => !gone.has(id))),
     replyAt: Object.fromEntries(Object.entries(state.replyAt).filter(([id]) => !gone.has(id))),
     routines: kept(state.routines, (routine) => !gone.has(routine.botId)),
+    trackers: kept(state.trackers, (tracker) => !gone.has(tracker.botId)),
+    ...withoutBotsNews(state, gone),
     browsers: kept(state.browsers, (browser) => !gone.has(browser.botId)),
     questions: kept(state.questions, (question) => !gone.has(question.botId)),
     deliveries: kept(state.deliveries, (delivery) => !gone.has(delivery.botId)),
@@ -414,6 +436,8 @@ export function applyEvent(state: AppState, event: ServerEvent): Partial<AppStat
       return { crewOrder: event.params.crewIds };
     case "crews.folded":
       return { foldedCrews: event.params.crewIds };
+    case "assistants.mainChanged":
+      return { mainAssistantId: event.params.botId };
     case "bot.changed":
       return withBot(state, event.params);
     case "bot.deleted":
@@ -468,6 +492,10 @@ export function applyEvent(state: AppState, event: ServerEvent): Partial<AppStat
       return { tasks: { ...state.tasks, [event.params.id]: event.params } };
     case "routine.changed":
       return withRoutine(state, event.params);
+    case "tracker.changed":
+      return withTracker(state, event.params);
+    case "post.changed":
+      return withPost(state, event.params);
     case "browser.changed":
       return withBrowser(state, event.params);
     case "question.changed":
@@ -496,10 +524,17 @@ function withBrowser(state: AppState, browser: BrowserState): Partial<AppState> 
   };
 }
 
-/** Adds or replaces a routine; an archived one leaves the store. */
+/**
+ * Adds or replaces a routine; an archived one leaves the store, and is the
+ * news routine of its agent no more (spec 49.5).
+ */
 function withRoutine(state: AppState, routine: Routine): Partial<AppState> {
   const { [routine.id]: _, ...rest } = state.routines;
-  return { routines: routine.archivedAt === null ? { ...rest, [routine.id]: routine } : rest };
+  if (routine.archivedAt === null) {
+    return { routines: { ...rest, [routine.id]: routine } };
+  }
+  const fed = state.feeds[routine.botId] === routine.id;
+  return { routines: rest, ...(fed && withFeed(state, routine.botId, null)) };
 }
 
 /** The routines of `botId`, oldest first. */

@@ -1,15 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
-import { useShallow } from "zustand/react/shallow";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "../../i18n";
 import type { Bot, BotFile, Crew } from "../../lib/protocol.gen";
 import { useWindowVisible } from "../../shell/visibility";
-import { routinesOf } from "../../store/app";
 import { useApp } from "../../store/context";
 import { openConversationOf } from "../../store/conversations";
 import { seenKey } from "../../store/seen";
 import { PanelClosing, PanelRestored } from "../../ui/panelMotion";
-import { type Tab, Tabs, tabId } from "../../ui/Tabs";
+import { Tabs, tabId } from "../../ui/Tabs";
 import { useStable } from "../../ui/useStable";
+import { useChoosePane } from "../assistants/useBuildTab";
 import { BrowserPanel } from "../browser/BrowserPanel";
 import { ShowBrowser } from "../browser/showBrowser";
 import { ChatView } from "../chat/ChatView";
@@ -23,7 +22,6 @@ import { FilesPanel } from "../files/FilesPanel";
 import { ShowFile } from "../files/showFile";
 import { useBotFiles } from "../files/useBotFiles";
 import { OverviewPanel } from "../overview/OverviewPanel";
-import { BotRoutines } from "../routines/RoutineList";
 import { ScreensPanel } from "../screens/ScreensPanel";
 import { ShowScreen } from "../screens/showScreen";
 import { useScreens } from "../screens/useScreens";
@@ -32,12 +30,12 @@ import { ShowTerminal } from "../terminal/showTerminal";
 import { TerminalPanel } from "../terminal/TerminalPanel";
 import { Details } from "./BotDetails";
 import { BotHeader } from "./BotHeader";
+import { BotPane } from "./BotPane";
 import { Notices } from "./BotPanels";
 import { stateView } from "./BotStateBadge";
+import { type Pane, useBotTabs } from "./useBotTabs";
 import { useFollowBot } from "./useFollowBot";
 import { usePanel } from "./usePanel";
-
-type Pane = "chat" | "routines";
 
 /**
  * A bot's conversation and its routines, with its details in a side panel
@@ -48,7 +46,9 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
   // Kept per bot in the store: the panel the owner left open is back when
   // they come back to the bot, and one they closed stays closed (spec 15.1).
   const { side, setSide, beside, restored, closing } = usePanel(bot.id);
-  const [pane, setPane] = useState<Pane>("chat");
+  const [chosen, setPane] = useState<Pane>("chat");
+  const { tabs, pane } = useBotTabs(bot.id, chosen);
+  const choose = useChoosePane(bot.id, setPane);
   const files = useBotFiles(bot, side === "files");
   // What the owner has seen: files newer than this are new to them.
   const [seenAt, setSeenAt] = useState(() => Date.now());
@@ -63,7 +63,12 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
   // A file shared in the chat, for when the panel's list leaves it out.
   const [described, setDescribed] = useState<BotFile | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: another bot's file is not this bot's
-  useEffect(() => setShown(null), [bot.id]);
+  useEffect(() => {
+    setShown(null);
+    setDescribed(null);
+  }, [bot.id]);
+  const botId = useRef(bot.id);
+  botId.current = bot.id;
   const filesOpen = side === "files";
   const seen = () => {
     // What was there when the panel opened or closed counts as seen.
@@ -83,9 +88,13 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
       seen();
     }
     setSide("files");
+    const from = bot.id;
     await files.refresh();
-    setDescribed(file ?? null);
-    setShown(path);
+    // The owner went to another agent meanwhile.
+    if (botId.current === from) {
+      setDescribed(file ?? null);
+      setShown(path);
+    }
   });
   const fresh = filesOpen ? 0 : files.files.filter((file) => file.modifiedAt > seenAt).length;
   // What each turn made without sharing it shows under the turn (spec 15.1).
@@ -100,7 +109,6 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
     () => ({ files: files.files, open: openFiles }),
     [files.files, openFiles],
   );
-  const routines = useApp(useShallow((state) => routinesOf(state, bot.id)));
   // While the owner can see the chat, each new reply of the open
   // conversation is seen (spec 15.1, 40.7).
   const visible = useWindowVisible();
@@ -190,13 +198,6 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
     },
   };
   const view = stateView(bot, crew.paused, t);
-  const tabs: Tab<Pane>[] = [
-    { id: "chat", label: t.routines.chatTab },
-    {
-      id: "routines",
-      label: routines.length > 0 ? `${t.routines.tab} (${routines.length})` : t.routines.tab,
-    },
-  ];
 
   return (
     <section aria-label={bot.name} className="flex min-h-0 flex-1 flex-col">
@@ -221,7 +222,7 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
         onToggleDocuments={doc.toggle}
       />
       <Notices bot={bot} crew={crew} view={view} />
-      <Tabs<Pane> label={bot.name} tabs={tabs} value={pane} onChange={setPane} />
+      <Tabs<Pane> label={bot.name} tabs={tabs} value={pane} onChange={choose} />
       {/* A panel slides out over the chat, and is cut at the window's edge. */}
       <div className="relative flex min-h-0 flex-1 overflow-x-clip">
         <div
@@ -230,25 +231,29 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
           aria-labelledby={tabId(pane)}
           className="tab-in flex min-h-0 min-w-0 flex-1"
         >
-          {pane === "chat" ? (
-            <ShowFile.Provider value={showFile}>
-              <ShowBrowser.Provider value={showBrowser}>
-                <ShowScreen.Provider value={showScreen}>
-                  <ShowTerminal.Provider value={showTerminal}>
-                    <ShowDesktop.Provider value={showDesktop}>
-                      <ShowDocument.Provider value={doc.open}>
-                        <TurnFiles.Provider value={turnFiles}>
-                          <ChatView bot={bot} stopped={bot.paused || crew.paused} />
-                        </TurnFiles.Provider>
-                      </ShowDocument.Provider>
-                    </ShowDesktop.Provider>
-                  </ShowTerminal.Provider>
-                </ShowScreen.Provider>
-              </ShowBrowser.Provider>
-            </ShowFile.Provider>
-          ) : (
-            <BotRoutines bot={bot} />
-          )}
+          <BotPane
+            pane={pane}
+            bot={bot}
+            onPane={setPane}
+            onDocument={doc.open}
+            chat={
+              <ShowFile.Provider value={showFile}>
+                <ShowBrowser.Provider value={showBrowser}>
+                  <ShowScreen.Provider value={showScreen}>
+                    <ShowTerminal.Provider value={showTerminal}>
+                      <ShowDesktop.Provider value={showDesktop}>
+                        <ShowDocument.Provider value={doc.open}>
+                          <TurnFiles.Provider value={turnFiles}>
+                            <ChatView bot={bot} stopped={bot.paused || crew.paused} />
+                          </TurnFiles.Provider>
+                        </ShowDocument.Provider>
+                      </ShowDesktop.Provider>
+                    </ShowTerminal.Provider>
+                  </ShowScreen.Provider>
+                </ShowBrowser.Provider>
+              </ShowFile.Provider>
+            }
+          />
         </div>
         <Dock.Provider value={dock}>
           <PanelRestored.Provider value={restored}>
