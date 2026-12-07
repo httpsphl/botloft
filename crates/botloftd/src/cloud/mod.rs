@@ -9,6 +9,9 @@ mod client_keys;
 mod client_requests;
 mod creds;
 mod drive;
+pub(crate) mod drive_access;
+pub(crate) mod drive_files;
+mod drive_upload;
 pub(crate) mod google;
 pub(crate) mod google_page;
 mod google_photo;
@@ -29,6 +32,7 @@ pub use client::{Me, Server};
 pub use creds::Credentials;
 pub use google::GoogleSettings;
 pub use pairing::Seen;
+pub(crate) use transfer::hash_file;
 pub use transfer::{Progress, download, upload};
 
 use crate::config::Config;
@@ -114,6 +118,39 @@ impl CloudError {
         Self {
             reason: "no_key",
             message: "this computer does not have the account's key yet".to_owned(),
+        }
+    }
+
+    /// No access to the owner's Drive right now: Google's page first (47.11).
+    pub(crate) fn needs_google() -> Self {
+        Self {
+            reason: "needs_google",
+            message: "open Google's page to let Botloft use your Drive".to_owned(),
+        }
+    }
+
+    /// The owner did not let Botloft use the app's Drive folder.
+    pub(crate) fn no_drive() -> Self {
+        Self {
+            reason: "no_drive",
+            message: "Botloft may not use your Google Drive".to_owned(),
+        }
+    }
+
+    /// Google's page came back with a Google account that is not the
+    /// Botloft account's.
+    pub(crate) fn other_google_account() -> Self {
+        Self {
+            reason: "other_google_account",
+            message: "that Google account is not the one of your Botloft account".to_owned(),
+        }
+    }
+
+    /// The owner's Drive has no room left.
+    pub(crate) fn drive_full() -> Self {
+        Self {
+            reason: "drive_full",
+            message: "your Google Drive is full".to_owned(),
         }
     }
 
@@ -205,6 +242,8 @@ pub struct Cloud {
     pending: Arc<Mutex<Option<AbortHandle>>>,
     /// A sign-in waiting for Google to come back (spec 47.3).
     google: Mutex<Option<google::GoogleFlow>>,
+    /// The Drive's access for the full backup, for its hour (47.11).
+    drive: Mutex<Option<drive_access::Held>>,
     /// This computer's request for the copy key, while it waits (47.4).
     asking: Mutex<Option<approve::Asking>>,
     /// One copy goes up at a time: a manual one and an automatic one share
@@ -218,6 +257,7 @@ impl Cloud {
             settings,
             pending: Arc::default(),
             google: Mutex::new(None),
+            drive: Mutex::new(None),
             asking: Mutex::new(None),
             sending: Mutex::new(()),
         }

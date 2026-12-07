@@ -9,6 +9,8 @@ use crate::{Result, Store};
 const MAIN_ASSISTANT: &str = "main_assistant";
 /// Set once Botloft made a main assistant, or the owner chose theirs first.
 const MADE: &str = "main_assistant_made";
+/// Set once the main assistant of an older version got Opus at medium.
+const OPUS_GIVEN: &str = "main_assistant_opus_given";
 
 impl Store {
     /// The main assistant as last chosen; `None` when the owner chose none
@@ -45,6 +47,20 @@ impl Store {
             "INSERT INTO settings (key, value) VALUES (?1, '1')
              ON CONFLICT (key) DO NOTHING",
             params![MADE],
+        )?;
+        Ok(())
+    }
+
+    /// Whether the main assistant already got its model once (spec 49.1).
+    pub fn main_assistant_opus_given(&self) -> Result<bool> {
+        Ok(self.setting(OPUS_GIVEN)?.is_some())
+    }
+
+    pub fn set_main_assistant_opus_given(&self) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO settings (key, value) VALUES (?1, '1')
+             ON CONFLICT (key) DO NOTHING",
+            params![OPUS_GIVEN],
         )?;
         Ok(())
     }

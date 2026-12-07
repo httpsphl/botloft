@@ -90,7 +90,7 @@ pub fn export(
 /// empty it under each other.
 static EXPORTING: Mutex<()> = Mutex::new(());
 
-fn export_to(
+pub(crate) fn export_to(
     daemon: &Daemon,
     lock: Lock<'_>,
     scope: BackupScope,

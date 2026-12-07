@@ -2998,9 +2998,15 @@ code?: NoticeCode, text: string, };
 export type PhoneShortcut = { routineId: RoutineId, name: string, botId: BotId, };
 
 /**
+ * What the phone does to a followed thing (spec 49.4). Editing, ending
+ * and taking off the list stay on the computer.
+ */
+export type PhoneTrackerAct = "check" | "pause" | "resume" | "seen";
+
+/**
  * What the computer sends the phone, sealed (spec 28.3).
  */
-export type ToPhone = { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "crew.mark", crew: PhoneCrew, } | { "t": "crews.order", crewIds: Array<CrewId>, } | { "t": "assistants.main", botId: BotId | null, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, } | { "t": "sent", clientId: string, ok: boolean, reason?: string, } | { "t": "item", botId: BotId, item: PhoneItem, } | { "t": "live", botId: BotId, text: string, } | { "t": "state", botId: BotId, state: BotState, } | { "t": "line", bot: ChatLine, } | { "t": "read", botId: BotId, upto: number, } | { "t": "home", shortcuts: Array<PhoneShortcut>, today?: DayActivity, } | { "t": "ran", clientId: string, ok: boolean, reason?: string, };
+export type ToPhone = { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "crew.mark", crew: PhoneCrew, } | { "t": "crews.order", crewIds: Array<CrewId>, } | { "t": "assistants.main", botId: BotId | null, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, } | { "t": "sent", clientId: string, ok: boolean, reason?: string, } | { "t": "item", botId: BotId, item: PhoneItem, } | { "t": "live", botId: BotId, text: string, } | { "t": "state", botId: BotId, state: BotState, } | { "t": "line", bot: ChatLine, } | { "t": "read", botId: BotId, upto: number, } | { "t": "home", shortcuts: Array<PhoneShortcut>, today?: DayActivity, } | { "t": "ran", clientId: string, ok: boolean, reason?: string, } | { "t": "main.trackers", botId: BotId, trackers: Array<Tracker>, } | { "t": "main.tracker", tracker: Tracker, } | { "t": "main.updates", trackerId: TrackerId, updates: Array<TrackerUpdate>, } | { "t": "main.posts", botId: BotId, before?: PostId, posts: Array<Post>, more: boolean, } | { "t": "main.post", post: Post, } | { "t": "main.acted", clientId: string, ok: boolean, reason?: string, };
 
 export type PhoneFile = { 
 /**
@@ -3019,7 +3025,7 @@ size: number, };
 /**
  * What the phone sends the computer, sealed (spec 28.3).
  */
-export type FromPhone = { "t": "sync" } | { "t": "approval.answer", approvalId: ApprovalId, allow: boolean, note?: string, } | { "t": "question.answer", questionId: QuestionId, answer: string, } | { "t": "question.dismiss", questionId: QuestionId, } | { "t": "assistants.meet", botId: BotId, name: string, language?: string, } | { "t": "chats" } | { "t": "history", req: number, botId: BotId, before?: ChatItemId, } | { "t": "send", clientId: string, botId: BotId, text: string, files?: Array<PhoneFile>, } | { "t": "watch", botId?: BotId, } | { "t": "home", since: number, } | { "t": "routine.run", clientId: string, routineId: RoutineId, };
+export type FromPhone = { "t": "sync" } | { "t": "approval.answer", approvalId: ApprovalId, allow: boolean, note?: string, } | { "t": "question.answer", questionId: QuestionId, answer: string, } | { "t": "question.dismiss", questionId: QuestionId, } | { "t": "assistants.meet", botId: BotId, name: string, language?: string, } | { "t": "chats" } | { "t": "history", req: number, botId: BotId, before?: ChatItemId, } | { "t": "send", clientId: string, botId: BotId, text: string, files?: Array<PhoneFile>, } | { "t": "watch", botId?: BotId, } | { "t": "home", since: number, } | { "t": "routine.run", clientId: string, routineId: RoutineId, } | { "t": "main.trackers", botId: BotId, } | { "t": "main.updates", trackerId: TrackerId, } | { "t": "main.tracker", clientId: string, trackerId: TrackerId, action: PhoneTrackerAct, } | { "t": "main.posts", botId: BotId, before?: PostId, } | { "t": "main.post", clientId: string, postId: PostId, action: PostAct, } | { "t": "main.read", botId: BotId, };
 
 /**
  * A device the owner paired.
@@ -4332,6 +4338,57 @@ export type PostsStartFeedParams = { botId: BotId, name: string,
 prompt: string, schedule: Schedule, timezone: string, };
 
 /**
+ * `drive.connect`: Google's page, for the app to open. The daemon holds the
+ * Drive's access for the hour it lasts and says so with `drive.connected`.
+ */
+export type DriveConnect = { url: string, };
+
+/**
+ * `drive.connected`: Google's page came back.
+ */
+export type DriveConnected = { ok: boolean, 
+/**
+ * Why not, for the app to word (`google_refused`, `google_failed`,
+ * `other_google_account`, `no_drive`).
+ */
+reason?: string, };
+
+/**
+ * One full backup in the owner's Drive.
+ */
+export type DriveBackup = { 
+/**
+ * Drive's id of the file.
+ */
+id: string, 
+/**
+ * Bytes.
+ */
+size: number, 
+/**
+ * Unix time in milliseconds.
+ */
+created: number, 
+/**
+ * The computer that made it.
+ */
+device?: string, 
+/**
+ * `true` when this computer made it.
+ */
+fromHere?: boolean, };
+
+/**
+ * `drive.backups`, newest first.
+ */
+export type DriveBackups = { backups: Array<DriveBackup>, };
+
+/**
+ * `drive.download` and `drive.delete`.
+ */
+export type DriveBackupParams = { id: string, };
+
+/**
  * Where a bot's browser is.
  */
 export type BrowserStatus = "closed" | "starting" | "open" | "failed";
@@ -4781,6 +4838,11 @@ export interface RpcMethods {
   "posts.read": { params: BotIdParams; result: PostsReadResult };
   "posts.feed": { params: BotIdParams; result: NewsFeed };
   "posts.startFeed": { params: PostsStartFeedParams; result: NewsFeed };
+  "drive.connect": { params: undefined; result: DriveConnect };
+  "drive.backups": { params: undefined; result: DriveBackups };
+  "drive.backup": { params: undefined; result: DriveBackup };
+  "drive.download": { params: DriveBackupParams; result: CloudDownloaded };
+  "drive.delete": { params: DriveBackupParams; result: null };
   "questions.list": { params: QuestionsListParams; result: Array<Question> };
   "questions.answer": { params: QuestionsAnswerParams; result: Question };
   "questions.dismiss": { params: QuestionIdParams; result: Question };
@@ -4825,6 +4887,7 @@ export interface RpcNotifications {
   "routine.run": RoutineRun;
   "tracker.changed": Tracker;
   "post.changed": Post;
+  "drive.connected": DriveConnected;
   "question.changed": Question;
   "reaction.changed": ReactionChanged;
   "version.created": TextVersion;

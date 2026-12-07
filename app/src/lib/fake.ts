@@ -23,6 +23,7 @@ import { crewOrderHandlers } from "./fakeCrewOrder";
 import { crewHandlers } from "./fakeCrews";
 import { FakeDesktop } from "./fakeDesktop";
 import { deviceHandlers } from "./fakeDevices";
+import { driveHandlers } from "./fakeDrive";
 import { FakeFiles } from "./fakeFiles";
 import { homeHandlers } from "./fakeHome";
 import { FakeImports } from "./fakeImports";
@@ -435,6 +436,7 @@ export class FakeBotloft implements BotloftApi {
     ...homeHandlers(this),
     ...backupHandlers(this),
     ...cloudHandlers(this),
+    ...driveHandlers(this),
     ...autoBackupHandlers(this),
     ...mobileHandlers(this),
     ...deviceHandlers(this),

@@ -89,6 +89,8 @@ pub enum Event {
     CloudSigninExpired,
     /// A Google sign-in did not end in the account (spec 47.3).
     CloudSigninFailed(CloudSigninFailed),
+    /// Google's page for the Drive came back (spec 47.11).
+    DriveConnected(botloft_core::protocol::DriveConnected),
     /// The account's other computers asking for the copy key (spec 47.4).
     CloudKeyRequests(botloft_core::protocol::CloudKeyRequests),
     /// This computer left the account, or the server sent it away (47.7).

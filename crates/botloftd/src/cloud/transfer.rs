@@ -26,7 +26,7 @@ fn io_error(err: &io::Error) -> CloudError {
 }
 
 /// The SHA-256 of a file, read in pieces.
-async fn hash_file(path: &Path) -> io::Result<String> {
+pub(crate) async fn hash_file(path: &Path) -> io::Result<String> {
     let mut file = tokio::fs::File::open(path).await?;
     let (mut hasher, mut buffer) = (Sha256::new(), vec![0u8; 1 << 20]);
     loop {

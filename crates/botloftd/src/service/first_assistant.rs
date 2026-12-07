@@ -6,7 +6,7 @@
 //! they may choose another, or none, and Botloft makes no second one.
 
 use botloft_core::ids::BotId;
-use botloft_core::protocol::{BotsUpdateParams, MainAssistant};
+use botloft_core::protocol::{AgentKind, BotEffort, BotModel, BotsUpdateParams, MainAssistant};
 use tracing::info;
 
 use super::bots::{self, NewBot};
@@ -39,6 +39,11 @@ const SPANISH: Words = Words {
                    empezar algo grande, confirma conmigo lo que quiero.",
 };
 
+/// The model and effort a main assistant starts on, by the owner's choice
+/// (2026-12-06): Opus, the newest of it (Opus 5.5), at medium.
+pub const MODEL: BotModel = BotModel::Opus;
+pub const EFFORT: BotEffort = BotEffort::Medium;
+
 fn words(locale: &str) -> &'static Words {
     if locale.starts_with("pt") {
         &PORTUGUESE
@@ -64,14 +69,15 @@ pub fn ensure(daemon: &Daemon) -> ApiResult<Option<BotId>> {
         }
     }
     let words = words(&daemon.desktop.locale());
-    let new = NewBot::check(
+    let mut new = NewBot::check(
         words.name,
         words.role,
         words.instructions,
         Some(maker::COLOR.to_owned()),
-        None,
-        None,
+        Some(MODEL),
+        Some(AgentKind::Claude),
     )?;
+    new.effort = EFFORT;
     let bot = assistants::create(daemon, new)?;
     main_assistant::set_main(
         daemon,
@@ -82,6 +88,37 @@ pub fn ensure(daemon: &Daemon) -> ApiResult<Option<BotId>> {
     daemon.store().set_main_assistant_made()?;
     info!(bot = %bot.id, "the main assistant was made");
     Ok(Some(bot.id))
+}
+
+/// Once, for a main assistant from before its model was chosen: one still
+/// on the plan's default model and effort runs on Opus at medium. A model
+/// or effort the owner picked stays, and so does an agent other than Claude.
+pub fn opus_once(daemon: &Daemon) -> ApiResult<bool> {
+    let store = daemon.store();
+    if store.main_assistant_opus_given()? {
+        return Ok(false);
+    }
+    let record = match main_assistant::current(&store)? {
+        Some(main) => store.bot(&main)?,
+        None => None,
+    };
+    let given = match record {
+        Some(mut record)
+            if record.agent == AgentKind::Claude
+                && record.model == BotModel::Default
+                && record.effort == BotEffort::Default =>
+        {
+            record.model = MODEL;
+            record.effort = EFFORT;
+            store.update_bot(&record)?;
+            store.set_effort_default(&record.id, None)?;
+            info!(bot = %record.id, "the main assistant runs on Opus at medium");
+            true
+        }
+        _ => false,
+    };
+    store.set_main_assistant_opus_given()?;
+    Ok(given)
 }
 
 /// The app said which language it shows: a main assistant still as Botloft

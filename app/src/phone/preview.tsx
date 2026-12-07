@@ -194,17 +194,23 @@ phone.openChat = async (botId: string) => {
   }
 };
 
+if (params.get("scene") === "main") {
+  const { seedMain } = await import("./previewMain");
+  seedMain(phone, "bot_2", now);
+}
+
 const root = document.getElementById("root");
 if (root) {
   createRoot(root).render(<PhoneApp api={phone} />);
 }
 
-// ?scene=requests | chats | crew | chat | welcome shows that screen at once.
+// ?scene=requests | chats | crew | chat | welcome | main shows that screen at once.
 const scene = params.get("scene");
 const click = (find: (el: HTMLElement) => boolean) =>
   [...document.querySelectorAll<HTMLElement>("button, [role=tab]")].find(find)?.click();
 setTimeout(() => {
-  if (scene === "chats" || scene === "crew" || scene === "chat" || scene === "welcome") {
+  const chat = scene === "chat" || scene === "welcome" || scene === "main";
+  if (scene === "chats" || scene === "crew" || chat) {
     click(
       (el) => el.getAttribute("role") === "tab" && /Conversas|Chats/.test(el.textContent ?? ""),
     );
@@ -219,7 +225,7 @@ setTimeout(() => {
       50,
     );
   }
-  if (scene === "chat" || scene === "welcome") {
+  if (chat) {
     setTimeout(
       () => click((el) => /Redatora/.test(el.textContent ?? "") && el.tagName === "BUTTON"),
       50,

@@ -12,6 +12,7 @@ import { ChatLooks } from "./chatLooks";
 import type { PhoneApi, PhoneState } from "./client";
 import { failureOf } from "./FailedRuns";
 import { HomeTab } from "./HomeTab";
+import { MainScreen } from "./MainScreen";
 import { Notices } from "./NoticesControl";
 import { type LockApi, PinNudge, PinSettings } from "./PinSettings";
 import { PhoneButton } from "./parts";
@@ -129,7 +130,12 @@ function PhoneScreens({
   if (state.convo) {
     return (
       <Shell>
-        <ChatView api={api} state={state} back={() => void api.closeChat()} />
+        {/* The main assistant's chat comes with its tabs (spec 49.6). */}
+        {state.convo.botId === state.mainBotId ? (
+          <MainScreen api={api} state={state} back={() => void api.closeChat()} />
+        ) : (
+          <ChatView api={api} state={state} back={() => void api.closeChat()} />
+        )}
       </Shell>
     );
   }

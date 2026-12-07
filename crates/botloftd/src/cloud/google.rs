@@ -69,12 +69,22 @@ impl GoogleSettings {
     }
 }
 
+/// What Google's page is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Purpose {
+    /// Signing in to the account (47.3).
+    SignIn,
+    /// The Drive's access for the full backup (47.11).
+    Drive,
+}
+
 /// A sign-in waiting for Google's page to come back.
 pub struct GoogleFlow {
     state: String,
     verifier: String,
     redirect: String,
     pub locale: String,
+    pub purpose: Purpose,
     started: Instant,
 }
 
@@ -97,6 +107,17 @@ impl Cloud {
     /// Google's page for this sign-in, coming back to the daemon on `port`.
     /// Another sign-in waiting is dropped.
     pub fn start_google(&self, port: u16, locale: String) -> Result<String, CloudError> {
+        self.start_flow(port, locale, Purpose::SignIn, None)
+    }
+
+    /// Google's page for `purpose`; `hint` picks the Google account.
+    pub(super) fn start_flow(
+        &self,
+        port: u16,
+        locale: String,
+        purpose: Purpose,
+        hint: Option<&str>,
+    ) -> Result<String, CloudError> {
         let google = &self.settings.google;
         if !google.available() {
             return Err(CloudError::no_google());
@@ -106,26 +127,33 @@ impl Cloud {
         let (state, verifier) = (random_text()?, random_text()?);
         let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()));
         let redirect = format!("http://127.0.0.1:{port}/google/done");
-        let url = Url::parse_with_params(
-            &google.auth_url,
-            [
-                ("client_id", google.client_id.as_str()),
-                ("redirect_uri", &redirect),
-                ("response_type", "code"),
-                ("scope", SCOPES),
-                ("state", &state),
-                ("code_challenge", &challenge),
-                ("code_challenge_method", "S256"),
-                ("prompt", "select_account"),
-                ("access_type", "online"),
-            ],
-        )
-        .map_err(|_| CloudError::no_google())?;
+        let scopes = match purpose {
+            Purpose::SignIn => SCOPES,
+            Purpose::Drive => super::drive_access::SCOPES,
+        };
+        let mut pairs = vec![
+            ("client_id", google.client_id.as_str()),
+            ("redirect_uri", &redirect),
+            ("response_type", "code"),
+            ("scope", scopes),
+            ("state", &state),
+            ("code_challenge", &challenge),
+            ("code_challenge_method", "S256"),
+            ("access_type", "online"),
+        ];
+        match hint {
+            // The account's own Google account, without a chooser.
+            Some(email) => pairs.push(("login_hint", email)),
+            None => pairs.push(("prompt", "select_account")),
+        }
+        let url =
+            Url::parse_with_params(&google.auth_url, pairs).map_err(|_| CloudError::no_google())?;
         *self.google_flow() = Some(GoogleFlow {
             state,
             verifier,
             redirect,
             locale,
+            purpose,
             started: Instant::now(),
         });
         Ok(url.into())
@@ -159,14 +187,17 @@ impl Cloud {
 }
 
 #[derive(Deserialize)]
-struct Tokens {
-    id_token: String,
+pub(super) struct Tokens {
+    pub(super) id_token: String,
     /// For the owner's Drive (47.4), for the hour it lasts; never kept.
     #[serde(default)]
-    access_token: Option<String>,
+    pub(super) access_token: Option<String>,
+    /// Seconds the access token lasts.
+    #[serde(default)]
+    pub(super) expires_in: Option<u64>,
     /// The scopes the owner granted: Google's page lets them untick Drive.
     #[serde(default)]
-    scope: Option<String>,
+    pub(super) scope: Option<String>,
 }
 
 /// What finishing a Google sign-in needs from the daemon.
@@ -202,6 +233,11 @@ pub async fn finish(
     // The copy key: made, or found in the owner's Drive (47.4). Without it the
     // owner still is in; the app then offers the other ways to bring it.
     let granted = drive::granted(tokens.scope.as_deref());
+    // Held for its hour: a full backup right after signing in needs no
+    // second trip to Google's page (47.11).
+    if let (true, Some(token)) = (granted, tokens.access_token.as_deref()) {
+        cloud.hold_drive(token, tokens.expires_in);
+    }
     let drive = tokens
         .access_token
         .as_deref()
@@ -224,7 +260,7 @@ pub async fn finish(
 }
 
 /// `POST` to Google's token address, as a form.
-async fn exchange(
+pub(super) async fn exchange(
     google: &GoogleSettings,
     flow: &GoogleFlow,
     code: &str,
@@ -259,75 +295,5 @@ async fn exchange(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::cloud::CloudSettings;
-
-    fn cloud() -> Cloud {
-        Cloud::new(CloudSettings {
-            url: "https://cloud.example.org".into(),
-            google: GoogleSettings {
-                client_id: "app.apps.googleusercontent.com".into(),
-                client_secret: "not-a-secret".into(),
-                ..GoogleSettings::default()
-            },
-            ..CloudSettings::default()
-        })
-    }
-
-    #[test]
-    fn the_page_asks_for_a_code_this_flow_alone_can_use() {
-        let cloud = cloud();
-        let url =
-            Url::parse(&cloud.start_google(45710, "pt-BR".into()).expect("url")).expect("parse");
-        let get = |name: &str| {
-            url.query_pairs()
-                .find(|(key, _)| key == name)
-                .map(|(_, value)| value.into_owned())
-                .unwrap_or_default()
-        };
-        assert_eq!(url.host_str(), Some("accounts.google.com"));
-        assert_eq!(get("redirect_uri"), "http://127.0.0.1:45710/google/done");
-        assert_eq!(get("code_challenge_method"), "S256");
-        assert_eq!(get("scope"), SCOPES);
-        assert!(cloud.is_pending());
-
-        assert!(cloud.take_google("someone-elses-state").is_none());
-        assert!(cloud.is_pending(), "a wrong state does not drop the flow");
-        let flow = cloud.take_google(&get("state")).expect("flow");
-        let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(flow.verifier.as_bytes()));
-        assert_eq!(get("code_challenge"), challenge);
-        assert!(cloud.take_google(&get("state")).is_none(), "once only");
-        assert!(!cloud.is_pending());
-    }
-
-    #[test]
-    fn without_a_client_there_is_no_google() {
-        let cloud = Cloud::new(CloudSettings {
-            url: "https://cloud.example.org".into(),
-            ..CloudSettings::default()
-        });
-        let refused = cloud.start_google(45710, "en".into());
-        assert_eq!(refused.err().map(|err| err.reason), Some("no_google"));
-
-        // A build without the secret: Google's token page would refuse it.
-        let no_secret = Cloud::new(CloudSettings {
-            url: "https://cloud.example.org".into(),
-            google: GoogleSettings {
-                client_id: "app.apps.googleusercontent.com".into(),
-                ..GoogleSettings::default()
-            },
-            ..CloudSettings::default()
-        });
-        let refused = no_secret.start_google(45710, "en".into());
-        assert_eq!(refused.err().map(|err| err.reason), Some("no_google"));
-    }
-
-    #[test]
-    fn cancelling_drops_the_google_flow() {
-        let cloud = cloud();
-        cloud.start_google(45710, "en".into()).expect("url");
-        cloud.cancel_signin();
-        assert!(!cloud.is_pending());
-    }
-}
+#[path = "google_tests.rs"]
+mod tests;

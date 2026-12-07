@@ -19,6 +19,7 @@ import { seedContext } from "./seedContext";
 import { seedCosts } from "./seedCosts";
 import { seedDesktop } from "./seedDesktop";
 import { seedDocuments } from "./seedDocuments";
+import { seedDrive } from "./seedDrive";
 import { seedHands } from "./seedHands";
 import { seedKeys } from "./seedKeys";
 import { seedLinks } from "./seedLinks";
@@ -185,4 +186,5 @@ function seed(fake: FakeBotloft): void {
   seedChief(fake);
   seedLinks(fake, { research: research.id, ops: ops.id, scout: scout.id });
   seedMain(fake);
+  seedDrive(fake);
 }

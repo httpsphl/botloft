@@ -2,6 +2,7 @@
 //! for the account server, and a token address that hands out the token for
 //! a code only to the verifier that matches the sign-in's challenge.
 
+use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 
@@ -9,15 +10,18 @@ use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::rsa::KeySize;
 use aws_lc_rs::signature::{KeyPair, RSA_PKCS1_SHA256, RsaKeyPair};
 use axum::Router;
-use axum::extract::{Path, State};
-use axum::http::StatusCode;
+use axum::body::Bytes;
+use axum::extract::{Path, Query, State};
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tokio::net::TcpListener;
+
+use super::google_drive::{self, Full};
 
 /// The client id of the Botloft app, in tests.
 pub const CLIENT: &str = "botloft-test.apps.googleusercontent.com";
@@ -33,6 +37,8 @@ struct Expected {
     drive: Option<String>,
     /// The owner unticked the Drive folder on Google's page.
     no_drive: bool,
+    /// The full backups (47.11).
+    full: Full,
 }
 
 type Shared = Arc<Mutex<Expected>>;
@@ -52,13 +58,15 @@ impl FakeGoogle {
         let app = Router::new()
             .route("/token", post(token))
             .route("/drive/files", get(list))
-            .route("/drive/files/{id}", get(read))
+            .route("/drive/files/{id}", get(read).delete(remove))
             .route("/upload/files", post(create))
             .route("/upload/files/{id}", axum::routing::patch(replace))
+            .route("/upload/session/{n}", put(piece))
             .with_state(Arc::clone(&expected));
         tokio::spawn(async move {
             let _ = axum::serve(listener, app).await;
         });
+        expected.lock().expect("lock").full.base = format!("http://{address}");
         Self {
             key: RsaKeyPair::generate(KeySize::Rsa2048).expect("rsa key"),
             expected,
@@ -70,6 +78,17 @@ impl FakeGoogle {
     /// What the app's hidden Drive folder holds, if anything.
     pub fn drive(&self) -> Option<String> {
         self.expected.lock().expect("lock").drive.clone()
+    }
+
+    /// A full backup some computer sent before.
+    pub fn add_full(&self, device: &str, created: i64) -> String {
+        let mut expected = self.expected.lock().expect("lock");
+        expected.full.add(device, created, b"an older backup")
+    }
+
+    /// The full backups in the folder, as they are now.
+    pub fn full(&self) -> Full {
+        self.expected.lock().expect("lock").full.clone()
     }
 
     pub fn empty_drive(&self) {
@@ -173,7 +192,13 @@ async fn token(State(expected): State<Shared>, body: String) -> Response {
 }
 
 /// `GET /drive/files?spaces=appDataFolder&q=…`: the one file, if there is one.
-async fn list(State(shared): State<Shared>) -> Response {
+async fn list(
+    State(shared): State<Shared>,
+    Query(query): Query<HashMap<String, String>>,
+) -> Response {
+    if google_drive::wants_full(&query) {
+        return shared.lock().expect("lock").full.list();
+    }
     let files = if shared.lock().expect("lock").drive.is_some() {
         json!([{ "id": "file-1" }])
     } else {
@@ -184,17 +209,47 @@ async fn list(State(shared): State<Shared>) -> Response {
 
 /// `GET /drive/files/<id>?alt=media`
 async fn read(State(shared): State<Shared>, Path(id): Path<String>) -> Response {
+    if id.starts_with("full-") {
+        let full = shared.lock().expect("lock").full.read(&id);
+        return full.map_or(
+            StatusCode::NOT_FOUND.into_response(),
+            IntoResponse::into_response,
+        );
+    }
     match shared.lock().expect("lock").drive.clone() {
         Some(content) if id == "file-1" => content.into_response(),
         _ => StatusCode::NOT_FOUND.into_response(),
     }
 }
 
+/// `DELETE /drive/files/<id>`
+async fn remove(State(shared): State<Shared>, Path(id): Path<String>) -> StatusCode {
+    shared.lock().expect("lock").full.delete(&id)
+}
+
+/// `PUT /upload/session/<n>`: a piece of a full backup.
+async fn piece(
+    State(shared): State<Shared>,
+    Path(n): Path<usize>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    shared.lock().expect("lock").full.piece(n, &headers, &body)
+}
+
 /// Between the headers and the body of a part.
 const SEPARATOR: &str = "\r\n\r\n";
 
 /// `POST /upload/files?uploadType=multipart`: the content is the last part.
-async fn create(State(shared): State<Shared>, body: String) -> Response {
+async fn create(
+    State(shared): State<Shared>,
+    Query(query): Query<HashMap<String, String>>,
+    headers: HeaderMap,
+    body: String,
+) -> Response {
+    if query.get("uploadType").map(String::as_str) == Some("resumable") {
+        return shared.lock().expect("lock").full.start(&headers, &body);
+    }
     let content = body
         .split("--botloft-key-boundary")
         .nth(2)
