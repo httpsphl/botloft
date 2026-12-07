@@ -49,6 +49,31 @@ describe("bringing the Claude Code history", () => {
     expect(toMaker?.attachments[0]?.name).toBe("claude-code-history.md");
   });
 
+  test("the effort and model menus open over the card that holds them", async () => {
+    const { fake, maker, dialog } = await openHistory();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Make the summary" }));
+    const card = (await within(dialog).findByText("Read it with")).closest("div.relative");
+    if (!(card instanceof HTMLElement)) {
+      throw new Error("the card holds the menus");
+    }
+    // The effort's menu opens next to its button, inside the card.
+    fireEvent.click(within(card).getByRole("button", { name: /^Effort/ }));
+    const effort = within(card).getByRole("dialog", { name: "Effort" });
+    expect(effort.className).toContain("left-2.5");
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    fireEvent.click(within(card).getByRole("button", { name: /^Model/ }));
+    const menu = within(card).getByRole("menu", { name: "Model" });
+    expect(menu.className).toContain("left-2.5");
+    fireEvent.click(within(menu).getByRole("menuitemradio", { name: /^Haiku/ }));
+    await waitFor(() =>
+      expect(fake.calls.find((call) => call.method === "bots.setModel")?.params).toEqual({
+        botId: maker.id,
+        model: "haiku",
+      }),
+    );
+  });
+
   test("a summary the owner does not want is forgotten", async () => {
     const { fake, dialog } = await openHistory();
     fireEvent.click(within(dialog).getByRole("button", { name: "Make the summary" }));

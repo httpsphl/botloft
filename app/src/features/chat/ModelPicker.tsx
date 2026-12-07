@@ -2,28 +2,45 @@
 // in Claude's apps. The plan's default shows the model Claude Code named.
 
 import { ChevronDown } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "../../i18n";
 import { modelFamily, modelName } from "../../lib/models";
 import type { Bot, BotModel } from "../../lib/protocol.gen";
 import { useApi, useApp } from "../../store/context";
 import { usePresence } from "../../ui/presence";
+import { revealAbove } from "../../ui/reveal";
 import { POPOVER } from "../../ui/surface";
 import { attempt } from "../../ui/toast";
 import { useDismiss } from "../../ui/useDismiss";
+import type { OpensFrom } from "./EffortPicker";
 import { PickerOption } from "./PickerOption";
 
 const MODELS: BotModel[] = ["default", "fable", "opus", "sonnet", "haiku"];
 
-export function ModelPicker({ bot, onLater }: { bot: Bot; onLater(text: string): void }) {
+export function ModelPicker({
+  bot,
+  onLater,
+  opensFrom = "end",
+}: {
+  bot: Bot;
+  onLater(text: string): void;
+  opensFrom?: OpensFrom;
+}) {
   const api = useApi();
   const putBot = useApp((state) => state.putBot);
   const m = useT().chat.model;
   const [open, setOpen] = useState(false);
   const pop = usePresence(open);
   const root = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(open, root, close);
+  // Away from the chat's row the menu can open inside a scrolling box.
+  useEffect(() => {
+    if (open && opensFrom === "start" && menu.current) {
+      revealAbove(menu.current);
+    }
+  }, [open, opensFrom]);
 
   const current = bot.model;
   const inUse = bot.modelInUse ? modelName(bot.modelInUse) : null;
@@ -54,14 +71,20 @@ export function ModelPicker({ bot, onLater }: { bot: Bot; onLater(text: string):
     model === "default" ? m.hints.default(bot.name, inUse) : m.hints[model](bot.name);
 
   return (
-    <div ref={root} className="relative min-w-0">
+    // From the end, the menu sits over the picker itself, at its right edge.
+    <div ref={root} className={opensFrom === "end" ? "relative min-w-0" : "min-w-0"}>
       {pop.shown && (
         <div
+          ref={menu}
           data-leaving={pop.leaving || undefined}
           inert={pop.leaving || undefined}
           role="menu"
           aria-label={m.title}
-          className={`absolute right-0 bottom-full mb-2 w-[22rem] max-w-[80vw] origin-bottom-right ${POPOVER}`}
+          className={`absolute bottom-full mb-2 w-[22rem] ${
+            opensFrom === "end"
+              ? "right-0 max-w-[80vw] origin-bottom-right"
+              : "left-2.5 max-w-[calc(100%-1.25rem)] origin-bottom-left"
+          } ${POPOVER}`}
         >
           <p className="px-2.5 pt-1.5 pb-1 font-medium text-muted text-xs">{m.title}</p>
           {MODELS.map((model) => (
