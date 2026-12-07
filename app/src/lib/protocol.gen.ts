@@ -2561,7 +2561,12 @@ withGoogle?: boolean,
  * sign-in on this computer saw it; `false` when the owner did not give
  * Botloft the Drive folder, and the app then asks for a recovery code.
  */
-keyInDrive?: boolean, };
+keyInDrive?: boolean, 
+/**
+ * The Google account whose Drive keeps the full backups (47.11), when
+ * known: chosen on Google's page, or the one the owner signed in with.
+ */
+driveAccount?: string, };
 
 /**
  * `cloud.signin`: the e-mail the link goes to.
@@ -4438,8 +4443,19 @@ export type PostsStartFeedParams = { botId: BotId, name: string,
 prompt: string, schedule: Schedule, timezone: string, };
 
 /**
+ * `drive.connect` params.
+ */
+export type DriveConnectParams = { 
+/**
+ * Google's account chooser, to send the backups to another Google
+ * account; otherwise the page goes straight to the one they go to.
+ */
+choose?: boolean, };
+
+/**
  * `drive.connect`: Google's page, for the app to open. The daemon holds the
  * Drive's access for the hour it lasts and says so with `drive.connected`.
+ * The Google account picked there keeps the backups from then on.
  */
 export type DriveConnect = { url: string, };
 
@@ -4449,7 +4465,7 @@ export type DriveConnect = { url: string, };
 export type DriveConnected = { ok: boolean, 
 /**
  * Why not, for the app to word (`google_refused`, `google_failed`,
- * `other_google_account`, `no_drive`).
+ * `no_drive`).
  */
 reason?: string, };
 
@@ -4938,7 +4954,7 @@ export interface RpcMethods {
   "posts.read": { params: BotIdParams; result: PostsReadResult };
   "posts.feed": { params: BotIdParams; result: NewsFeed };
   "posts.startFeed": { params: PostsStartFeedParams; result: NewsFeed };
-  "drive.connect": { params: undefined; result: DriveConnect };
+  "drive.connect": { params: DriveConnectParams; result: DriveConnect };
   "drive.backups": { params: undefined; result: DriveBackups };
   "drive.backup": { params: undefined; result: DriveBackup };
   "drive.download": { params: DriveBackupParams; result: CloudDownloaded };

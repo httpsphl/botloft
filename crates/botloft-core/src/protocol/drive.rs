@@ -4,8 +4,21 @@
 
 use serde::{Deserialize, Serialize};
 
+/// `drive.connect` params.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct DriveConnectParams {
+    /// Google's account chooser, to send the backups to another Google
+    /// account; otherwise the page goes straight to the one they go to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub choose: Option<bool>,
+}
+
 /// `drive.connect`: Google's page, for the app to open. The daemon holds the
 /// Drive's access for the hour it lasts and says so with `drive.connected`.
+/// The Google account picked there keeps the backups from then on.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -20,7 +33,7 @@ pub struct DriveConnect {
 pub struct DriveConnected {
     pub ok: bool,
     /// Why not, for the app to word (`google_refused`, `google_failed`,
-    /// `other_google_account`, `no_drive`).
+    /// `no_drive`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub reason: Option<String>,

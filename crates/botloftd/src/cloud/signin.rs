@@ -48,14 +48,15 @@ impl Cloud {
                 .take();
             match result {
                 Some(approved) => {
-                    let (key, drive) = creds::kept(&signin.secrets, &url, &approved.email);
+                    let kept = creds::kept(&signin.secrets, &url, &approved.email);
                     let credentials = Credentials {
                         url,
                         token: approved.token,
                         email: approved.email.clone(),
                         device: approved.device,
-                        key,
-                        drive,
+                        key: kept.key,
+                        drive: kept.drive,
+                        drive_account: kept.drive_account,
                     };
                     if creds::save(&signin.secrets, &credentials).is_ok() {
                         let _ = signin.events.send(Event::CloudSignedIn(CloudSignedIn {

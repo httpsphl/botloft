@@ -1,8 +1,9 @@
 //! The full backup in the owner's Google Drive (spec 47.11): sent in pieces
 //! to the app's hidden folder, sealed with the account's key, brought back on
-//! another computer of the account and opened with `backup.stage`. Google's
-//! page for the Drive must come back with the account's own Google account.
-//! A stand-in plays Google; the real account server runs in this process.
+//! another computer of the account and opened with `backup.stage`. The Drive
+//! is the Google account the owner picks on Google's page, which need not be
+//! the account's own. A stand-in plays Google; the real account server runs
+//! in this process.
 
 mod common;
 
@@ -45,14 +46,20 @@ async fn google_computer(cloud: &CloudServer, google: &FakeGoogle) -> (TestDaemo
     (t, app)
 }
 
-/// Google's page for the Drive, coming back with `email`'s Google account.
-async fn connect(t: &TestDaemon, app: &mut Client, google: &FakeGoogle, email: &str) -> Value {
+/// Google's page for the Drive (its account chooser with `choose`), coming
+/// back with `email`'s Google account: the page, and how it ended.
+async fn connect(
+    t: &TestDaemon,
+    app: &mut Client,
+    google: &FakeGoogle,
+    choose: bool,
+    email: &str,
+) -> (Url, Value) {
     let started = app
-        .call("drive.connect", Value::Null)
+        .call("drive.connect", json!({ "choose": choose }))
         .await
         .expect("connect");
     let page = Url::parse(started["url"].as_str().expect("url")).expect("parse");
-    assert_eq!(param(&page, "login_hint"), "ana@exemplo.com");
     assert!(param(&page, "scope").contains("drive.appdata"), "{page}");
     google.approve(
         "code-2",
@@ -75,7 +82,15 @@ async fn connect(t: &TestDaemon, app: &mut Client, google: &FakeGoogle, email: &
     if connected["ok"] == true {
         assert!(shown.contains("Google Drive"), "{shown}");
     }
-    connected
+    (page, connected)
+}
+
+async fn drive_account(app: &mut Client) -> Value {
+    let status = app
+        .call("cloud.status_quick", Value::Null)
+        .await
+        .expect("status");
+    status.get("driveAccount").cloned().unwrap_or(Value::Null)
 }
 
 #[tokio::test]
@@ -83,6 +98,8 @@ async fn a_full_backup_goes_to_the_drive_and_opens_on_another_computer() {
     let google = FakeGoogle::start().await;
     let cloud = cloud_server_google(&google.jwks()).await;
     let (_first, mut one) = google_computer(&cloud, &google).await;
+    // Signed in with Google: its own Drive keeps the backups.
+    assert_eq!(drive_account(&mut one).await, "ana@exemplo.com");
 
     let sent = one.call("drive.backup", Value::Null).await.expect("backup");
     assert_eq!(sent["fromHere"], true);
@@ -154,12 +171,14 @@ async fn the_drive_keeps_the_newest_three() {
 }
 
 #[tokio::test]
-async fn the_drive_wants_googles_page_with_the_accounts_own_google_account() {
+async fn the_backups_go_to_the_google_account_the_owner_picks() {
     let google = FakeGoogle::start().await;
     let cloud = cloud_server_google(&google.jwks()).await;
     let t = TestDaemon::start_with_google(&cloud.url, &google.base).await;
     let mut app = t.session().await;
+    // An account made with an e-mail, which may have no Google account.
     sign_in(&cloud, &mut app).await;
+    assert_eq!(drive_account(&mut app).await, Value::Null);
 
     let refused = app
         .call("drive.backups", Value::Null)
@@ -167,19 +186,31 @@ async fn the_drive_wants_googles_page_with_the_accounts_own_google_account() {
         .expect_err("no access yet");
     assert_eq!(refused.reason, "needs_google");
 
-    let other = connect(&t, &mut app, &google, "bia@outro.com").await;
-    assert_eq!(other["ok"], false);
-    assert_eq!(other["reason"], "other_google_account");
-    let still = app
-        .call("drive.backups", Value::Null)
-        .await
-        .expect_err("still no access");
-    assert_eq!(still.reason, "needs_google");
-
-    let own = connect(&t, &mut app, &google, "ana@exemplo.com").await;
-    assert_eq!(own["ok"], true);
+    // Nobody picked yet: Google's chooser, and any Google account will do.
+    let picked = "ana.backup@gmail.example";
+    let (page, first) = connect(&t, &mut app, &google, false, picked).await;
+    assert_eq!(param(&page, "prompt"), "select_account");
+    assert_eq!(param(&page, "login_hint"), "");
+    assert_eq!(first["ok"], true);
+    assert_eq!(drive_account(&mut app).await, picked);
     let listed = app.call("drive.backups", Value::Null).await.expect("list");
     assert_eq!(listed["backups"], json!([]));
+
+    // From then on the page goes straight to it...
+    let (page, _) = connect(&t, &mut app, &google, false, picked).await;
+    assert_eq!(param(&page, "login_hint"), picked);
+    assert_eq!(param(&page, "prompt"), "");
+
+    // ...until the owner switches to another one.
+    let other = "ana.outra@gmail.example";
+    let (page, switched) = connect(&t, &mut app, &google, true, other).await;
+    assert_eq!(param(&page, "prompt"), "select_account");
+    assert_eq!(param(&page, "login_hint"), "");
+    assert_eq!(switched["ok"], true);
+    assert_eq!(drive_account(&mut app).await, other);
+    app.call("drive.backups", Value::Null)
+        .await
+        .expect("the other Drive is open");
 }
 
 #[tokio::test]

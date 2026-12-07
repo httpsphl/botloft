@@ -142,7 +142,7 @@ impl Cloud {
             ("access_type", "online"),
         ];
         match hint {
-            // The account's own Google account, without a chooser.
+            // The Google account wanted, without a chooser.
             Some(email) => pairs.push(("login_hint", email)),
             None => pairs.push(("prompt", "select_account")),
         }
@@ -219,25 +219,35 @@ pub async fn finish(
     let approved = server
         .login_google(&tokens.id_token, &device_name())
         .await?;
-    let (key, drive) = creds::kept(&finish.secrets, &cloud.settings.url, &approved.email);
+    let kept = creds::kept(&finish.secrets, &cloud.settings.url, &approved.email);
+    let granted = drive::granted(tokens.scope.as_deref());
+    // The Google account signed in with, whose Drive the token opens.
+    let google = super::drive_access::email_of(&tokens.id_token).filter(|_| granted);
     let credentials = Credentials {
         url: cloud.settings.url.clone(),
         token: approved.token,
         email: approved.email.clone(),
         device: approved.device,
-        key,
-        drive,
+        key: kept.key,
+        drive: kept.drive,
+        // The full backups go to this Drive, unless the owner chose another.
+        drive_account: kept.drive_account.or_else(|| google.clone()),
     };
     creds::save(&finish.secrets, &credentials)
         .map_err(|_| CloudError::other("could not keep the sign-in on this computer".into()))?;
+    // Held for its hour when it opens the backups' Drive: a full backup
+    // right after signing in needs no second trip to Google's page (47.11).
+    if let (Some(google), Some(token)) = (&google, tokens.access_token.as_deref()) {
+        let backups_here = credentials
+            .drive_account
+            .as_deref()
+            .is_some_and(|chosen| chosen.eq_ignore_ascii_case(google));
+        if backups_here {
+            cloud.hold_drive(token, tokens.expires_in, google);
+        }
+    }
     // The copy key: made, or found in the owner's Drive (47.4). Without it the
     // owner still is in; the app then offers the other ways to bring it.
-    let granted = drive::granted(tokens.scope.as_deref());
-    // Held for its hour: a full backup right after signing in needs no
-    // second trip to Google's page (47.11).
-    if let (true, Some(token)) = (granted, tokens.access_token.as_deref()) {
-        cloud.hold_drive(token, tokens.expires_in);
-    }
     let drive = tokens
         .access_token
         .as_deref()

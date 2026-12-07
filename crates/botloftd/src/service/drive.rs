@@ -8,7 +8,7 @@ use std::path::Path;
 
 use botloft_core::protocol::{
     BackupScope, CloudDirection, CloudDownloaded, DriveBackup, DriveBackupParams, DriveBackups,
-    DriveConnect,
+    DriveConnect, DriveConnectParams,
 };
 use tracing::info;
 
@@ -17,7 +17,7 @@ use super::{ApiResult, backup};
 use crate::backup::export;
 use crate::backup::seal::Lock;
 use crate::cloud::drive_files::{self, Listed, Meta};
-use crate::cloud::{CloudError, signin};
+use crate::cloud::{CloudError, Credentials, signin};
 use crate::state::Daemon;
 
 /// The folder a full backup for the Drive is made in.
@@ -33,10 +33,13 @@ fn drive_fail(daemon: &Daemon, err: CloudError) -> super::ApiError {
     fail(daemon, err)
 }
 
-fn token(daemon: &Daemon) -> ApiResult<String> {
-    daemon
-        .cloud
-        .drive_token()
+/// The access to the Drive that keeps the backups; with no Google account
+/// picked yet, Google's page first.
+fn token(daemon: &Daemon, credentials: &Credentials) -> ApiResult<String> {
+    credentials
+        .backup_account()
+        .ok_or_else(CloudError::needs_google)
+        .and_then(|wanted| daemon.cloud.drive_token(wanted))
         .map_err(|err| drive_fail(daemon, err))
 }
 
@@ -53,24 +56,31 @@ fn backup_of(listed: Listed, here: &str) -> DriveBackup {
     }
 }
 
-/// `drive.connect`: Google's page for the Drive of the account's own Google
-/// account. Not on a server: Google would come back to the owner's computer.
-pub fn connect(daemon: &Daemon) -> ApiResult<DriveConnect> {
+/// `drive.connect`: Google's page for the Drive that keeps the backups,
+/// straight to its Google account; Google's chooser when there is none yet
+/// or the owner wants another (`choose`). Not on a server: Google would come
+/// back to the owner's computer.
+pub fn connect(daemon: &Daemon, params: DriveConnectParams) -> ApiResult<DriveConnect> {
     if daemon.server || !daemon.cloud.settings.google.available() {
         return Err(fail(daemon, CloudError::no_google()));
     }
     let (_, credentials) = signed_in(daemon)?;
+    let hint = if params.choose == Some(true) {
+        None
+    } else {
+        credentials.backup_account()
+    };
     let url = daemon
         .cloud
-        .start_drive(daemon.port, daemon.desktop.locale(), &credentials.email)
+        .start_drive(daemon.port, daemon.desktop.locale(), hint)
         .map_err(|err| fail(daemon, err))?;
     Ok(DriveConnect { url })
 }
 
 /// `drive.backups`
 pub fn backups(daemon: &Daemon) -> ApiResult<DriveBackups> {
-    signed_in(daemon)?;
-    let token = token(daemon)?;
+    let (_, credentials) = signed_in(daemon)?;
+    let token = token(daemon, &credentials)?;
     let google = &daemon.cloud.settings.google;
     let listed = run(drive_files::list(google, &token)).map_err(|err| drive_fail(daemon, err))?;
     let here = signin::device_name();
@@ -89,7 +99,7 @@ pub fn backup(daemon: &Daemon) -> ApiResult<DriveBackup> {
     let key = credentials
         .copy_key()
         .ok_or_else(|| fail(daemon, CloudError::no_key()))?;
-    let token = token(daemon)?;
+    let token = token(daemon, &credentials)?;
     let google = &daemon.cloud.settings.google;
     let _sending = daemon.cloud.sending();
     let folder = daemon.paths.home.join(UPLOAD_DIR);
@@ -152,8 +162,8 @@ fn prune(google: &crate::cloud::GoogleSettings, token: &str, sent: &str) {
 /// `drive.download`: the backup comes to `<home>\cloud-download`, and the app
 /// goes on with `backup.stage`, as for a cloud copy.
 pub fn download(daemon: &Daemon, params: DriveBackupParams) -> ApiResult<CloudDownloaded> {
-    signed_in(daemon)?;
-    let token = token(daemon)?;
+    let (_, credentials) = signed_in(daemon)?;
+    let token = token(daemon, &credentials)?;
     let google = &daemon.cloud.settings.google;
     let listed = run(drive_files::list(google, &token)).map_err(|err| drive_fail(daemon, err))?;
     let found = listed
@@ -180,8 +190,8 @@ pub fn download(daemon: &Daemon, params: DriveBackupParams) -> ApiResult<CloudDo
 
 /// `drive.delete`
 pub fn delete(daemon: &Daemon, params: DriveBackupParams) -> ApiResult<()> {
-    signed_in(daemon)?;
-    let token = token(daemon)?;
+    let (_, credentials) = signed_in(daemon)?;
+    let token = token(daemon, &credentials)?;
     run(drive_files::delete(
         &daemon.cloud.settings.google,
         &token,
