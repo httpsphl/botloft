@@ -178,10 +178,18 @@ export async function previewPhone(
       at: 3,
       text: "Pronto! Escrevi **três versões** do post:\n\n1. Direta\n2. Divertida\n3. Técnica\n\nQual você prefere?",
       cut: false,
+      reaction: "👍",
     },
     { kind: "files", id: "i3f", at: 3, files: [chart, draft] },
     ...turnItems,
-    { kind: "you", id: "i4", at: 4, text: "A divertida, e deixe mais curta", cut: false },
+    {
+      kind: "you",
+      id: "i4",
+      at: 4,
+      text: "A divertida, e deixe mais curta",
+      cut: false,
+      replyTo: { itemId: "i3", text: "Pronto! Escrevi três versões do post" },
+    },
   ];
   await seedFiles(phone);
 

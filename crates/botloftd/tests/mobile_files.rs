@@ -57,6 +57,7 @@ async fn send(
             bot_id: bot_id(bot),
             text: "Here it is".into(),
             files: Some(files),
+            reply_to: None,
         })
         .await;
     loop {

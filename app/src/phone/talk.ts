@@ -6,6 +6,7 @@ import type {
   BotState,
   ChatLine,
   FromPhone,
+  MessageReply,
   PhoneCrew,
   PhoneItem,
   TodoItem,
@@ -13,6 +14,7 @@ import type {
 } from "../lib/protocol.gen";
 import type { Outgoing } from "./outgoing";
 import type { PhoneState } from "./phoneApi";
+import { withReaction } from "./reactions";
 import { Seen, type SeenStore } from "./seen";
 import { type Pending, Sending, type Upload } from "./sending";
 
@@ -170,8 +172,8 @@ export class Talk {
    * Writes to the open bot, with files if any; the message shows at once as
    * sending. The files go to the server first, and their keys with the text.
    */
-  write = (text: string, files: Outgoing[] = []): Promise<boolean> =>
-    this.sending.write(text, files);
+  write = (text: string, files: Outgoing[] = [], replyTo?: MessageReply): Promise<boolean> =>
+    this.sending.write(text, files, replyTo);
 
   private markSeen(botId: string): void {
     this.seen.mark(botId, this.list.find((line) => line.botId === botId)?.lastReplyAt);
@@ -226,6 +228,13 @@ export class Talk {
           this.change({ todos: message.todos });
         }
         return true;
+      case "reaction": {
+        const convo = this.convo();
+        if (convo?.botId === message.botId) {
+          this.change({ items: withReaction(convo.items, message.itemId, message.emoji) });
+        }
+        return true;
+      }
       case "sent":
         this.sending.settle(message.clientId, message.ok ? "sent" : "failed", message.reason);
         return true;

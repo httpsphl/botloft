@@ -134,10 +134,11 @@ pub fn page(
     let more = found.len() > PAGE as usize;
     found.truncate(PAGE as usize);
     found.reverse();
-    let items = found
+    let mut items: Vec<PhoneItem> = found
         .iter()
         .filter_map(|found| item(daemon, found))
         .collect();
+    super::reacts::with_reactions(daemon, bot, &mut items);
     Some((items, more))
 }
 
@@ -203,6 +204,7 @@ mod tests {
                 text: "x".repeat(ITEM_TEXT_MAX),
                 cut: false,
                 document: None,
+                reaction: None,
             })
             .collect();
         let bot = BotId::generate();

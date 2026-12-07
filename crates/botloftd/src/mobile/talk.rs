@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use botloft_core::ids::{BotId, ConversationId};
+use botloft_core::ids::{BotId, ChatItemId, ConversationId};
 use botloft_core::protocol::{AttachmentUpload, BotState, FromPhone, MessagesSendParams, ToPhone};
 
 use super::Mobile;
@@ -50,6 +50,7 @@ async fn send(
     bot_id: BotId,
     text: String,
     attachments: Vec<AttachmentUpload>,
+    reply_to: Option<ChatItemId>,
 ) -> Result<(), &'static str> {
     blocking_result(daemon, move |daemon| {
         messages::send(
@@ -58,7 +59,7 @@ async fn send(
                 bot_id,
                 body: text,
                 attachments: (!attachments.is_empty()).then_some(attachments),
-                reply_to: None,
+                reply_to,
                 conversation_id: None,
             },
         )
@@ -136,6 +137,7 @@ impl Mobile {
                 bot_id,
                 text,
                 files,
+                reply_to,
             } => {
                 if !self.may_send(daemon, phone) {
                     self.say_sent(daemon, phone, client_id, Err("rate_limited"));
@@ -143,7 +145,7 @@ impl Mobile {
                 }
                 let files = files.unwrap_or_default();
                 if files.is_empty() {
-                    let result = send(daemon, bot_id, text, Vec::new()).await;
+                    let result = send(daemon, bot_id, text, Vec::new(), reply_to).await;
                     self.say_sent(daemon, phone, client_id, result);
                     return;
                 }
@@ -152,7 +154,7 @@ impl Mobile {
                 let (daemon, phone) = (Arc::clone(daemon), phone.to_owned());
                 tokio::spawn(async move {
                     let result = match files::take(&daemon, &files).await {
-                        Ok(attachments) => send(&daemon, bot_id, text, attachments).await,
+                        Ok(attachments) => send(&daemon, bot_id, text, attachments, reply_to).await,
                         Err(reason) => Err(reason),
                     };
                     daemon.mobile.say_sent(&daemon, &phone, client_id, result);

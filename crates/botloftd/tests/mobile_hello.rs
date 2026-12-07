@@ -26,7 +26,7 @@ async fn the_computer_answers_hello_before_the_list_the_phone_asks_next() {
         ToPhone::Hello {
             version: env!("CARGO_PKG_VERSION").into(),
             // What this computer can do, whatever the phone named.
-            caps: ["files", "tools", "todos", "stop"]
+            caps: ["files", "tools", "todos", "stop", "reactions"]
                 .map(String::from)
                 .to_vec(),
         }

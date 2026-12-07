@@ -4,6 +4,7 @@
 import type {
   ApprovalCard,
   ApprovalStatus,
+  MessageReply,
   PhoneFileRef,
   PhoneTrackerAct,
   PostAct,
@@ -56,8 +57,11 @@ export interface PhoneApi {
   openChat(botId: string): Promise<void>;
   closeChat(): Promise<void>;
   olderItems(): Promise<void>;
-  /** Writes to the open bot, with files if any. False if it could not even be sent. */
-  write(text: string, files?: Outgoing[]): Promise<boolean>;
+  /**
+   * Writes to the open bot, with files if any, and what in the chat it
+   * answers (spec 9.3). False if it could not even be sent.
+   */
+  write(text: string, files?: Outgoing[], replyTo?: MessageReply): Promise<boolean>;
   /** Asks for the Home again: the shortcuts and the day so far (spec 28.15). */
   askHome(): Promise<void>;
   /** Asks the computer for everything on screen again (the page pulled down). */
@@ -84,6 +88,8 @@ export interface PhoneApi {
   toolDetail(itemId: string): Promise<ToolDetail | null>;
   /** Stops what the agent is doing, as the computer's Stop does (spec 9.2). */
   stopAgent(botId: string): Promise<Acted>;
+  /** The owner's reaction on a reply of the open bot (spec 8.9); `null` takes it off. */
+  react(itemId: string, emoji: string | null): Promise<Acted>;
   /** Notices when something waits (spec 28.8). */
   noticeState(): Promise<NoticeState>;
   turnOnNotices(): Promise<NoticeState>;

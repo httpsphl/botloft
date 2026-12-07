@@ -16,6 +16,7 @@ pub(crate) mod kdf;
 mod main;
 mod pair;
 mod phones;
+mod reacts;
 mod relay;
 pub mod seal;
 mod talk;

@@ -2,15 +2,18 @@
 // right, the bot's on the left, tool calls as one line each that opens to
 // what they used, files as tiles that open on a tap (spec 28.14), and a
 // request or a question that waits as its card, with the same buttons as the
-// inbox.
+// inbox. A long press on what the agent wrote reacts, replies or copies.
 
+import { CornerUpLeft } from "lucide-react";
 import { useT } from "../i18n";
+import { plainText } from "../lib/plainText";
 import type { PhoneChatFile, PhoneItem } from "../lib/protocol.gen";
 import { Callout } from "../ui/Callout";
 import { ApprovalView } from "./ApprovalView";
 import { Attached } from "./Attach";
 import { DocumentReply } from "./DocumentReply";
 import { FileTiles } from "./FileTile";
+import { type Held, Holdable, ReactionMark } from "./MessageActions";
 import { PhoneMarkdown } from "./parts";
 import type { PhoneApi, PhoneState } from "./phoneApi";
 import { QuestionView } from "./QuestionView";
@@ -28,6 +31,7 @@ function Mine({
   note,
   files,
   tiles,
+  quote,
 }: {
   text: string;
   cut?: boolean;
@@ -35,9 +39,17 @@ function Mine({
   files?: string[] | undefined;
   /** The files as tiles that open, when the computer sent what they are. */
   tiles?: React.ReactNode;
+  /** What in the chat it answers (spec 9.3). */
+  quote?: string | undefined;
 }) {
   return (
     <div className="flex max-w-[85%] flex-col items-end gap-1 self-end">
+      {quote && (
+        <p className="flex max-w-full items-center gap-1.5 text-muted text-xs">
+          <CornerUpLeft aria-hidden size={12} className="shrink-0" />
+          <span className="truncate">{plainText(quote)}</span>
+        </p>
+      )}
       {text !== "" && (
         <p className="whitespace-pre-wrap break-words rounded-bubble bg-bubble-own px-4 py-2.5 text-base text-bubble-own-ink">
           {text}
@@ -54,10 +66,13 @@ export function ChatItem({
   item,
   api,
   state,
+  hold,
 }: {
   item: PhoneItem;
   api: PhoneApi;
   state: PhoneState;
+  /** Opens what can be done with a message, on a long press. */
+  hold?: (held: Held) => void;
 }) {
   const t = useT().phone;
   switch (item.kind) {
@@ -66,26 +81,53 @@ export function ChatItem({
       const tiles = attachments.length > 0 && (
         <FileTiles files={attachments} label={t.files.sent} api={api} state={state} mine />
       );
-      return <Mine text={item.text} cut={item.cut} files={item.files} tiles={tiles || undefined} />;
+      return (
+        <Mine
+          text={item.text}
+          cut={item.cut}
+          files={item.files}
+          tiles={tiles || undefined}
+          quote={item.replyTo?.text}
+        />
+      );
     }
     case "bot_message":
       return (
-        <div className="flex max-w-[85%] flex-col gap-1 self-start rounded-bubble border border-line bg-panel px-4 py-2.5">
-          <span className="text-muted text-xs">{t.chats.from(item.from)}</span>
-          <p className="whitespace-pre-wrap break-words text-base">{item.text}</p>
-          {item.cut && <Cut />}
-        </div>
+        <Holdable
+          held={{ itemId: item.id, who: item.from, text: item.text, reply: false }}
+          hold={hold}
+        >
+          <div className="flex max-w-[85%] flex-col gap-1 self-start rounded-bubble border border-line bg-panel px-4 py-2.5">
+            <span className="text-muted text-xs">{t.chats.from(item.from)}</span>
+            <p className="whitespace-pre-wrap break-words text-base">{item.text}</p>
+            {item.cut && <Cut />}
+          </div>
+        </Holdable>
       );
     case "reply":
       if (item.document) {
         return <DocumentReply text={item.text} cut={item.cut} doc={item.document} />;
       }
-      return (
-        <div className="chat-bubble flex max-w-full flex-col gap-1 self-start rounded-bubble bg-bubble px-4 py-2.5">
-          <PhoneMarkdown>{item.text}</PhoneMarkdown>
-          {item.cut && <Cut />}
-        </div>
-      );
+      {
+        const held: Held = {
+          itemId: item.id,
+          who: state.chats.find((line) => line.botId === state.convo?.botId)?.name ?? "",
+          text: item.text,
+          reply: true,
+          reaction: item.reaction,
+        };
+        return (
+          <Holdable held={held} hold={hold}>
+            <div className="chat-bubble flex max-w-full flex-col gap-1 self-start rounded-bubble bg-bubble px-4 py-2.5">
+              <PhoneMarkdown>{item.text}</PhoneMarkdown>
+              {item.cut && <Cut />}
+            </div>
+            {item.reaction && (
+              <ReactionMark emoji={item.reaction} onTap={hold && (() => hold(held))} />
+            )}
+          </Holdable>
+        );
+      }
     case "tool":
       return <ToolRow item={item} api={api} state={state} />;
     case "turn":
@@ -161,7 +203,12 @@ export function PendingItem({ pending }: { pending: Pending }) {
         : `${c.pending.notSent} ${reason}`;
   return (
     <div className={pending.status === "failed" ? "self-end text-danger" : "self-end"}>
-      <Mine text={pending.text} note={note} files={pending.files?.map((file) => file.name)} />
+      <Mine
+        text={pending.text}
+        note={note}
+        files={pending.files?.map((file) => file.name)}
+        quote={pending.replyTo?.text}
+      />
     </div>
   );
 }

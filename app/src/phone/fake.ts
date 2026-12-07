@@ -4,6 +4,7 @@
 import type {
   ApprovalCard,
   FromPhone,
+  MessageReply,
   PhoneFileRef,
   PhoneTrackerAct,
   PostAct,
@@ -117,6 +118,8 @@ export class FakePhone implements PhoneApi {
   readonly toolDetails: Record<string, ToolDetail> = {};
   /** What it answers to Stop. */
   stopAnswer: Acted = { ok: true };
+  /** What it answers to a reaction; one it takes comes back as the computer's. */
+  reactAnswer: Acted = { ok: true };
   readonly calls: { method: string; args: unknown[] }[] = [];
 
   getState = (): PhoneState => this.state;
@@ -202,7 +205,8 @@ export class FakePhone implements PhoneApi {
   openChat = (botId: string) => this.talk.open(botId);
   closeChat = () => this.talk.leave();
   olderItems = () => this.talk.older();
-  write = (text: string, files?: Outgoing[]) => this.talk.write(text, files);
+  write = (text: string, files?: Outgoing[], replyTo?: MessageReply) =>
+    this.talk.write(text, files, replyTo);
   askHome = () => this.home.ask();
   refresh = async () => {
     this.calls.push({ method: "refresh", args: [] });
@@ -221,6 +225,17 @@ export class FakePhone implements PhoneApi {
   toolDetail = async (itemId: string): Promise<ToolDetail | null> => {
     this.calls.push({ method: "toolDetail", args: [itemId] });
     return this.sendable ? (this.toolDetails[itemId] ?? null) : null;
+  };
+  react = async (itemId: string, emoji: string | null): Promise<Acted> => {
+    this.calls.push({ method: "react", args: [itemId, emoji] });
+    const botId = this.state.convo?.botId;
+    if (!this.sendable || !botId) {
+      return { ok: false, reason: "offline" };
+    }
+    if (this.reactAnswer.ok) {
+      this.receive({ t: "reaction", botId, itemId, emoji });
+    }
+    return this.reactAnswer;
   };
   stopAgent = async (botId: string): Promise<Acted> => {
     this.calls.push({ method: "stopAgent", args: [botId] });

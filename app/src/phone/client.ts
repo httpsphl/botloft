@@ -3,6 +3,7 @@
 
 import type {
   FromPhone,
+  MessageReply,
   PhoneFileRef,
   PhoneTrackerAct,
   PostAct,
@@ -78,7 +79,7 @@ export class PhoneClient implements PhoneApi {
     this.files = new FileTalk(this.getState, set, send, (file) =>
       takeFromServer(this.server(), file),
     );
-    this.turns = new TurnTalk(send);
+    this.turns = new TurnTalk(send, () => this.state.convo?.botId);
     this.notices = phoneNotices(deps.notices, () =>
       pushServer(this.deps.origin, this.deps.fetch, this.sealed.current.token),
     );
@@ -230,7 +231,8 @@ export class PhoneClient implements PhoneApi {
   openChat = (botId: string): Promise<void> => this.talk.open(botId);
   closeChat = (): Promise<void> => this.talk.leave();
   olderItems = (): Promise<void> => this.talk.older();
-  write = (text: string, files?: Outgoing[]): Promise<boolean> => this.talk.write(text, files);
+  write = (text: string, files?: Outgoing[], replyTo?: MessageReply): Promise<boolean> =>
+    this.talk.write(text, files, replyTo);
   askHome = (): Promise<void> => this.home.ask();
   refresh = (): Promise<void> => this.askAll();
   /** The PIN went on or off: the computer hears it. */
@@ -249,6 +251,7 @@ export class PhoneClient implements PhoneApi {
   shareFile = (file: PhoneFileRef): Promise<boolean> => this.files.share(file);
   toolDetail = (itemId: string): Promise<ToolDetail | null> => this.turns.toolDetail(itemId);
   stopAgent = (botId: string): Promise<Acted> => this.turns.stop(botId);
+  react = (itemId: string, emoji: string | null): Promise<Acted> => this.turns.react(itemId, emoji);
 
   /** Seals and sends one message, after the ones before it. False if there is no connection. */
   private send(message: FromPhone): Promise<boolean> {
@@ -284,14 +287,11 @@ export class PhoneClient implements PhoneApi {
   }
 
   disconnect = async (): Promise<void> => {
-    try {
-      await this.deps.fetch(`${this.deps.origin}/v1/logout`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${this.sealed.current.token}` },
-      });
-    } catch {
-      // The keys go either way; the computer drops the phone at its next look.
-    }
+    const headers = { Authorization: `Bearer ${this.sealed.current.token}` };
+    // The keys go either way; the computer drops the phone at its next look.
+    await this.deps
+      .fetch(`${this.deps.origin}/v1/logout`, { method: "POST", headers })
+      .catch(() => {});
     await this.forget("left");
   };
 

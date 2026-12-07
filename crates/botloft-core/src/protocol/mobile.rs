@@ -5,7 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::ids::{ApprovalId, BotId, CrewId, PostId, QuestionId, TrackerId};
+use crate::ids::{ApprovalId, BotId, ChatItemId, CrewId, PostId, QuestionId, TrackerId};
 use crate::protocol::{
     ApprovalCard, ApprovalStatus, BotState, ChatLine, DayActivity, PhoneCrew, PhoneFile, PhoneItem,
     PhoneShortcut, Post, QuestionCard, QuestionStatus, TodoItem, Tracker, TrackerUpdate,
@@ -174,7 +174,17 @@ pub enum ToPhone {
     /// 45.2); empty when it has none. For a phone with `todos` (28.3).
     #[serde(rename = "todos")]
     Todos { bot_id: BotId, todos: Vec<TodoItem> },
-    /// What came of something the owner did in a conversation: `stop`.
+    /// The owner's reaction on a reply in the open conversation changed,
+    /// here or at the computer (8.9); `null` when it was taken off. For a
+    /// phone with `reactions` (28.3).
+    #[serde(rename = "reaction")]
+    Reaction {
+        bot_id: BotId,
+        item_id: ChatItemId,
+        emoji: Option<String>,
+    },
+    /// What came of something the owner did in a conversation: `stop`,
+    /// `react`.
     #[serde(rename = "chat.acted")]
     ChatActed {
         client_id: String,

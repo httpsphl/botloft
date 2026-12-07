@@ -70,6 +70,28 @@ describe("the work of a turn, asked from the phone", () => {
     expect(await detail).toBeNull();
   });
 
+  test("a reaction goes for the open conversation only", async () => {
+    const sent: FromPhone[] = [];
+    let open: string | undefined;
+    const turns = new TurnTalk(
+      async (message) => {
+        sent.push(message);
+        return true;
+      },
+      () => open,
+    );
+    expect(await turns.react("itm_1", "👍")).toEqual({ ok: false, reason: "not_found" });
+    expect(sent).toEqual([]);
+
+    open = "bot_1";
+    const reacting = turns.react("itm_1", null);
+    await Promise.resolve();
+    const ask = sent[0];
+    expect(ask).toMatchObject({ t: "react", botId: "bot_1", itemId: "itm_1", emoji: null });
+    turns.handle({ t: "chat.acted", clientId: ask?.t === "react" ? ask.clientId : "", ok: true });
+    expect(await reacting).toEqual({ ok: true });
+  });
+
   test("other messages are left for the rest of the page", () => {
     expect(talk().turns.handle({ t: "todos", botId: "bot_1", todos: [] })).toBe(false);
   });

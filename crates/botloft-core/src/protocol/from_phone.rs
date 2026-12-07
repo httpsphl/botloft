@@ -64,6 +64,11 @@ pub enum FromPhone {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         files: Option<Vec<PhoneFile>>,
+        /// A reply of the bot, or a message it got, that this answers
+        /// (9.3); for a computer with `reactions`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        reply_to: Option<ChatItemId>,
     },
     /// Which conversation is open, if any.
     #[serde(rename = "watch")]
@@ -129,5 +134,14 @@ pub enum FromPhone {
         #[serde(default)]
         #[cfg_attr(test, ts(optional))]
         thumb: Option<bool>,
+    },
+    /// Puts the owner's reaction on a reply of the bot (8.9), or takes it
+    /// off with `null`; answered with `chat.acted`.
+    #[serde(rename = "react")]
+    React {
+        client_id: String,
+        bot_id: BotId,
+        item_id: ChatItemId,
+        emoji: Option<String>,
     },
 }

@@ -12,6 +12,13 @@ export const phoneTurn = {
   loading: "Bringing it from the computer…",
   failed: "Could not bring it. The computer may be off, or this is no longer there.",
   retry: "Try again",
+  /** What the owner can do with a message, on a long press. */
+  about: (who: string) => `What ${who} wrote`,
+  options: (who: string) => `What to do with what ${who} wrote`,
+  yours: (emoji: string) => `Your reaction: ${emoji}`,
+  copy: "Copy the text",
+  copied: "Copied.",
+  copyFailed: "Could not copy on this phone.",
   stop: "Stop",
   stopLabel: (bot: string) => `Stop what ${bot} is doing`,
   stopping: "Stopping…",

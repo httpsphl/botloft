@@ -86,6 +86,7 @@ fn the_conversation_messages_have_the_shape_the_phone_reads() {
         bot_id: bot.clone(),
         text: "oi".into(),
         files: None,
+        reply_to: None,
     })
     .expect("json");
     assert_eq!(

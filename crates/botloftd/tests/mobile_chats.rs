@@ -77,6 +77,7 @@ async fn send(phone: &mut Phone, bot: &Value, id: &str, text: &str) -> (bool, Op
             bot_id: bot_id(bot),
             text: text.into(),
             files: None,
+            reply_to: None,
         })
         .await;
     loop {

@@ -127,7 +127,13 @@ impl Mobile {
                 }
             }
         }
-        for phone in self.watchers(daemon, &item.bot_id) {
+        let watchers = self.watchers(daemon, &item.bot_id);
+        let mut shown = shown.clone();
+        if !watchers.is_empty() {
+            // A reply that changed keeps the owner's reaction on it.
+            super::reacts::with_reactions(daemon, &item.bot_id, std::slice::from_mut(&mut shown));
+        }
+        for phone in watchers {
             if let Some(shown) = self.understood(&phone, shown.clone()) {
                 self.send_to(
                     daemon,
