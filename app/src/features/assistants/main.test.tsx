@@ -95,6 +95,40 @@ describe("the main assistant (spec 49.1)", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Ana" })).toBeTruthy();
   });
 
+  test("leaving the role, or taking it from another, asks first and says what stops", async () => {
+    const { fake } = await withAna();
+    const leo = await fake.call("bots.create", { name: "Leo", role: "Helps", instructions: "" });
+    await setMain(fake, leo);
+    renderApp(fake);
+    const menu = async (name: string, item: string) => {
+      fireEvent.click(
+        await within(await list()).findByRole("button", { name: new RegExp(`^${name}`) }),
+      );
+      await screen.findByRole("heading", { level: 1, name });
+      fireEvent.click(screen.getByRole("button", { name: "More agent actions" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: item }));
+    };
+
+    // Taking it from Leo names Leo, and nothing changes until it is confirmed.
+    await menu("Ana", "Make it my main assistant");
+    const swap = await screen.findByRole("dialog", { name: "Change your main assistant?" });
+    expect(within(swap).getByText(/Leo stops being the main assistant/)).toBeTruthy();
+    expect(fake.mainAssistantId).toBe(leo.id);
+    fireEvent.click(within(swap).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(fake.mainAssistantId).toBe(leo.id);
+
+    // Leaving the role asks too, and only confirming calls setMain with null.
+    await menu("Leo", "No longer my main assistant");
+    const leave = await screen.findByRole("dialog", {
+      name: "Stop Leo being your main assistant?",
+    });
+    expect(within(leave).getByText(/Its news stops and does not start again/)).toBeTruthy();
+    expect(fake.mainAssistantId).toBe(leo.id);
+    fireEvent.click(within(leave).getByRole("button", { name: "Yes, change it" }));
+    await waitFor(() => expect(fake.mainAssistantId).toBeNull());
+  });
+
   test("the home invites the owner to choose one among their assistants", async () => {
     const { fake, ana } = await withAna();
     renderApp(fake);
@@ -150,6 +184,50 @@ describe("the main assistant (spec 49.1)", () => {
     // Its chat says so beside its state.
     const header = screen.getByRole("heading", { level: 1, name: "Juno" }).closest("header");
     expect(within(header as HTMLElement).getByTitle(/^Your main assistant/)).toBeTruthy();
+  });
+
+  test("the home says what waits in the news and what it follows", async () => {
+    const { fake, ana } = await withAna();
+    await setMain(fake, ana);
+    const tracker = fake.trackers.add({
+      botId: ana.id,
+      title: "Flight price",
+      kind: "watch",
+      check: "look",
+      schedule: { kind: "interval", minutes: 60 },
+      attention: true,
+    });
+    fake.trackers.report(tracker.id, { status: "R$ 900", attention: true });
+    fake.posts.add({ botId: ana.id, title: "Rain tomorrow", text: "Take an umbrella." });
+    renderApp(fake);
+    const part = await mainPart();
+    await waitFor(() =>
+      expect(
+        within(part).getByText("1 news item to read · 1 thing it follows needs your attention"),
+      ).toBeTruthy(),
+    );
+  });
+
+  test("with no assistant at all, the page still offers to create the main one", async () => {
+    const fake = new FakeBotloft();
+    fake.addCrew("Site");
+    prefs.mainInviteHidden.set(true);
+    renderApp(fake);
+    await list();
+    fireEvent.click(within(sidebar()).getByRole("button", { name: /^Assistants/ }));
+    const page = await screen.findByRole("region", { name: "Assistants" });
+    expect(within(page).getByRole("button", { name: "Create my assistant" })).toBeTruthy();
+  });
+
+  test("a double click on Create makes one assistant", async () => {
+    const fake = new FakeBotloft();
+    fake.addCrew("Site");
+    renderApp(fake);
+    const button = within(await invite()).getByRole("button", { name: "Create my assistant" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await screen.findByRole("heading", { level: 1, name: "Juno" });
+    expect([...fake.bots.values()].filter((bot) => bot.name === "Juno")).toHaveLength(1);
   });
 
   test("archived, it is the main one no more, and an agent of a crew never is", async () => {

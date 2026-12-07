@@ -3,7 +3,7 @@
 // waits while its call runs, and a failure shows the app's usual toast.
 
 import { MessageCircle, Pause, Pencil, Play, RotateCw, Square, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useT } from "../../i18n";
 import type { Bot, Routine, Tracker } from "../../lib/protocol.gen";
 import { Button } from "../../ui/Button";
@@ -52,11 +52,15 @@ export function TrackerButtons({
         notify(run.reason === "overlap" ? words.checking(bot.name) : words.notStarted);
       }
     });
-  const setState = (state: "active" | "paused" | "done") =>
-    run(words.failed.state, () => actions.setState(tracker.id, state));
+  const box = useRef<HTMLDivElement>(null);
+  const setState = async (state: "active" | "paused" | "done") => {
+    await run(words.failed.state, () => actions.setState(tracker.id, state));
+    // The pressed button is replaced or gone: keep the keyboard on this row.
+    box.current?.closest("li")?.querySelector<HTMLElement>("button[aria-expanded]")?.focus();
+  };
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div ref={box} className="flex flex-wrap gap-2">
       {routine && !done && (
         <Button size="sm" icon={RotateCw} disabled={busy} onClick={checkNow}>
           {words.checkNow}

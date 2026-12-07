@@ -31,6 +31,13 @@ export function NewTrackerDialog({
   const [what, setWhat] = useState("");
   const [sending, setSending] = useState(false);
   const ready = what.trim() !== "";
+  // While the message goes out the dialog stays: closing it would not stop
+  // the message, and the chat would open by surprise.
+  const close = () => {
+    if (!sending) {
+      onClose();
+    }
+  };
 
   const send = async (event?: FormEvent) => {
     event?.preventDefault();
@@ -51,10 +58,12 @@ export function NewTrackerDialog({
   return (
     <Dialog
       title={text.title}
-      onClose={onClose}
+      onClose={close}
       footer={
         <>
-          <Button onClick={onClose}>{t.common.cancel}</Button>
+          <Button disabled={sending} onClick={close}>
+            {t.common.cancel}
+          </Button>
           <Button variant="primary" disabled={!ready || sending} onClick={() => send()}>
             {text.go(bot.name)}
           </Button>
@@ -67,6 +76,7 @@ export function NewTrackerDialog({
           label={text.field}
           value={what}
           required
+          autoFocus
           placeholder={text.placeholder}
           onChange={(event) => setWhat(event.target.value)}
         />

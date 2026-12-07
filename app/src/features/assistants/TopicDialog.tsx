@@ -2,7 +2,7 @@
 // blank one. A subject that already has its conversation opens it.
 
 import { MessageSquarePlus } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { useT } from "../../i18n";
 import type { Bot, Conversation } from "../../lib/protocol.gen";
 import { useApp } from "../../store/context";
@@ -24,12 +24,22 @@ export function useStartConversation(bot: Bot): { start(): Promise<void>; dialog
   const main = useIsMain(bot.id);
   const newConversation = useApp((state) => state.newConversation);
   const [choosing, setChoosing] = useState(false);
+  // Two quick clicks must not make two conversations.
+  const making = useRef(false);
   const start = async () => {
     if (main) {
       setChoosing(true);
       return;
     }
-    await attempt(newFailed, () => newConversation(bot.id));
+    if (making.current) {
+      return;
+    }
+    making.current = true;
+    try {
+      await attempt(newFailed, () => newConversation(bot.id));
+    } finally {
+      making.current = false;
+    }
   };
   return {
     start,

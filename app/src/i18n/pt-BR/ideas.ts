@@ -17,18 +17,18 @@ export const ideas: Messages["ideas"] = {
     learn: "Aprender e manter hábitos",
   },
   kinds: {
-    ask: { tag: "Uma vez", how: "Ele pergunta os detalhes no chat e depois faz." },
+    ask: { tag: "Uma vez", how: "Pergunta os detalhes no chat e depois faz." },
     routine: {
       tag: "Se repete",
-      how: "Ele pergunta os detalhes no chat e depois sugere uma rotina para você aprovar.",
+      how: "Pergunta os detalhes no chat e depois sugere uma rotina para você aprovar.",
     },
     watch: {
       tag: "Fica de olho",
-      how: "Ele pergunta os detalhes no chat e depois sugere de quanto em quanto tempo conferir, para você aprovar.",
+      how: "Pergunta os detalhes no chat e depois sugere de quanto em quanto tempo conferir, para você aprovar.",
     },
   },
   needs: {
-    browser: "o navegador dele",
+    browser: "um navegador próprio",
     chrome: "o seu Chrome, com você logado",
     files: "as pastas que você indicar",
     desktop: "os programas deste computador, com a sua permissão",
@@ -43,7 +43,7 @@ export const ideas: Messages["ideas"] = {
     },
     inboxSort: {
       title: "Organizar meu e-mail",
-      how: "Ele separa o que precisa de resposta e deixa as respostas em rascunho para você rever.",
+      how: "Separa o que precisa de resposta e deixa as respostas em rascunho para você rever.",
       start:
         "Me ajude a organizar meu e-mail: mostre o que precisa de resposta e deixe as respostas em rascunho para eu rever.",
     },
@@ -66,13 +66,13 @@ export const ideas: Messages["ideas"] = {
     },
     tidyFolder: {
       title: "Arrumar uma pasta",
-      how: "Ele mostra o plano antes e depois separa os arquivos por tipo e data.",
+      how: "Mostra o plano antes e depois separa os arquivos por tipo e data.",
       start:
         "Quero arrumar uma pasta deste computador. Me mostre o plano antes de mover qualquer coisa.",
     },
     findFile: {
       title: "Achar um arquivo",
-      how: "Diga o que você lembra: ele procura nas pastas que você indicar.",
+      how: "Diga o que você lembra: a busca é nas pastas que você indicar.",
       start: "Estou procurando um arquivo e só lembro de parte dele. Me ajude a achar.",
     },
     renameBatch: {
@@ -89,23 +89,23 @@ export const ideas: Messages["ideas"] = {
     },
     appChore: {
       title: "Uma tarefa repetida num programa",
-      how: "Explique uma vez: ele faz os passos no programa enquanto você acompanha.",
+      how: "Explique uma vez e acompanhe os passos sendo feitos no programa.",
       start:
         "Tem uma tarefa repetida que eu faço num programa deste computador e quero que você faça por mim.",
     },
     research: {
       title: "Pesquisar um assunto",
-      how: "Ele lê várias fontes e escreve um relatório com os links.",
+      how: "Lê várias fontes e escreve um relatório com os links.",
       start: "Quero que você pesquise um assunto e me escreva um relatório com as fontes.",
     },
     priceWatch: {
       title: "Vigiar um preço",
-      how: "Ele confere a página de tempos em tempos e avisa quando o preço cair.",
+      how: "Confere a página de tempos em tempos e avisa quando o preço cair.",
       start: "Quero que você fique de olho no preço de uma coisa e me avise quando cair.",
     },
     pageWatch: {
       title: "Me avisar quando uma página mudar",
-      how: "Uma vaga, um edital, ingressos: ele olha de novo e conta o que tem de novo.",
+      how: "Uma vaga, um edital, ingressos: olha de tempos em tempos e conta o que mudou.",
       start:
         "Quero saber quando uma página mudar. Olhe de tempos em tempos e me conte o que tem de novo.",
     },
@@ -123,7 +123,7 @@ export const ideas: Messages["ideas"] = {
     },
     invoices: {
       title: "Juntar as notas fiscais do mês",
-      how: "Ele reúne tudo numa pasta e lista numa planilha.",
+      how: "Reúne tudo numa pasta e lista numa planilha.",
       start:
         "Quero as notas fiscais e os recibos do mês reunidos numa pasta e listados numa planilha.",
     },
@@ -135,7 +135,7 @@ export const ideas: Messages["ideas"] = {
     },
     statement: {
       title: "Entender um extrato",
-      how: "Entregue o arquivo: ele agrupa os gastos e mostra para onde o dinheiro foi.",
+      how: "Entregue o arquivo e veja os gastos agrupados e para onde o dinheiro foi.",
       start: "Tenho um extrato do banco ou do cartão e quero entender para onde o dinheiro foi.",
     },
     subscriptions: {
@@ -146,7 +146,7 @@ export const ideas: Messages["ideas"] = {
     },
     formFill: {
       title: "Preencher um cadastro chato",
-      how: "No seu Chrome, com a sua conta. Ele para antes de enviar para você conferir.",
+      how: "No seu Chrome, com a sua conta. Nada é enviado antes de você conferir.",
       start:
         "Tenho um cadastro longo para preencher num site. Preencha comigo e pare antes de enviar, para eu conferir.",
     },
@@ -169,7 +169,7 @@ export const ideas: Messages["ideas"] = {
     },
     habit: {
       title: "Manter um hábito",
-      how: "Ele pergunta como foi nos dias que você escolher e guarda a contagem.",
+      how: "Pergunta como foi nos dias que você escolher e guarda a contagem.",
       start:
         "Quero manter um hábito. Me pergunte como foi nos dias que a gente combinar e guarde a contagem.",
     },

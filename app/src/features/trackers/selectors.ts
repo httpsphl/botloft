@@ -64,6 +64,20 @@ export function listedRoutinesOf(state: AppState, botId: BotId): Routine[] {
   );
 }
 
+/** Which tabs hold the routines of `botId` that its Routines tab leaves out. */
+export type Elsewhere = "none" | "following" | "news" | "both";
+
+/** Where the routines left out of the Routines tab of `botId` are. */
+export function elsewhereOf(state: AppState, botId: BotId): Elsewhere {
+  const owned = trackerRoutineIds(state);
+  const following = routinesOf(state, botId).some((routine) => owned.has(routine.id));
+  const news = hiddenNewsRoutine(state, botId) !== null;
+  if (following && news) {
+    return "both";
+  }
+  return following ? "following" : news ? "news" : "none";
+}
+
 /** The trackers of `botId` in the list's order; the same array while they hold. */
 export function useTrackers(botId: BotId): Tracker[] {
   return useApp(useShallow((state) => trackersOf(state, botId)));
@@ -82,6 +96,11 @@ export function useFollows(botId: BotId): boolean {
 /** The routines of `botId` for its Routines tab: those of its trackers left out. */
 export function useListedRoutines(botId: BotId): Routine[] {
   return useApp(useShallow((state) => listedRoutinesOf(state, botId)));
+}
+
+/** Where the routines its Routines tab leaves out are. */
+export function useElsewhere(botId: BotId): Elsewhere {
+  return useApp((state) => elsewhereOf(state, botId));
 }
 
 /** The tracker with `id`, or undefined once it is gone. */

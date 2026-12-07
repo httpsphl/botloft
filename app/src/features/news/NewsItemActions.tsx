@@ -6,7 +6,7 @@
 import { BookOpenText, Eye, Heart, MessageCircle, X } from "lucide-react";
 import { useState } from "react";
 import { useT } from "../../i18n";
-import type { Bot, ChatItem, Post } from "../../lib/protocol.gen";
+import type { Bot, ChatItem, Post, TrackerId } from "../../lib/protocol.gen";
 import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { attempt } from "../../ui/toast";
@@ -28,7 +28,7 @@ export function NewsItemActions({
   document: ChatItem | undefined;
   /** Shows the agent's main conversation: these items belong to no subject. */
   onChat(): void;
-  onFollowing(): void;
+  onFollowing(trackerId: TrackerId): void;
   onOpenDocument(item: ChatItem): void;
   onDismissed(): void;
 }) {
@@ -109,7 +109,12 @@ export function NewsItemActions({
         </Button>
       )}
       {followed && (
-        <Button size="sm" variant="ghost" icon={Eye} onClick={onFollowing}>
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={Eye}
+          onClick={() => post.trackerId && onFollowing(post.trackerId)}
+        >
           {words.item.seeFollowing}
         </Button>
       )}

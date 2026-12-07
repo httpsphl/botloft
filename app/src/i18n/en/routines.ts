@@ -6,6 +6,13 @@ export const routines = {
   empty: (bot: string) => `${bot} has no routines yet.`,
   emptyHint: (bot: string) =>
     `A routine makes ${bot} work on its own at set times, like "weekdays at 09:00", and the result shows up in the chat.`,
+  elsewhere: {
+    following: (bot: string) =>
+      `What ${bot} follows is also checked at set times: that is in the Following tab.`,
+    news: (bot: string) => `The news ${bot} writes also has a set time: that is in the News tab.`,
+    both: (bot: string) =>
+      `The news ${bot} writes and what it follows also have set times: those are in the News and Following tabs.`,
+  },
   crewEmpty: "No agent in this crew has a routine yet.",
   newRoutine: "New routine",
   toggle: (name: string) => `${name} on or off`,

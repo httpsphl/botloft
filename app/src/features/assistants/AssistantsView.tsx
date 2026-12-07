@@ -51,7 +51,7 @@ export function AssistantsView() {
             {words.new}
           </Button>
         </header>
-        {noMain && bots.length > 0 && <MainInvite />}
+        {noMain && <MainInvite />}
         {bots.length === 0 ? (
           <div className="rounded-2xl border border-line border-dashed px-6 py-10 text-center">
             <p className="font-medium">{words.page.empty}</p>

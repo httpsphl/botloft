@@ -7,6 +7,7 @@ import type { Bot } from "../../lib/protocol.gen";
 import { useApi, useApp } from "../../store/context";
 import { useArrival } from "../../ui/motion";
 import { attempt } from "../../ui/toast";
+import { Starters } from "../ideas/Starters";
 import { WelcomeBody } from "./WelcomeBody";
 
 /** The owner's first name from the account's, for the greeting. */
@@ -55,6 +56,8 @@ export function WelcomeCard({
           openSettingsPart("tools");
         }}
       />
+      {/* The welcome keeps this chat from being empty, so the ideas live here (spec 49.3). */}
+      {open && <Starters bot={bot} />}
     </li>
   );
 }

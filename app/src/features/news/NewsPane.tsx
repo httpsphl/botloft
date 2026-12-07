@@ -5,7 +5,7 @@
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { useT } from "../../i18n";
-import type { Bot, ChatItem, PostId } from "../../lib/protocol.gen";
+import type { Bot, ChatItem, PostId, TrackerId } from "../../lib/protocol.gen";
 import { Button } from "../../ui/Button";
 import { Callout } from "../../ui/Callout";
 import { useIsMain } from "../assistants/useMain";
@@ -24,7 +24,7 @@ export function NewsPane({
 }: {
   bot: Bot;
   onChat(): void;
-  onFollowing(): void;
+  onFollowing(trackerId: TrackerId): void;
   onOpenDocument(item: ChatItem): void;
 }) {
   const words = useT().news;

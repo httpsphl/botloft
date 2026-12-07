@@ -6,14 +6,14 @@ export const assistants: Messages["assistants"] = {
   intro: "Agentes só seus, sem equipe: cada um com a sua pasta, bom numa coisa só.",
   new: "Novo assistente",
   add: "Adicionar como assistente",
-  colorUnset: "Sem escolha, ele ganha a próxima cor dos seus assistentes.",
+  colorUnset: "Sem escolha, fica com a próxima cor dos seus assistentes.",
   move: {
     menu: "Mover para…",
     title: (name) => `Mover ${name}`,
     toAssistants: "Sozinho, só seu",
     agents: (count) => (count === 1 ? "1 agente" : `${count} agentes`),
     body: (name) =>
-      `A pasta de ${name} vai junto, com a memória, e ele começa uma conversa nova: o chat continua aqui, mas ele não lembra do que veio antes. Enquanto trabalha, ele não muda de lugar.`,
+      `A pasta de ${name} vai junto, com a memória, e a conversa começa de novo: o chat continua aqui, mas sem lembrança do que veio antes. Enquanto trabalha, ${name} não muda de lugar.`,
     chief: (crew) => `${crew} fica sem chefe.`,
     confirm: "Mover",
     failed: "Não foi possível mover o agente",
@@ -37,9 +37,23 @@ export const assistants: Messages["assistants"] = {
     make: "Tornar meu assistente principal",
     unmake: "Deixar de ser o principal",
     failed: "Não foi possível mudar o assistente principal",
+    leave: {
+      title: (name) => `${name} deixa de ser seu assistente principal?`,
+      swapTitle: "Trocar o assistente principal?",
+      confirm: "Sim, mudar",
+      body: (name) =>
+        `${name} deixa de ser o assistente principal. As novidades de ${name} param e não voltam sozinhas, a aba Ideias some e ${name} deixa de falar com as outras equipes.`,
+    },
+    losesNote: (name) =>
+      `${name} deixa de ser o assistente principal: as novidades param e a aba Ideias some.`,
     home: "Seu assistente principal",
     open: (name) => `Abrir a conversa com ${name}`,
     idle: "Nenhuma mensagem ainda. Diga do que você precisa.",
+    news: (count) => (count === 1 ? "1 novidade para ler" : `${count} novidades para ler`),
+    attention: (count) =>
+      count === 1
+        ? "1 acompanhamento pede a sua atenção"
+        : `${count} acompanhamentos pedem a sua atenção`,
     invite: {
       title: "Escolha o seu assistente principal",
       body: "Aquele com quem você mais fala. Ele fica no alto da lista e aqui no Início, a um clique.",
@@ -50,7 +64,7 @@ export const assistants: Messages["assistants"] = {
   },
   welcome: {
     hello: (owner) => (owner ? `Oi, ${owner}!` : "Oi!"),
-    intro: "Sou o seu assistente principal aqui no Botloft.",
+    intro: "Estou aqui no Botloft como assistente principal, para ajudar você no dia a dia.",
     ask: "Como você quer me chamar?",
     other: "Outro nome",
     confirm: "Usar este nome",
@@ -61,6 +75,7 @@ export const assistants: Messages["assistants"] = {
     ],
     tools: "Para eu usar seu e-mail, sua agenda e outros serviços, ligue cada um em Ferramentas.",
     openTools: "Abrir Ferramentas",
+    tabs: "Nas abas aqui em cima: Ideias do que me pedir, Acompanhar para o que eu vigio por você e Novidades para o que eu deixo para você ler.",
     named: "Você escolheu o nome.",
     names: ["Lia", "Teo", "Duda", "Nico", "Mel", "Cacau"],
     role: "Me ajuda no dia a dia",
@@ -76,7 +91,7 @@ export const assistants: Messages["assistants"] = {
     list: {
       build: {
         title: "Montar equipes",
-        hint: "Conte como é o seu trabalho e ele monta equipes, agentes e rotinas.",
+        hint: "Conte como é o seu trabalho para montar equipes, agentes e rotinas.",
       },
       agenda: { title: "Agenda", hint: "Compromissos, prazos e lembretes." },
       money: {

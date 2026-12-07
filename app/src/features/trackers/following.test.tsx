@@ -71,6 +71,18 @@ describe("the Following tab: the list (spec 49.4)", () => {
     }
     expect(screen.queryByRole("list", { name: "Things you follow" })).toBeNull();
   });
+
+  test("each example starts what it says: something to follow, or a goal", async () => {
+    await following();
+    const examples = en.trackers.page.examples;
+    const price = examples[0] ?? "";
+    const goal = examples[examples.length - 1] ?? "";
+    fireEvent.click(await screen.findByRole("button", { name: price }));
+    const follow = await screen.findByRole("dialog", { name: "Follow something new" });
+    fireEvent.click(within(follow).getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: goal }));
+    expect(await screen.findByRole("dialog", { name: "Set a goal" })).toBeTruthy();
+  });
 });
 
 describe("the Following tab: an open row and its timeline", () => {

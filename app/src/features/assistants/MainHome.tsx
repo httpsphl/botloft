@@ -3,6 +3,7 @@
 // one, which the owner can put away.
 
 import { Plus, X } from "lucide-react";
+import { useId, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
 import type { Bot } from "../../lib/protocol.gen";
@@ -14,6 +15,7 @@ import { Button } from "../../ui/Button";
 import { BotStateBadge } from "../bots/BotStateBadge";
 import { ListAvatar } from "../bots/ListAvatar";
 import { activityText, stepLine } from "../crews/SidebarConversation";
+import { useUnreadCount } from "../news/selectors";
 import { MainBadge } from "./MainBadge";
 import { useChooseMain, useCreateMain } from "./useMain";
 
@@ -34,12 +36,26 @@ function MainCard({ bot }: { bot: Bot }) {
   const words = t.assistants.main;
   const selectBot = useApp((state) => state.selectBot);
   const activity = useApp((state) => activityOf(state, bot.id));
+  const unread = useUnreadCount(bot.id);
+  const attention = useApp(
+    (state) =>
+      Object.values(state.trackers).filter(
+        (tracker) => tracker.botId === bot.id && tracker.attention && tracker.state !== "done",
+      ).length,
+  );
+  const waiting = [
+    unread > 0 ? words.news(unread) : null,
+    attention > 0 ? words.attention(attention) : null,
+  ].filter(Boolean);
   const line = stepLine(bot, t) ?? (activity ? activityText(activity, t) : words.idle);
+  // The button's name is fixed: what waits is read after it.
+  const waitingId = useId();
   return (
     <section aria-label={words.home}>
       <button
         type="button"
         aria-label={words.open(bot.name)}
+        aria-describedby={waiting.length > 0 ? waitingId : undefined}
         onClick={() => selectBot(bot.id)}
         className="flex w-full items-center gap-4 rounded-2xl bg-bubble p-4 text-left card-lift hover:bg-line/60"
       >
@@ -53,6 +69,11 @@ function MainCard({ bot }: { bot: Bot }) {
             <BotStateBadge bot={bot} sleep />
             <span className="min-w-0 flex-1 truncate text-muted">{line}</span>
           </span>
+          {waiting.length > 0 && (
+            <span id={waitingId} className="mt-0.5 block text-accent text-sm">
+              {waiting.join(" · ")}
+            </span>
+          )}
         </span>
       </button>
     </section>
@@ -68,7 +89,20 @@ export function MainInvite({ onLater }: { onLater?: () => void }) {
   const words = useT().assistants.main;
   const bots = useApp(useShallow(assistantList));
   const choose = useChooseMain();
-  const create = useCreateMain();
+  const makeMain = useCreateMain();
+  // A second click while the first is still making the assistant would make another.
+  const making = useRef(false);
+  const create = async () => {
+    if (making.current) {
+      return;
+    }
+    making.current = true;
+    try {
+      await makeMain();
+    } finally {
+      making.current = false;
+    }
+  };
   return (
     <section aria-label={words.invite.title} className="relative rounded-2xl bg-bubble p-4">
       <h2 className="pr-8 font-semibold text-base">{words.invite.title}</h2>

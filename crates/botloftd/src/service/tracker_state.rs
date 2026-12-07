@@ -47,9 +47,11 @@ pub fn set_state(daemon: &Daemon, params: TrackersSetStateParams) -> ApiResult<T
             record.updated_at = daemon.clock.now_ms();
             store.update_tracker(&record)?;
         }
+        // With the store still held: counted and brought back in one step, so
+        // two taken up at once cannot both fit in the last place.
+        routines::unarchive_held(daemon, &store, &record.routine_id)?;
         record.routine_id
     };
-    routines::unarchive(daemon, &routine_id)?;
     // Announces the tracker too, as every change to its routine does.
     routines::set_enabled(
         daemon,

@@ -34,6 +34,10 @@ describe("a chat started from Following goes to the main conversation (spec 49.4
     const { fake, ana } = await withSubjectOpen();
     fireEvent.click(await screen.findByRole("button", { name: "Follow something new" }));
     const dialog = await screen.findByRole("dialog", { name: "Follow something new" });
+    // The keyboard starts in the field.
+    expect(document.activeElement).toBe(
+      within(dialog).getByRole("textbox", { name: /What do you want to follow/ }),
+    );
     fireEvent.change(within(dialog).getByRole("textbox", { name: /What do you want to follow/ }), {
       target: { value: "the bus pass price" },
     });

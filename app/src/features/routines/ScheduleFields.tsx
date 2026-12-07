@@ -14,18 +14,21 @@ export function ScheduleFields({
   form,
   change,
   bot,
+  repeating = false,
 }: {
   form: RoutineForm;
   change(patch: Partial<RoutineForm>): void;
   /** The bot's name, for the signal's hint. */
   bot: string;
+  /** Only schedules with a time of their own: the news routine needs one. */
+  repeating?: boolean;
 }) {
   const d = useT().routines.dialog;
   const timeId = useId();
   const everyId = useId();
   const signalId = useId();
   const dateId = useId();
-  const frequencies: { value: Frequency; label: string }[] = [
+  const every: { value: Frequency; label: string }[] = [
     { value: "daily", label: d.frequency.daily },
     { value: "weekdays", label: d.frequency.weekdays },
     { value: "days", label: d.frequency.days },
@@ -34,6 +37,11 @@ export function ScheduleFields({
     { value: "once", label: d.frequency.once },
     { value: "manual", label: d.frequency.manual },
   ];
+  // The one it already has stays, so the choice shows what is saved.
+  const timeless: Frequency[] = ["signal", "once", "manual"];
+  const frequencies = repeating
+    ? every.filter(({ value }) => !timeless.includes(value) || value === form.frequency)
+    : every;
 
   const toggleDay = (day: number) =>
     change({

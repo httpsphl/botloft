@@ -159,7 +159,9 @@ function Writing({
           {words.change}
         </Button>
       </div>
-      {editing && <RoutineDialog bot={bot} routine={routine} onClose={() => setEditing(false)} />}
+      {editing && (
+        <RoutineDialog bot={bot} routine={routine} repeating onClose={() => setEditing(false)} />
+      )}
     </section>
   );
 }

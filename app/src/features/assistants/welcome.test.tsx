@@ -42,6 +42,16 @@ describe("the main assistant's welcome (spec 49.2)", () => {
     ).toEqual(["Juno", "Milo", "Skye", "Use this name"]);
   });
 
+  test("the welcome carries the idea pills and says what the page has, until it closes", async () => {
+    await created();
+    expect(screen.getByRole("region", { name: "Some ideas to start" })).toBeTruthy();
+    expect(screen.getByText(/On the tabs above: Ideas of what to ask me/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Milo" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Some ideas to start" })).toBeNull(),
+    );
+  });
+
   test("a suggested name renames it and asks it for its first words", async () => {
     const fake = await created();
     fireEvent.click(screen.getByRole("button", { name: "Milo" }));

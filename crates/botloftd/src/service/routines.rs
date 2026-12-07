@@ -164,8 +164,13 @@ pub fn archive(daemon: &Daemon, params: RoutineIdParams) -> ApiResult<Routine> {
 /// Brings back a routine archived on its own (undoing a build, spec 36.4).
 /// It counts from now: times that passed meanwhile are not missed.
 pub(crate) fn unarchive(daemon: &Daemon, id: &botloft_core::ids::RoutineId) -> ApiResult<Routine> {
-    let store = daemon.store();
-    let mut routine = find(&store, id)?;
+    unarchive_held(daemon, &daemon.store(), id)
+}
+
+/// The same with the store already held, for a caller that counted a limit
+/// in it (a tracker taken up again, spec 49.4).
+pub(crate) fn unarchive_held(daemon: &Daemon, store: &Store, id: &RoutineId) -> ApiResult<Routine> {
+    let mut routine = find(store, id)?;
     if routine.archived_at.is_none() {
         return Ok(routine);
     }
@@ -178,7 +183,7 @@ pub(crate) fn unarchive(daemon: &Daemon, id: &botloft_core::ids::RoutineId) -> A
     };
     routine.updated_at = now;
     store.update_routine(&routine)?;
-    Ok(changed(daemon, &store, routine))
+    Ok(changed(daemon, store, routine))
 }
 
 pub fn runs(daemon: &Daemon, params: RoutinesRunsParams) -> ApiResult<Vec<RoutineRun>> {

@@ -43,11 +43,28 @@ export const assistants = {
     make: "Make it my main assistant",
     unmake: "No longer my main assistant",
     failed: "Could not change your main assistant",
+    /** Asked before the main role is lost: what stops with it. */
+    leave: {
+      title: (name: string) => `Stop ${name} being your main assistant?`,
+      swapTitle: "Change your main assistant?",
+      confirm: "Yes, change it",
+      body: (name: string) =>
+        `${name} stops being the main assistant. Its news stops and does not start again by itself, its Ideas tab goes away, and it no longer reaches the other crews.`,
+    },
+    /** One line when archiving, deleting or moving it into a crew would end the role too. */
+    losesNote: (name: string) =>
+      `${name} will no longer be your main assistant: its news stops and the Ideas tab goes away.`,
     /** The home's part with it. */
     home: "Your main assistant",
     open: (name: string) => `Open the chat with ${name}`,
     /** Under its name while it has no message yet. */
     idle: "No messages yet. Tell it what you need.",
+    /** On Home, under its name: what waits in its News and Following tabs. */
+    news: (count: number) => (count === 1 ? "1 news item to read" : `${count} news items to read`),
+    attention: (count: number) =>
+      count === 1
+        ? "1 thing it follows needs your attention"
+        : `${count} things it follows need your attention`,
     invite: {
       title: "Choose your main assistant",
       body: "The one you talk to most. It stays at the top of the list and here on Home, one click away.",
@@ -70,6 +87,8 @@ export const assistants = {
     ],
     tools: "To let me use your e-mail, your calendar and other services, turn them on in Tools.",
     openTools: "Open Tools",
+    /** What its page has besides the chat. */
+    tabs: "On the tabs above: Ideas of what to ask me, Following for what I keep an eye on for you, and News for what I leave for you to read.",
     /** In the chat once the name is chosen, where the request to the assistant sits. */
     named: "You chose its name.",
     /** Names to choose from; the first one free goes to an assistant made in one click. */

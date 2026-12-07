@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 
 export interface Tab<T extends string> {
   id: T;
@@ -34,11 +34,40 @@ export function Tabs<T extends string>({
     }
   }, [value, tabs]);
 
+  // The tablist pattern: arrows move between the tabs (wrapping), Home and
+  // End jump to the ends, and focus follows the selection.
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const at = tabs.findIndex((tab) => tab.id === value);
+    const last = tabs.length - 1;
+    const to =
+      event.key === "ArrowRight"
+        ? at >= last
+          ? 0
+          : at + 1
+        : event.key === "ArrowLeft"
+          ? at <= 0
+            ? last
+            : at - 1
+          : event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? last
+              : -1;
+    const next = tabs[to];
+    if (!next) {
+      return;
+    }
+    event.preventDefault();
+    onChange(next.id);
+    list.current?.querySelectorAll<HTMLElement>('[role="tab"]')[to]?.focus();
+  };
+
   return (
     <div
       ref={list}
       role="tablist"
       aria-label={label}
+      onKeyDown={onKeyDown}
       className="relative flex h-9 shrink-0 gap-1 overflow-x-auto overflow-y-hidden border-line border-b px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {tabs.map((tab) => {
@@ -50,6 +79,7 @@ export function Tabs<T extends string>({
             type="button"
             role="tab"
             aria-selected={selected}
+            tabIndex={selected ? 0 : -1}
             onClick={() => onChange(tab.id)}
             className={`shrink-0 whitespace-nowrap px-2.5 font-medium text-sm transition-colors ${selected ? "text-ink" : "text-muted hover:text-ink"}`}
           >

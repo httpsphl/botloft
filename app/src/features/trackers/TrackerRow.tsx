@@ -2,6 +2,7 @@
 // found and how fresh that is. It opens in place to show more.
 
 import { ChevronDown, Eye, Target } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useT } from "../../i18n";
 import type { Bot, Tracker } from "../../lib/protocol.gen";
 import { useApp } from "../../store/context";
@@ -30,6 +31,22 @@ export function TrackerRow({
   const routine = useApp((state) => state.routines[tracker.routineId]);
   const Icon = tracker.kind === "goal" ? Target : Eye;
   const meta = metaLine(tracker, routine, words, t.routines);
+  // Arriving already open (from a news item): bring the row into view.
+  const item = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (open) {
+      item.current?.scrollIntoView?.({ block: "nearest" });
+    }
+  }, [open]);
+  // And the keyboard starts on it, instead of nowhere after the tab changed.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only as the row arrives
+  useEffect(() => {
+    if (open) {
+      item.current
+        ?.querySelector<HTMLElement>("button[aria-expanded]")
+        ?.focus({ preventScroll: true });
+    }
+  }, []);
   const muted = tracker.state !== "active" && !tracker.attention;
 
   const toggle = () => {
@@ -41,7 +58,7 @@ export function TrackerRow({
   };
 
   return (
-    <li className="rounded-2xl bg-bubble">
+    <li ref={item} className="rounded-2xl bg-bubble">
       <button
         type="button"
         aria-expanded={open}
@@ -50,8 +67,10 @@ export function TrackerRow({
       >
         <Icon aria-hidden size={18} strokeWidth={1.8} className="mt-0.5 shrink-0 text-ink-soft" />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex min-w-0 items-center gap-2">
-            <span className={`truncate font-medium ${muted ? "text-muted" : "text-ink"}`}>
+          <span className="flex min-w-0 items-start gap-2">
+            <span
+              className={`line-clamp-3 break-words font-medium ${muted ? "text-muted" : "text-ink"}`}
+            >
               {tracker.title}
             </span>
             {tracker.attention && (

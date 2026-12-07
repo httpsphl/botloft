@@ -3,7 +3,7 @@ import type { Messages } from "../en";
 export const assistants: Messages["assistants"] = {
   title: "Asistentes",
   place: "Asistente",
-  intro: "Agentes solo tuyos, sin equipo: cada uno con su carpeta, bueno en una sola cosa.",
+  intro: "Agentes solo tuyos, sin equipo: cada uno con su carpeta y una sola cosa que hace bien.",
   new: "Nuevo asistente",
   add: "Añadir como asistente",
   colorUnset: "Sin elegir, recibe el siguiente color de tus asistentes.",
@@ -13,7 +13,7 @@ export const assistants: Messages["assistants"] = {
     toAssistants: "Por su cuenta, solo para ti",
     agents: (count) => (count === 1 ? "1 agente" : `${count} agentes`),
     body: (name) =>
-      `La carpeta de ${name} va con él, con su memoria, y empieza una conversación nueva: el chat sigue aquí, pero no recuerda lo anterior. Mientras trabaja, no puede cambiar de lugar.`,
+      `La carpeta de ${name} se muda con su memoria, y ${name} empieza una conversación nueva: el chat sigue aquí, pero no recuerda lo anterior. Mientras trabaja, no puede cambiar de lugar.`,
     chief: (crew) => `${crew} se queda sin jefe.`,
     confirm: "Mover",
     failed: "No se pudo mover el agente",
@@ -34,15 +34,29 @@ export const assistants: Messages["assistants"] = {
   main: {
     badge: "Principal",
     hint: "Tu asistente principal: queda arriba en la lista y en Inicio",
-    make: "Hacerlo mi asistente principal",
+    make: "Marcar como mi asistente principal",
     unmake: "Dejar de ser el principal",
     failed: "No se pudo cambiar el asistente principal",
+    leave: {
+      title: (name) => `¿Dejar de usar a ${name} como asistente principal?`,
+      swapTitle: "¿Cambiar el asistente principal?",
+      confirm: "Sí, cambiar",
+      body: (name) =>
+        `${name} deja de ser el asistente principal. Las novedades de ${name} se detienen y no vuelven solas, la pestaña Ideas desaparece y ${name} deja de hablar con los otros equipos.`,
+    },
+    losesNote: (name) =>
+      `${name} deja de ser el asistente principal: las novedades se detienen y la pestaña Ideas desaparece.`,
     home: "Tu asistente principal",
     open: (name) => `Abrir la conversación con ${name}`,
     idle: "Ningún mensaje aún. Dile qué necesitas.",
+    news: (count) => (count === 1 ? "1 novedad por leer" : `${count} novedades por leer`),
+    attention: (count) =>
+      count === 1
+        ? "1 seguimiento necesita tu atención"
+        : `${count} seguimientos necesitan tu atención`,
     invite: {
       title: "Elige tu asistente principal",
-      body: "Aquel con quien más hablas. Queda arriba en la lista y aquí en Inicio, a un clic.",
+      body: "Con quien más hablas. Queda arriba en la lista y aquí en Inicio, a un clic.",
       pick: (name) => `Hacer de ${name} mi asistente principal`,
       create: "Crear mi asistente",
       later: "Ahora no",
@@ -61,6 +75,7 @@ export const assistants: Messages["assistants"] = {
     ],
     tools: "Para que use tu correo, tu agenda y otros servicios, actívalos en Herramientas.",
     openTools: "Abrir Herramientas",
+    tabs: "En las pestañas de arriba: Ideas de qué pedirme, Seguimiento para lo que vigilo por ti y Novedades para lo que te dejo para leer.",
     named: "Elegiste el nombre.",
     names: ["Lía", "Teo", "Nico", "Sol", "Mar", "Lolo"],
     role: "Me ayuda en el día a día",
