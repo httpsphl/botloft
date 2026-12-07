@@ -48,6 +48,7 @@ function clientFor(session: Session): PhoneClient {
     store: vault,
     notices: browserPlatform(),
     seen: browserSeen(),
+    pinOn: async () => (await vault.state()) === "locked",
   });
   client.start();
   return client;
@@ -138,9 +139,16 @@ function Boot() {
         const current = live.current;
         if (current) {
           await vault.setPin(current.snapshot(), pin);
+          await current.pinChanged();
         }
       },
-      removePin: (pin) => vault.removePin(pin),
+      removePin: async (pin) => {
+        const removed = await vault.removePin(pin);
+        if (removed) {
+          await live.current?.pinChanged();
+        }
+        return removed;
+      },
       nudgeDismissed: () => {
         try {
           return localStorage.getItem(NUDGE) === "no";

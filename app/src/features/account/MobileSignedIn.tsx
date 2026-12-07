@@ -67,7 +67,9 @@ export function MobileSignedIn({
                   <p className="truncate font-medium text-sm">{phone.name}</p>
                   <p className={phone.online ? "text-ok text-xs" : "text-muted text-xs"}>
                     {phone.online
-                      ? m.online
+                      ? phone.pin
+                        ? m.onlineWithPin
+                        : m.online
                       : phone.lastSeenAt !== undefined
                         ? m.seen(when(phone.lastSeenAt))
                         : m.neverSeen}

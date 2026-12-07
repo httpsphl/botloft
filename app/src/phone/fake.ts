@@ -9,6 +9,7 @@ import type {
   QuestionCard,
   ToPhone,
 } from "../lib/protocol.gen";
+import { PAGE_CAPS } from "./hello";
 import { HomeTalk, noHome } from "./home";
 import { MainTalk, noMain } from "./mainTalk";
 import type { NoticeState } from "./notices";
@@ -32,6 +33,7 @@ export class FakePhone implements PhoneApi {
     ...noChats,
     ...noHome,
     ...noMain,
+    computerApp: { version: "0.25.0", caps: [...PAGE_CAPS] },
   };
   /** What the screens asked of the computer, in order. */
   readonly asked: FromPhone[] = [];

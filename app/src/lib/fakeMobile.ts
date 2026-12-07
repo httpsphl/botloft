@@ -61,6 +61,14 @@ export function joinFakePhone(fake: FakeBotloft, name = "Celular da Ana", code =
   told(fake);
 }
 
+/** Every connected phone says, in its hello, whether its PIN is on (spec 28.3). */
+export function fakePhonesPin(fake: FakeBotloft, pin: boolean): void {
+  for (const phone of stateOf(fake).phones) {
+    phone.pin = pin;
+  }
+  told(fake);
+}
+
 /** Signing out of the account takes every phone with it. */
 export function forgetFakePhones(fake: FakeBotloft): void {
   const state = stateOf(fake);
@@ -104,6 +112,7 @@ export function mobileHandlers(fake: FakeBotloft): Pick<Handlers, MobileMethods>
           name: pending.joined.name,
           pairedAt: fake.now,
           online: true,
+          pin: false,
         });
       }
       told(fake);

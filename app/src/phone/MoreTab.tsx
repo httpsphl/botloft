@@ -1,9 +1,10 @@
-// The More tab (spec 28.7): this phone's name, its notices, the PIN, and
-// leaving.
+// The More tab (spec 28.7): this phone's name, its notices, the PIN, the
+// Botloft on the computer, and leaving.
 
 import { useState } from "react";
 import { useT } from "../i18n";
 import { Callout } from "../ui/Callout";
+import { behind, type ComputerApp } from "./hello";
 import { Notices, useNotices } from "./NoticesControl";
 import { type LockApi, PinSettings } from "./PinSettings";
 import { PhoneButton } from "./parts";
@@ -15,10 +16,13 @@ export function MoreTab({
   api,
   name,
   lock,
+  computer,
 }: {
   api: PhoneApi;
   name: string;
   lock: LockApi | undefined;
+  /** What the computer said it is (spec 28.3). */
+  computer: ComputerApp;
 }) {
   const t = useT().phone;
   const notices = useNotices(api);
@@ -38,6 +42,14 @@ export function MoreTab({
         <Notices api={api} notices={notices} />
       </section>
       {lock && <PinSettings lock={lock} />}
+      {computer !== null && (
+        <section className="flex flex-col gap-2">
+          {computer !== "old" && (
+            <p className="text-muted text-sm">{t.settings.computer(computer.version)}</p>
+          )}
+          {behind({ computerApp: computer }) && <Callout tone="info" title={t.settings.update} />}
+        </section>
+      )}
       <PhoneButton look="danger" onClick={() => setLeaving(true)} className="flex-none">
         {t.settings.disconnect}
       </PhoneButton>

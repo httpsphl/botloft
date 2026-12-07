@@ -1,5 +1,7 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
+import { FakePhone } from "../fake";
+import { PhoneApp } from "../PhoneApp";
 import { PhoneMarkdown } from "../parts";
 import { covered, followKeyboard, typesText } from "./keyboard";
 import { Skeleton } from "./Skeleton";
@@ -78,5 +80,17 @@ describe("an agent's markdown", () => {
       "https://example.com/c.png",
     );
     expect(screen.getByRole("link", { name: "Open the picture" })).toBeTruthy();
+  });
+});
+
+describe("the Botloft on the computer", () => {
+  test("More shows its version, and asks to update one older than the handshake", () => {
+    const phone = new FakePhone();
+    render(<PhoneApp api={phone} start={{ tab: "more" }} />);
+    expect(screen.getByText("Botloft 0.25.0 on the computer")).toBeTruthy();
+    expect(screen.queryByText(/Update Botloft/)).toBeNull();
+    act(() => phone.set({ computerApp: "old" }));
+    expect(screen.getByText("Update Botloft on the computer to use everything here.")).toBeTruthy();
+    expect(screen.queryByText(/on the computer$/)).toBeNull();
   });
 });

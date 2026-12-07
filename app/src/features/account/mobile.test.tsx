@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
 import { FakeHost } from "../../lib/fakeHost";
-import { joinFakePhone } from "../../lib/fakeMobile";
+import { fakePhonesPin, joinFakePhone } from "../../lib/fakeMobile";
 import { crewOpened, renderApp } from "../../test/app";
 
 afterEach(cleanup);
@@ -49,6 +49,9 @@ describe("the phone block in Settings", () => {
     expect(within(list).getByText("Celular da Ana")).toBeTruthy();
     expect(within(list).getByText("Online now")).toBeTruthy();
     expect(within(dialog).getByRole("button", { name: "Connect a phone" })).toBeTruthy();
+    // The phone says its PIN is on.
+    act(() => fakePhonesPin(fake, true));
+    expect(await within(list).findByText("Online now, locked with a PIN")).toBeTruthy();
 
     // Disconnecting asks first, and the phone is gone.
     fireEvent.click(within(list).getByRole("button", { name: "Disconnect" }));

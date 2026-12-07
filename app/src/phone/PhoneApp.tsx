@@ -171,7 +171,9 @@ function PhoneScreens({
       <div className={tab === "home" ? "contents" : undefined} hidden={tab !== "home"}>
         <HomeTab api={api} state={state} waiting={waiting} open={openChat} />
       </div>
-      {tab === "more" && <MoreTab api={api} name={state.name} lock={lock} />}
+      {tab === "more" && (
+        <MoreTab api={api} name={state.name} lock={lock} computer={state.computerApp} />
+      )}
 
       <TabBar
         label={t.tabs.label}

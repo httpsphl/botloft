@@ -268,6 +268,7 @@ export const account = {
     phones: "Connected phones",
     none: "No phone connected yet.",
     online: "Online now",
+    onlineWithPin: "Online now, locked with a PIN",
     seen: (when: string) => `Seen ${when}`,
     neverSeen: "Not seen yet",
     disconnect: "Disconnect",

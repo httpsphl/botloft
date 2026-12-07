@@ -4,6 +4,7 @@
 import type { FromPhone, PhoneTrackerAct, PostAct, ToPhone } from "../lib/protocol.gen";
 import { Cards } from "./cards";
 import { open, SealError, seal } from "./crypto";
+import { Handshake, noHello } from "./hello";
 import { HomeTalk, noHome } from "./home";
 import { MainTalk, noMain } from "./mainTalk";
 import type { NoticeState } from "./notices";
@@ -32,6 +33,7 @@ export class PhoneClient implements PhoneApi {
   private readonly talk: Talk;
   private readonly home: HomeTalk;
   private readonly main: MainTalk;
+  private readonly handshake: Handshake;
   private readonly notices: ReturnType<typeof phoneNotices>;
 
   constructor(
@@ -52,12 +54,14 @@ export class PhoneClient implements PhoneApi {
       ...noChats,
       ...noHome,
       ...noMain,
+      ...noHello,
     };
     const set = (change: Partial<PhoneState>) => this.set(change);
     const send = (message: FromPhone) => this.send(message);
     this.cards = new Cards(this.getState, set, send, deps.answerWait);
     this.home = new HomeTalk(this.getState, set, send);
     this.main = new MainTalk(this.getState, set, send);
+    this.handshake = new Handshake(this.getState, set, send, deps.pinOn);
     this.talk = new Talk(this.getState, set, send, deps.seen, deps.sentWait, (file) =>
       upload({ origin: this.deps.origin, fetch: this.deps.fetch, token: this.session.token }, file),
     );
@@ -162,6 +166,7 @@ export class PhoneClient implements PhoneApi {
 
   /** The computer can hear us (again): everything on screen is asked for. */
   private async askAll(): Promise<void> {
+    await this.handshake.say(true);
     await this.send({ t: "sync" });
     await this.talk.ask();
     await this.home.ask();
@@ -206,6 +211,9 @@ export class PhoneClient implements PhoneApi {
   }
 
   private apply(message: ToPhone): void {
+    if (this.handshake.handle(message)) {
+      return;
+    }
     if (!this.cards.handle(message) && !this.talk.handle(message) && !this.main.handle(message)) {
       this.home.handle(message);
     }
@@ -223,6 +231,8 @@ export class PhoneClient implements PhoneApi {
   write = (text: string, files?: Outgoing[]): Promise<boolean> => this.talk.write(text, files);
   askHome = (): Promise<void> => this.home.ask();
   refresh = (): Promise<void> => this.askAll();
+  /** The PIN went on or off: the computer hears it. */
+  pinChanged = (): Promise<void> => this.handshake.say(false);
   runShortcut = (routineId: string): Promise<boolean> => this.home.run(routineId);
   openMain = (botId: string): Promise<void> => this.main.open(botId);
   trackerUpdates = (trackerId: string): Promise<void> => this.main.updatesOf(trackerId);

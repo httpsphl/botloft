@@ -161,6 +161,9 @@ export const phone: Messages["phone"] = {
       unsupported: "Este navegador não consegue dar avisos.",
     },
     title: "Este celular",
+    /** The Botloft on the computer, from its answer to the handshake (spec 28.3). */
+    computer: (version: string) => `Botloft ${version} no computador`,
+    update: "Atualize o Botloft no computador para usar tudo daqui.",
     back: "Voltar",
     name: "Nome",
     disconnect: "Desconectar este celular",
