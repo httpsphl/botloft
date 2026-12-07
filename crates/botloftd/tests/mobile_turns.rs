@@ -93,6 +93,7 @@ async fn the_list_of_steps_reaches_only_a_phone_that_can_show_it() {
     phone
         .send(&FromPhone::Watch {
             bot_id: Some(bot_id(&bot)),
+            conversation_id: None,
         })
         .await;
 
@@ -167,6 +168,7 @@ async fn stop_answers_whether_it_could() {
         .send(&FromPhone::Stop {
             client_id: "c1".into(),
             bot_id: bot_id(&bot),
+            conversation_id: None,
         })
         .await;
     assert_eq!(acted(&mut phone, "c1").await, (true, None));
@@ -175,6 +177,7 @@ async fn stop_answers_whether_it_could() {
         .send(&FromPhone::Stop {
             client_id: "c2".into(),
             bot_id: BotId::generate(),
+            conversation_id: None,
         })
         .await;
     assert_eq!(

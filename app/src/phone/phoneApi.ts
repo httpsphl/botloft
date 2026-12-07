@@ -11,6 +11,7 @@ import type {
   QuestionCard,
   QuestionStatus,
 } from "../lib/protocol.gen";
+import type { ConvoPart } from "./convos";
 import type { FilesPart } from "./files";
 import type { HelloPart } from "./hello";
 import type { HomePart } from "./home";
@@ -24,7 +25,7 @@ import type { Acted, ToolDetail } from "./turnTalk";
 
 export type Ended = Exclude<ApprovalStatus, "pending"> | Exclude<QuestionStatus, "open">;
 
-export interface PhoneState extends ChatPart, HomePart, MainPart, HelloPart, FilesPart {
+export interface PhoneState extends ChatPart, ConvoPart, HomePart, MainPart, HelloPart, FilesPart {
   /** `revoked`: the server or the computer cut this phone off. `left`: the owner left from here. */
   session: "ok" | "revoked" | "left";
   link: "connecting" | "online" | "offline";
@@ -53,8 +54,11 @@ export interface PhoneApi {
   meet(botId: string, name: string): Promise<boolean>;
   /** Leaves from this side: the computer is told, and the keys go. */
   disconnect(): Promise<void>;
-  /** Opens a conversation: its newest items come, and then what happens in it. */
-  openChat(botId: string): Promise<void>;
+  /**
+   * Opens a conversation of `botId`, its main one unless named (spec 40):
+   * its newest items come, and then what happens in it.
+   */
+  openChat(botId: string, conversationId?: string): Promise<void>;
   closeChat(): Promise<void>;
   olderItems(): Promise<void>;
   /**
@@ -90,6 +94,10 @@ export interface PhoneApi {
   stopAgent(botId: string): Promise<Acted>;
   /** The owner's reaction on a reply of the open bot (spec 8.9); `null` takes it off. */
   react(itemId: string, emoji: string | null): Promise<Acted>;
+  /** A new conversation of the agent (spec 40); `conversationId` says which. */
+  newConversation(botId: string): Promise<Acted>;
+  renameConversation(conversationId: string, title: string): Promise<Acted>;
+  archiveConversation(conversationId: string): Promise<Acted>;
   /** Notices when something waits (spec 28.8). */
   noticeState(): Promise<NoticeState>;
   turnOnNotices(): Promise<NoticeState>;

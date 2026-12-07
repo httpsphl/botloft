@@ -3,7 +3,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::ids::{ApprovalId, BotId, ChatItemId, PostId, QuestionId, RoutineId, TrackerId};
+use crate::ids::{
+    ApprovalId, BotId, ChatItemId, ConversationId, PostId, QuestionId, RoutineId, TrackerId,
+};
 use crate::protocol::{PhoneFile, PhoneFileRef, PhoneTrackerAct, PostAct};
 
 /// What the phone sends the computer, sealed (spec 28.3).
@@ -54,6 +56,11 @@ pub enum FromPhone {
         #[serde(default)]
         #[cfg_attr(test, ts(optional))]
         before: Option<ChatItemId>,
+        /// The conversation (spec 40); the main one when there is none.
+        /// For a computer with `conversations`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        conversation_id: Option<ConversationId>,
     },
     /// The owner writes to a bot, maybe with files (spec 28.14).
     #[serde(rename = "send")]
@@ -69,6 +76,11 @@ pub enum FromPhone {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         reply_to: Option<ChatItemId>,
+        /// The conversation (spec 40); the main one when there is none.
+        /// For a computer with `conversations`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        conversation_id: Option<ConversationId>,
     },
     /// Which conversation is open, if any.
     #[serde(rename = "watch")]
@@ -76,6 +88,11 @@ pub enum FromPhone {
         #[serde(default)]
         #[cfg_attr(test, ts(optional))]
         bot_id: Option<BotId>,
+        /// The conversation (spec 40); the main one when there is none.
+        /// For a computer with `conversations`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        conversation_id: Option<ConversationId>,
     },
     /// Asks for the Home (28.15); the day starts at `since`, the phone's
     /// midnight.
@@ -122,9 +139,38 @@ pub enum FromPhone {
     /// Asks for a tool call's input and what it returned (spec 28.12).
     #[serde(rename = "tool.detail")]
     ToolDetail { req: u32, item_id: ChatItemId },
-    /// Stops what the agent is doing in its main conversation (spec 9.2).
+    /// Stops what the agent is doing in a conversation (spec 9.2).
     #[serde(rename = "stop")]
-    Stop { client_id: String, bot_id: BotId },
+    Stop {
+        client_id: String,
+        bot_id: BotId,
+        /// The conversation (spec 40); the main one when there is none.
+        /// For a computer with `conversations`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        conversation_id: Option<ConversationId>,
+    },
+    /// The agent's open conversations (spec 40), for a computer with
+    /// `conversations`.
+    #[serde(rename = "conversations")]
+    Conversations { req: u32, bot_id: BotId },
+    /// A new conversation of the agent, asleep until its first message
+    /// (40.1); `chat.acted` answers with its id.
+    #[serde(rename = "conversation.new")]
+    ConversationNew { client_id: String, bot_id: BotId },
+    /// The owner's title for a conversation that is not the main one.
+    #[serde(rename = "conversation.rename")]
+    ConversationRename {
+        client_id: String,
+        conversation_id: ConversationId,
+        title: String,
+    },
+    /// Archives a conversation that is not the main one (40.3).
+    #[serde(rename = "conversation.archive")]
+    ConversationArchive {
+        client_id: String,
+        conversation_id: ConversationId,
+    },
     /// Asks for a file of a conversation (spec 28.14): its small picture
     /// (`thumb`), or the file itself.
     #[serde(rename = "file.get")]

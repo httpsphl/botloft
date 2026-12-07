@@ -2947,6 +2947,24 @@ readAt?: number,
 failed?: RunFailure, };
 
 /**
+ * One conversation of an agent as the phone lists it (spec 28.12, 40).
+ */
+export type PhoneConversation = { id: ConversationId, botId: BotId, 
+/**
+ * The owner's or the AI's title, or the start of its first message;
+ * none for the main one, or for one with no message yet.
+ */
+title?: string, main: boolean, state: BotState, lastActivity: number, lastReplyAt?: number, 
+/**
+ * Up to which reply the owner read it on the computer.
+ */
+readThrough?: number, 
+/**
+ * When it was archived: the phone takes it off its list.
+ */
+archivedAt?: number, };
+
+/**
  * A crew as the phone draws it beside its name (spec 43.6): its logo's
  * small copy, its icon (43.8) or its initial in its color.
  */
@@ -3022,11 +3040,40 @@ export type PhoneTrackerAct = "check" | "pause" | "resume" | "seen";
 /**
  * What the computer sends the phone, sealed (spec 28.3).
  */
-export type ToPhone = { "t": "hello", version: string, caps: Array<string>, } | { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "crew.mark", crew: PhoneCrew, } | { "t": "crews.order", crewIds: Array<CrewId>, } | { "t": "assistants.main", botId: BotId | null, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, } | { "t": "sent", clientId: string, ok: boolean, reason?: string, } | { "t": "item", botId: BotId, item: PhoneItem, } | { "t": "live", botId: BotId, text: string, } | { "t": "state", botId: BotId, state: BotState, } | { "t": "line", bot: ChatLine, } | { "t": "read", botId: BotId, upto: number, } | { "t": "home", shortcuts: Array<PhoneShortcut>, today?: DayActivity, } | { "t": "ran", clientId: string, ok: boolean, reason?: string, } | { "t": "main.trackers", botId: BotId, trackers: Array<Tracker>, } | { "t": "main.tracker", tracker: Tracker, } | { "t": "main.updates", trackerId: TrackerId, updates: Array<TrackerUpdate>, } | { "t": "main.posts", botId: BotId, before?: PostId, posts: Array<Post>, more: boolean, } | { "t": "main.post", post: Post, } | { "t": "main.acted", clientId: string, ok: boolean, reason?: string, } | { "t": "tool.detail", req: number, ok: boolean, explanation?: string, input?: string, output?: string, 
+export type ToPhone = { "t": "hello", version: string, caps: Array<string>, } | { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "crew.mark", crew: PhoneCrew, } | { "t": "crews.order", crewIds: Array<CrewId>, } | { "t": "assistants.main", botId: BotId | null, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, 
+/**
+ * The conversation it is of (spec 40); a computer older than
+ * `conversations` leaves it out, and then it is the main one.
+ */
+conversationId?: ConversationId, } | { "t": "sent", clientId: string, ok: boolean, reason?: string, } | { "t": "item", botId: BotId, item: PhoneItem, 
+/**
+ * The conversation it is of (spec 40); a computer older than
+ * `conversations` leaves it out, and then it is the main one.
+ */
+conversationId?: ConversationId, } | { "t": "live", botId: BotId, text: string, 
+/**
+ * The conversation it is of (spec 40); a computer older than
+ * `conversations` leaves it out, and then it is the main one.
+ */
+conversationId?: ConversationId, } | { "t": "state", botId: BotId, state: BotState, 
+/**
+ * The conversation it is of (spec 40); a computer older than
+ * `conversations` leaves it out, and then it is the main one.
+ */
+conversationId?: ConversationId, } | { "t": "line", bot: ChatLine, } | { "t": "read", botId: BotId, upto: number, } | { "t": "home", shortcuts: Array<PhoneShortcut>, today?: DayActivity, } | { "t": "ran", clientId: string, ok: boolean, reason?: string, } | { "t": "main.trackers", botId: BotId, trackers: Array<Tracker>, } | { "t": "main.tracker", tracker: Tracker, } | { "t": "main.updates", trackerId: TrackerId, updates: Array<TrackerUpdate>, } | { "t": "main.posts", botId: BotId, before?: PostId, posts: Array<Post>, more: boolean, } | { "t": "main.post", post: Post, } | { "t": "main.acted", clientId: string, ok: boolean, reason?: string, } | { "t": "tool.detail", req: number, ok: boolean, explanation?: string, input?: string, output?: string, 
 /**
  * The input or the output was cut to fit.
  */
-cut: boolean, } | { "t": "todos", botId: BotId, todos: Array<TodoItem>, } | { "t": "reaction", botId: BotId, itemId: ChatItemId, emoji: string | null, } | { "t": "chat.acted", clientId: string, ok: boolean, reason?: string, } | { "t": "file", req: number, ok: boolean, reason?: string, 
+cut: boolean, } | { "t": "todos", botId: BotId, todos: Array<TodoItem>, 
+/**
+ * The conversation it is of (spec 40); a computer older than
+ * `conversations` leaves it out, and then it is the main one.
+ */
+conversationId?: ConversationId, } | { "t": "reaction", botId: BotId, itemId: ChatItemId, emoji: string | null, } | { "t": "chat.acted", clientId: string, ok: boolean, reason?: string, 
+/**
+ * The conversation `conversation.new` made.
+ */
+conversationId?: ConversationId, } | { "t": "conversations", req: number, botId: BotId, conversations: Array<PhoneConversation>, canCreate: boolean, } | { "t": "conversation", conversation: PhoneConversation, } | { "t": "file", req: number, ok: boolean, reason?: string, 
 /**
  * A `data:` address, at most 320 px on its longer side.
  */
@@ -3053,12 +3100,32 @@ size: number, };
 /**
  * What the phone sends the computer, sealed (spec 28.3).
  */
-export type FromPhone = { "t": "hello", caps: Array<string>, pin: boolean, } | { "t": "sync" } | { "t": "approval.answer", approvalId: ApprovalId, allow: boolean, note?: string, } | { "t": "question.answer", questionId: QuestionId, answer: string, } | { "t": "question.dismiss", questionId: QuestionId, } | { "t": "assistants.meet", botId: BotId, name: string, language?: string, } | { "t": "chats" } | { "t": "history", req: number, botId: BotId, before?: ChatItemId, } | { "t": "send", clientId: string, botId: BotId, text: string, files?: Array<PhoneFile>, 
+export type FromPhone = { "t": "hello", caps: Array<string>, pin: boolean, } | { "t": "sync" } | { "t": "approval.answer", approvalId: ApprovalId, allow: boolean, note?: string, } | { "t": "question.answer", questionId: QuestionId, answer: string, } | { "t": "question.dismiss", questionId: QuestionId, } | { "t": "assistants.meet", botId: BotId, name: string, language?: string, } | { "t": "chats" } | { "t": "history", req: number, botId: BotId, before?: ChatItemId, 
+/**
+ * The conversation (spec 40); the main one when there is none.
+ * For a computer with `conversations`.
+ */
+conversationId?: ConversationId, } | { "t": "send", clientId: string, botId: BotId, text: string, files?: Array<PhoneFile>, 
 /**
  * A reply of the bot, or a message it got, that this answers
  * (9.3); for a computer with `reactions`.
  */
-replyTo?: ChatItemId, } | { "t": "watch", botId?: BotId, } | { "t": "home", since: number, } | { "t": "routine.run", clientId: string, routineId: RoutineId, } | { "t": "main.trackers", botId: BotId, } | { "t": "main.updates", trackerId: TrackerId, } | { "t": "main.tracker", clientId: string, trackerId: TrackerId, action: PhoneTrackerAct, } | { "t": "main.posts", botId: BotId, before?: PostId, } | { "t": "main.post", clientId: string, postId: PostId, action: PostAct, } | { "t": "main.read", botId: BotId, } | { "t": "tool.detail", req: number, itemId: ChatItemId, } | { "t": "stop", clientId: string, botId: BotId, } | { "t": "file.get", req: number, file: PhoneFileRef, thumb?: boolean, } | { "t": "react", clientId: string, botId: BotId, itemId: ChatItemId, emoji: string | null, };
+replyTo?: ChatItemId, 
+/**
+ * The conversation (spec 40); the main one when there is none.
+ * For a computer with `conversations`.
+ */
+conversationId?: ConversationId, } | { "t": "watch", botId?: BotId, 
+/**
+ * The conversation (spec 40); the main one when there is none.
+ * For a computer with `conversations`.
+ */
+conversationId?: ConversationId, } | { "t": "home", since: number, } | { "t": "routine.run", clientId: string, routineId: RoutineId, } | { "t": "main.trackers", botId: BotId, } | { "t": "main.updates", trackerId: TrackerId, } | { "t": "main.tracker", clientId: string, trackerId: TrackerId, action: PhoneTrackerAct, } | { "t": "main.posts", botId: BotId, before?: PostId, } | { "t": "main.post", clientId: string, postId: PostId, action: PostAct, } | { "t": "main.read", botId: BotId, } | { "t": "tool.detail", req: number, itemId: ChatItemId, } | { "t": "stop", clientId: string, botId: BotId, 
+/**
+ * The conversation (spec 40); the main one when there is none.
+ * For a computer with `conversations`.
+ */
+conversationId?: ConversationId, } | { "t": "conversations", req: number, botId: BotId, } | { "t": "conversation.new", clientId: string, botId: BotId, } | { "t": "conversation.rename", clientId: string, conversationId: ConversationId, title: string, } | { "t": "conversation.archive", clientId: string, conversationId: ConversationId, } | { "t": "file.get", req: number, file: PhoneFileRef, thumb?: boolean, } | { "t": "react", clientId: string, botId: BotId, itemId: ChatItemId, emoji: string | null, };
 
 /**
  * A device the owner paired.

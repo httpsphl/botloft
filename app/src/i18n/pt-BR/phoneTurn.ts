@@ -16,6 +16,8 @@ export const phoneTurn: Messages["phoneTurn"] = {
   copy: "Copiar o texto",
   copied: "Copiado.",
   copyFailed: "Não deu para copiar neste celular.",
+  archiveBack: "Para trazê-la de volta, abra Conversas arquivadas no computador.",
+  convoPick: (bot, title) => `Conversas com ${bot}, agora em ${title}`,
   stop: "Parar",
   stopLabel: (bot) => `Parar o que ${bot} está fazendo`,
   stopping: "Parando…",

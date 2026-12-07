@@ -11,6 +11,8 @@ import type {
   QuestionCard,
   ToPhone,
 } from "../lib/protocol.gen";
+import { noConvos } from "./convos";
+import { FakeConvos } from "./fakeConvos";
 import { type BlobUrls, FileTalk, fileKey, noFiles } from "./files";
 import { PAGE_CAPS } from "./hello";
 import { HomeTalk, noHome } from "./home";
@@ -35,6 +37,7 @@ export class FakePhone implements PhoneApi {
     ended: {},
     name: "Celular da Ana",
     ...noChats,
+    ...noConvos,
     ...noHome,
     ...noMain,
     ...noFiles,
@@ -43,6 +46,13 @@ export class FakePhone implements PhoneApi {
   /** What the screens asked of the computer, in order. */
   readonly asked: FromPhone[] = [];
   private readonly talk: Talk;
+  /** The made-up computer's conversations of each agent (spec 40). */
+  readonly convos = new FakeConvos(
+    () => this.state,
+    (change) => this.set(change),
+    (method, args) => this.calls.push({ method, args }),
+    () => this.sendable,
+  );
   /**
    * The files on the made-up computer, by `fileKey`: asked for, they come at
    * once. One that is not here waits for a test to answer it.
@@ -168,7 +178,10 @@ export class FakePhone implements PhoneApi {
   /** Plays a message the computer sends about conversations or the Home. */
   receive(message: ToPhone): void {
     const handled =
-      this.talk.handle(message) || this.main.handle(message) || this.files.handle(message);
+      this.talk.handle(message) ||
+      this.convos.handle(message) ||
+      this.main.handle(message) ||
+      this.files.handle(message);
     if (!handled) {
       this.home.handle(message);
     }
@@ -202,8 +215,17 @@ export class FakePhone implements PhoneApi {
     setTimeout(() => this.receive(answer()), 0);
   }
 
-  openChat = (botId: string) => this.talk.open(botId);
-  closeChat = () => this.talk.leave();
+  openChat = async (botId: string, conversationId?: string) => {
+    await this.talk.open(botId, conversationId);
+    this.convos.listFor(botId);
+  };
+  closeChat = () => {
+    this.set({ convos: null });
+    return this.talk.leave();
+  };
+  newConversation = (botId: string) => this.convos.create(botId);
+  renameConversation = (id: string, title: string) => this.convos.rename(id, title);
+  archiveConversation = (id: string) => this.convos.archive(id);
   olderItems = () => this.talk.older();
   write = (text: string, files?: Outgoing[], replyTo?: MessageReply) =>
     this.talk.write(text, files, replyTo);

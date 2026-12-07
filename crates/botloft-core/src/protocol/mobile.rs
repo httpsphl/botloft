@@ -5,10 +5,13 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::ids::{ApprovalId, BotId, ChatItemId, CrewId, PostId, QuestionId, TrackerId};
+use crate::ids::{
+    ApprovalId, BotId, ChatItemId, ConversationId, CrewId, PostId, QuestionId, TrackerId,
+};
 use crate::protocol::{
-    ApprovalCard, ApprovalStatus, BotState, ChatLine, DayActivity, PhoneCrew, PhoneFile, PhoneItem,
-    PhoneShortcut, Post, QuestionCard, QuestionStatus, TodoItem, Tracker, TrackerUpdate,
+    ApprovalCard, ApprovalStatus, BotState, ChatLine, DayActivity, PhoneConversation, PhoneCrew,
+    PhoneFile, PhoneItem, PhoneShortcut, Post, QuestionCard, QuestionStatus, TodoItem, Tracker,
+    TrackerUpdate,
 };
 
 /// What the computer sends the phone, sealed (spec 28.3).
@@ -67,6 +70,11 @@ pub enum ToPhone {
         items: Vec<PhoneItem>,
         more: bool,
         done: bool,
+        /// The conversation it is of (spec 40); a computer older than
+        /// `conversations` leaves it out, and then it is the main one.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        conversation_id: Option<ConversationId>,
     },
     /// What came of a `send`.
     #[serde(rename = "sent")]
@@ -79,13 +87,37 @@ pub enum ToPhone {
     },
     /// A new or changed item of the open conversation.
     #[serde(rename = "item")]
-    Item { bot_id: BotId, item: PhoneItem },
+    Item {
+        bot_id: BotId,
+        item: PhoneItem,
+        /// The conversation it is of (spec 40); a computer older than
+        /// `conversations` leaves it out, and then it is the main one.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        conversation_id: Option<ConversationId>,
+    },
     /// The whole reply the bot is writing now; empty when it is done.
     #[serde(rename = "live")]
-    Live { bot_id: BotId, text: String },
-    /// The open conversation's bot started or stopped working.
+    Live {
+        bot_id: BotId,
+        text: String,
+        /// The conversation it is of (spec 40); a computer older than
+        /// `conversations` leaves it out, and then it is the main one.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        conversation_id: Option<ConversationId>,
+    },
+    /// The open conversation started or stopped working.
     #[serde(rename = "state")]
-    State { bot_id: BotId, state: BotState },
+    State {
+        bot_id: BotId,
+        state: BotState,
+        /// The conversation it is of (spec 40); a computer older than
+        /// `conversations` leaves it out, and then it is the main one.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        conversation_id: Option<ConversationId>,
+    },
     /// The line of a bot in the list changed.
     #[serde(rename = "line")]
     Line { bot: ChatLine },
@@ -173,7 +205,15 @@ pub enum ToPhone {
     /// The agent's list of steps in the open conversation, whole (spec
     /// 45.2); empty when it has none. For a phone with `todos` (28.3).
     #[serde(rename = "todos")]
-    Todos { bot_id: BotId, todos: Vec<TodoItem> },
+    Todos {
+        bot_id: BotId,
+        todos: Vec<TodoItem>,
+        /// The conversation it is of (spec 40); a computer older than
+        /// `conversations` leaves it out, and then it is the main one.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        conversation_id: Option<ConversationId>,
+    },
     /// The owner's reaction on a reply in the open conversation changed,
     /// here or at the computer (8.9); `null` when it was taken off. For a
     /// phone with `reactions` (28.3).
@@ -184,7 +224,7 @@ pub enum ToPhone {
         emoji: Option<String>,
     },
     /// What came of something the owner did in a conversation: `stop`,
-    /// `react`.
+    /// `react` and the `conversation.*` messages.
     #[serde(rename = "chat.acted")]
     ChatActed {
         client_id: String,
@@ -192,7 +232,25 @@ pub enum ToPhone {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         reason: Option<String>,
+        /// The conversation `conversation.new` made.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        conversation_id: Option<ConversationId>,
     },
+    /// The answer to `conversations` (spec 40): the agent's open ones,
+    /// the main one first and then the last used, as many as fit.
+    /// `canCreate` when the agent may have one more (40.1).
+    #[serde(rename = "conversations")]
+    Conversations {
+        req: u32,
+        bot_id: BotId,
+        conversations: Vec<PhoneConversation>,
+        can_create: bool,
+    },
+    /// A conversation of the open chat's agent is new or changed; an
+    /// archived one has `archivedAt`. For a phone with `conversations`.
+    #[serde(rename = "conversation")]
+    Conversation { conversation: PhoneConversation },
     /// The answer to `file.get` (spec 28.14): the small picture, or the
     /// file itself, sealed on the server for this phone.
     #[serde(rename = "file")]

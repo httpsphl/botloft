@@ -1,19 +1,19 @@
 //! The work of a turn on the phone (spec 28.12): a tool call's input and
 //! output when the phone asks, the agent's list of steps as it changes
-//! (45.2), and Stop (9.2). Only a bot's main conversation reaches the phone
-//! (40.7).
+//! (45.2), and Stop (9.2), in the conversation the phone has open (40.7).
 
 use std::sync::Arc;
 
-use botloft_core::ids::{BotId, ChatItemId};
+use botloft_core::ids::{ChatItemId, ConversationId};
 use botloft_core::protocol::{
     BotConversationParams, BotTodosChanged, ChatBody, SEALED_MAX, ToPhone, TodoItem,
 };
 
 use super::bridge::blocking_result;
-use super::talk::Talk;
+use super::talk::{Talk, reason};
 use super::{Mobile, chats, hello, items};
-use crate::service::{ApiError, interrupt};
+use crate::seat::Seat;
+use crate::service::interrupt;
 use crate::state::Daemon;
 
 /// Room in a sealed message for the rest of a `tool.detail`.
@@ -67,8 +67,7 @@ fn detail(daemon: &Daemon, req: u32, id: &ChatItemId) -> ToPhone {
     let ChatBody::Tool(tool) = &item.body else {
         return refused;
     };
-    if !item.conversation_id.is_main_of(&item.bot_id) || chats::line(daemon, &item.bot_id).is_none()
-    {
+    if chats::line(daemon, &item.bot_id).is_none() {
         return refused;
     }
     // JSON can grow a text up to six times (control characters): halve
@@ -94,15 +93,6 @@ fn detail(daemon: &Daemon, req: u32, id: &ChatItemId) -> ToPhone {
             return answer;
         }
         room /= 2;
-    }
-}
-
-/// Why a stop did not happen, in the words the phone knows.
-fn reason(error: &ApiError) -> &'static str {
-    match error {
-        ApiError::Validation(_) => "invalid",
-        ApiError::NotFound(_) | ApiError::Conflict(_) => "not_found",
-        _ => "failed",
     }
 }
 
@@ -133,25 +123,19 @@ impl Mobile {
         }
     }
 
-    /// `stop`: the same as the app's Stop, on the main conversation.
+    /// `stop`: the same as the app's Stop, on the conversation it names.
     pub(super) async fn stop(
         &self,
         daemon: &Arc<Daemon>,
         phone: &str,
         client_id: String,
-        bot_id: BotId,
+        params: BotConversationParams,
     ) {
         let result = if self.may_answer(daemon, phone) {
             blocking_result(daemon, move |daemon| {
-                interrupt::interrupt(
-                    daemon,
-                    BotConversationParams {
-                        bot_id,
-                        conversation_id: None,
-                    },
-                )
-                .map(|_| ())
-                .map_err(|error| reason(&error))
+                interrupt::interrupt(daemon, params)
+                    .map(|_| ())
+                    .map_err(|error| reason(&error))
             })
             .await
             .unwrap_or(Err("failed"))
@@ -165,6 +149,7 @@ impl Mobile {
                 client_id,
                 ok: result.is_ok(),
                 reason: result.err().map(str::to_owned),
+                conversation_id: None,
             },
         );
     }
@@ -172,32 +157,77 @@ impl Mobile {
     /// The agent's list changed in its main conversation: the phones that
     /// have it open, and can show it, hear of it.
     pub(crate) fn todos_changed(&self, daemon: &Daemon, change: &BotTodosChanged) {
+        let main = ConversationId::main_of(&change.bot_id);
         let message = ToPhone::Todos {
             bot_id: change.bot_id.clone(),
             todos: fit_todos(&change.todos),
+            conversation_id: Some(main.clone()),
         };
-        for phone in self.watchers(daemon, &change.bot_id) {
+        for phone in self.watchers(daemon, &main) {
             if self.can(&phone, hello::TODOS) {
                 self.send_to(daemon, &phone, &message);
             }
         }
     }
 
-    /// A phone opened `bot`'s conversation: the list as it is, if it has one.
-    pub(super) fn todos_on_open(&self, daemon: &Daemon, phone: &str, bot: &BotId) {
+    /// The list of a conversation that is not a main one changed, maybe:
+    /// the phones that have it open, and can show it, hear of it when it
+    /// is not what they last heard.
+    pub(super) fn todos_in(&self, daemon: &Daemon, seat: &Seat, todos: &[TodoItem]) {
+        let phones: Vec<String> = self
+            .watchers(daemon, &seat.conversation)
+            .into_iter()
+            .filter(|phone| self.can(phone, hello::TODOS))
+            .collect();
+        if phones.is_empty() {
+            return;
+        }
+        let fit = fit_todos(todos);
+        {
+            let mut talk = Talk::lock(&self.talk);
+            let known = talk.todos_sent.get(&seat.conversation);
+            if known.map_or(fit.is_empty(), |known| *known == fit) {
+                return;
+            }
+            talk.todos_sent
+                .insert(seat.conversation.clone(), fit.clone());
+        }
+        let message = ToPhone::Todos {
+            bot_id: seat.bot.clone(),
+            todos: fit,
+            conversation_id: Some(seat.conversation.clone()),
+        };
+        for phone in phones {
+            self.send_to(daemon, &phone, &message);
+        }
+    }
+
+    /// A phone opened a conversation: the list as it is, if it has one.
+    pub(super) fn todos_on_open(&self, daemon: &Daemon, phone: &str, seat: &Seat) {
         if !self.can(phone, hello::TODOS) {
             return;
         }
-        let todos = daemon.todos.get(bot);
-        if todos.is_empty() || Talk::lock(&self.talk).watching.get(phone) != Some(bot) {
+        let todos = fit_todos(&daemon.todos.get_in(&seat.conversation));
+        {
+            let mut talk = Talk::lock(&self.talk);
+            if talk.watching.get(phone) != Some(seat) {
+                return;
+            }
+            if !seat.is_main() {
+                talk.todos_sent
+                    .insert(seat.conversation.clone(), todos.clone());
+            }
+        }
+        if todos.is_empty() {
             return;
         }
         self.send_to(
             daemon,
             phone,
             &ToPhone::Todos {
-                bot_id: bot.clone(),
-                todos: fit_todos(&todos),
+                bot_id: seat.bot.clone(),
+                todos,
+                conversation_id: Some(seat.conversation.clone()),
             },
         );
     }

@@ -65,6 +65,7 @@ async fn replied() -> (
     phone
         .send(&FromPhone::Watch {
             bot_id: Some(bot_id(&bot)),
+            conversation_id: None,
         })
         .await;
     let ask = json!({ "botId": bot["id"], "body": "Plan the launch" });
@@ -143,6 +144,7 @@ async fn a_message_from_the_phone_can_answer_a_reply() {
         text: "Yes, that one".into(),
         files: None,
         reply_to: Some(to),
+        conversation_id: None,
     };
 
     phone.send(&answer("s1", reply.clone())).await;

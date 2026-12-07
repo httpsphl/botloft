@@ -78,7 +78,7 @@ describe("the work of a turn, asked from the phone", () => {
         sent.push(message);
         return true;
       },
-      () => open,
+      () => (open ? { botId: open, conversationId: `cnv_${open.slice(4)}` } : undefined),
     );
     expect(await turns.react("itm_1", "👍")).toEqual({ ok: false, reason: "not_found" });
     expect(sent).toEqual([]);

@@ -9,7 +9,14 @@ use serde_json::Value;
 use super::mobile::Phone;
 
 /// Everything a page of today can use.
-pub const CAPS: &[&str] = &["files", "tools", "todos", "stop", "reactions"];
+pub const CAPS: &[&str] = &[
+    "files",
+    "tools",
+    "todos",
+    "stop",
+    "reactions",
+    "conversations",
+];
 
 pub fn bot_id(bot: &Value) -> BotId {
     bot["id"].as_str().expect("id").parse().expect("bot id")
@@ -38,6 +45,7 @@ pub async fn page(phone: &mut Phone, bot: &Value, req: u32) -> Vec<PhoneItem> {
             req,
             bot_id: bot_id(bot),
             before: None,
+            conversation_id: None,
         })
         .await;
     let mut items = Vec::new();
@@ -83,6 +91,7 @@ pub async fn acted(phone: &mut Phone, client_id: &str) -> (bool, Option<String>)
             client_id: answered,
             ok,
             reason,
+            ..
         } = phone.next().await
             && answered == client_id
         {

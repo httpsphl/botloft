@@ -18,6 +18,9 @@ export const PAGE_CAPS: readonly string[] = [
   "stop",
   // Reactions and replies: `react`, `reaction` and `send.replyTo` (8.9, 9.3).
   "reactions",
+  // An agent's conversations (40): `conversations`, `conversation` and
+  // `conversation.*`, and `conversationId` on what names one.
+  "conversations",
 ];
 
 /** What the computer said it is: `old` when it said nothing, `null` until it answers. */

@@ -554,10 +554,13 @@ describe("the conversations through the sealed channel", () => {
 
     await client.openChat("bot_a");
     const heard = (await computer.heard()).map((h) => h.message);
+    // The main conversation goes unnamed, and its agent's list is asked for.
     expect(heard.slice(4)).toMatchObject([
       { t: "watch", botId: "bot_a" },
       { t: "history", botId: "bot_a" },
+      { t: "conversations", botId: "bot_a" },
     ]);
+    expect(heard[4]).not.toHaveProperty("conversationId");
     const req = (heard[5] as Extract<FromPhone, { t: "history" }>).req;
     await computer.say({
       t: "history",
@@ -623,6 +626,7 @@ describe("the conversations through the sealed channel", () => {
         "chats",
         "watch",
         "history",
+        "conversations",
         "home",
       ]),
     );

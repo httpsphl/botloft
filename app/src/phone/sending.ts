@@ -3,6 +3,7 @@
 // computer to take it.
 
 import type { FromPhone, MessageReply, PhoneFile, PhoneItem } from "../lib/protocol.gen";
+import { mainOf } from "./convos";
 import { FILES_MAX, type Outgoing, UploadError } from "./outgoing";
 import type { Convo } from "./talk";
 
@@ -92,6 +93,9 @@ export class Sending {
       text: body,
       ...(left.length > 0 ? { files: left } : {}),
       ...(replyTo ? { replyTo: replyTo.itemId } : {}),
+      ...(convo.conversationId === mainOf(convo.botId)
+        ? {}
+        : { conversationId: convo.conversationId }),
     };
     const sent = await this.send(message).catch(() => false);
     if (!sent) {

@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useT } from "../i18n";
 import { ChatItem, PendingItem } from "./ChatItems";
 import { Composer, type Draft, type ReplyTarget } from "./Composer";
+import { ConvoTitle, choiceOf } from "./ConvoSheet";
 import { can } from "./hello";
 import { type Held, MessageActions } from "./MessageActions";
 import { BotDot, PhoneButton, PhoneMarkdown } from "./parts";
@@ -82,6 +83,7 @@ export function ChatView({
     return null;
   }
   const name = line?.name ?? "";
+  const convos = choiceOf(state);
   // A quote holds only for what is in the open conversation.
   const quoting =
     replyTo && convo.items.some((item) => item.id === replyTo.itemId) ? replyTo : null;
@@ -95,10 +97,14 @@ export function ChatView({
           {line && (
             <BotDot botId={line.botId} name={line.name} color={line.color} state={line.state} />
           )}
-          <div className="flex min-w-0 flex-1 flex-col">
-            <h1 className="truncate font-semibold text-lg">{name}</h1>
-            {line && <span className="truncate text-muted text-xs">{c.inCrew(line.crew)}</span>}
-          </div>
+          {convos ? (
+            <ConvoTitle api={api} state={state} name={name} convos={convos} />
+          ) : (
+            <div className="flex min-w-0 flex-1 flex-col">
+              <h1 className="truncate font-semibold text-lg">{name}</h1>
+              {line && <span className="truncate text-muted text-xs">{c.inCrew(line.crew)}</span>}
+            </div>
+          )}
           {convo.working && can(state, "stop") && (
             <StopButton api={api} botId={convo.botId} name={name} />
           )}

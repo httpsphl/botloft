@@ -80,13 +80,30 @@ fn the_conversation_messages_have_the_shape_the_phone_reads() {
     ));
     let watch: FromPhone =
         serde_json::from_value(serde_json::json!({ "t": "watch" })).expect("nothing open");
-    assert!(matches!(watch, FromPhone::Watch { bot_id: None }));
+    assert!(matches!(
+        watch,
+        FromPhone::Watch {
+            bot_id: None,
+            conversation_id: None
+        }
+    ));
+    // A page that knows conversations names the one it opens (spec 40).
+    let other = crate::ids::ConversationId::generate();
+    let watch: FromPhone = serde_json::from_value(serde_json::json!({
+        "t": "watch", "botId": bot, "conversationId": other
+    }))
+    .expect("one open");
+    assert!(matches!(
+        watch,
+        FromPhone::Watch { conversation_id: Some(asked), .. } if asked == other
+    ));
     let send = serde_json::to_value(FromPhone::Send {
         client_id: "c1".into(),
         bot_id: bot.clone(),
         text: "oi".into(),
         files: None,
         reply_to: None,
+        conversation_id: None,
     })
     .expect("json");
     assert_eq!(
@@ -111,7 +128,13 @@ fn the_conversation_messages_have_the_shape_the_phone_reads() {
         summary: "git status".into(),
         status: ApprovalStatus::Allowed,
     };
-    let shown = serde_json::to_value(ToPhone::Item { bot_id: bot, item }).expect("json");
+    let shown = serde_json::to_value(ToPhone::Item {
+        bot_id: bot,
+        item,
+        conversation_id: None,
+    })
+    .expect("json");
+    assert!(shown.get("conversationId").is_none());
     assert_eq!(shown["t"], "item");
     assert_eq!(shown["item"]["kind"], "approval");
     assert_eq!(shown["item"]["status"], "allowed");
@@ -256,6 +279,7 @@ fn the_turn_messages_have_the_shape_the_phone_reads() {
         client_id: "c1".into(),
         ok: false,
         reason: Some("invalid".into()),
+        conversation_id: None,
     })
     .expect("json");
     assert_eq!(

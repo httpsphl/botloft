@@ -131,3 +131,23 @@ pub async fn until_reply(
     }
     panic!("no reply {text}");
 }
+
+/// The process of `bot` that was handed `body`, and that line.
+pub async fn took(t: &TestDaemon, bot: &BotId, body: &str) -> (FakeProcess, Value) {
+    for _ in 0..500 {
+        for process in t.runtime.processes() {
+            if process.env("BOTLOFT_BOT_ID").as_deref() != Some(bot.as_str()) {
+                continue;
+            }
+            if let Some(line) = process
+                .input_lines()
+                .into_iter()
+                .find(|line| line.to_string().contains(body))
+            {
+                return (process, line);
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    panic!("no process got {body}");
+}

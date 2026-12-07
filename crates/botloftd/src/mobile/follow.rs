@@ -1,10 +1,10 @@
 //! What happens in the chats, as the phones that are on hear of it (spec
 //! 28.12): the item that is new, the reply being written and the state of
-//! the open conversation, paced, and the list's line of a bot. Only a
-//! bot's main conversation reaches the open chat (spec 40.7); the others
-//! move its line in the list.
+//! the open conversation, paced, and the list's line of a bot. What
+//! happens in a conversation reaches the phones that have it open (spec
+//! 40.7), and any of them moves the bot's line in the list.
 
-use botloft_core::ids::BotId;
+use botloft_core::ids::{BotId, ConversationId};
 use botloft_core::protocol::{ApprovalStatus, BotState, ChatBody, ChatDelta, PhoneItem, ToPhone};
 
 use super::Mobile;
@@ -54,12 +54,32 @@ impl Mobile {
         }
     }
 
-    pub(super) fn watchers(&self, daemon: &Daemon, bot: &BotId) -> Vec<String> {
+    /// The phones that are on with `conversation` open.
+    pub(super) fn watchers(&self, daemon: &Daemon, conversation: &ConversationId) -> Vec<String> {
         let online = self.online_phones(daemon);
         let talk = Talk::lock(&self.talk);
         online
             .into_iter()
-            .filter(|phone| talk.watching.get(&phone.id) == Some(bot))
+            .filter(|phone| {
+                talk.watching
+                    .get(&phone.id)
+                    .is_some_and(|seat| seat.conversation == *conversation)
+            })
+            .map(|phone| phone.id)
+            .collect()
+    }
+
+    /// The phones that are on with any conversation of `bot` open.
+    pub(super) fn bot_watchers(&self, daemon: &Daemon, bot: &BotId) -> Vec<String> {
+        let online = self.online_phones(daemon);
+        let talk = Talk::lock(&self.talk);
+        online
+            .into_iter()
+            .filter(|phone| {
+                talk.watching
+                    .get(&phone.id)
+                    .is_some_and(|seat| seat.bot == *bot)
+            })
             .map(|phone| phone.id)
             .collect()
     }
@@ -73,9 +93,7 @@ impl Mobile {
         let Some(shown) = items::item(daemon, item) else {
             return;
         };
-        if item.conversation_id.is_main_of(&item.bot_id) {
-            self.show_item(daemon, item, &shown);
-        }
+        self.show_item(daemon, item, &shown);
         // Only what the owner wants to hear about moves the list.
         let worth = match &shown {
             PhoneItem::Reply { .. } | PhoneItem::Question { .. } | PhoneItem::Notice { .. } => true,
@@ -103,31 +121,35 @@ impl Mobile {
         }
     }
 
-    /// An item of a bot's main conversation goes to the phones that have it
-    /// open.
+    /// An item of a conversation goes to the phones that have it open.
     fn show_item(
         &self,
         daemon: &Daemon,
         item: &botloft_core::protocol::ChatItem,
         shown: &PhoneItem,
     ) {
+        let tag = Some(item.conversation_id.clone());
         if matches!(item.body, ChatBody::Reply(_)) {
             // The reply is whole now: what was being written is done.
-            let had = Talk::lock(&self.talk).live.remove(&item.bot_id).is_some();
+            let had = Talk::lock(&self.talk)
+                .live
+                .remove(&item.conversation_id)
+                .is_some();
             if had {
-                for phone in self.watchers(daemon, &item.bot_id) {
+                for phone in self.watchers(daemon, &item.conversation_id) {
                     self.send_to(
                         daemon,
                         &phone,
                         &ToPhone::Live {
                             bot_id: item.bot_id.clone(),
                             text: String::new(),
+                            conversation_id: tag.clone(),
                         },
                     );
                 }
             }
         }
-        let watchers = self.watchers(daemon, &item.bot_id);
+        let watchers = self.watchers(daemon, &item.conversation_id);
         let mut shown = shown.clone();
         if !watchers.is_empty() {
             // A reply that changed keeps the owner's reaction on it.
@@ -141,20 +163,18 @@ impl Mobile {
                     &ToPhone::Item {
                         bot_id: item.bot_id.clone(),
                         item: shown,
+                        conversation_id: tag.clone(),
                     },
                 );
             }
         }
     }
 
-    /// More of the reply a bot is writing in its main conversation.
+    /// More of the reply a bot is writing in a conversation.
     pub(crate) fn chat_delta(&self, daemon: &Daemon, delta: &ChatDelta) {
-        if !delta.conversation_id.is_main_of(&delta.bot_id) {
-            return;
-        }
         let text = {
             let mut talk = Talk::lock(&self.talk);
-            let live = talk.live.entry(delta.bot_id.clone()).or_default();
+            let live = talk.live.entry(delta.conversation_id.clone()).or_default();
             live.push_str(&delta.text);
             if live.len() > LIVE_KEEP {
                 let mut start = live.len() - LIVE_KEEP;
@@ -166,7 +186,7 @@ impl Mobile {
             items::tail(live)
         };
         let now = daemon.clock.now_ms();
-        for phone in self.watchers(daemon, &delta.bot_id) {
+        for phone in self.watchers(daemon, &delta.conversation_id) {
             let due = {
                 let mut talk = Talk::lock(&self.talk);
                 let last = talk.live_sent.get(&phone).copied().unwrap_or(i64::MIN / 2);
@@ -183,42 +203,44 @@ impl Mobile {
                     &ToPhone::Live {
                         bot_id: delta.bot_id.clone(),
                         text: text.clone(),
+                        conversation_id: Some(delta.conversation_id.clone()),
                     },
                 );
             }
         }
     }
 
-    /// A conversation of a bot started or stopped working: the phone hears
-    /// of its main one, not of the bot's summary (spec 40.4), which is busy
-    /// while any of its conversations is.
+    /// A conversation of a bot started or stopped working: the phones that
+    /// have it open hear of it, not of the bot's summary (spec 40.4), which
+    /// is busy while any of its conversations is.
     pub(crate) fn seat_state(&self, daemon: &Daemon, change: &SeatState) {
         let bot = &change.seat.bot;
-        if !change.seat.conversation.is_main_of(bot) {
-            return;
-        }
+        let conversation = &change.seat.conversation;
+        let tag = Some(conversation.clone());
         let state = change.state;
         if !matches!(state, BotState::Busy | BotState::NeedsApproval)
-            && Talk::lock(&self.talk).live.remove(bot).is_some()
+            && Talk::lock(&self.talk).live.remove(conversation).is_some()
         {
-            for phone in self.watchers(daemon, bot) {
+            for phone in self.watchers(daemon, conversation) {
                 self.send_to(
                     daemon,
                     &phone,
                     &ToPhone::Live {
                         bot_id: bot.clone(),
                         text: String::new(),
+                        conversation_id: tag.clone(),
                     },
                 );
             }
         }
-        for phone in self.watchers(daemon, bot) {
+        for phone in self.watchers(daemon, conversation) {
             self.send_to(
                 daemon,
                 &phone,
                 &ToPhone::State {
                     bot_id: bot.clone(),
                     state,
+                    conversation_id: tag.clone(),
                 },
             );
         }

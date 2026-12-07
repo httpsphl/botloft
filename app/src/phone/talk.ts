@@ -7,60 +7,19 @@ import type {
   ChatLine,
   FromPhone,
   MessageReply,
-  PhoneCrew,
   PhoneItem,
-  TodoItem,
   ToPhone,
 } from "../lib/protocol.gen";
+import type { Convo } from "./chatState";
+import { mainOf } from "./convos";
 import type { Outgoing } from "./outgoing";
 import type { PhoneState } from "./phoneApi";
 import { withReaction } from "./reactions";
 import { Seen, type SeenStore } from "./seen";
-import { type Pending, Sending, type Upload } from "./sending";
+import { Sending, type Upload } from "./sending";
 
-/** The open conversation. */
-export interface Convo {
-  botId: string;
-  /** Oldest first. */
-  items: PhoneItem[];
-  /** There are older items than these. */
-  more: boolean;
-  loaded: boolean;
-  /** Older items are on their way. */
-  older: boolean;
-  /** The reply the bot is writing now, whole. */
-  live: string;
-  working: boolean;
-  pending: Pending[];
-  /** The agent's list of steps as it works (spec 45.2); empty when none. */
-  todos: TodoItem[];
-}
-
-/** The part of the phone's state that is about conversations. */
-export interface ChatPart {
-  /** The list, the newest activity first. */
-  chats: ChatLine[];
-  chatsLoaded: boolean;
-  convo: Convo | null;
-  /** The last reply the owner has seen, by bot. */
-  seen: Record<string, number>;
-  /** Each crew's mark, by crew id (spec 43.6). */
-  marks: Record<string, PhoneCrew>;
-  /** The crews in the owner's order, as on the computer (spec 15.1). */
-  crewOrder: string[];
-  /** The owner's main assistant (spec 49.1), first in the list. */
-  mainBotId: string | null;
-}
-
-export const noChats: ChatPart = {
-  chats: [],
-  chatsLoaded: false,
-  convo: null,
-  seen: {},
-  marks: {},
-  crewOrder: [],
-  mainBotId: null,
-};
+// The state's shapes live apart, and still come from here.
+export { type ChatPart, type Convo, noChats } from "./chatState";
 
 const working = (state: BotState) => state === "busy" || state === "needs_approval";
 
@@ -69,8 +28,7 @@ const byActivity = (lines: ChatLine[]) =>
 
 export class Talk {
   private req = 0;
-  private current: { req: number; botId: string; older: boolean; buffer: PhoneItem[] } | null =
-    null;
+  private current: { req: number; older: boolean; buffer: PhoneItem[] } | null = null;
   private list: ChatLine[] = [];
   private readonly seen: Seen;
   private readonly sending: Sending;
@@ -109,33 +67,44 @@ export class Talk {
     await this.send({ t: "chats" });
     const convo = this.convo();
     if (convo) {
-      await this.watch(convo.botId);
+      await this.watch(convo);
     }
   }
 
-  private async watch(botId: string): Promise<void> {
-    await this.send({ t: "watch", botId });
-    this.req += 1;
-    this.current = { req: this.req, botId, older: false, buffer: [] };
-    await this.send({ t: "history", req: this.req, botId });
+  /** Whether a message about `botId`'s `conversationId` is about the open chat. */
+  private here(botId: string, conversationId?: string): Convo | null {
+    const convo = this.convo();
+    const which = conversationId ?? mainOf(botId);
+    return convo?.botId === botId && convo.conversationId === which ? convo : null;
   }
 
-  open = async (botId: string): Promise<void> => {
-    this.set({
-      convo: {
-        botId,
-        items: [],
-        more: false,
-        loaded: false,
-        older: false,
-        live: "",
-        working: this.list.find((line) => line.botId === botId)?.state === "busy",
-        pending: [],
-        todos: [],
-      },
-    });
+  private async watch({ botId, conversationId }: Convo): Promise<void> {
+    // The main one goes unnamed, as to a computer older than conversations.
+    const which = conversationId === mainOf(botId) ? {} : { conversationId };
+    await this.send({ t: "watch", botId, ...which });
+    this.req += 1;
+    this.current = { req: this.req, older: false, buffer: [] };
+    await this.send({ t: "history", req: this.req, botId, ...which });
+  }
+
+  open = async (botId: string, conversationId = mainOf(botId)): Promise<void> => {
+    const listed = this.get().convos?.list.find((one) => one.id === conversationId);
+    const state = listed?.state ?? this.list.find((line) => line.botId === botId)?.state;
+    const convo: Convo = {
+      botId,
+      conversationId,
+      items: [],
+      more: false,
+      loaded: false,
+      older: false,
+      live: "",
+      working: state === "busy",
+      pending: [],
+      todos: [],
+    };
+    this.set({ convo });
     this.markSeen(botId);
-    await this.watch(botId);
+    await this.watch(convo);
   };
 
   leave = async (): Promise<void> => {
@@ -155,13 +124,16 @@ export class Talk {
       return;
     }
     this.req += 1;
-    this.current = { req: this.req, botId: convo.botId, older: true, buffer: [] };
+    this.current = { req: this.req, older: true, buffer: [] };
     this.change({ older: true });
+    const { botId, conversationId } = convo;
+    const which = conversationId === mainOf(botId) ? {} : { conversationId };
     const sent = await this.send({
       t: "history",
       req: this.req,
-      botId: convo.botId,
+      botId,
       before: oldest.id,
+      ...which,
     });
     if (!sent) {
       this.change({ older: false });
@@ -211,24 +183,25 @@ export class Talk {
         this.onHistory(message);
         return true;
       case "item":
-        this.onItem(message.botId, message.item);
+        this.onItem(this.here(message.botId, message.conversationId), message.item);
         return true;
       case "live":
-        if (this.convo()?.botId === message.botId) {
+        if (this.here(message.botId, message.conversationId)) {
           this.change({ live: message.text });
         }
         return true;
       case "state":
-        if (this.convo()?.botId === message.botId) {
+        if (this.here(message.botId, message.conversationId)) {
           this.change({ working: working(message.state) });
         }
         return true;
       case "todos":
-        if (this.convo()?.botId === message.botId) {
+        if (this.here(message.botId, message.conversationId)) {
           this.change({ todos: message.todos });
         }
         return true;
       case "reaction": {
+        // By the item's id, which is in one conversation only.
         const convo = this.convo();
         if (convo?.botId === message.botId) {
           this.change({ items: withReaction(convo.items, message.itemId, message.emoji) });
@@ -254,8 +227,8 @@ export class Talk {
 
   private onHistory(message: Extract<ToPhone, { t: "history" }>): void {
     const current = this.current;
-    const convo = this.convo();
-    if (!current || !convo || current.req !== message.req || current.botId !== message.botId) {
+    const convo = this.here(message.botId, message.conversationId);
+    if (!current || !convo || current.req !== message.req) {
       return;
     }
     current.buffer.push(...message.items);
@@ -276,9 +249,8 @@ export class Talk {
     this.change({ items, more: message.more, loaded: true, older: false });
   }
 
-  private onItem(botId: string, item: PhoneItem): void {
-    const convo = this.convo();
-    if (!convo || convo.botId !== botId) {
+  private onItem(convo: Convo | null, item: PhoneItem): void {
+    if (!convo) {
       return;
     }
     const at = convo.items.findIndex((other) => other.id === item.id);

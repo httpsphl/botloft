@@ -4,7 +4,7 @@
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use botloft_core::ids::{BotId, ChatItemId};
+use botloft_core::ids::{BotId, ChatItemId, ConversationId};
 use botloft_core::protocol::{
     BotShape, ChatLine, Crew, MAKER_CREW, PhoneCrew, PhoneItem, RunFailure, SEALED_MAX, ToPhone,
     Wear,
@@ -12,6 +12,7 @@ use botloft_core::protocol::{
 use serde::Serialize;
 
 use super::items::item;
+use crate::seat::Seat;
 use crate::service::{bots, lead};
 use crate::state::Daemon;
 
@@ -118,18 +119,18 @@ pub fn main_assistant(daemon: &Daemon) -> ToPhone {
     }
 }
 
-/// A page of the main conversation's chat, oldest first, and whether
-/// there are older ones: the phone shows only that one (spec 40.7).
+/// A page of a conversation's chat, oldest first, and whether there are
+/// older ones (spec 40.7).
 pub fn page(
     daemon: &Daemon,
-    bot: &BotId,
+    seat: &Seat,
     before: Option<&ChatItemId>,
 ) -> Option<(Vec<PhoneItem>, bool)> {
+    let bot = &seat.bot;
     bots::active(&daemon.store(), bot).ok()?;
-    let main = botloft_core::ids::ConversationId::main_of(bot);
     let mut found = daemon
         .store()
-        .chat_history_in(&main, before, PAGE + 1)
+        .chat_history_in(&seat.conversation, before, PAGE + 1)
         .unwrap_or_default();
     let more = found.len() > PAGE as usize;
     found.truncate(PAGE as usize);
@@ -174,7 +175,13 @@ pub fn chats_parts(lines: Vec<ChatLine>) -> Vec<ToPhone> {
 }
 
 /// A page of history as the messages that carry it.
-pub fn history_parts(req: u32, bot: &BotId, items: Vec<PhoneItem>, more: bool) -> Vec<ToPhone> {
+pub fn history_parts(
+    req: u32,
+    bot: &BotId,
+    conversation: Option<ConversationId>,
+    items: Vec<PhoneItem>,
+    more: bool,
+) -> Vec<ToPhone> {
     let all = groups(items);
     let last = all.len() - 1;
     all.into_iter()
@@ -185,6 +192,7 @@ pub fn history_parts(req: u32, bot: &BotId, items: Vec<PhoneItem>, more: bool) -
             items,
             more,
             done: index == last,
+            conversation_id: conversation.clone(),
         })
         .collect()
 }
@@ -208,7 +216,7 @@ mod tests {
             })
             .collect();
         let bot = BotId::generate();
-        let parts = history_parts(7, &bot, items, true);
+        let parts = history_parts(7, &bot, None, items, true);
         assert!(parts.len() > 1);
         let mut count = 0;
         for (index, part) in parts.iter().enumerate() {
@@ -222,7 +230,7 @@ mod tests {
         }
         assert_eq!(count, 20);
         // An empty page is still one message, and it is the last.
-        let none = history_parts(1, &bot, Vec::new(), false);
+        let none = history_parts(1, &bot, None, Vec::new(), false);
         assert!(matches!(
             none.as_slice(),
             [ToPhone::History { done: true, .. }]

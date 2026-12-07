@@ -19,6 +19,10 @@ export const phoneTurn = {
   copy: "Copy the text",
   copied: "Copied.",
   copyFailed: "Could not copy on this phone.",
+  /** After archiving a conversation from the phone (spec 40). */
+  archiveBack: "To bring it back, open Archived conversations on your computer.",
+  /** The button under the agent's name that lists its conversations. */
+  convoPick: (bot: string, title: string) => `Conversations with ${bot}, now in ${title}`,
   stop: "Stop",
   stopLabel: (bot: string) => `Stop what ${bot} is doing`,
   stopping: "Stopping…",
