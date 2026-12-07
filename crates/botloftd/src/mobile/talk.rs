@@ -291,6 +291,9 @@ impl Mobile {
                 if let Some(order) = blocking_result(daemon, chats::order).await {
                     self.send_to(daemon, phone, &order);
                 }
+                if let Some(main) = blocking_result(daemon, chats::main_assistant).await {
+                    self.send_to(daemon, phone, &main);
+                }
             }
             FromPhone::History {
                 req,

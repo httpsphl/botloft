@@ -6,21 +6,14 @@
 use botloft_core::protocol::{Build, BuildIdParams, CrewIdParams};
 use tracing::info;
 
-use super::{ApiError, ApiResult, crews, maker};
+use super::{ApiError, ApiResult, crews};
 use crate::state::Daemon;
 
 const LIST_LIMIT: u32 = 50;
 
-/// The Maker's builds, newest first.
+/// What the Maker and the main assistant built (spec 49.8), newest first.
 pub fn list(daemon: &Daemon) -> ApiResult<Vec<Build>> {
-    let store = daemon.store();
-    let Some(crew) = store.crews(true)?.into_iter().find(maker::is_maker_crew) else {
-        return Ok(Vec::new());
-    };
-    let Some(bot) = store.bots(Some(&crew.id), true)?.into_iter().next() else {
-        return Ok(Vec::new());
-    };
-    Ok(store.builds(&bot.id, LIST_LIMIT)?)
+    Ok(daemon.store().builds(LIST_LIMIT)?)
 }
 
 pub fn undo(daemon: &Daemon, params: BuildIdParams) -> ApiResult<Build> {

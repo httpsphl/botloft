@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 use self::plan::Plan;
 use super::calls::{explain, parse, tool_result};
 use crate::approvals::{self, Answer};
-use crate::service::{ApiError, ApiResult, maker};
+use crate::service::{ApiError, ApiResult, main_assistant, maker};
 use crate::state::Daemon;
 
 pub const BUILD: &str = "build";
@@ -41,8 +41,14 @@ async fn run(
     generation: u64,
     arguments: Value,
 ) -> Result<Value, String> {
-    if !maker::is_maker(&daemon.store(), bot).map_err(explain)? {
-        return Err("only the Maker builds crews; the owner asks the Maker for one".to_owned());
+    if !maker::is_maker(&daemon.store(), bot).map_err(explain)?
+        && !main_assistant::is_main(&daemon.store(), bot).map_err(explain)?
+    {
+        return Err(
+            "only the Maker and the owner's main assistant build crews; the owner asks one \
+             of them"
+                .to_owned(),
+        );
     }
     let mut plan: Plan = parse(arguments)?;
     plan::resolve(daemon, &mut plan)?;

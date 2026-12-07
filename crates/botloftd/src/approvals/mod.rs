@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use botloft_core::chat::{
     BROWSER_SITE_TOOL, BUILD_TOOL, CHANGE_ROUTINE_TOOL, CREW_ACCESS_TOOL, DESKTOP_TOOL,
-    ROUTINE_TOOL, SHOW_PLAN_TOOL, SUGGEST_TOOL, clip, tool_input_max, tool_summary,
+    ROUTINE_TOOL, SHOW_PLAN_TOOL, SUGGEST_TOOL, TRACK_TOOL, clip, tool_input_max, tool_summary,
 };
 use botloft_core::command::tool_explanation;
 use botloft_core::ids::{ApprovalId, BotId, ChatItemId};
@@ -255,6 +255,9 @@ pub fn answer(daemon: &Daemon, params: ApprovalsAnswerParams) -> ApiResult<Appro
         ),
         Some(input) if params.allow && existing.approval.tool_name == CHANGE_ROUTINE_TOOL => Some(
             crate::tools::check_changed_routine_change(daemon, &existing.approval.input, &input)?,
+        ),
+        Some(input) if params.allow && existing.approval.tool_name == TRACK_TOOL => Some(
+            crate::tools::check_changed_tracker(daemon, &existing.approval.input, &input)?,
         ),
         Some(input) if params.allow && existing.approval.tool_name == CREW_ACCESS_TOOL => Some(
             crate::tools::check_crew_access_answer(&existing.approval.input, &input)?,

@@ -19,6 +19,7 @@ pub mod site;
 pub mod skills;
 pub mod stream;
 pub mod supervised;
+pub mod trackers;
 
 use std::collections::VecDeque;
 use std::net::SocketAddr;

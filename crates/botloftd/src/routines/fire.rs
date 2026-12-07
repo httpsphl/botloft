@@ -239,11 +239,14 @@ pub(super) fn save(daemon: &Daemon, routine: &Routine) {
 
 /// Tells the app how the routine stands now, with its latest run.
 pub(super) fn announce_routine(daemon: &Daemon, id: &RoutineId) {
-    match daemon.store().routine(id) {
+    let store = daemon.store();
+    match store.routine(id) {
         Ok(Some(routine)) => daemon.emit(Event::RoutineChanged(routine)),
         Ok(None) => {}
         Err(err) => warn!(routine = %id, "could not read a routine: {err}"),
     }
+    // What it checks shows when it was checked (spec 49.4).
+    crate::service::tracker_view::routine_changed(daemon, &store, id);
 }
 
 /// Open runs whose message died (spec 20.3) fail.

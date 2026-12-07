@@ -31,6 +31,61 @@ export const assistants: Messages["assistants"] = {
     roles: "Empieza por un rol de la Agencia",
     rolesBody: "Cada uno se vuelve un asistente tuyo, con su propio chat y carpeta.",
   },
+  main: {
+    badge: "Principal",
+    hint: "Tu asistente principal: queda arriba en la lista y en Inicio",
+    make: "Hacerlo mi asistente principal",
+    unmake: "Dejar de ser el principal",
+    failed: "No se pudo cambiar el asistente principal",
+    home: "Tu asistente principal",
+    open: (name) => `Abrir la conversación con ${name}`,
+    idle: "Ningún mensaje aún. Dile qué necesitas.",
+    invite: {
+      title: "Elige tu asistente principal",
+      body: "Aquel con quien más hablas. Queda arriba en la lista y aquí en Inicio, a un clic.",
+      pick: (name) => `Hacer de ${name} mi asistente principal`,
+      create: "Crear mi asistente",
+      later: "Ahora no",
+    },
+  },
+  welcome: {
+    hello: (owner) => (owner ? `¡Hola, ${owner}!` : "¡Hola!"),
+    intro: "Soy tu asistente principal aquí en Botloft.",
+    ask: "¿Cómo quieres llamarme?",
+    other: "Otro nombre",
+    confirm: "Usar este nombre",
+    failed: "No se pudo guardar el nombre",
+    about: [
+      "Trabajo donde corre tu Botloft: navego por páginas, cuido los archivos de mi carpeta y sigo rutinas a las horas que marques.",
+      "Cuando algo necesita tu permiso, te lo pido antes de hacerlo.",
+    ],
+    tools: "Para que use tu correo, tu agenda y otros servicios, actívalos en Herramientas.",
+    openTools: "Abrir Herramientas",
+    named: "Elegiste el nombre.",
+    names: ["Lía", "Teo", "Nico", "Sol", "Mar", "Lolo"],
+    role: "Me ayuda en el día a día",
+    instructions:
+      "Eres mi asistente personal. Responde de forma corta y directa. Antes de empezar algo grande, confirma conmigo lo que quiero.",
+  },
+  topics: {
+    title: "Nueva conversación",
+    intro: (name) =>
+      `Una conversación por tema hace que cada una sea fácil de seguir. Todas son con ${name}.`,
+    blank: "Conversación en blanco",
+    blankHint: "Empieza con cualquier cosa.",
+    list: {
+      build: {
+        title: "Armar equipos",
+        hint: "Cuéntale cómo es tu trabajo y arma equipos, agentes y rutinas.",
+      },
+      agenda: { title: "Agenda", hint: "Citas, plazos y recordatorios." },
+      money: {
+        title: "Cuentas y compras",
+        hint: "Cuentas por pagar, precios para comparar, compras por decidir.",
+      },
+      research: { title: "Investigaciones", hint: "Temas para investigar, con las fuentes." },
+    },
+  },
   joined: (name) => `${name} ya es tu asistente`,
   archived: (when) => `Asistente · archivado ${when}`,
 };

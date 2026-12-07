@@ -13,6 +13,7 @@ import { openQuestions } from "../../store/questions";
 import { unseenFailures } from "../../store/seen";
 import { Button } from "../../ui/Button";
 import { AssistantCard } from "../assistants/AssistantsView";
+import { MainHome } from "../assistants/MainHome";
 import { CARDS } from "../crews/CrewBots";
 import { CrewCard } from "../crews/CrewCard";
 import { CrewDialog } from "../crews/CrewDialog";
@@ -56,6 +57,7 @@ export function HomeView() {
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
         <div className="stagger mx-auto flex max-w-3xl flex-col gap-8">
+          <MainHome />
           <Shortcuts />
           <section aria-labelledby="home-needs-you">
             <h2

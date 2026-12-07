@@ -12,7 +12,7 @@ use crate::avatar::PALETTE;
 use crate::ids::{
     ApprovalId, AttachmentId, BotId, BuildId, ChatItemId, ConversationId, CrewAccessId, CrewId,
     DeliveryId, DesktopGrantId, DeviceId, ImportId, McpServerId, MessageId, QuestionId, RoutineId,
-    RoutineRunId, RuleId, TaskId, VersionId,
+    RoutineRunId, RuleId, TaskId, TrackerId, TrackerUpdateId, VersionId,
 };
 
 #[path = "export_backup.rs"]
@@ -51,6 +51,8 @@ mod imports;
 mod keys;
 #[path = "export_logins.rs"]
 mod logins;
+#[path = "export_main_assistant.rs"]
+mod main_assistant;
 #[path = "export_mascot.rs"]
 mod mascot;
 #[path = "export_mcp.rs"]
@@ -77,6 +79,8 @@ mod search;
 mod session;
 #[path = "export_skills.rs"]
 mod skills;
+#[path = "export_trackers.rs"]
+mod trackers;
 #[path = "export_transfer.rs"]
 mod transfer;
 #[path = "export_usage.rs"]
@@ -158,6 +162,8 @@ fn export_bindings() {
     out.decl::<AttachmentId>();
     out.decl::<RoutineId>();
     out.decl::<RoutineRunId>();
+    out.decl::<TrackerId>();
+    out.decl::<TrackerUpdateId>();
     out.decl::<RuleId>();
     out.decl::<QuestionId>();
     out.decl::<DesktopGrantId>();
@@ -173,6 +179,7 @@ fn export_bindings() {
     out.decl::<Crew>();
     crew_order::decls(&mut out);
     moves::decls(&mut out);
+    main_assistant::decls(&mut out);
     out.decl::<Build>();
     out.decl::<BuildIdParams>();
     out.decl::<BotState>();
@@ -298,6 +305,7 @@ fn export_bindings() {
     out.decl::<SettingsUpdateParams>();
     out.decl::<OwnerInstructions>();
     routines::decls(&mut out);
+    trackers::decls(&mut out);
     browser::decls(&mut out);
 
     let crew = out.name::<Crew>();
@@ -375,6 +383,7 @@ fn export_bindings() {
     crew_logo::methods(&mut out);
     crew_order::methods(&mut out);
     moves::methods(&mut out);
+    main_assistant::methods(&mut out);
     mascot::methods(&mut out);
     out.method(
         method::CREWS_SET_PAUSED,
@@ -530,6 +539,7 @@ fn export_bindings() {
     connectors::methods(&mut out);
     logins::methods(&mut out);
     routines::methods(&mut out);
+    trackers::methods(&mut out);
     questions::methods(&mut out);
     reactions::methods(&mut out);
     search::methods(&mut out);
@@ -578,10 +588,12 @@ fn export_bindings() {
     session::notifications(&mut out);
     conversations::notifications(&mut out);
     routines::notifications(&mut out);
+    trackers::notifications(&mut out);
     questions::notifications(&mut out);
     reactions::notifications(&mut out);
     versions::notifications(&mut out);
     crew_order::notifications(&mut out);
+    main_assistant::notifications(&mut out);
     crew_access::notifications(&mut out);
     rules::notifications(&mut out);
     desktop::notifications(&mut out);

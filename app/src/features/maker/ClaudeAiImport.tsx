@@ -7,7 +7,7 @@
 import { ExternalLink, FileArchive } from "lucide-react";
 import { useState } from "react";
 import { useT } from "../../i18n";
-import type { ImportConversations } from "../../lib/protocol.gen";
+import type { ConversationId, ImportConversations } from "../../lib/protocol.gen";
 import { useApi, useHost } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Choices } from "../../ui/Choices";
@@ -25,7 +25,14 @@ type Period = "all" | "year" | "half" | "quarter";
 const DAYS: Record<Period, number | null> = { all: null, year: 365, half: 182, quarter: 91 };
 
 /** The dialog that brings the owner's claude.ai export to the Maker. */
-export function ClaudeAiImport({ onClose }: { onClose(): void }) {
+export function ClaudeAiImport({
+  onClose,
+  conversationId,
+}: {
+  onClose(): void;
+  /** The conversation that gets the summary; the main one when left out. */
+  conversationId?: ConversationId | undefined;
+}) {
   const t = useT().maker;
   const a = t.claudeAi;
   const api = useApi();
@@ -36,7 +43,7 @@ export function ClaudeAiImport({ onClose }: { onClose(): void }) {
   const [span, setSpan] = useState<Period>("all");
   /** Reading the ZIP, as opposed to making the summary. */
   const [reading, setReading] = useState(false);
-  const { draft, busy, setBusy, make, forget, footer } = useImportDraft(onClose);
+  const { draft, busy, setBusy, make, forget, footer } = useImportDraft(onClose, conversationId);
 
   const pick = async () => {
     setBusy(true);

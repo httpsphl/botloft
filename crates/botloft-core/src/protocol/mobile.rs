@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::ids::{ApprovalId, BotId, ChatItemId, CrewId, QuestionId, RoutineId};
 use crate::protocol::{
     Activity, ApprovalStatus, BotShape, BotState, CrewIcon, DayActivity, LogoBackground, LogoTone,
-    NoticeLevel, PhoneFile, PhoneShortcut, QuestionKind, QuestionStatus, Wear,
+    NoticeCode, NoticeLevel, PhoneFile, PhoneShortcut, QuestionKind, QuestionStatus, Wear,
 };
 
 /// Whether the computer's connection to the relay is up.
@@ -343,6 +343,11 @@ pub enum PhoneItem {
         id: ChatItemId,
         at: i64,
         level: NoticeLevel,
+        /// What it is about, for the phone's own words (spec 49.2); absent
+        /// from a computer older than that.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        code: Option<NoticeCode>,
         text: String,
     },
 }
@@ -384,6 +389,10 @@ pub enum ToPhone {
     /// when the owner arranges them again.
     #[serde(rename = "crews.order")]
     CrewOrder { crew_ids: Vec<CrewId> },
+    /// Which assistant is the main one (spec 49.1), after the order and
+    /// when the owner chooses another; `null` for none.
+    #[serde(rename = "assistants.main")]
+    MainAssistant { bot_id: Option<BotId> },
     /// A part of a page of history, oldest first; `done` on the last part,
     /// `more` when there are older pages.
     #[serde(rename = "history")]
@@ -460,6 +469,15 @@ pub enum FromPhone {
     },
     #[serde(rename = "question.dismiss")]
     QuestionDismiss { question_id: QuestionId },
+    /// The name chosen in the main assistant's welcome (spec 49.2).
+    #[serde(rename = "assistants.meet")]
+    Meet {
+        bot_id: BotId,
+        name: String,
+        #[serde(default)]
+        #[cfg_attr(test, ts(optional))]
+        language: Option<String>,
+    },
     /// Asks for the list of conversations (spec 28.12).
     #[serde(rename = "chats")]
     Chats,

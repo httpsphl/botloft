@@ -124,6 +124,8 @@ pub(crate) fn by_agent(store: &Store, end: LinkEnd) -> ApiResult<LinkEnd> {
 /// and edit, for good or for this turn.
 pub(crate) fn reached(daemon: &Daemon, store: &Store, me: &BotRecord) -> ApiResult<Vec<Value>> {
     let lasting = crew_access::lasting(store, &me.id)?;
+    // The main assistant reaches them all (spec 49.8).
+    let all = super::main_assistant::is_main(store, &me.id)?;
     let mut crews = Vec::new();
     for crew in store.crews(false)? {
         if crew.id == me.crew_id || is_maker(&crew) {
@@ -131,8 +133,9 @@ pub(crate) fn reached(daemon: &Daemon, store: &Store, me: &BotRecord) -> ApiResu
         }
         let (mut talk, mut read, mut edit) = (Vec::new(), Vec::new(), Vec::new());
         for bot in store.bots(Some(&crew.id), false)? {
-            let can =
-                |need| crew_access::covered(daemon, &lasting, &me.id, &crew.id, &bot.id, need);
+            let can = |need| {
+                all || crew_access::covered(daemon, &lasting, &me.id, &crew.id, &bot.id, need)
+            };
             for (need, list) in [
                 (Need::Talk, &mut talk),
                 (Need::Read, &mut read),

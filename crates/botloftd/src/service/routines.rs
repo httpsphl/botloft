@@ -225,6 +225,10 @@ pub(crate) fn unarchive_of(daemon: &Daemon, store: &Store, bot: &BotId, at: i64)
         if routine.archived_at != Some(at) {
             continue;
         }
+        // What is no longer followed stays stopped (spec 49.4).
+        if super::tracker_view::ended(store, &routine.id) {
+            continue;
+        }
         routine.archived_at = None;
         routine.next_run_at = if routine.enabled {
             routines::next_run_at(&routine, now, now)
@@ -284,6 +288,7 @@ fn changed(daemon: &Daemon, store: &Store, routine: Routine) -> Routine {
     // With its latest run, as the list shows it.
     let routine = store.routine(&routine.id).ok().flatten().unwrap_or(routine);
     daemon.emit(Event::RoutineChanged(routine.clone()));
+    super::tracker_view::routine_changed(daemon, store, &routine.id);
     daemon.routines.wake();
     routine
 }

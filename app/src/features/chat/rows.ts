@@ -88,6 +88,11 @@ export function chatRows(items: ChatItem[]): Row[] {
 }
 
 /** Whether the row shows the chat item `id`. */
+/** Whether the row is the main assistant's welcome (spec 49.2). */
+export function isWelcome(row: Row | undefined): boolean {
+  return row?.kind === "notice" && row.notice.code === "welcome";
+}
+
 export function rowHas(row: Row, id: string): boolean {
   switch (row.kind) {
     case "day":

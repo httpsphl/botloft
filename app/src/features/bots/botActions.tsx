@@ -12,6 +12,8 @@ import {
   Pencil,
   RefreshCcw,
   RotateCw,
+  Star,
+  StarOff,
   Trash2,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -25,6 +27,7 @@ import { Confirm } from "../../ui/Confirm";
 import type { MenuItem } from "../../ui/Menu";
 import { attempt } from "../../ui/toast";
 import { MoveBot } from "../assistants/MoveBot";
+import { useChooseMain, useIsMain } from "../assistants/useMain";
 import { LoseChief } from "../crews/LoseChief";
 import { useFoldersHere } from "../files/fileActions";
 import { ClaudeAiImport } from "../maker/ClaudeAiImport";
@@ -70,6 +73,8 @@ export function useBotActions(
   // The Maker is always there and works alone (spec 36.2): no chief, no
   // archive, no delete, so the menu does not offer them.
   const maker = useIsMaker(bot.id);
+  const main = useIsMain(bot.id);
+  const chooseMain = useChooseMain();
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
 
@@ -77,8 +82,24 @@ export function useBotActions(
     { label: words.edit, icon: Pencil, onSelect: () => setOpen("edit") },
     // Bringing a history to the Maker, also once its chat is no longer
     // empty (spec 36.7).
-    maker && { label: t.maker.history.open, icon: FileClock, onSelect: () => setOpen("code") },
-    maker && { label: t.maker.claudeAi.open, icon: FileArchive, onSelect: () => setOpen("ai") },
+    // So does the main assistant, who builds in its place (spec 49.9).
+    (maker || main) && {
+      label: t.maker.history.open,
+      icon: FileClock,
+      onSelect: () => setOpen("code"),
+    },
+    (maker || main) && {
+      label: t.maker.claudeAi.open,
+      icon: FileArchive,
+      onSelect: () => setOpen("ai"),
+    },
+    // Only an assistant can be the main one (spec 49.1).
+    !maker &&
+      isSolo(crew) && {
+        label: main ? t.assistants.main.unmake : t.assistants.main.make,
+        icon: main ? StarOff : Star,
+        onSelect: () => chooseMain(main ? null : bot.id),
+      },
     // Stopping asks first: the crew is left without a chief (spec 10.2).
     // An assistant has no crew to lead (spec 46.2).
     !maker &&

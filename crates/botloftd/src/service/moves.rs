@@ -133,6 +133,10 @@ fn place(daemon: &Daemon, params: &BotsMoveParams) -> ApiResult<Bot> {
         record.permission_mode = PermissionMode::Auto;
         store.update_bot(&record)?;
     }
+    // In a crew it is no longer an assistant, so not the main one (spec 49.1).
+    if !crew.is_solo() {
+        super::main_assistant::left(daemon, &store, &record.id);
+    }
     // The chief it was leaves its crew without one (spec 10.2).
     lead::forget_archived(daemon, &store, &from, &record.id)?;
     for conversation in store.conversations(Some(&record.id))? {

@@ -66,6 +66,16 @@ export type RoutineId = string;
 export type RoutineRunId = string;
 
 /**
+ * Identifies something an agent follows for its owner (spec 49.4).
+ */
+export type TrackerId = string;
+
+/**
+ * Identifies one entry of a tracker's timeline.
+ */
+export type TrackerUpdateId = string;
+
+/**
  * Identifies a request a bot may make without asking (spec 10.1).
  */
 export type RuleId = string;
@@ -333,6 +343,23 @@ export type CrewFolds = { crewIds: Array<CrewId>, };
  * Its folder moves with it, and it starts a new conversation.
  */
 export type BotsMoveParams = { botId: BotId, crewId?: CrewId, };
+
+/**
+ * Which assistant is the main one; `null` when the owner chose none. Also
+ * the params of `assistants.setMain`, where `null` takes the choice back.
+ */
+export type MainAssistant = { botId: BotId | null, };
+
+/**
+ * Params of `assistants.meet` (spec 49.2): what the owner chose to call
+ * the main assistant in its welcome.
+ */
+export type MeetParams = { botId: BotId, name: string, 
+/**
+ * The app's language (`en`, `pt-BR`, `es`), for the assistant's first
+ * words; another value is ignored.
+ */
+language?: string, };
 
 /**
  * A plan of the Maker that was built.
@@ -1521,7 +1548,7 @@ export type NoticeLevel = "info" | "warning" | "error";
 /**
  * What a notice is about, so the app can say it in the owner's language.
  */
-export type NoticeCode = "signed_out" | "api_key_failed" | "usage_limit" | "turn_failed" | "model_unavailable" | "compacted" | "auto_compacted" | "compact_failed" | "fresh_start" | "stuck_turn";
+export type NoticeCode = "signed_out" | "api_key_failed" | "usage_limit" | "turn_failed" | "model_unavailable" | "compacted" | "auto_compacted" | "compact_failed" | "fresh_start" | "stuck_turn" | "welcome";
 
 export type InboundItem = { message: Message, };
 
@@ -2388,9 +2415,16 @@ from: number | null, to: number | null, };
 
 export type ImportIdParams = { importId: ImportId, };
 
+export type ImportsSendParams = { importId: ImportId, 
+/**
+ * Which conversation of whoever builds gets it; its main one when
+ * left out (spec 49.9).
+ */
+conversationId?: ConversationId, };
+
 export type ImportSent = { 
 /**
- * The owner's message to the Maker that carries the summary.
+ * The owner's message, to whoever builds, that carries the summary.
  */
 messageId: MessageId, };
 
@@ -2944,7 +2978,12 @@ export type PhoneItem = { "kind": "you", id: ChatItemId, at: number, text: strin
 /**
  * A note the bot left (spec 23.10), not a question.
  */
-note: boolean, text: string, status: QuestionStatus, } | { "kind": "failed", id: ChatItemId, at: number, error?: string, } | { "kind": "notice", id: ChatItemId, at: number, level: NoticeLevel, text: string, };
+note: boolean, text: string, status: QuestionStatus, } | { "kind": "failed", id: ChatItemId, at: number, error?: string, } | { "kind": "notice", id: ChatItemId, at: number, level: NoticeLevel, 
+/**
+ * What it is about, for the phone's own words (spec 49.2); absent
+ * from a computer older than that.
+ */
+code?: NoticeCode, text: string, };
 
 /**
  * A routine the owner runs with a tap (spec 20.2), as the phone shows it.
@@ -2955,7 +2994,7 @@ export type PhoneShortcut = { routineId: RoutineId, name: string, botId: BotId, 
 /**
  * What the computer sends the phone, sealed (spec 28.3).
  */
-export type ToPhone = { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "crew.mark", crew: PhoneCrew, } | { "t": "crews.order", crewIds: Array<CrewId>, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, } | { "t": "sent", clientId: string, ok: boolean, reason?: string, } | { "t": "item", botId: BotId, item: PhoneItem, } | { "t": "live", botId: BotId, text: string, } | { "t": "state", botId: BotId, state: BotState, } | { "t": "line", bot: ChatLine, } | { "t": "read", botId: BotId, upto: number, } | { "t": "home", shortcuts: Array<PhoneShortcut>, today?: DayActivity, } | { "t": "ran", clientId: string, ok: boolean, reason?: string, };
+export type ToPhone = { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "crew.mark", crew: PhoneCrew, } | { "t": "crews.order", crewIds: Array<CrewId>, } | { "t": "assistants.main", botId: BotId | null, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, } | { "t": "sent", clientId: string, ok: boolean, reason?: string, } | { "t": "item", botId: BotId, item: PhoneItem, } | { "t": "live", botId: BotId, text: string, } | { "t": "state", botId: BotId, state: BotState, } | { "t": "line", bot: ChatLine, } | { "t": "read", botId: BotId, upto: number, } | { "t": "home", shortcuts: Array<PhoneShortcut>, today?: DayActivity, } | { "t": "ran", clientId: string, ok: boolean, reason?: string, };
 
 export type PhoneFile = { 
 /**
@@ -2974,7 +3013,7 @@ size: number, };
 /**
  * What the phone sends the computer, sealed (spec 28.3).
  */
-export type FromPhone = { "t": "sync" } | { "t": "approval.answer", approvalId: ApprovalId, allow: boolean, note?: string, } | { "t": "question.answer", questionId: QuestionId, answer: string, } | { "t": "question.dismiss", questionId: QuestionId, } | { "t": "chats" } | { "t": "history", req: number, botId: BotId, before?: ChatItemId, } | { "t": "send", clientId: string, botId: BotId, text: string, files?: Array<PhoneFile>, } | { "t": "watch", botId?: BotId, } | { "t": "home", since: number, } | { "t": "routine.run", clientId: string, routineId: RoutineId, };
+export type FromPhone = { "t": "sync" } | { "t": "approval.answer", approvalId: ApprovalId, allow: boolean, note?: string, } | { "t": "question.answer", questionId: QuestionId, answer: string, } | { "t": "question.dismiss", questionId: QuestionId, } | { "t": "assistants.meet", botId: BotId, name: string, language?: string, } | { "t": "chats" } | { "t": "history", req: number, botId: BotId, before?: ChatItemId, } | { "t": "send", clientId: string, botId: BotId, text: string, files?: Array<PhoneFile>, } | { "t": "watch", botId?: BotId, } | { "t": "home", since: number, } | { "t": "routine.run", clientId: string, routineId: RoutineId, };
 
 /**
  * A device the owner paired.
@@ -4150,6 +4189,72 @@ export type RoutineIdParams = { routineId: RoutineId, };
 
 export type RoutinesRunsParams = { routineId: RoutineId, before?: RoutineRunId, limit?: number, };
 
+export type TrackerKind = "watch" | "goal";
+
+export type TrackerState = "active" | "paused" | "done";
+
+export type UpdateLevel = "info" | "change" | "attention" | "done";
+
+export type Tracker = { id: TrackerId, botId: BotId, 
+/**
+ * The routine that checks it: what it checks, how often and "run now"
+ * are the routine's (spec 20.8).
+ */
+routineId: RoutineId, title: string, kind: TrackerKind, category: string | null, 
+/**
+ * Where it stands, in one line; empty until the first check says.
+ */
+status: string, 
+/**
+ * The latest update asked the owner to look, and they have not yet.
+ */
+attention: boolean, state: TrackerState, 
+/**
+ * Unix ms of the next check; `null` while paused or done.
+ */
+nextCheckAt: number | null, 
+/**
+ * Unix ms the latest check ended.
+ */
+checkedAt: number | null, 
+/**
+ * Unix ms the status last changed.
+ */
+changedAt: number | null, createdAt: number, updatedAt: number, archivedAt: number | null, };
+
+/**
+ * One entry of a tracker's timeline.
+ */
+export type TrackerUpdate = { id: TrackerUpdateId, trackerId: TrackerId, at: number, 
+/**
+ * The status it had from then on; for `done`, why it ended, or empty.
+ */
+text: string, 
+/**
+ * What else the agent wrote about it.
+ */
+note: string | null, level: UpdateLevel, 
+/**
+ * The routine run that found it, when one did.
+ */
+runId: RoutineRunId | null, };
+
+export type TrackersListParams = { botId?: BotId, };
+
+export type TrackersSetStateParams = { trackerId: TrackerId, state: TrackerState, };
+
+export type TrackerIdParams = { trackerId: TrackerId, };
+
+export type TrackersUpdatesParams = { trackerId: TrackerId, 
+/**
+ * Only entries older than this one: the last of the page before.
+ */
+before?: TrackerUpdateId, 
+/**
+ * At most this many, newest first; 50 when absent.
+ */
+limit?: number, };
+
 /**
  * Where a bot's browser is.
  */
@@ -4424,6 +4529,9 @@ export interface RpcMethods {
   "crews.folds": { params: undefined; result: CrewFolds };
   "crews.setFolds": { params: CrewFolds; result: CrewFolds };
   "bots.move": { params: BotsMoveParams; result: Bot };
+  "assistants.main": { params: undefined; result: MainAssistant };
+  "assistants.setMain": { params: MainAssistant; result: MainAssistant };
+  "assistants.meet": { params: MeetParams; result: Bot };
   "bots.setMascot": { params: BotsSetMascotParams; result: Bot };
   "crews.setWear": { params: CrewsSetWearParams; result: Crew };
   "crews.setPaused": { params: CrewsSetPausedParams; result: Crew };
@@ -4525,7 +4633,7 @@ export interface RpcMethods {
   "builds.undo": { params: BuildIdParams; result: Build };
   "imports.scan": { params: ImportsScanParams; result: ImportScan };
   "imports.create": { params: ImportsCreateParams; result: ImportDraft };
-  "imports.send": { params: ImportIdParams; result: ImportSent };
+  "imports.send": { params: ImportsSendParams; result: ImportSent };
   "imports.forget": { params: ImportIdParams; result: null };
   "imports.list": { params: undefined; result: Array<Import> };
   "backup.export": { params: BackupExportParams; result: BackupExported };
@@ -4587,6 +4695,11 @@ export interface RpcMethods {
   "routines.runNow": { params: RoutineIdParams; result: RoutineRun };
   "routines.archive": { params: RoutineIdParams; result: Routine };
   "routines.runs": { params: RoutinesRunsParams; result: Array<RoutineRun> };
+  "trackers.list": { params: TrackersListParams; result: Array<Tracker> };
+  "trackers.setState": { params: TrackersSetStateParams; result: Tracker };
+  "trackers.seen": { params: TrackerIdParams; result: Tracker };
+  "trackers.archive": { params: TrackerIdParams; result: Tracker };
+  "trackers.updates": { params: TrackersUpdatesParams; result: Array<TrackerUpdate> };
   "questions.list": { params: QuestionsListParams; result: Array<Question> };
   "questions.answer": { params: QuestionsAnswerParams; result: Question };
   "questions.dismiss": { params: QuestionIdParams; result: Question };
@@ -4629,11 +4742,13 @@ export interface RpcNotifications {
   "conversation.changed": Conversation;
   "routine.changed": Routine;
   "routine.run": RoutineRun;
+  "tracker.changed": Tracker;
   "question.changed": Question;
   "reaction.changed": ReactionChanged;
   "version.created": TextVersion;
   "crews.ordered": CrewOrder;
   "crews.folded": CrewFolds;
+  "assistants.mainChanged": MainAssistant;
   "links.changed": Array<CrewLink>;
   "bot.rules": BotRules;
   "bot.desktop": BotDesktop;

@@ -110,8 +110,11 @@ export function conversationActions(
         get().selectBot(botId);
       }
     },
-    newConversation: async (botId) => {
-      const made = await api.call("conversations.create", { botId });
+    newConversation: async (botId, title) => {
+      const created = await api.call("conversations.create", { botId });
+      const made = title
+        ? await api.call("conversations.rename", { conversationId: created.id, title })
+        : created;
       set((state) => ({
         conversations: {
           ...state.conversations,

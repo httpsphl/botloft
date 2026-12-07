@@ -121,6 +121,10 @@ export interface AppState {
   foldedCrews: CrewId[];
   /** Folds exactly these crews here at once, then on the daemon. */
   foldCrews(ids: CrewId[]): void;
+  /** The assistant the app opens on, kept by the daemon (spec 49.1); `mainAssistant` reads it. */
+  mainAssistantId: BotId | null;
+  /** Keeps what the daemon answered to `assistants.setMain`. */
+  putMainAssistant(botId: BotId | null): void;
   selectedCrewId: CrewId | null;
   selectedBotId: BotId | null;
   selectCrew(crewId: CrewId | null): void;
@@ -143,7 +147,8 @@ export interface AppState {
   /** Opens the agent's chat on one of its conversations. */
   openConversation(botId: BotId, conversationId: ConversationId): void;
   /** Opens a new conversation of the agent, and its chat on it. */
-  newConversation(botId: BotId): Promise<Conversation>;
+  /** A new conversation, opened; with `title`, already named (spec 49.9). */
+  newConversation(botId: BotId, title?: string): Promise<Conversation>;
   /** The owner is looking at the bot's chat: what it said so far is seen. */
   markSeen(botId: BotId): void;
   /** The same for one conversation of the bot (spec 40.7). */
@@ -279,6 +284,8 @@ export function createAppStore(api: BotloftApi): AppStore {
         // An older daemon keeps no folds: these last until the app closes.
         api.call("crews.setFolds", { crewIds: ids }).catch(() => {});
       },
+      mainAssistantId: null,
+      putMainAssistant: (botId) => set({ mainAssistantId: botId }),
       selectedCrewId: null,
       selectedBotId: null,
       selectCrew: (crewId) => {
@@ -414,6 +421,8 @@ export function applyEvent(state: AppState, event: ServerEvent): Partial<AppStat
       return { crewOrder: event.params.crewIds };
     case "crews.folded":
       return { foldedCrews: event.params.crewIds };
+    case "assistants.mainChanged":
+      return { mainAssistantId: event.params.botId };
     case "bot.changed":
       return withBot(state, event.params);
     case "bot.deleted":

@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useT } from "../../i18n";
+import { mainAssistant } from "../../store/assistants";
 import { useApp } from "../../store/context";
 import { SearchField } from "../../ui/SearchField";
 import { ToolsPage } from "../connections/ToolsPage";
@@ -103,6 +104,7 @@ export function SettingsPage() {
   // Or on another part, from elsewhere in the app (an agent's tools, keys).
   const settingsPart = useApp((state) => state.settingsPart);
   const clearSettingsPart = useApp((state) => state.clearSettingsPart);
+  const hasMain = useApp((state) => mainAssistant(state) !== undefined);
   const [page, setPage] = useState<Page>(
     permissionsAt ? "permissions" : (settingsPart ?? "general"),
   );
@@ -113,7 +115,8 @@ export function SettingsPage() {
     appearance: s.appearance,
     alerts: s.alerts,
     agents: s.agents,
-    maker: t.maker.settings.title,
+    // Once the main assistant builds the crews, it is no part about the Maker (spec 49.9).
+    maker: hasMain ? t.maker.settings.building : t.maker.settings.title,
     account: s.account,
     phone: s.phone,
     server: s.server,

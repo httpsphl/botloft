@@ -104,7 +104,7 @@ describe("the Maker", () => {
     expect(await within(sidebar()).findByRole("button", { name: /^Blog/ })).toBeDefined();
 
     fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
-    const dialog = await screen.findByRole("dialog", { name: "Undo what the Maker built?" });
+    const dialog = await screen.findByRole("dialog", { name: "Undo what was built?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Undo" }));
     expect(await screen.findByText("Undone: the crews are in the archive")).toBeDefined();
     expect(within(sidebar()).queryByRole("button", { name: /^Blog/ })).toBeNull();

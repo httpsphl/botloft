@@ -11,7 +11,7 @@ import {
   FIELD_LIMITS,
   type Wear,
 } from "../../lib/protocol.gen";
-import { isSolo } from "../../store/assistants";
+import { isMain, isSolo } from "../../store/assistants";
 import { useApi, useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
@@ -45,6 +45,7 @@ export function BotDialog(props: Props) {
   // The Maker keeps its white, and its name and role follow the app's
   // language (spec 36.2, 36.3): only what it can change is offered.
   const maker = useIsMaker(editing?.id);
+  const main = useApp((state) => (editing ? isMain(state, editing) : false));
   const [name, setName] = useState(editing?.name ?? (chief ? t.crews.dialog.chiefName : ""));
   const [role, setRole] = useState(editing?.role ?? (chief ? t.crews.dialog.chiefRole : ""));
   const [instructions, setInstructions] = useState(editing?.instructions ?? "");
@@ -189,6 +190,7 @@ export function BotDialog(props: Props) {
             onWear={setWear}
             alone={assistant || isSolo(crew)}
             newChief={chief}
+            spark={main}
           />
         )}
         {!maker && (

@@ -1,4 +1,4 @@
-// The Maker's plan (spec 36.4, 36.8): crews, agents and routines to build in
+// The Maker's plan, or the main assistant's (spec 36.4, 36.8, 49.8): crews, agents and routines to build in
 // one go, and changes to the crews that already exist. The owner leaves out or changes any part, then builds it, or says no
 // with a note for the Maker. Once answered it shrinks to one line.
 
@@ -6,6 +6,8 @@ import { Ban, Hammer } from "lucide-react";
 import { useState } from "react";
 import { useT } from "../../i18n";
 import type { ApprovalItem, Bot } from "../../lib/protocol.gen";
+import { makerBot } from "../../store/app";
+import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { NoteArea, SectionCard } from "../../ui/ChatCard";
 import { useAnswer } from "../chat/useAnswer";
@@ -17,6 +19,7 @@ import { edited, kept, planOf, type Step, selfRunning, takesAway } from "./plan"
 export function BuildCard({ approval, bot }: { approval: ApprovalItem; bot: Bot }) {
   const t = useT();
   const c = t.maker.card;
+  const isMaker = useApp((state) => makerBot(state)?.id === bot.id);
   const asked = planOf(approval.input);
   const [plan, setPlan] = useState(asked);
   // Archiving and deleting start unchecked: the owner opts in.
@@ -48,7 +51,11 @@ export function BuildCard({ approval, bot }: { approval: ApprovalItem; bot: Bot 
 
   return (
     <SectionCard
-      label={c.title(plan?.title ?? approval.summary)}
+      label={
+        isMaker
+          ? c.title(plan?.title ?? approval.summary)
+          : c.titleBy(bot.name, plan?.title ?? approval.summary)
+      }
       icon={Hammer}
       tone="accent"
       footer={

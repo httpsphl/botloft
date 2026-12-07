@@ -14,7 +14,7 @@ import { useT } from "../../i18n";
 import type { Crew, CrewId } from "../../lib/protocol.gen";
 import { prefs, usePref } from "../../shell/prefs";
 import { crewList, makerBot } from "../../store/app";
-import { assistantList } from "../../store/assistants";
+import { assistantList, mainAssistant } from "../../store/assistants";
 import { useApp } from "../../store/context";
 import { unreadIn } from "../../store/seen";
 import { CountBadge } from "../../ui/Badge";
@@ -98,12 +98,16 @@ export function Sidebar() {
   );
 }
 
-/** The Maker, above the crews, unless the owner hid it (spec 36.3). */
+/**
+ * The Maker, above the crews, unless the owner hid it (spec 36.3) or has a
+ * main assistant, who builds the crews in its place (spec 49.9).
+ */
 function MakerEntry() {
   const shown = usePref(prefs.showMaker);
+  const hasMain = useApp((state) => mainAssistant(state) !== undefined);
   const maker = useApp(makerBot);
   const crew = useApp((state) => (maker ? state.crews[maker.crewId] : undefined));
-  if (!shown || !maker || !crew) {
+  if (!shown || hasMain || !maker || !crew) {
     return null;
   }
   return (

@@ -16,7 +16,10 @@ import { Badge } from "../../ui/Badge";
 import { Button, FitLabel } from "../../ui/Button";
 import { Menu } from "../../ui/Menu";
 import { attempt } from "../../ui/toast";
+import { MainBadge } from "../assistants/MainBadge";
+import { useIsMain } from "../assistants/useMain";
 import { ConversationControls } from "../chat/ConversationControls";
+import { stepLine } from "../crews/SidebarConversation";
 import { OverviewIcon } from "../overview/icon";
 import { BotAvatar, moodOf } from "./BotAvatar";
 import { BotStateBadge } from "./BotStateBadge";
@@ -79,6 +82,9 @@ export function BotHeader({
   const mood = moodOf(bot, crew.paused);
   const look = useMascotLook(bot.id, mood);
   const maker = useIsMaker(bot.id);
+  // The main assistant shows bigger, with the step it is on (spec 49.1).
+  const main = useIsMain(bot.id);
+  const step = main ? stepLine(bot, t) : null;
 
   const setPaused = (paused: boolean) =>
     attempt(paused ? words.failed.pause : words.failed.resume, async () =>
@@ -91,7 +97,7 @@ export function BotHeader({
     <header className="@container flex items-center gap-3 px-5 pt-2.5 pb-1.5">
       <BotAvatar
         color={bot.color}
-        size={32}
+        size={main ? 40 : 32}
         mood={mood}
         doing={look.doing}
         face={look.face}
@@ -109,24 +115,38 @@ export function BotHeader({
             @{bot.handle}
           </span>
         </div>
-        <div className="flex items-center gap-3 text-xs">
+        {/* Clipped at the side: in a narrow window it never runs over the buttons. */}
+        <div className="flex min-w-0 items-center gap-3 overflow-x-clip text-xs">
           <BotStateBadge bot={bot} crewPaused={crew.paused} sleep />
           {chief && <ChiefBadge crew={crew} />}
+          {main && <MainBadge fit />}
           {bot.permissionMode === "bypass_permissions" && (
             <Badge tone="danger" icon={ShieldOff} title={t.chat.mode.badgeHint}>
               {t.chat.mode.badge}
             </Badge>
           )}
-          <span className="truncate text-muted">{bot.role || words.noRole}</span>
+          <span className="truncate text-muted">{step ?? (bot.role || words.noRole)}</span>
         </div>
       </div>
       <ConversationControls bot={bot} />
       {bot.paused ? (
-        <Button variant="ghost" icon={Play} title={words.resume} onClick={() => setPaused(false)}>
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={Play}
+          title={words.resume}
+          onClick={() => setPaused(false)}
+        >
           <FitLabel>{words.resume}</FitLabel>
         </Button>
       ) : (
-        <Button variant="ghost" icon={Pause} title={words.pause} onClick={() => setPaused(true)}>
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={Pause}
+          title={words.pause}
+          onClick={() => setPaused(true)}
+        >
           <FitLabel>{words.pause}</FitLabel>
         </Button>
       )}

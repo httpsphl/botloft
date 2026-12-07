@@ -12,6 +12,7 @@ import { DocumentReply } from "./DocumentReply";
 import { PhoneMarkdown } from "./parts";
 import { QuestionView } from "./QuestionView";
 import type { Pending } from "./talk";
+import { isWelcome, PhoneWelcome } from "./Welcome";
 
 function Cut() {
   return <p className="text-muted text-xs">{useT().phone.chats.cut}</p>;
@@ -123,6 +124,9 @@ export function ChatItem({
         </p>
       );
     case "notice":
+      if (isWelcome(item)) {
+        return <PhoneWelcome item={item} api={api} state={state} />;
+      }
       return <Callout tone={item.level === "info" ? "info" : "warn"} title={item.text} />;
     default:
       return null;
