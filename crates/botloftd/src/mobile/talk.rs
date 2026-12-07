@@ -1,14 +1,13 @@
 //! The conversations on the phone (spec 28.12): which one each phone has
-//! open, the reply being written, and the pace of what is sent about it.
+//! open, and what a phone asks about them (the list, a page of history,
+//! writing to a bot). What happens in the chats on their own is in
+//! `follow`. The phone shows each bot's main conversation only (40.7).
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use botloft_core::ids::BotId;
-use botloft_core::protocol::{
-    ApprovalStatus, AttachmentUpload, ChatBody, ChatDelta, FromPhone, MessagesSendParams,
-    PhoneItem, ToPhone,
-};
+use botloft_core::ids::{BotId, ConversationId};
+use botloft_core::protocol::{AttachmentUpload, BotState, FromPhone, MessagesSendParams, ToPhone};
 
 use super::Mobile;
 use super::bridge::blocking_result;
@@ -16,29 +15,22 @@ use super::{chats, files};
 use crate::service::{ApiError, messages};
 use crate::state::Daemon;
 
-/// The least time between two `live` messages to a phone.
-const LIVE_EVERY_MS: i64 = 1000;
-/// The least time between two `line` messages about one bot.
-const LINE_EVERY_MS: i64 = 2000;
-/// How much of a reply being written is kept; the phone gets its end.
-const LIVE_KEEP: usize = 64 * 1024;
-
 #[derive(Default)]
 pub(crate) struct Talk {
     /// The bot each phone has open.
-    watching: HashMap<String, BotId>,
-    /// The reply each bot is writing now, whole.
-    live: HashMap<BotId, String>,
+    pub(super) watching: HashMap<String, BotId>,
+    /// The reply each bot is writing now in its main conversation, whole.
+    pub(super) live: HashMap<BotId, String>,
     /// When each phone last got a `live`.
-    live_sent: HashMap<String, i64>,
+    pub(super) live_sent: HashMap<String, i64>,
     /// When a `line` about each bot last went out.
-    line_sent: HashMap<BotId, i64>,
+    pub(super) line_sent: HashMap<BotId, i64>,
     /// Up to which reply the owner read each chat on the computer.
-    read: HashMap<BotId, i64>,
+    pub(super) read: HashMap<BotId, i64>,
 }
 
 impl Talk {
-    fn lock(this: &Mutex<Self>) -> MutexGuard<'_, Self> {
+    pub(super) fn lock(this: &Mutex<Self>) -> MutexGuard<'_, Self> {
         this.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 }
@@ -82,39 +74,6 @@ impl Mobile {
         Talk::lock(&self.talk).read.get(bot).copied()
     }
 
-    /// The owner read a chat on the computer: the phones that are on stop
-    /// marking its replies as new, and the ones that are not hear of it in
-    /// the list when they open.
-    pub(crate) fn owner_read(&self, daemon: &Daemon, bot: &BotId) {
-        let Some(line) = chats::line(daemon, bot) else {
-            return;
-        };
-        let Some(upto) = line.last_reply_at else {
-            return;
-        };
-        // Kept first: the app's own memory of it can be lost.
-        if let Err(err) = daemon.store().set_read_through(bot, upto) {
-            tracing::warn!(bot = %bot, "could not keep what the owner read: {err}");
-        }
-        {
-            let mut talk = Talk::lock(&self.talk);
-            if talk.read.get(bot).is_some_and(|known| *known >= upto) {
-                return;
-            }
-            talk.read.insert(bot.clone(), upto);
-        }
-        for phone in self.online_phones(daemon) {
-            self.send_to(
-                daemon,
-                &phone.id,
-                &ToPhone::Read {
-                    bot_id: bot.clone(),
-                    upto,
-                },
-            );
-        }
-    }
-
     /// A phone left: what it had open is forgotten.
     pub(crate) fn leave(&self, phone: &str) {
         let mut talk = Talk::lock(&self.talk);
@@ -126,151 +85,6 @@ impl Mobile {
         let mut talk = Talk::lock(&self.talk);
         talk.watching.clear();
         talk.live_sent.clear();
-    }
-
-    fn watchers(&self, daemon: &Daemon, bot: &BotId) -> Vec<String> {
-        let online = self.online_phones(daemon);
-        let talk = Talk::lock(&self.talk);
-        online
-            .into_iter()
-            .filter(|phone| talk.watching.get(&phone.id) == Some(bot))
-            .map(|phone| phone.id)
-            .collect()
-    }
-
-    /// An item of a chat is new or changed.
-    pub(crate) fn chat_item_changed(
-        &self,
-        daemon: &Daemon,
-        item: &botloft_core::protocol::ChatItem,
-    ) {
-        let Some(shown) = chats::item(daemon, item) else {
-            return;
-        };
-        if matches!(item.body, ChatBody::Reply(_)) {
-            // The reply is whole now: what was being written is done.
-            let had = Talk::lock(&self.talk).live.remove(&item.bot_id).is_some();
-            if had {
-                for phone in self.watchers(daemon, &item.bot_id) {
-                    self.send_to(
-                        daemon,
-                        &phone,
-                        &ToPhone::Live {
-                            bot_id: item.bot_id.clone(),
-                            text: String::new(),
-                        },
-                    );
-                }
-            }
-        }
-        for phone in self.watchers(daemon, &item.bot_id) {
-            self.send_to(
-                daemon,
-                &phone,
-                &ToPhone::Item {
-                    bot_id: item.bot_id.clone(),
-                    item: shown.clone(),
-                },
-            );
-        }
-        // Only what the owner wants to hear about moves the list.
-        let worth = match &shown {
-            PhoneItem::Reply { .. } | PhoneItem::Question { .. } | PhoneItem::Notice { .. } => true,
-            PhoneItem::Approval { status, .. } => *status == ApprovalStatus::Pending,
-            _ => false,
-        };
-        let now = daemon.clock.now_ms();
-        let due = worth && {
-            let mut talk = Talk::lock(&self.talk);
-            let last = talk
-                .line_sent
-                .get(&item.bot_id)
-                .copied()
-                .unwrap_or(i64::MIN / 2);
-            let due = now - last >= LINE_EVERY_MS;
-            if due {
-                talk.line_sent.insert(item.bot_id.clone(), now);
-            }
-            due
-        };
-        if due && let Some(bot) = chats::line(daemon, &item.bot_id) {
-            for phone in self.online_phones(daemon) {
-                self.send_to(daemon, &phone.id, &ToPhone::Line { bot: bot.clone() });
-            }
-        }
-    }
-
-    /// More of the reply a bot is writing.
-    pub(crate) fn chat_delta(&self, daemon: &Daemon, delta: &ChatDelta) {
-        let text = {
-            let mut talk = Talk::lock(&self.talk);
-            let live = talk.live.entry(delta.bot_id.clone()).or_default();
-            live.push_str(&delta.text);
-            if live.len() > LIVE_KEEP {
-                let mut start = live.len() - LIVE_KEEP;
-                while !live.is_char_boundary(start) {
-                    start += 1;
-                }
-                live.drain(..start);
-            }
-            chats::tail(live)
-        };
-        let now = daemon.clock.now_ms();
-        for phone in self.watchers(daemon, &delta.bot_id) {
-            let due = {
-                let mut talk = Talk::lock(&self.talk);
-                let last = talk.live_sent.get(&phone).copied().unwrap_or(i64::MIN / 2);
-                let due = now - last >= LIVE_EVERY_MS;
-                if due {
-                    talk.live_sent.insert(phone.clone(), now);
-                }
-                due
-            };
-            if due {
-                self.send_to(
-                    daemon,
-                    &phone,
-                    &ToPhone::Live {
-                        bot_id: delta.bot_id.clone(),
-                        text: text.clone(),
-                    },
-                );
-            }
-        }
-    }
-
-    /// A bot started or stopped working.
-    pub(crate) fn bot_state(
-        &self,
-        daemon: &Daemon,
-        bot: &BotId,
-        state: botloft_core::protocol::BotState,
-    ) {
-        use botloft_core::protocol::BotState;
-        if !matches!(state, BotState::Busy | BotState::NeedsApproval)
-            && Talk::lock(&self.talk).live.remove(bot).is_some()
-        {
-            for phone in self.watchers(daemon, bot) {
-                self.send_to(
-                    daemon,
-                    &phone,
-                    &ToPhone::Live {
-                        bot_id: bot.clone(),
-                        text: String::new(),
-                    },
-                );
-            }
-        }
-        for phone in self.watchers(daemon, bot) {
-            self.send_to(
-                daemon,
-                &phone,
-                &ToPhone::State {
-                    bot_id: bot.clone(),
-                    state,
-                },
-            );
-        }
     }
 
     /// The messages about conversations that a phone sends.
@@ -375,15 +189,21 @@ impl Mobile {
         let Some(bot) = bot else {
             return;
         };
-        let Some(line) = chats::line(daemon, &bot) else {
+        if chats::line(daemon, &bot).is_none() {
             return;
-        };
+        }
+        // The main conversation's own state; one the supervisor has not
+        // placed yet is not running (as `conversations.list` says, 40.5).
+        let state = daemon
+            .supervisor
+            .status_of(&ConversationId::main_of(&bot))
+            .map_or(BotState::Offline, |(state, _)| state);
         self.send_to(
             daemon,
             phone,
             &ToPhone::State {
                 bot_id: bot.clone(),
-                state: line.state,
+                state,
             },
         );
         let live = Talk::lock(&self.talk).live.get(&bot).cloned();

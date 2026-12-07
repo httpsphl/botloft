@@ -54,8 +54,8 @@ impl Mobile {
                 self.chat_delta(daemon, delta);
                 None
             }
-            Event::BotState(changed) => {
-                self.bot_state(daemon, &changed.bot_id, changed.state);
+            Event::SeatState(changed) => {
+                self.seat_state(daemon, changed);
                 None
             }
             // A new name, color or logo (spec 43.6).
