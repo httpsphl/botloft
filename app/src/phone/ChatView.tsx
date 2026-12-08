@@ -2,8 +2,10 @@
 // a tap away, the reply as it is written, and the box to write in. A long
 // press on what the agent wrote opens what can be done with it.
 
+import { ChevronLeft } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useT } from "../i18n";
+import { AgentButton } from "./AgentSheet";
 import { ChatItem, PendingItem } from "./ChatItems";
 import { Composer, type Draft, type ReplyTarget } from "./Composer";
 import { ConvoTitle, choiceOf } from "./ConvoSheet";
@@ -90,10 +92,17 @@ export function ChatView({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <header className="sticky top-0 z-10 -mx-4 flex flex-col gap-2 bg-panel px-4 py-2">
-        <div className="flex items-center gap-3">
-          <PhoneButton onClick={back} className="flex-none">
-            {c.back}
-          </PhoneButton>
+        <div className="flex items-center gap-2">
+          {/* An arrow, so the name keeps its room beside Stop and the
+              settings; it is still "Chats" to a screen reader. */}
+          <button
+            type="button"
+            aria-label={c.back}
+            onClick={back}
+            className="-ml-2 flex h-11 w-11 flex-none items-center justify-center rounded-xl text-ink active:bg-sunken"
+          >
+            <ChevronLeft aria-hidden size={26} />
+          </button>
           {line && (
             <BotDot botId={line.botId} name={line.name} color={line.color} state={line.state} />
           )}
@@ -107,6 +116,15 @@ export function ChatView({
           )}
           {convo.working && can(state, "stop") && (
             <StopButton api={api} botId={convo.botId} name={name} />
+          )}
+          {line && can(state, "control") && (
+            <AgentButton
+              api={api}
+              botId={line.botId}
+              name={name}
+              crew={line.crew}
+              working={convo.working}
+            />
           )}
         </div>
         {top}

@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::ids::{
     ApprovalId, BotId, ChatItemId, ConversationId, PostId, QuestionId, RoutineId, TrackerId,
 };
-use crate::protocol::{PhoneFile, PhoneFileRef, PhoneTrackerAct, PostAct};
+use crate::protocol::{BotEffort, BotModel, PhoneFile, PhoneFileRef, PhoneTrackerAct, PostAct};
 
 /// What the phone sends the computer, sealed (spec 28.3).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -189,5 +189,24 @@ pub enum FromPhone {
         bot_id: BotId,
         item_id: ChatItemId,
         emoji: Option<String>,
+    },
+    /// An agent's settings (spec 28.16), for a computer with `control`.
+    #[serde(rename = "agent")]
+    Agent { req: u32, bot_id: BotId },
+    /// One change to an agent's settings: exactly one of `paused`, `model`
+    /// and `effort` (spec 28.16). The computer answers `chat.acted`.
+    #[serde(rename = "agent.set")]
+    AgentSet {
+        client_id: String,
+        bot_id: BotId,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        paused: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        model: Option<BotModel>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        effort: Option<BotEffort>,
     },
 }

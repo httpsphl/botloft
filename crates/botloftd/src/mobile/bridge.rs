@@ -273,6 +273,9 @@ impl Mobile {
             FromPhone::FileGet { req, file, thumb } => {
                 self.file_get(daemon, phone, req, file, thumb == Some(true));
             }
+            message @ (FromPhone::Agent { .. } | FromPhone::AgentSet { .. }) => {
+                self.control_apply(daemon, phone, message).await;
+            }
         }
     }
 }

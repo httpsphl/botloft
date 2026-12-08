@@ -9,9 +9,9 @@ use crate::ids::{
     ApprovalId, BotId, ChatItemId, ConversationId, CrewId, PostId, QuestionId, TrackerId,
 };
 use crate::protocol::{
-    ApprovalCard, ApprovalStatus, BotState, ChatLine, DayActivity, PhoneConversation, PhoneCrew,
-    PhoneFile, PhoneItem, PhoneShortcut, Post, QuestionCard, QuestionStatus, TodoItem, Tracker,
-    TrackerUpdate,
+    ApprovalCard, ApprovalStatus, BotState, ChatLine, DayActivity, PhoneAgent, PhoneConversation,
+    PhoneCrew, PhoneFile, PhoneItem, PhoneShortcut, Post, QuestionCard, QuestionStatus, TodoItem,
+    Tracker, TrackerUpdate,
 };
 
 /// What the computer sends the phone, sealed (spec 28.3).
@@ -268,6 +268,10 @@ pub enum ToPhone {
         #[cfg_attr(test, ts(optional))]
         file: Option<PhoneFile>,
     },
+    /// The answer to `agent` (spec 28.16); `null` for an agent that is
+    /// archived or gone.
+    #[serde(rename = "agent")]
+    Agent { req: u32, agent: Option<PhoneAgent> },
 }
 
 /// The biggest text of one chat item the phone gets, in bytes (spec 28.12).

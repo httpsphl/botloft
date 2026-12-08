@@ -72,7 +72,12 @@ export function ChatRow({
           )}
         </span>
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm">
-          <BotStateBadge bot={{ state: line.state, paused: false }} compact />
+          {/* Paused reads as paused at once: the line comes before the
+              agent has stopped. */}
+          <BotStateBadge
+            bot={{ state: line.paused ? "offline" : line.state, paused: line.paused === true }}
+            compact
+          />
           {failed && !busy ? (
             <span className="min-w-0 flex-1 truncate text-danger">{t.failed.row(failed)}</span>
           ) : (

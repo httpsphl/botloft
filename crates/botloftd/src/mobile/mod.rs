@@ -6,6 +6,7 @@ mod answers;
 mod bridge;
 pub(crate) mod cards;
 mod chats;
+mod control;
 mod convos;
 pub mod files;
 mod files_down;

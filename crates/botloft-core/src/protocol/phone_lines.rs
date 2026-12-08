@@ -96,6 +96,11 @@ pub struct ChatLine {
     #[cfg_attr(test, ts(optional))]
     pub created_at: Option<i64>,
     pub state: BotState,
+    /// The agent or its crew is paused (spec 28.16): it takes up nothing
+    /// until it comes back.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(test, ts(as = "Option<bool>", optional))]
+    pub paused: bool,
     /// When the bot last finished a reply, in Unix milliseconds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]

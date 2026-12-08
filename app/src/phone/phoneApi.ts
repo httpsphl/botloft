@@ -5,12 +5,14 @@ import type {
   ApprovalCard,
   ApprovalStatus,
   MessageReply,
+  PhoneAgent,
   PhoneFileRef,
   PhoneTrackerAct,
   PostAct,
   QuestionCard,
   QuestionStatus,
 } from "../lib/protocol.gen";
+import type { AgentChange } from "./agentTalk";
 import type { ConvoPart } from "./convos";
 import type { FilesPart } from "./files";
 import type { HelloPart } from "./hello";
@@ -98,6 +100,10 @@ export interface PhoneApi {
   newConversation(botId: string): Promise<Acted>;
   renameConversation(conversationId: string, title: string): Promise<Acted>;
   archiveConversation(conversationId: string): Promise<Acted>;
+  /** An agent's settings (spec 28.16); `null` when they did not come. */
+  agentSettings(botId: string): Promise<PhoneAgent | null>;
+  /** One change of an agent's settings: pause, model or effort. */
+  setAgent(botId: string, change: AgentChange): Promise<Acted>;
   /** Notices when something waits (spec 28.8). */
   noticeState(): Promise<NoticeState>;
   turnOnNotices(): Promise<NoticeState>;
