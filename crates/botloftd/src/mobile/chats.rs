@@ -201,7 +201,7 @@ pub fn history_parts(
 
 #[cfg(test)]
 mod tests {
-    use botloft_core::protocol::ITEM_TEXT_MAX;
+    use botloft_core::protocol::{CARD_ACT_MAX, CardButton, ITEM_TEXT_MAX, PhoneCardAct};
 
     use super::*;
 
@@ -215,6 +215,16 @@ mod tests {
                 cut: false,
                 document: None,
                 reaction: None,
+                // The biggest card a reply carries fits beside its text.
+                card: (n % 2 == 0).then(|| PhoneCardAct {
+                    version: 1,
+                    buttons: vec![CardButton {
+                        id: "b".to_owned(),
+                        label: "y".repeat(CARD_ACT_MAX - 64),
+                    }],
+                    form: None,
+                    answered: None,
+                }),
             })
             .collect();
         let bot = BotId::generate();

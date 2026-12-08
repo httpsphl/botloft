@@ -19,7 +19,12 @@ export interface Acted {
   reason?: string;
   /** The conversation that `conversation.new` made. */
   conversationId?: string;
+  /** The agent that `agent.create` made. */
+  botId?: string;
 }
+
+/** A button of a card pressed, or its form sent (spec 8.11). */
+export type CardChoice = { button: string } | { form: Record<string, string> };
 
 /** The open conversation, if one is. */
 export interface Open {
@@ -92,6 +97,22 @@ export class TurnTalk {
     return this.act("react", (clientId) => ({ t: "react", clientId, botId, itemId, emoji }));
   }
 
+  /** Answers the version `version` of a card in the open conversation. */
+  async actOnCard(itemId: string, version: number, choice: CardChoice): Promise<Acted> {
+    const botId = this.open()?.botId;
+    if (!botId) {
+      return { ok: false, reason: "not_found" };
+    }
+    return this.act("card", (clientId) => ({
+      t: "card.act",
+      clientId,
+      botId,
+      itemId,
+      version,
+      ...choice,
+    }));
+  }
+
   /** Stops what the agent is doing in the open conversation, or its main one. */
   stop(botId: string): Promise<Acted> {
     const open = this.open();
@@ -130,6 +151,7 @@ export class TurnTalk {
         ok: message.ok,
         ...(message.reason ? { reason: message.reason } : {}),
         ...(message.conversationId ? { conversationId: message.conversationId } : {}),
+        ...(message.botId ? { botId: message.botId } : {}),
       });
       return true;
     }

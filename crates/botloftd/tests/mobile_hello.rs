@@ -38,6 +38,7 @@ async fn the_computer_answers_hello_before_the_list_the_phone_asks_next() {
                 "usage",
                 "search",
                 "powers",
+                "create",
             ]
             .map(String::from)
             .to_vec(),

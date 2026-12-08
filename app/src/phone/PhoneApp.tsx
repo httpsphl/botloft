@@ -15,6 +15,7 @@ import { HomeTab } from "./HomeTab";
 import { can } from "./hello";
 import { MainScreen } from "./MainScreen";
 import { MoreTab } from "./MoreTab";
+import { NewButton } from "./NewButton";
 import type { LockApi } from "./PinSettings";
 import { PhoneButton } from "./parts";
 import type { PhoneApi, PhoneState } from "./phoneApi";
@@ -154,7 +155,12 @@ function PhoneScreens({
     <Shell tabs>
       <PullRefresh on={!chatOpen && tab !== "more"} refresh={api.refresh} />
       <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-3 bg-panel px-4 pt-1 pb-2">
-        <h1 className="py-1 font-semibold text-xl">{t.tabs[tab]}</h1>
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="py-1 font-semibold text-xl">{t.tabs[tab]}</h1>
+          {(tab === "chats" || (tab === "routines" && routinesOn)) && (
+            <NewButton api={api} state={state} tab={tab} crew={crew} />
+          )}
+        </div>
         {tab === "chats" && searchOn && <SearchField search={search} />}
         {tab === "chats" && !searching && (
           <CrewChips

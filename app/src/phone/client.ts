@@ -14,6 +14,7 @@ import type {
 import { type AgentChange, AgentTalk } from "./agentTalk";
 import { Cards } from "./cards";
 import { ConvoTalk, noConvos } from "./convos";
+import { type Creation, creationMessage } from "./createTalk";
 import { FileTalk, noFiles, takeFromServer } from "./files";
 import { Handshake, noHello } from "./hello";
 import { HomeTalk, noHome } from "./home";
@@ -28,7 +29,7 @@ import { noRoutines, RoutinesTalk } from "./routinesTalk";
 import { SearchTalk } from "./searchTalk";
 import type { Session } from "./store";
 import { noChats, Talk } from "./talk";
-import { type Acted, type ToolDetail, TurnTalk } from "./turnTalk";
+import { type Acted, type CardChoice, type ToolDetail, TurnTalk } from "./turnTalk";
 
 export class PhoneClient implements PhoneApi {
   private state: PhoneState;
@@ -249,6 +250,10 @@ export class PhoneClient implements PhoneApi {
   toolDetail = (itemId: string): Promise<ToolDetail | null> => this.turns.toolDetail(itemId);
   stopAgent = (botId: string): Promise<Acted> => this.turns.stop(botId);
   react = (itemId: string, emoji: string | null): Promise<Acted> => this.turns.react(itemId, emoji);
+  actOnCard = (itemId: string, version: number, choice: CardChoice): Promise<Acted> =>
+    this.turns.actOnCard(itemId, version, choice);
+  create = (what: Creation): Promise<Acted> =>
+    this.turns.act(what.kind, (clientId) => creationMessage(what, clientId));
   newConversation = (botId: string): Promise<Acted> => this.convos.create(botId);
   renameConversation = (conversationId: string, title: string): Promise<Acted> =>
     this.convos.rename(conversationId, title);

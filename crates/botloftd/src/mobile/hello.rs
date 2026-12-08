@@ -35,6 +35,9 @@ pub(crate) const ROUTINES: &str = "routines";
 pub(crate) const USAGE: &str = "usage";
 /// Searching the chats (28.18): `search`, `found` and `until` on `history`.
 pub(crate) const SEARCH: &str = "search";
+/// Making an agent and a routine with the PIN's powers (28.19):
+/// `agent.create`, `routine.create` and `botId` on `chat.acted`.
+pub(crate) const CREATE: &str = "create";
 
 /// What this computer can do for a phone beyond the first version (28.3).
 /// Each slice that sends the phone something new adds its name here.
@@ -50,6 +53,7 @@ pub(crate) const CAPS: &[&str] = &[
     USAGE,
     SEARCH,
     POWERS,
+    CREATE,
 ];
 
 /// What one phone said in its `hello`.

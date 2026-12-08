@@ -262,6 +262,10 @@ impl Mobile {
                 };
                 self.react(daemon, phone, client_id, params).await;
             }
+            message @ FromPhone::CardAct { .. } => self.card_act(daemon, phone, message).await,
+            message @ (FromPhone::AgentCreate(_) | FromPhone::RoutineCreate(_)) => {
+                self.create_apply(daemon, phone, message).await;
+            }
             FromPhone::FileGet { req, file, thumb } => {
                 self.file_get(daemon, phone, req, file, thumb == Some(true));
             }

@@ -15,6 +15,7 @@ import type {
 } from "../lib/protocol.gen";
 import type { AgentChange } from "./agentTalk";
 import type { ConvoPart } from "./convos";
+import type { Creation } from "./createTalk";
 import type { FilesPart } from "./files";
 import type { HelloPart } from "./hello";
 import type { HomePart } from "./home";
@@ -26,7 +27,7 @@ import type { Found } from "./searchTalk";
 import type { SeenStore } from "./seen";
 import type { SessionStore } from "./store";
 import type { ChatPart } from "./talk";
-import type { Acted, ToolDetail } from "./turnTalk";
+import type { Acted, CardChoice, ToolDetail } from "./turnTalk";
 
 /** With the powers of a PIN (spec 28.5): for good, or only for the agent's turn. */
 export interface AnswerHow {
@@ -124,6 +125,10 @@ export interface PhoneApi {
   stopAgent(botId: string): Promise<Acted>;
   /** The owner's reaction on a reply of the open bot (spec 8.9); `null` takes it off. */
   react(itemId: string, emoji: string | null): Promise<Acted>;
+  /** Presses a button of a card in the open chat, or sends its form (spec 8.11). */
+  actOnCard(itemId: string, version: number, choice: CardChoice): Promise<Acted>;
+  /** Makes an agent or a routine, with the PIN's powers (spec 28.19). */
+  create(what: Creation): Promise<Acted>;
   /** A new conversation of the agent (spec 40); `conversationId` says which. */
   newConversation(botId: string): Promise<Acted>;
   renameConversation(conversationId: string, title: string): Promise<Acted>;

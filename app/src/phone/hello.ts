@@ -33,6 +33,9 @@ export const PAGE_CAPS: readonly string[] = [
   // What a phone with its PIN on may do more: `hello.powers`, and `always`
   // and `once` on `approval.answer` (28.5).
   "powers",
+  // Making an agent and a routine with those powers: `agent.create`,
+  // `routine.create` and `botId` on `chat.acted` (28.19).
+  "create",
 ];
 
 /**

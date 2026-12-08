@@ -3145,10 +3145,59 @@ export type PhoneFileRef = { "kind": "attachment", attachmentId: AttachmentId, }
 export type PhoneChatFile = { file: PhoneFileRef, name: string, mediaType: string, size: number, };
 
 /**
+ * What the owner can answer on a card an agent showed (spec 8.11,
+ * 28.12): the buttons, the options to choose as buttons, and the form
+ * of the version the phone shows, and the answer it took. A computer
+ * older than that sends none, and the card is only read on the phone.
+ */
+export type PhoneCardAct = { version: number, buttons: Array<CardButton>, form?: PhoneCardForm, 
+/**
+ * The owner's answer to this version; absent until they answer.
+ */
+answered?: PhoneCardAnswered, };
+
+/**
+ * `agent.create`: a new agent in a crew, or an assistant with a crew of its
+ * own when `crewId` is absent (spec 46.3). The answer's `botId` is the new
+ * agent.
+ */
+export type PhoneNewAgent = { clientId: string, crewId?: CrewId, name: string, role: string, instructions: string, 
+/**
+ * `#RRGGBB`; the palette's next color when absent.
+ */
+color?: string, 
+/**
+ * The toy's shape; the one its role says when absent (spec 44.2).
+ */
+shape?: BotShape, };
+
+/**
+ * `routine.create`: a routine for an agent, in the owner's time zone as the
+ * computer knows it (spec 20.2). A wait is not made this way (20.14).
+ */
+export type PhoneNewRoutine = { clientId: string, botId: BotId, name: string, prompt: string, schedule: Schedule, };
+
+export type PhoneCardForm = { fields: Array<CardField>, 
+/**
+ * The send button's label; the page's own word when absent.
+ */
+submit?: string, };
+
+export type PhoneCardAnswered = { 
+/**
+ * What the button pressed said; absent for the form.
+ */
+button?: string, at: number, };
+
+/**
  * One thing in a conversation, as the phone shows it (spec 28.12): the
  * text, and a tool's output only when the phone asks.
  */
-export type PhoneItem = { "kind": "you", id: ChatItemId, at: number, text: string, cut: boolean, files?: Array<string>, attachments?: Array<PhoneChatFile>, replyTo?: MessageReply, } | { "kind": "bot_message", id: ChatItemId, at: number, from: string, text: string, cut: boolean, } | { "kind": "reply", id: ChatItemId, at: number, text: string, cut: boolean, document?: PhoneDocument, reaction?: string, } | { "kind": "tool", id: ChatItemId, at: number, summary: string, name?: string, status?: ToolStatus, file?: string, lines?: EditLines, } | { "kind": "turn", id: ChatItemId, at: number, durationMs: number, stopped: boolean, quiet: boolean, todos?: Array<TodoItem>, } | { "kind": "files", id: ChatItemId, at: number, files: Array<PhoneChatFile>, } | { "kind": "approval", id: ChatItemId, at: number, approvalId: ApprovalId, summary: string, status: ApprovalStatus, } | { "kind": "question", id: ChatItemId, at: number, questionId: QuestionId, 
+export type PhoneItem = { "kind": "you", id: ChatItemId, at: number, text: string, cut: boolean, files?: Array<string>, attachments?: Array<PhoneChatFile>, replyTo?: MessageReply, } | { "kind": "bot_message", id: ChatItemId, at: number, from: string, text: string, cut: boolean, } | { "kind": "reply", id: ChatItemId, at: number, text: string, cut: boolean, document?: PhoneDocument, reaction?: string, 
+/**
+ * A card's buttons and form, to answer it from the phone.
+ */
+card?: PhoneCardAct, } | { "kind": "tool", id: ChatItemId, at: number, summary: string, name?: string, status?: ToolStatus, file?: string, lines?: EditLines, } | { "kind": "turn", id: ChatItemId, at: number, durationMs: number, stopped: boolean, quiet: boolean, todos?: Array<TodoItem>, } | { "kind": "files", id: ChatItemId, at: number, files: Array<PhoneChatFile>, } | { "kind": "approval", id: ChatItemId, at: number, approvalId: ApprovalId, summary: string, status: ApprovalStatus, } | { "kind": "question", id: ChatItemId, at: number, questionId: QuestionId, 
 /**
  * A note the bot left (spec 23.10), not a question.
  */
@@ -3202,7 +3251,11 @@ conversationId?: ConversationId, } | { "t": "reaction", botId: BotId, itemId: Ch
 /**
  * The conversation `conversation.new` made.
  */
-conversationId?: ConversationId, } | { "t": "conversations", req: number, botId: BotId, conversations: Array<PhoneConversation>, canCreate: boolean, } | { "t": "conversation", conversation: PhoneConversation, } | { "t": "file", req: number, ok: boolean, reason?: string, 
+conversationId?: ConversationId, 
+/**
+ * The agent `agent.create` made.
+ */
+botId?: BotId, } | { "t": "conversations", req: number, botId: BotId, conversations: Array<PhoneConversation>, canCreate: boolean, } | { "t": "conversation", conversation: PhoneConversation, } | { "t": "file", req: number, ok: boolean, reason?: string, 
 /**
  * A `data:` address, at most 320 px on its longer side.
  */
@@ -3262,7 +3315,11 @@ conversationId?: ConversationId, } | { "t": "home", since: number, } | { "t": "r
  * The conversation (spec 40); the main one when there is none.
  * For a computer with `conversations`.
  */
-conversationId?: ConversationId, } | { "t": "conversations", req: number, botId: BotId, } | { "t": "conversation.new", clientId: string, botId: BotId, } | { "t": "conversation.rename", clientId: string, conversationId: ConversationId, title: string, } | { "t": "conversation.archive", clientId: string, conversationId: ConversationId, } | { "t": "file.get", req: number, file: PhoneFileRef, thumb?: boolean, } | { "t": "react", clientId: string, botId: BotId, itemId: ChatItemId, emoji: string | null, } | { "t": "agent", req: number, botId: BotId, } | { "t": "agent.set", clientId: string, botId: BotId, paused?: boolean, model?: BotModel, effort?: BotEffort, mode?: PermissionMode, } | { "t": "routines" } | { "t": "routine.detail", req: number, routineId: RoutineId, } | { "t": "routine.set", clientId: string, routineId: RoutineId, enabled: boolean, } | { "t": "search", req: number, query: string, before?: ChatItemId, };
+conversationId?: ConversationId, } | { "t": "conversations", req: number, botId: BotId, } | { "t": "conversation.new", clientId: string, botId: BotId, } | { "t": "conversation.rename", clientId: string, conversationId: ConversationId, title: string, } | { "t": "conversation.archive", clientId: string, conversationId: ConversationId, } | { "t": "file.get", req: number, file: PhoneFileRef, thumb?: boolean, } | { "t": "react", clientId: string, botId: BotId, itemId: ChatItemId, emoji: string | null, } | { "t": "card.act", clientId: string, botId: BotId, itemId: ChatItemId, version: number, button?: string, 
+/**
+ * The form's values by field id: a check is "true" or "false".
+ */
+form?: { [key in string]: string }, } | { "t": "agent.create" } & PhoneNewAgent | { "t": "routine.create" } & PhoneNewRoutine | { "t": "agent", req: number, botId: BotId, } | { "t": "agent.set", clientId: string, botId: BotId, paused?: boolean, model?: BotModel, effort?: BotEffort, mode?: PermissionMode, } | { "t": "routines" } | { "t": "routine.detail", req: number, routineId: RoutineId, } | { "t": "routine.set", clientId: string, routineId: RoutineId, enabled: boolean, } | { "t": "search", req: number, query: string, before?: ChatItemId, };
 
 /**
  * A device the owner paired.

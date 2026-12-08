@@ -1,9 +1,9 @@
 // A document an agent showed, on the phone (spec 48.4): its kind, title and
 // summary as a card, and the rest, as markdown, opened below on a tap. Its
-// buttons and form stay at the computer.
+// buttons, options and form come last, to answer it here (spec 28.12).
 
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { KINDS } from "../features/documents/kinds";
 import { useT } from "../i18n";
 import type { PhoneDocument } from "../lib/protocol.gen";
@@ -24,10 +24,13 @@ export function DocumentReply({
   text,
   cut,
   doc,
+  children,
 }: {
   text: string;
   cut: boolean;
   doc: PhoneDocument;
+  /** What can be answered on it. */
+  children?: ReactNode;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -63,6 +66,7 @@ export function DocumentReply({
           {open ? t.phone.chats.documentClose : t.phone.chats.documentOpen}
         </button>
       )}
+      {children}
     </section>
   );
 }

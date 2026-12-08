@@ -13,6 +13,9 @@ use crate::protocol::{
 pub const ITEM_TEXT_MAX: usize = 6 * 1024;
 /// The biggest `text` a card carries, in bytes (spec 28.5).
 pub const CARD_TEXT_MAX: usize = 8 * 1024;
+/// The biggest `card` of a reply, in bytes of JSON (spec 28.12); a card
+/// with more to answer is only read on the phone.
+pub const CARD_ACT_MAX: usize = 6 * 1024;
 /// The biggest sealed message either way, in bytes of JSON.
 pub const SEALED_MAX: usize = 16 * 1024;
 

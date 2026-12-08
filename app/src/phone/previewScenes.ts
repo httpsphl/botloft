@@ -12,7 +12,7 @@ import { seedHome } from "./previewHome";
 import { seedMain } from "./previewMain";
 import { seedRoutines } from "./previewRoutines";
 import { hitAt, seedSearch } from "./previewSearch";
-import { readLine, seedTurns, turnItems } from "./previewTurns";
+import { askCard, readLine, seedTurns, turnItems } from "./previewTurns";
 
 /** The screens the preview opens at once, by `?scene=`. */
 export const SCENES = ["home", "chats", "crew", "chat", "welcome", "main", "routines"] as const;
@@ -113,6 +113,13 @@ export async function previewPhone(
   });
   // The owner put Financeiro first on the computer.
   phone.receive({ t: "crews.order", crewIds: ["crw_Financeiro", "crw_Agência"] });
+  for (const [name, color] of [
+    ["Financeiro", "#3FBF6F"],
+    ["Agência", "#A48BFF"],
+  ] as const) {
+    const crew = { id: `crw_${name}`, name, color, logo: null, tone: null, background: null };
+    phone.receive({ t: "crew.mark", crew });
+  }
   // A reply the owner has not seen.
   phone.set({ seen: { bot_1: now, bot_2: 0, bot_3: now, bot_4: now, bot_5: now } });
   // The Home: shortcuts, the day so far and the plan (spec 28.15).
@@ -195,6 +202,7 @@ export async function previewPhone(
       cut: false,
       replyTo: { itemId: "i3", text: "Pronto! Escrevi três versões do post" },
     },
+    askCard,
   ];
   await seedFiles(phone);
 
