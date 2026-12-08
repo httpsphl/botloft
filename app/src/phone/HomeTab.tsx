@@ -52,7 +52,7 @@ export function HomeTab({
             key={card.approvalId}
             card={card}
             sending={state.sending.includes(card.approvalId)}
-            answer={(allow, note) => api.answerApproval(card.approvalId, allow, note)}
+            answer={(allow, note, how) => api.answerApproval(card.approvalId, allow, note, how)}
           />
         ))}
         {state.questions.map((card) => (

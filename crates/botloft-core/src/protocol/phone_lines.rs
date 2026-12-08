@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::ids::{ApprovalId, BotId, ConversationId, CrewId, QuestionId};
 use crate::protocol::{
-    Activity, BotShape, BotState, Conversation, CrewIcon, LogoBackground, LogoTone, QuestionKind,
-    Wear,
+    Activity, AllowScope, BotShape, BotState, Conversation, CrewIcon, LogoBackground, LogoTone,
+    QuestionKind, Wear,
 };
 
 /// The biggest text of one chat item the phone gets, in bytes (spec 28.12).
@@ -51,6 +51,20 @@ pub struct ApprovalCard {
     /// The request is of a kind that is answered at the computer: the phone
     /// may only deny it.
     pub at_computer: bool,
+    /// Answered at the computer, but a phone with its powers on (28.5) may
+    /// allow it; `at_computer` stays true for a page that does not know.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(test, ts(as = "Option<bool>", optional))]
+    pub with_pin: bool,
+    /// What "Allow always" would cover (spec 10.1), for a phone with its
+    /// powers on; absent when the request cannot be allowed for good.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub always: Option<AllowScope>,
+    /// It may be allowed only for the agent's turn (spec 24.2, 21.5).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(test, ts(as = "Option<bool>", optional))]
+    pub once: bool,
 }
 
 /// A question or a note waiting for the owner, as the phone shows it.

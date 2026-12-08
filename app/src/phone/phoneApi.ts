@@ -28,6 +28,12 @@ import type { SessionStore } from "./store";
 import type { ChatPart } from "./talk";
 import type { Acted, ToolDetail } from "./turnTalk";
 
+/** With the powers of a PIN (spec 28.5): for good, or only for the agent's turn. */
+export interface AnswerHow {
+  always?: boolean;
+  once?: boolean;
+}
+
 export type Ended = Exclude<ApprovalStatus, "pending"> | Exclude<QuestionStatus, "open">;
 
 export interface PhoneState
@@ -59,7 +65,7 @@ export interface PhoneApi {
   getState(): PhoneState;
   subscribe(listener: () => void): () => void;
   /** False when there is no connection to send it through. */
-  answerApproval(id: string, allow: boolean, note?: string): Promise<boolean>;
+  answerApproval(id: string, allow: boolean, note?: string, how?: AnswerHow): Promise<boolean>;
   answerQuestion(id: string, answer: string): Promise<boolean>;
   dismissQuestion(id: string): Promise<boolean>;
   /** The name chosen in the main assistant's welcome (spec 49.2). */

@@ -20,12 +20,17 @@ use crate::protocol::{
 #[serde(tag = "t", rename_all_fields = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub enum ToPhone {
-    /// The answer to the phone's `hello` (spec 28.3): this computer's
-    /// version and what it can do. It comes before the `snapshot` the
-    /// phone asks next, so a `snapshot` with no `hello` before it is a
-    /// computer older than the handshake, which can do none of it.
+    /// The answer to `hello` (spec 28.3), before the `snapshot` the phone asks
+    /// next: this computer's version, what it can do and whether this phone's
+    /// powers are on (28.5). A `snapshot` with no `hello` is an older computer.
     #[serde(rename = "hello")]
-    Hello { version: String, caps: Vec<String> },
+    Hello {
+        version: String,
+        caps: Vec<String>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[cfg_attr(test, ts(as = "Option<bool>", optional))]
+        powers: bool,
+    },
     /// What is waiting right now: the answer to `sync`.
     #[serde(rename = "snapshot")]
     Snapshot {
@@ -50,20 +55,16 @@ pub enum ToPhone {
     /// The list of conversations, in parts when it is long (spec 28.12).
     #[serde(rename = "chats")]
     Chats { bots: Vec<ChatLine>, first: bool },
-    /// A crew's mark, one message each, after the list and when the crew
-    /// changes (spec 43.6).
+    /// A crew's mark, one each, after the list and when it changes (spec 43.6).
     #[serde(rename = "crew.mark")]
     CrewMark { crew: PhoneCrew },
-    /// The crews as the owner arranged them (spec 15.1), after the marks and
-    /// when the owner arranges them again.
+    /// The crews as the owner arranged them (spec 15.1), after the marks.
     #[serde(rename = "crews.order")]
     CrewOrder { crew_ids: Vec<CrewId> },
-    /// Which assistant is the main one (spec 49.1), after the order and
-    /// when the owner chooses another; `null` for none.
+    /// Which assistant is the main one (spec 49.1); `null` for none.
     #[serde(rename = "assistants.main")]
     MainAssistant { bot_id: Option<BotId> },
-    /// A part of a page of history, oldest first; `done` on the last part,
-    /// `more` when there are older pages.
+    /// A part of a page of history, oldest first; `more`: older pages are left.
     #[serde(rename = "history")]
     History {
         req: u32,

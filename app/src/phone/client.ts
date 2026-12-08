@@ -22,7 +22,7 @@ import { Relay } from "./net/relay";
 import { Sealed } from "./net/sealed";
 import type { NoticeState } from "./notices";
 import { type Outgoing, upload } from "./outgoing";
-import type { Deps, PhoneApi, PhoneState } from "./phoneApi";
+import type { AnswerHow, Deps, PhoneApi, PhoneState } from "./phoneApi";
 import { phoneNotices, pushServer } from "./pushServer";
 import { noRoutines, RoutinesTalk } from "./routinesTalk";
 import { SearchTalk } from "./searchTalk";
@@ -212,8 +212,8 @@ export class PhoneClient implements PhoneApi {
     }
   }
 
-  answerApproval = (id: string, allow: boolean, note?: string): Promise<boolean> =>
-    this.cards.answerApproval(id, allow, note);
+  answerApproval = (id: string, allow: boolean, note?: string, how?: AnswerHow) =>
+    this.cards.answerApproval(id, allow, note, how);
   answerQuestion = (id: string, answer: string): Promise<boolean> =>
     this.cards.answerQuestion(id, answer);
   dismissQuestion = (id: string): Promise<boolean> => this.cards.dismissQuestion(id);

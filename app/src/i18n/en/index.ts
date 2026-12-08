@@ -34,6 +34,7 @@ import { permissions } from "./permissions";
 import { phone } from "./phone";
 import { phoneAgent } from "./phoneAgent";
 import { phoneMain } from "./phoneMain";
+import { phonePowers } from "./phonePowers";
 import { phoneRoutines } from "./phoneRoutines";
 import { phoneSearch } from "./phoneSearch";
 import { phoneTurn } from "./phoneTurn";
@@ -92,6 +93,7 @@ export const en = {
   phone,
   phoneAgent,
   phoneRoutines,
+  phonePowers,
   phoneSearch,
   phoneMain,
   phoneTurn,

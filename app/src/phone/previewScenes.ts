@@ -5,6 +5,7 @@
 import type { BotShape, PhoneItem } from "../lib/protocol.gen";
 import { mainOf } from "./convos";
 import { FakePhone } from "./fake";
+import { PAGE_CAPS } from "./hello";
 import type { Start } from "./PhoneApp";
 import { brief, chart, draft, seedFiles } from "./previewFiles";
 import { seedHome } from "./previewHome";
@@ -140,8 +141,25 @@ export async function previewPhone(
         text: "git status --short",
         cut: false,
         atComputer: false,
+        always: { toolName: "Bash", kind: "command", value: "git status" },
+      },
+      // One that waits for the computer, open here with the PIN (spec 28.5).
+      {
+        approvalId: "apr_2",
+        bot: { id: "bot_2", name: "Redatora", color: "#6C8EF5" },
+        crew: "Agência",
+        createdAt: now,
+        toolName: "mcp__botloft__desktop_use",
+        summary: "Usar o Word",
+        text: "Microsoft Word",
+        cut: false,
+        atComputer: true,
+        withPin: true,
+        once: true,
       },
     ],
+    // This phone's PIN is on, and the computer lets it use it.
+    computerApp: { version: "0.26.0", caps: [...PAGE_CAPS], powers: true },
   });
 
   const history: PhoneItem[] = [

@@ -24,7 +24,7 @@ import { HomeTalk, noHome } from "./home";
 import { MainTalk, noMain } from "./mainTalk";
 import type { NoticeState } from "./notices";
 import { type Outgoing, UploadError } from "./outgoing";
-import type { PhoneApi, PhoneState } from "./phoneApi";
+import type { AnswerHow, PhoneApi, PhoneState } from "./phoneApi";
 import { noRoutines } from "./routinesTalk";
 import type { SeenStore } from "./seen";
 import { noChats, Talk } from "./talk";
@@ -184,8 +184,8 @@ export class FakePhone implements PhoneApi {
     return this.sendable;
   }
 
-  answerApproval = (id: string, allow: boolean, note?: string) =>
-    this.answer("answerApproval", id, allow, note);
+  answerApproval = (id: string, allow: boolean, note?: string, how?: AnswerHow) =>
+    this.answer("answerApproval", id, allow, note, ...(how ? [how] : []));
   answerQuestion = (id: string, text: string) => this.answer("answerQuestion", id, text);
   dismissQuestion = (id: string) => this.answer("dismissQuestion", id);
   meet = (botId: string, name: string) => this.answer("meet", botId, name);

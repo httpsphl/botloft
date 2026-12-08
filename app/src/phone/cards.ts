@@ -3,7 +3,7 @@
 
 import { currentLocale } from "../i18n";
 import type { FromPhone, ToPhone } from "../lib/protocol.gen";
-import type { Ended, PhoneState } from "./phoneApi";
+import type { AnswerHow, Ended, PhoneState } from "./phoneApi";
 
 function oldestFirst<T extends { createdAt: number }>(cards: T[]): T[] {
   return [...cards].sort((a, b) => a.createdAt - b.createdAt);
@@ -91,13 +91,20 @@ export class Cards {
     return true;
   }
 
-  answerApproval = (id: string, allow: boolean, note?: string): Promise<boolean> => {
+  answerApproval = (
+    id: string,
+    allow: boolean,
+    note?: string,
+    how: AnswerHow = {},
+  ): Promise<boolean> => {
     const trimmed = note?.trim();
     return this.answer(id, {
       t: "approval.answer",
       approvalId: id,
       allow,
       ...(trimmed ? { note: trimmed } : {}),
+      ...(allow && how.always ? { always: true } : {}),
+      ...(allow && how.once ? { once: true } : {}),
     });
   };
 

@@ -2818,7 +2818,12 @@ expiresAt: number, joined?: MobileJoined, };
 /**
  * `mobile.status`, and the `mobile.changed` notification.
  */
-export type MobileStatus = { relay: MobileRelay, phones: Array<MobilePhone>, pending?: MobilePairing, };
+export type MobileStatus = { relay: MobileRelay, phones: Array<MobilePhone>, pending?: MobilePairing, 
+/**
+ * The phones' powers (28.5) are on: a phone with its PIN on may allow
+ * for good and allow what is answered at the computer.
+ */
+powers: boolean, };
 
 /**
  * `mobile.pair_start`: what the QR code carries.
@@ -2847,6 +2852,11 @@ export type MobilePairConfirmParams = { pairId: string, accept: boolean, };
  * `mobile.revoke`.
  */
 export type MobileRevokeParams = { phoneId: string, };
+
+/**
+ * `mobile.set_powers`: turns the phones' powers (28.5) on or off.
+ */
+export type MobilePowersParams = { on: boolean, };
 
 /**
  * The `mobile.pair_request` notification: a phone opened the code.
@@ -2884,7 +2894,21 @@ cut: boolean,
  * The request is of a kind that is answered at the computer: the phone
  * may only deny it.
  */
-atComputer: boolean, };
+atComputer: boolean, 
+/**
+ * Answered at the computer, but a phone with its powers on (28.5) may
+ * allow it; `at_computer` stays true for a page that does not know.
+ */
+withPin?: boolean, 
+/**
+ * What "Allow always" would cover (spec 10.1), for a phone with its
+ * powers on; absent when the request cannot be allowed for good.
+ */
+always?: AllowScope, 
+/**
+ * It may be allowed only for the agent's turn (spec 24.2, 21.5).
+ */
+once?: boolean, };
 
 /**
  * A question or a note waiting for the owner, as the phone shows it.
@@ -3145,7 +3169,7 @@ export type PhoneTrackerAct = "check" | "pause" | "resume" | "seen";
 /**
  * What the computer sends the phone, sealed (spec 28.3).
  */
-export type ToPhone = { "t": "hello", version: string, caps: Array<string>, } | { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "crew.mark", crew: PhoneCrew, } | { "t": "crews.order", crewIds: Array<CrewId>, } | { "t": "assistants.main", botId: BotId | null, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, 
+export type ToPhone = { "t": "hello", version: string, caps: Array<string>, powers?: boolean, } | { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "crew.mark", crew: PhoneCrew, } | { "t": "crews.order", crewIds: Array<CrewId>, } | { "t": "assistants.main", botId: BotId | null, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, 
 /**
  * Its conversation (spec 40); absent from an older computer: the main one.
  */
@@ -3200,7 +3224,15 @@ size: number, };
 /**
  * What the phone sends the computer, sealed (spec 28.3).
  */
-export type FromPhone = { "t": "hello", caps: Array<string>, pin: boolean, } | { "t": "sync" } | { "t": "approval.answer", approvalId: ApprovalId, allow: boolean, note?: string, } | { "t": "question.answer", questionId: QuestionId, answer: string, } | { "t": "question.dismiss", questionId: QuestionId, } | { "t": "assistants.meet", botId: BotId, name: string, language?: string, } | { "t": "chats" } | { "t": "history", req: number, botId: BotId, before?: ChatItemId, until?: ChatItemId, 
+export type FromPhone = { "t": "hello", caps: Array<string>, pin: boolean, } | { "t": "sync" } | { "t": "approval.answer", approvalId: ApprovalId, allow: boolean, note?: string, 
+/**
+ * With `allow`, for good: only a phone with its powers on (28.5).
+ */
+always?: boolean, 
+/**
+ * With `allow`, only for the agent's turn (spec 24.2, 21.5).
+ */
+once?: boolean, } | { "t": "question.answer", questionId: QuestionId, answer: string, } | { "t": "question.dismiss", questionId: QuestionId, } | { "t": "assistants.meet", botId: BotId, name: string, language?: string, } | { "t": "chats" } | { "t": "history", req: number, botId: BotId, before?: ChatItemId, until?: ChatItemId, 
 /**
  * The conversation (spec 40); the main one when there is none.
  * For a computer with `conversations`.
@@ -5014,6 +5046,7 @@ export interface RpcMethods {
   "mobile.pair_cancel": { params: MobilePairIdParams; result: null };
   "mobile.pair_confirm": { params: MobilePairConfirmParams; result: null };
   "mobile.revoke": { params: MobileRevokeParams; result: MobileStatus };
+  "mobile.set_powers": { params: MobilePowersParams; result: MobileStatus };
   "devices.list": { params: undefined; result: DeviceList };
   "devices.pair": { params: DevicesPairParams; result: DevicePaired };
   "devices.revoke": { params: DeviceIdParams; result: DeviceList };

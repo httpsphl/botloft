@@ -18,6 +18,7 @@ import { MoreTab } from "./MoreTab";
 import type { LockApi } from "./PinSettings";
 import { PhoneButton } from "./parts";
 import type { PhoneApi, PhoneState } from "./phoneApi";
+import { PowersProvider } from "./powers";
 import { RoutinesTab } from "./RoutinesTab";
 import { Suggestion } from "./Suggestion";
 import { Shell } from "./screen";
@@ -58,13 +59,15 @@ export function PhoneApp({
     <NavProvider>
       {/* Each agent's toy comes with its line in the list (chatLooks.ts). */}
       <ChatLooks.Provider value={state.chats}>
-        <PhoneScreens
-          api={api}
-          state={state}
-          start={start}
-          {...(onGone ? { onGone } : {})}
-          {...(lock ? { lock } : {})}
-        />
+        <PowersProvider app={state.computerApp} lock={lock} onGone={onGone}>
+          <PhoneScreens
+            api={api}
+            state={state}
+            start={start}
+            {...(onGone ? { onGone } : {})}
+            {...(lock ? { lock } : {})}
+          />
+        </PowersProvider>
       </ChatLooks.Provider>
     </NavProvider>
   );

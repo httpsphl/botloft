@@ -345,6 +345,8 @@ pub mod method {
     pub const MOBILE_PAIR_CANCEL: &str = "mobile.pair_cancel";
     pub const MOBILE_PAIR_CONFIRM: &str = "mobile.pair_confirm";
     pub const MOBILE_REVOKE: &str = "mobile.revoke";
+    /// The phones' powers with the PIN (spec 28.5).
+    pub const MOBILE_SET_POWERS: &str = "mobile.set_powers";
     pub const DEVICES_LIST: &str = "devices.list";
     /// Only from this computer, with the owner's token (spec 42.6).
     pub const DEVICES_PAIR: &str = "devices.pair";

@@ -28,6 +28,14 @@ pub enum FromPhone {
         #[serde(default)]
         #[cfg_attr(test, ts(optional))]
         note: Option<String>,
+        /// With `allow`, for good: only a phone with its powers on (28.5).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[cfg_attr(test, ts(as = "Option<bool>", optional))]
+        always: bool,
+        /// With `allow`, only for the agent's turn (spec 24.2, 21.5).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[cfg_attr(test, ts(as = "Option<bool>", optional))]
+        once: bool,
     },
     #[serde(rename = "question.answer")]
     QuestionAnswer {

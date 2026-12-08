@@ -29,6 +29,8 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 /** How long the page may be out of sight before it locks (spec 28.13). */
 const LOCK_AFTER = 60_000;
 const NUDGE = "botloft.phone.pin-nudge";
+/** How long a typed PIN vouches for an answer the PIN allows (spec 28.13). */
+const PIN_FRESH = 5 * 60_000;
 
 /** The dark theme follows the phone's. */
 function followTheme(): void {
@@ -61,6 +63,8 @@ function Boot() {
   const [session, setSession] = useState<Session | null>(null);
   const [client, setClient] = useState<PhoneClient | null>(null);
   const live = useRef<PhoneClient | null>(null);
+  // When the PIN was last typed: at the lock, or when it was set.
+  const pinTypedAt = useRef(0);
   live.current = client;
   // Taken once, and then taken off the address: the secret it holds is for
   // joining and must not stay in the history.
@@ -139,6 +143,7 @@ function Boot() {
         const current = live.current;
         if (current) {
           await vault.setPin(current.snapshot(), pin);
+          pinTypedAt.current = Date.now();
           await current.pinChanged();
         }
       },
@@ -163,6 +168,18 @@ function Boot() {
           // Asked again next time; nothing is lost.
         }
       },
+      recent: () => Date.now() - pinTypedAt.current < PIN_FRESH,
+      check: async (pin) => {
+        const result = await vault.unlock(pin);
+        if ("ok" in result) {
+          pinTypedAt.current = Date.now();
+          return "ok";
+        }
+        if ("wiped" in result) {
+          return "wiped";
+        }
+        return "waiting" in result ? result : { left: result.left, wait: result.wait };
+      },
     }),
     [],
   );
@@ -176,6 +193,7 @@ function Boot() {
         unlock={(pin) => vault.unlock(pin)}
         forget={() => vault.clear()}
         onOpen={(opened) => {
+          pinTypedAt.current = Date.now();
           setSession(opened);
           setView("app");
         }}

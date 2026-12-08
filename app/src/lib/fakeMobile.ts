@@ -19,6 +19,7 @@ interface MobileState {
   phones: MobilePhone[];
   pending: MobilePairing | null;
   next: number;
+  powers: boolean;
 }
 
 const states = new WeakMap<FakeBotloft, MobileState>();
@@ -26,7 +27,7 @@ const states = new WeakMap<FakeBotloft, MobileState>();
 function stateOf(fake: FakeBotloft): MobileState {
   let state = states.get(fake);
   if (!state) {
-    state = { phones: [], pending: null, next: 1 };
+    state = { phones: [], pending: null, next: 1, powers: true };
     states.set(fake, state);
   }
   return state;
@@ -41,6 +42,7 @@ function statusOf(fake: FakeBotloft): MobileStatus {
   const status: MobileStatus = {
     relay: state.phones.length > 0 || state.pending ? "connected" : "off",
     phones: state.phones.map((phone) => ({ ...phone })),
+    powers: state.powers,
   };
   if (state.pending) status.pending = { ...state.pending };
   return status;
@@ -124,6 +126,10 @@ export function mobileHandlers(fake: FakeBotloft): Pick<Handlers, MobileMethods>
       if (state.phones.length === before) {
         throw refused(RpcErrorCode.notFound, "not_found", `phone ${phoneId}`);
       }
+      return told(fake);
+    },
+    "mobile.set_powers": ({ on }) => {
+      state.powers = on;
       return told(fake);
     },
   };
