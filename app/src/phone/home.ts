@@ -1,8 +1,14 @@
 // The phone's Home (spec 28.15): the owner's shortcuts, which run with a tap,
-// and what the crews did since this phone's midnight. In memory only, like
-// the conversations.
+// what the crews did since this phone's midnight and how much of each plan
+// is used. In memory only, like the conversations.
 
-import type { DayActivity, FromPhone, PhoneShortcut, ToPhone } from "../lib/protocol.gen";
+import type {
+  AgentUsage,
+  DayActivity,
+  FromPhone,
+  PhoneShortcut,
+  ToPhone,
+} from "../lib/protocol.gen";
 import type { PhoneState } from "./phoneApi";
 
 /** How a shortcut just tapped is doing. */
@@ -13,12 +19,20 @@ export interface HomePart {
   shortcuts: PhoneShortcut[];
   /** The day so far; null before the first answer. */
   today: DayActivity | null;
+  /** Each engine's plan, Claude's first; empty before an agent worked or from an older computer. */
+  usage: AgentUsage[];
   homeLoaded: boolean;
   /** The shortcuts just tapped, by routine, until the word about them goes. */
   runs: Record<string, Run>;
 }
 
-export const noHome: HomePart = { shortcuts: [], today: null, homeLoaded: false, runs: {} };
+export const noHome: HomePart = {
+  shortcuts: [],
+  today: null,
+  usage: [],
+  homeLoaded: false,
+  runs: {},
+};
 
 /** The start of the day where this phone is, in Unix ms. */
 export function midnight(now = Date.now()): number {
@@ -43,7 +57,7 @@ export class HomeTalk {
     private readonly runWait = 20000,
   ) {}
 
-  /** Asks for the shortcuts and the day so far. */
+  /** Asks for the shortcuts, the day so far and the plans' usage. */
   ask = async (): Promise<void> => {
     await this.send({ t: "home", since: midnight() });
   };
@@ -75,7 +89,12 @@ export class HomeTalk {
   handle(message: ToPhone): boolean {
     switch (message.t) {
       case "home":
-        this.set({ shortcuts: message.shortcuts, today: message.today ?? null, homeLoaded: true });
+        this.set({
+          shortcuts: message.shortcuts,
+          today: message.today ?? null,
+          usage: message.usage ?? [],
+          homeLoaded: true,
+        });
         return true;
       case "ran": {
         const routineId = this.asked.get(message.clientId);

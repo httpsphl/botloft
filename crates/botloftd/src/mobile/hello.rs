@@ -30,6 +30,8 @@ pub(crate) const CONTROL: &str = "control";
 /// The owner's routines (28.17): `routines`, `routine`, `routine.gone`,
 /// `routine.detail` and `routine.set`.
 pub(crate) const ROUTINES: &str = "routines";
+/// The plans' usage on the Home (28.15): `usage` in the answer to `home`.
+pub(crate) const USAGE: &str = "usage";
 
 /// What this computer can do for a phone beyond the first version (28.3).
 /// Each slice that sends the phone something new adds its name here.
@@ -42,6 +44,7 @@ pub(crate) const CAPS: &[&str] = &[
     CONVERSATIONS,
     CONTROL,
     ROUTINES,
+    USAGE,
 ];
 
 /// What one phone said in its `hello`.

@@ -18,6 +18,7 @@ pub const CAPS: &[&str] = &[
     "conversations",
     "control",
     "routines",
+    "usage",
 ];
 
 pub fn bot_id(bot: &Value) -> BotId {

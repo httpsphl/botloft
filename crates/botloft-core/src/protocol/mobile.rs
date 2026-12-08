@@ -9,13 +9,13 @@ use crate::ids::{
     ApprovalId, BotId, ChatItemId, ConversationId, CrewId, PostId, QuestionId, RoutineId, TrackerId,
 };
 use crate::protocol::{
-    ApprovalCard, ApprovalStatus, BotState, ChatLine, DayActivity, PhoneAgent, PhoneConversation,
-    PhoneCrew, PhoneFile, PhoneItem, PhoneRoutine, PhoneRoutineDetail, PhoneShortcut, Post,
-    QuestionCard, QuestionStatus, TodoItem, Tracker, TrackerUpdate,
+    AgentUsage, ApprovalCard, ApprovalStatus, BotState, ChatLine, DayActivity, PhoneAgent,
+    PhoneConversation, PhoneCrew, PhoneFile, PhoneItem, PhoneRoutine, PhoneRoutineDetail,
+    PhoneShortcut, Post, QuestionCard, QuestionStatus, TodoItem, Tracker, TrackerUpdate,
 };
 
 /// What the computer sends the phone, sealed (spec 28.3).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "t", rename_all_fields = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub enum ToPhone {
@@ -124,13 +124,16 @@ pub enum ToPhone {
     /// The owner read the bot's chat on the computer, up to this reply.
     #[serde(rename = "read")]
     Read { bot_id: BotId, upto: i64 },
-    /// The Home's shortcuts and the day so far: the answer to `home` (28.15).
+    /// The answer to `home` (28.15); `usage` only for a phone with `usage`.
     #[serde(rename = "home")]
     Home {
         shortcuts: Vec<PhoneShortcut>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         today: Option<DayActivity>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        #[cfg_attr(test, ts(as = "Option<Vec<AgentUsage>>", optional))]
+        usage: Vec<AgentUsage>,
     },
     /// What came of a `routine.run`.
     #[serde(rename = "ran")]
