@@ -1,19 +1,19 @@
 //! The phone changes an agent's settings (spec 28.16): it pauses and
-//! resumes it, and picks the model and effort it runs on, the same as the
-//! app does it.
+//! resumes it, picks the model and effort it runs on, and, with the PIN's
+//! powers (28.5), its permission mode, the same as the app does it.
 
 use std::sync::Arc;
 
 use botloft_core::ids::BotId;
 use botloft_core::protocol::{
     AgentKind, BotEffort, BotModel, BotsSetEffortParams, BotsSetModelParams, BotsSetPausedParams,
-    FromPhone, PhoneAgent, ToPhone,
+    BotsSetPermissionModeParams, FromPhone, PermissionMode, PhoneAgent, ToPhone,
 };
 
 use super::Mobile;
 use super::bridge::blocking_result;
 use super::talk::reason;
-use crate::service::{bots, models};
+use crate::service::{bots, models, modes};
 use crate::state::Daemon;
 
 /// The settings of `bot` as the phone shows them; `None` for one that is
@@ -32,18 +32,21 @@ fn agent_of(daemon: &Daemon, bot: &BotId) -> Option<PhoneAgent> {
         model_in_use: bot.model_in_use,
         effort: bot.effort,
         effort_default: bot.effort_default,
+        mode: Some(bot.permission_mode),
     })
 }
 
-/// One change of `agent.set`: exactly one of the three, and a model or an
-/// effort only for an agent on Claude Code.
-fn change(
-    daemon: &Daemon,
-    bot_id: BotId,
+/// One change of `agent.set`.
+struct Change {
     paused: Option<bool>,
     model: Option<BotModel>,
     effort: Option<BotEffort>,
-) -> Result<(), &'static str> {
+    mode: Option<PermissionMode>,
+}
+
+/// Applies `asked`: exactly one of the four, a model or an effort only for
+/// an agent on Claude Code, and the mode only with the phone's powers.
+fn change(daemon: &Daemon, bot_id: BotId, asked: Change, powers: bool) -> Result<(), &'static str> {
     let on_claude = || {
         let store = daemon.store();
         match bots::active(&store, &bot_id) {
@@ -52,18 +55,23 @@ fn change(
             Err(error) => Err(reason(&error)),
         }
     };
-    let done = match (paused, model, effort) {
-        (Some(paused), None, None) => {
+    let done = match (asked.paused, asked.model, asked.effort, asked.mode) {
+        (Some(paused), None, None, None) => {
             bots::set_paused(daemon, BotsSetPausedParams { bot_id, paused }).map(drop)
         }
-        (None, Some(model), None) => {
+        (None, Some(model), None, None) => {
             on_claude()?;
             models::set_model(daemon, BotsSetModelParams { bot_id, model }).map(drop)
         }
-        (None, None, Some(effort)) => {
+        (None, None, Some(effort), None) => {
             on_claude()?;
             models::set_effort(daemon, BotsSetEffortParams { bot_id, effort }).map(drop)
         }
+        (None, None, None, Some(mode)) if powers => {
+            modes::set_permission_mode(daemon, BotsSetPermissionModeParams { bot_id, mode })
+                .map(drop)
+        }
+        (None, None, None, Some(_)) => return Err("needs_pin"),
         _ => return Err("invalid"),
     };
     done.map_err(|error| reason(&error))
@@ -90,11 +98,19 @@ impl Mobile {
                 paused,
                 model,
                 effort,
+                mode,
             } => {
                 let pausing = paused.is_some();
                 let bot = bot_id.clone();
+                let powers = mode.is_some() && self.powers_on(daemon, phone);
+                let asked = Change {
+                    paused,
+                    model,
+                    effort,
+                    mode,
+                };
                 let result = if self.within_limit(daemon, format!("control:{phone}")) {
-                    let work = move |daemon: &Daemon| change(daemon, bot, paused, model, effort);
+                    let work = move |daemon: &Daemon| change(daemon, bot, asked, powers);
                     blocking_result(daemon, work).await.unwrap_or(Err("failed"))
                 } else {
                     Err("rate_limited")

@@ -6,7 +6,9 @@ use serde::{Deserialize, Serialize};
 use crate::ids::{
     ApprovalId, BotId, ChatItemId, ConversationId, PostId, QuestionId, RoutineId, TrackerId,
 };
-use crate::protocol::{BotEffort, BotModel, PhoneFile, PhoneFileRef, PhoneTrackerAct, PostAct};
+use crate::protocol::{
+    BotEffort, BotModel, PermissionMode, PhoneFile, PhoneFileRef, PhoneTrackerAct, PostAct,
+};
 
 /// What the phone sends the computer, sealed (spec 28.3).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -205,8 +207,9 @@ pub enum FromPhone {
     /// An agent's settings (spec 28.16), for a computer with `control`.
     #[serde(rename = "agent")]
     Agent { req: u32, bot_id: BotId },
-    /// One change to an agent's settings: exactly one of `paused`, `model`
-    /// and `effort` (spec 28.16). The computer answers `chat.acted`.
+    /// One change to an agent's settings: exactly one of `paused`, `model`,
+    /// `effort` and `mode` (spec 28.16); `mode` only with the PIN's powers
+    /// (28.5). The computer answers `chat.acted`.
     #[serde(rename = "agent.set")]
     AgentSet {
         client_id: String,
@@ -220,6 +223,9 @@ pub enum FromPhone {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         effort: Option<BotEffort>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        mode: Option<PermissionMode>,
     },
     /// The owner's routines (spec 28.17); the computer answers with
     /// `routines` parts.

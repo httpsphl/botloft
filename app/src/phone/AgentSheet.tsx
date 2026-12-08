@@ -1,6 +1,6 @@
-// An agent's settings from its chat (spec 28.16): pause or resume it, and,
-// on Claude Code, pick the model and the effort it runs on, with the same
-// words as the computer's pickers.
+// An agent's settings from its chat (spec 28.16): pause or resume it, its
+// mode with the PIN's powers (28.5), and, on Claude Code, the model and the
+// effort it runs on, with the same words as the computer's pickers.
 
 import { SlidersHorizontal } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
@@ -8,6 +8,8 @@ import { useT } from "../i18n";
 import { modelName } from "../lib/models";
 import type { BotEffort, BotModel, PhoneAgent } from "../lib/protocol.gen";
 import type { AgentChange } from "./agentTalk";
+import { Choice } from "./Choice";
+import { ModeChoices } from "./ModeChoices";
 import { PhoneButton } from "./parts";
 import type { PhoneApi } from "./phoneApi";
 import { Sheet } from "./shell/Sheet";
@@ -15,7 +17,7 @@ import { Skeleton } from "./shell/Skeleton";
 
 const MODELS: BotModel[] = ["default", "fable", "opus", "sonnet", "haiku"];
 /** The groups of the sheet; what a change says goes under its own. */
-type Place = "pause" | "model" | "effort";
+type Place = "pause" | "mode" | "model" | "effort";
 const LEVELS = ["low", "medium", "high", "xhigh", "max"] as const;
 
 /** The button beside the agent's name; the sheet opens from it. */
@@ -41,33 +43,6 @@ export function AgentButton(props: {
       </button>
       {open && <AgentSheet {...props} onClose={() => setOpen(false)} />}
     </>
-  );
-}
-
-/** One choice of a group, as a row a thumb finds. */
-function Choice(props: {
-  group: string;
-  checked: boolean;
-  disabled: boolean;
-  label: ReactNode;
-  hint: string;
-  onPick(): void;
-}) {
-  return (
-    <label className="flex min-h-12 items-start gap-3 rounded-xl px-3 py-2 active:bg-sunken">
-      <input
-        type="radio"
-        name={props.group}
-        checked={props.checked}
-        disabled={props.disabled}
-        onChange={props.onPick}
-        className="mt-1 h-5 w-5 flex-none accent-ink"
-      />
-      <span className="flex min-w-0 flex-col">
-        <span className={props.checked ? "font-semibold" : ""}>{props.label}</span>
-        <span className="text-muted text-sm">{props.hint}</span>
-      </span>
-    </label>
   );
 }
 
@@ -102,7 +77,8 @@ function AgentSheet({
   useEffect(load, []);
 
   const change = async (next: AgentChange, later?: string) => {
-    const place: Place = "paused" in next ? "pause" : "model" in next ? "model" : "effort";
+    const place: Place =
+      "paused" in next ? "pause" : "mode" in next ? "mode" : "model" in next ? "model" : "effort";
     setBusy(true);
     setSaid(null);
     const done = await api.setAgent(botId, next);
@@ -138,7 +114,9 @@ function AgentSheet({
         <p role="alert" className="text-danger text-sm">
           {a.loadFailed}
         </p>
-        <PhoneButton onClick={load}>{a.retry}</PhoneButton>
+        <PhoneButton onClick={load} className="flex-none">
+          {a.retry}
+        </PhoneButton>
       </div>
     );
   } else {
@@ -165,6 +143,7 @@ function AgentSheet({
                 look={agent.paused ? "primary" : "quiet"}
                 disabled={busy}
                 onClick={() => void change({ paused: !agent.paused })}
+                className="flex-none"
               >
                 {agent.paused ? a.resume(name) : a.pause(name)}
               </PhoneButton>
@@ -172,6 +151,13 @@ function AgentSheet({
             </>
           )}
         </section>
+        <ModeChoices
+          agent={agent}
+          name={name}
+          busy={busy}
+          pick={(mode) => void change({ mode }, t.chat.mode.later(name, t.chat.mode.names[mode]))}
+          said={saidAt("mode")}
+        />
         {agent.agent === "claude" ? (
           <>
             <fieldset className="flex flex-col">

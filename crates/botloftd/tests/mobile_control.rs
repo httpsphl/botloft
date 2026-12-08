@@ -1,12 +1,12 @@
 //! An agent's settings from the phone (spec 28.16): it reads them, pauses
 //! and resumes the agent, and changes its model and effort, the same as
-//! the app does.
+//! the app does; its permission mode only with the PIN's powers (28.5).
 
 mod common;
 
 use botloft_core::ids::BotId;
 use botloft_core::protocol::{
-    AgentKind, BotEffort, BotModel, ChatLine, FromPhone, PhoneAgent, ToPhone,
+    AgentKind, BotEffort, BotModel, ChatLine, FromPhone, PermissionMode, PhoneAgent, ToPhone,
 };
 use common::bots::ready_bot;
 use common::mobile::{Phone, connect_phone, setup};
@@ -39,7 +39,23 @@ fn set(client_id: &str, bot: &BotId) -> FromPhone {
         paused: None,
         model: None,
         effort: None,
+        mode: None,
     }
+}
+
+fn set_mode(client_id: &str, bot: &BotId, to: PermissionMode) -> FromPhone {
+    let mut asked = set(client_id, bot);
+    if let FromPhone::AgentSet { mode, .. } = &mut asked {
+        *mode = Some(to);
+    }
+    asked
+}
+
+/// Says hello with the PIN on.
+async fn hello_with_pin(phone: &mut Phone) {
+    let caps = CAPS.iter().map(|cap| (*cap).to_owned()).collect();
+    phone.send(&FromPhone::Hello { caps, pin: true }).await;
+    while !matches!(phone.next().await, ToPhone::Hello { powers: true, .. }) {}
 }
 
 /// The next line of `bot` that reaches the phone.
@@ -124,4 +140,33 @@ async fn the_phone_pauses_an_agent_and_changes_its_model_and_effort() {
 
     // An agent that is not there has no settings.
     assert_eq!(settings(&mut phone, 4, &BotId::generate()).await, None);
+}
+
+#[tokio::test]
+async fn the_mode_changes_from_the_phone_only_with_its_powers() {
+    let (cloud, t, mut app) = setup().await;
+    let mut phone = connect_phone(&cloud, &mut app).await;
+    hello(&mut phone, CAPS).await;
+    let crew = app
+        .call("crews.create", json!({ "name": "Ops" }))
+        .await
+        .expect("crew");
+    let (bot, _main, _) = ready_bot(&t, &mut app, &crew, "Lead").await;
+    let id = bot_id(&bot);
+    let first = settings(&mut phone, 1, &id).await.expect("the agent");
+    assert!(first.mode.is_some_and(|mode| mode != PermissionMode::Plan));
+
+    // Without the PIN, the mode stays.
+    phone.send(&set_mode("m1", &id, PermissionMode::Plan)).await;
+    assert_eq!(
+        acted(&mut phone, "m1").await,
+        (false, Some("needs_pin".into()))
+    );
+
+    // With it, the same as at the computer.
+    hello_with_pin(&mut phone).await;
+    phone.send(&set_mode("m2", &id, PermissionMode::Plan)).await;
+    assert_eq!(acted(&mut phone, "m2").await, (true, None));
+    let now = settings(&mut phone, 2, &id).await.expect("agent");
+    assert_eq!(now.mode, Some(PermissionMode::Plan));
 }

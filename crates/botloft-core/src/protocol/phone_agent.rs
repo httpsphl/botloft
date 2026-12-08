@@ -1,10 +1,11 @@
 //! An agent's settings as the phone changes them (spec 28.16): paused or
-//! not, and the model and effort it runs on.
+//! not, the model and effort it runs on, and, with the PIN's powers (28.5),
+//! its permission mode.
 
 use serde::{Deserialize, Serialize};
 
 use crate::ids::BotId;
-use crate::protocol::{AgentKind, BotEffort, BotModel, ModelEffort};
+use crate::protocol::{AgentKind, BotEffort, BotModel, ModelEffort, PermissionMode};
 
 /// One agent's settings, for the sheet the phone opens from its chat.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -31,4 +32,9 @@ pub struct PhoneAgent {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub effort_default: Option<ModelEffort>,
+    /// How much it may do without asking (spec 7.4); absent from a
+    /// computer older than the phone's powers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub mode: Option<PermissionMode>,
 }

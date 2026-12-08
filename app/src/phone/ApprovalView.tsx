@@ -13,6 +13,7 @@ import { Callout } from "../ui/Callout";
 import { BotDot, PhoneButton } from "./parts";
 import type { AnswerHow } from "./phoneApi";
 import { usePowers } from "./powers";
+import { hasFacts, RequestFacts } from "./RequestFacts";
 
 /** Which button was pressed, for its "Sending…". */
 type Pressed = "allow" | "always" | "once" | "deny";
@@ -77,6 +78,7 @@ export function ApprovalView({
         <p className="text-muted text-sm">{a.asks(card.bot.name)}</p>
         <p className="break-words font-medium text-base">{card.summary || card.toolName}</p>
       </div>
+      <RequestFacts card={card} />
 
       {card.explanation ? (
         <div className="rounded-xl bg-panel px-3 py-2.5">
@@ -84,7 +86,8 @@ export function ApprovalView({
           <p className="mt-1 text-muted text-xs">{a.explanationBy(card.bot.name)}</p>
         </div>
       ) : (
-        canAllow && <Callout tone="warn" title={a.noExplanation(card.bot.name)} />
+        canAllow &&
+        !hasFacts(card) && <Callout tone="warn" title={a.noExplanation(card.bot.name)} />
       )}
 
       <div>
