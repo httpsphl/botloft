@@ -179,6 +179,7 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
             reply(mobile::pair_confirm(daemon, parse(params)?).map(|()| Value::Null))
         }
         method::MOBILE_REVOKE => reply(mobile::revoke(daemon, parse(params)?)),
+        method::MOBILE_SET_POWERS => reply(mobile::set_powers(daemon, parse(params)?)),
         method::DEVICES_LIST => reply(service::devices::list(daemon)),
         method::DEVICES_PAIR => reply(service::devices::pair(daemon, parse(params)?)),
         method::DEVICES_REVOKE => reply(service::devices::revoke(daemon, parse(params)?)),

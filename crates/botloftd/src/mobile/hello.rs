@@ -6,6 +6,7 @@
 use botloft_core::protocol::{PhoneItem, ToPhone};
 
 use super::items::{self, Understands};
+use super::powers::POWERS;
 use super::{Mobile, State};
 use crate::state::Daemon;
 
@@ -32,6 +33,8 @@ pub(crate) const CONTROL: &str = "control";
 pub(crate) const ROUTINES: &str = "routines";
 /// The plans' usage on the Home (28.15): `usage` in the answer to `home`.
 pub(crate) const USAGE: &str = "usage";
+/// Searching the chats (28.18): `search`, `found` and `until` on `history`.
+pub(crate) const SEARCH: &str = "search";
 
 /// What this computer can do for a phone beyond the first version (28.3).
 /// Each slice that sends the phone something new adds its name here.
@@ -45,6 +48,8 @@ pub(crate) const CAPS: &[&str] = &[
     CONTROL,
     ROUTINES,
     USAGE,
+    SEARCH,
+    POWERS,
 ];
 
 /// What one phone said in its `hello`.
@@ -72,17 +77,20 @@ impl Mobile {
                 .insert(phone.to_owned(), Hello { caps: known, pin });
             before != Some(pin)
         };
-        self.send_to(
-            daemon,
-            phone,
-            &ToPhone::Hello {
-                version: env!("CARGO_PKG_VERSION").to_owned(),
-                caps: CAPS.iter().map(|cap| (*cap).to_owned()).collect(),
-            },
-        );
+        self.say_hello(daemon, phone);
         if pin_changed {
             self.changed(daemon);
         }
+    }
+
+    /// Tells `phone` what this computer is, and whether its powers are on.
+    pub(super) fn say_hello(&self, daemon: &Daemon, phone: &str) {
+        let hello = ToPhone::Hello {
+            version: env!("CARGO_PKG_VERSION").to_owned(),
+            caps: CAPS.iter().map(|cap| (*cap).to_owned()).collect(),
+            powers: self.powers_on(daemon, phone),
+        };
+        self.send_to(daemon, phone, &hello);
     }
 
     /// A phone was taken off: it is no longer on, and what it said goes.

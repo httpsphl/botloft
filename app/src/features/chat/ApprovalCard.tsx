@@ -3,7 +3,7 @@
 
 import { Ban, Check, CheckCheck, Hand, TimerOff } from "lucide-react";
 import { useT } from "../../i18n";
-import type { AllowScope, ApprovalItem, Bot } from "../../lib/protocol.gen";
+import type { ApprovalItem, Bot } from "../../lib/protocol.gen";
 import { Button } from "../../ui/Button";
 import { RequestCard, SettledLine } from "../../ui/ChatCard";
 import { Details } from "../../ui/Details";
@@ -23,6 +23,7 @@ import {
 import { ROUTINE_TOOL, RoutineRequestCard } from "../routines/RoutineRequestCard";
 import { SKILL_TOOL, SkillRequestCard } from "../skills/SkillRequestCard";
 import { TRACK_TOOL, TrackRequestCard } from "../trackers/TrackRequestCard";
+import { alwaysLabel } from "./alwaysLabel";
 import { BotChangeCard, CHANGE_BOT_TOOL } from "./BotChangeCard";
 import { CREW_ACCESS_TOOL, CrewAccessCard } from "./CrewAccessCard";
 import { commandOf, isCommand } from "./command";
@@ -107,23 +108,6 @@ export function ApprovalCard({ approval, bot }: { approval: ApprovalItem; bot: B
       return <BuildCard approval={approval} bot={bot} />;
     default:
       return <ToolApproval approval={approval} bot={bot} />;
-  }
-}
-
-/** "Allow always", by what it would cover. */
-function alwaysLabel(
-  scope: AllowScope,
-  words: ReturnType<typeof useT>["chat"]["approval"]["always"],
-): string {
-  switch (scope.kind) {
-    case "command":
-      return words.command;
-    case "site":
-      return words.site(scope.value);
-    case "file":
-      return words.file;
-    default:
-      return words.tool;
   }
 }
 

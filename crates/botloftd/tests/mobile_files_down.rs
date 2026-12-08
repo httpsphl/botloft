@@ -44,6 +44,7 @@ async fn page(phone: &mut Phone, bot: &Value, req: u32) -> Vec<PhoneItem> {
             req,
             bot_id: bot_id(bot),
             before: None,
+            until: None,
             conversation_id: None,
         })
         .await;

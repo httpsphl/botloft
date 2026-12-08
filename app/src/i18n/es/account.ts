@@ -271,6 +271,9 @@ export const account: Messages["account"] = {
     none: "Todavía no hay ningún móvil conectado.",
     online: "En línea ahora",
     onlineWithPin: "En línea ahora, bloqueado con PIN",
+    powers: "Más para un móvil con PIN",
+    powersHint:
+      "Un móvil bloqueado con PIN también puede permitir una solicitud para siempre y aprobar lo que antes esperaba a este ordenador. Las contraseñas y las claves se siguen pidiendo solo aquí.",
     seen: (when: string) => `Visto ${when}`,
     neverSeen: "Aún no visto",
     disconnect: "Desconectar",

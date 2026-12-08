@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
+import { snippetParts } from "../../lib/snippet";
 import { crewOpened, rail, renderApp } from "../../test/app";
-import { snippetParts } from "./SearchResult";
 
 afterEach(cleanup);
 

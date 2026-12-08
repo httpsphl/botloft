@@ -121,6 +121,7 @@ async fn a_file_from_the_phone_reaches_the_bot_and_leaves_the_server() {
             req: 1,
             bot_id: bot_id(&bot),
             before: None,
+            until: None,
             conversation_id: None,
         })
         .await;

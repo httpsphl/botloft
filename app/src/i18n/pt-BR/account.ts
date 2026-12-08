@@ -267,6 +267,9 @@ export const account: Messages["account"] = {
     none: "Nenhum celular conectado ainda.",
     online: "Online agora",
     onlineWithPin: "Online agora, trancado com PIN",
+    powers: "Mais para um celular com PIN",
+    powersHint:
+      "Um celular trancado com PIN também pode permitir um pedido para sempre e aprovar o que antes esperava por este computador. Senhas e chaves continuam sendo pedidas só aqui.",
     seen: (when: string) => `Visto ${when}`,
     neverSeen: "Ainda não visto",
     disconnect: "Desconectar",

@@ -15,14 +15,16 @@ import type { AgentChange } from "./agentTalk";
 import { noConvos } from "./convos";
 import { FakeAgents } from "./fakeAgents";
 import { FakeConvos } from "./fakeConvos";
+import { type ComputerFiles, servedFile } from "./fakeFileServe";
 import { FakeRoutines } from "./fakeRoutineList";
-import { type BlobUrls, FileTalk, fileKey, noFiles } from "./files";
+import { FakeSearch } from "./fakeSearch";
+import { type BlobUrls, FileTalk, noFiles } from "./files";
 import { PAGE_CAPS } from "./hello";
 import { HomeTalk, noHome } from "./home";
 import { MainTalk, noMain } from "./mainTalk";
 import type { NoticeState } from "./notices";
 import { type Outgoing, UploadError } from "./outgoing";
-import type { PhoneApi, PhoneState } from "./phoneApi";
+import type { AnswerHow, PhoneApi, PhoneState } from "./phoneApi";
 import { noRoutines } from "./routinesTalk";
 import type { SeenStore } from "./seen";
 import { noChats, Talk } from "./talk";
@@ -64,6 +66,11 @@ export class FakePhone implements PhoneApi {
     (method, args) => this.calls.push({ method, args }),
     () => this.sendable,
   );
+  /** The made-up computer's search (spec 28.18). */
+  readonly searches = new FakeSearch(
+    (method, args) => this.calls.push({ method, args }),
+    () => this.sendable,
+  );
   /** The made-up computer's conversations of each agent (spec 40). */
   readonly convos = new FakeConvos(
     () => this.state,
@@ -75,7 +82,7 @@ export class FakePhone implements PhoneApi {
    * The files on the made-up computer, by `fileKey`: asked for, they come at
    * once. One that is not here waits for a test to answer it.
    */
-  readonly computerFiles: Record<string, { thumb?: string; blob?: Blob }> = {};
+  readonly computerFiles: ComputerFiles = {};
   /** The addresses of opened files: names in a test, real ones in the preview. */
   fileUrls: BlobUrls = { make: (blob) => `blob:fake/${blob.size}`, drop: () => {} };
   private readonly files = new FileTalk(
@@ -177,8 +184,8 @@ export class FakePhone implements PhoneApi {
     return this.sendable;
   }
 
-  answerApproval = (id: string, allow: boolean, note?: string) =>
-    this.answer("answerApproval", id, allow, note);
+  answerApproval = (id: string, allow: boolean, note?: string, how?: AnswerHow) =>
+    this.answer("answerApproval", id, allow, note, ...(how ? [how] : []));
   answerQuestion = (id: string, text: string) => this.answer("answerQuestion", id, text);
   dismissQuestion = (id: string) => this.answer("dismissQuestion", id);
   meet = (botId: string, name: string) => this.answer("meet", botId, name);
@@ -208,34 +215,14 @@ export class FakePhone implements PhoneApi {
 
   /** The made-up computer answers `file.get` for the files it has. */
   private serveFile(req: number, file: PhoneFileRef, thumb: boolean): void {
-    const key = fileKey(file);
-    const there = this.computerFiles[key];
-    if (!there) {
-      return;
+    const answer = servedFile(this.computerFiles, req, file, thumb);
+    if (answer) {
+      setTimeout(() => this.receive(answer), 0);
     }
-    const answer = (): ToPhone => {
-      if (thumb) {
-        return there.thumb
-          ? { t: "file", req, ok: true, thumb: there.thumb }
-          : { t: "file", req, ok: false, reason: "no_thumb" };
-      }
-      const blob = there.blob ?? new Blob([key]);
-      // The download finds the bytes by the server's id.
-      const id = `fil_${req}`;
-      this.computerFiles[id] = { blob };
-      const name = file.kind === "bot_file" ? (file.path.split("/").at(-1) ?? "") : key;
-      return {
-        t: "file",
-        req,
-        ok: true,
-        file: { id, key: "fake", name, mediaType: blob.type, size: blob.size },
-      };
-    };
-    setTimeout(() => this.receive(answer()), 0);
   }
 
-  openChat = async (botId: string, conversationId?: string) => {
-    await this.talk.open(botId, conversationId);
+  openChat = async (botId: string, conversationId?: string, at?: string) => {
+    await this.talk.open(botId, conversationId, at);
     this.convos.listFor(botId);
   };
   closeChat = () => {
@@ -284,6 +271,7 @@ export class FakePhone implements PhoneApi {
   routineDetail = (routineId: string) => this.routines.detail(routineId);
   setRoutine = (routineId: string, enabled: boolean) =>
     this.routines.setEnabled(routineId, enabled);
+  search = (query: string, before?: string) => this.searches.run(query, before);
   stopAgent = async (botId: string): Promise<Acted> => {
     this.calls.push({ method: "stopAgent", args: [botId] });
     return this.sendable ? this.stopAnswer : { ok: false, reason: "offline" };

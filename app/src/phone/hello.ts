@@ -28,10 +28,18 @@ export const PAGE_CAPS: readonly string[] = [
   "routines",
   // How much of each plan is used, on the Home: `usage` in `home` (28.15).
   "usage",
+  // Searching the chats: `search`, `found` and `until` on `history` (28.18).
+  "search",
+  // What a phone with its PIN on may do more: `hello.powers`, and `always`
+  // and `once` on `approval.answer` (28.5).
+  "powers",
 ];
 
-/** What the computer said it is: `old` when it said nothing, `null` until it answers. */
-export type ComputerApp = { version: string; caps: string[] } | "old" | null;
+/**
+ * What the computer said it is: `old` when it said nothing, `null` until it
+ * answers. `powers`: this phone may use what a PIN allows (spec 28.5).
+ */
+export type ComputerApp = { version: string; caps: string[]; powers?: boolean } | "old" | null;
 
 export interface HelloPart {
   computerApp: ComputerApp;
@@ -69,7 +77,13 @@ export class Handshake {
 
   handle(message: ToPhone): boolean {
     if (message.t === "hello") {
-      this.set({ computerApp: { version: message.version, caps: message.caps } });
+      this.set({
+        computerApp: {
+          version: message.version,
+          caps: message.caps,
+          ...(message.powers ? { powers: true } : {}),
+        },
+      });
       return true;
     }
     if (message.t === "snapshot" && this.get().computerApp === null) {

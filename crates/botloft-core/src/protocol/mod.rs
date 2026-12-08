@@ -99,6 +99,7 @@ mod phone_items;
 mod phone_lines;
 mod phone_main;
 mod phone_routines;
+mod phone_search;
 mod plugins;
 mod posts;
 mod questions;
@@ -164,6 +165,7 @@ pub use phone_items::*;
 pub use phone_lines::*;
 pub use phone_main::*;
 pub use phone_routines::*;
+pub use phone_search::*;
 pub use plugins::*;
 pub use posts::*;
 pub use questions::*;
@@ -343,6 +345,8 @@ pub mod method {
     pub const MOBILE_PAIR_CANCEL: &str = "mobile.pair_cancel";
     pub const MOBILE_PAIR_CONFIRM: &str = "mobile.pair_confirm";
     pub const MOBILE_REVOKE: &str = "mobile.revoke";
+    /// The phones' powers with the PIN (spec 28.5).
+    pub const MOBILE_SET_POWERS: &str = "mobile.set_powers";
     pub const DEVICES_LIST: &str = "devices.list";
     /// Only from this computer, with the owner's token (spec 42.6).
     pub const DEVICES_PAIR: &str = "devices.pair";

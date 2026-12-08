@@ -269,6 +269,9 @@ export const account = {
     none: "No phone connected yet.",
     online: "Online now",
     onlineWithPin: "Online now, locked with a PIN",
+    powers: "More for a phone with a PIN",
+    powersHint:
+      "A phone locked with a PIN can also allow a request for good and allow what otherwise waits for this computer. Passwords and keys are still asked only here.",
     seen: (when: string) => `Seen ${when}`,
     neverSeen: "Not seen yet",
     disconnect: "Disconnect",

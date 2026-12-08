@@ -78,16 +78,18 @@ export class Talk {
     return convo?.botId === botId && convo.conversationId === which ? convo : null;
   }
 
-  private async watch({ botId, conversationId }: Convo): Promise<void> {
+  private async watch({ botId, conversationId, target }: Convo): Promise<void> {
     // The main one goes unnamed, as to a computer older than conversations.
     const which = conversationId === mainOf(botId) ? {} : { conversationId };
     await this.send({ t: "watch", botId, ...which });
     this.req += 1;
     this.current = { req: this.req, older: false, buffer: [] };
-    await this.send({ t: "history", req: this.req, botId, ...which });
+    const at = target ? { until: target } : {};
+    await this.send({ t: "history", req: this.req, botId, ...which, ...at });
   }
 
-  open = async (botId: string, conversationId = mainOf(botId)): Promise<void> => {
+  /** Opens a conversation, at `target` when a search found it there (spec 28.18). */
+  open = async (botId: string, conversationId = mainOf(botId), target?: string): Promise<void> => {
     const listed = this.get().convos?.list.find((one) => one.id === conversationId);
     const state = listed?.state ?? this.list.find((line) => line.botId === botId)?.state;
     const convo: Convo = {
@@ -101,6 +103,7 @@ export class Talk {
       working: state === "busy",
       pending: [],
       todos: [],
+      ...(target ? { target } : {}),
     };
     this.set({ convo });
     this.markSeen(botId);

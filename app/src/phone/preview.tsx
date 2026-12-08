@@ -11,8 +11,15 @@ const { PhoneApp } = await import("./PhoneApp");
 const { previewPhone, sceneOf } = await import("./previewScenes");
 await import("./phone.css");
 
+const { FakeLock } = await import("./fakeLock");
+
 const { phone, start } = await previewPhone(sceneOf(params.get("scene")));
+// A PIN typed long ago: the PIN 123456 is asked again before using its powers.
+const lock = new FakeLock();
+lock.pin = "123456";
+lock.state_ = "on";
+lock.typed = false;
 const root = document.getElementById("root");
 if (root) {
-  createRoot(root).render(<PhoneApp api={phone} start={start} />);
+  createRoot(root).render(<PhoneApp api={phone} start={start} lock={lock} />);
 }

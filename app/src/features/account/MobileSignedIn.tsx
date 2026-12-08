@@ -1,5 +1,6 @@
 // The phone block once the computer is in the account (spec 28.7): the phones
-// that are connected, and the way to connect another.
+// that are connected, what one with a PIN may do more, and the way to
+// connect another.
 
 import { useState } from "react";
 import { useT } from "../../i18n";
@@ -11,6 +12,7 @@ import { Callout } from "../../ui/Callout";
 import { Confirm } from "../../ui/Confirm";
 import { backupError } from "./backupError";
 import { MobilePairing } from "./MobilePairing";
+import { Toggle } from "./settingsParts";
 
 export function MobileSignedIn({
   status,
@@ -38,6 +40,16 @@ export function MobileSignedIn({
       setProblem(backupError(failure, reasons));
     }
     setBusy(false);
+  };
+
+  // What a phone with its PIN on may do more (spec 28.5).
+  const setPowers = async (on: boolean) => {
+    try {
+      await api.call("mobile.set_powers", { on });
+    } catch (failure) {
+      setProblem(backupError(failure, reasons));
+    }
+    await refresh();
   };
 
   const disconnect = async (phone: MobilePhone) => {
@@ -82,6 +94,12 @@ export function MobileSignedIn({
             ))}
           </ul>
           <p className="text-muted text-xs">{m.warning}</p>
+          <Toggle
+            label={m.powers}
+            hint={m.powersHint}
+            checked={status.powers}
+            onChange={(on) => void setPowers(on)}
+          />
         </div>
       )}
 

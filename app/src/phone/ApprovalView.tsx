@@ -1,13 +1,21 @@
 // A request waiting for the owner, as the phone shows it (spec 28.5, 28.7):
 // what the bot wants, what it says it is for, the whole request a tap away,
-// and Allow or Deny. Allow is off for what is cut or belongs to the computer.
+// and Allow or Deny. Allow is off for what is cut, and for what belongs to
+// the computer unless this phone's PIN lets it; with the PIN, "Allow always"
+// and "Only this time" too, after the PIN again if it was typed long ago.
 
 import { useState } from "react";
+import { alwaysLabel } from "../features/chat/alwaysLabel";
 import { useT } from "../i18n";
 import { when } from "../lib/format";
 import type { ApprovalCard } from "../lib/protocol.gen";
 import { Callout } from "../ui/Callout";
 import { BotDot, PhoneButton } from "./parts";
+import type { AnswerHow } from "./phoneApi";
+import { usePowers } from "./powers";
+
+/** Which button was pressed, for its "Sending…". */
+type Pressed = "allow" | "always" | "once" | "deny";
 
 export function ApprovalView({
   card,
@@ -17,22 +25,41 @@ export function ApprovalView({
   card: ApprovalCard;
   sending: boolean;
   /** False if the answer could not be sent. */
-  answer(allow: boolean, note?: string): Promise<boolean>;
+  answer(allow: boolean, note?: string, how?: AnswerHow): Promise<boolean>;
 }) {
-  const t = useT().phone;
+  const words = useT();
+  const t = words.phone;
   const a = t.approval;
+  const powers = usePowers();
   const [all, setAll] = useState(false);
   const [note, setNote] = useState("");
   const [failed, setFailed] = useState(false);
-  const [pressed, setPressed] = useState<boolean | null>(null);
+  const [pressed, setPressed] = useState<Pressed | null>(null);
 
-  const send = async (allow: boolean) => {
+  // What the PIN allows here: the computer's requests, and allowing for good.
+  const pinAllows = card.withPin === true && powers.on;
+  const canAllow = !card.cut && (!card.atComputer || pinAllows);
+  const always = canAllow && powers.on ? (card.always ?? null) : null;
+  const once = canAllow && card.once === true;
+  // Something the PIN would open here, and it is not open.
+  const closed =
+    !card.cut &&
+    !powers.on &&
+    (card.atComputer ? card.withPin === true : card.always !== undefined);
+
+  const send = async (how: Pressed) => {
+    const allow = how !== "deny";
+    if (allow && (card.atComputer || how === "always") && !(await powers.confirm())) {
+      return;
+    }
     setFailed(false);
-    setPressed(allow);
-    const sent = await answer(allow, note);
+    setPressed(how);
+    const more: AnswerHow | null =
+      how === "always" ? { always: true } : how === "once" ? { once: true } : null;
+    const sent = await (more ? answer(true, note, more) : answer(allow, note));
     setFailed(!sent);
   };
-  const canAllow = !card.cut && !card.atComputer;
+  const label = (how: Pressed, text: string) => (sending && pressed === how ? a.sending : text);
 
   return (
     <article className="flex flex-col gap-3 rounded-bubble bg-bubble p-4">
@@ -80,7 +107,12 @@ export function ApprovalView({
       </div>
 
       {card.cut && <Callout tone="warn" title={a.cut} />}
-      {!card.cut && card.atComputer && <Callout tone="warn" title={a.atComputer} />}
+      {!card.cut && card.atComputer && !pinAllows && <Callout tone="warn" title={a.atComputer} />}
+      {closed && (
+        <p className="text-muted text-sm">
+          {powers.pin ? words.phonePowers.offHere : words.phonePowers.needsPin}
+        </p>
+      )}
 
       <label className="flex flex-col gap-1 text-muted text-sm">
         {a.noteLabel}
@@ -93,13 +125,23 @@ export function ApprovalView({
       </label>
 
       <div className="flex gap-3">
-        <PhoneButton look="primary" disabled={!canAllow || sending} onClick={() => send(true)}>
-          {sending && pressed === true ? a.sending : a.allow}
+        <PhoneButton look="primary" disabled={!canAllow || sending} onClick={() => send("allow")}>
+          {label("allow", a.allow)}
         </PhoneButton>
-        <PhoneButton look="danger" disabled={sending} onClick={() => send(false)}>
-          {sending && pressed === false ? a.sending : a.deny}
+        <PhoneButton look="danger" disabled={sending} onClick={() => send("deny")}>
+          {label("deny", a.deny)}
         </PhoneButton>
       </div>
+      {once && (
+        <PhoneButton disabled={sending} onClick={() => send("once")} className="flex-none">
+          {label("once", words.chat.approval.once)}
+        </PhoneButton>
+      )}
+      {always && (
+        <PhoneButton disabled={sending} onClick={() => send("always")} className="flex-none">
+          {label("always", alwaysLabel(always, words.chat.approval.always))}
+        </PhoneButton>
+      )}
       {failed && (
         <p role="alert" className="text-danger text-sm">
           {a.failed}

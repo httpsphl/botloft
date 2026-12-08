@@ -28,6 +28,14 @@ pub enum FromPhone {
         #[serde(default)]
         #[cfg_attr(test, ts(optional))]
         note: Option<String>,
+        /// With `allow`, for good: only a phone with its powers on (28.5).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[cfg_attr(test, ts(as = "Option<bool>", optional))]
+        always: bool,
+        /// With `allow`, only for the agent's turn (spec 24.2, 21.5).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[cfg_attr(test, ts(as = "Option<bool>", optional))]
+        once: bool,
     },
     #[serde(rename = "question.answer")]
     QuestionAnswer {
@@ -48,7 +56,8 @@ pub enum FromPhone {
     /// Asks for the list of conversations (spec 28.12).
     #[serde(rename = "chats")]
     Chats,
-    /// A page of a conversation: the newest, or those before `before`.
+    /// A page of a conversation: the newest, those before `before` or,
+    /// for a computer with `search`, from `until` to the newest (28.18).
     #[serde(rename = "history")]
     History {
         req: u32,
@@ -56,6 +65,9 @@ pub enum FromPhone {
         #[serde(default)]
         #[cfg_attr(test, ts(optional))]
         before: Option<ChatItemId>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        until: Option<ChatItemId>,
         /// The conversation (spec 40); the main one when there is none.
         /// For a computer with `conversations`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -222,5 +234,15 @@ pub enum FromPhone {
         client_id: String,
         routine_id: RoutineId,
         enabled: bool,
+    },
+    /// Searches every chat (spec 28.18), newest first; `before` pages
+    /// back. The computer answers `found`.
+    #[serde(rename = "search")]
+    Search {
+        req: u32,
+        query: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        before: Option<ChatItemId>,
     },
 }

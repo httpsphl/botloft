@@ -1,7 +1,9 @@
 //! What the phone is shown (spec 28.5): a card for each request and question
 //! that waits, with only what the owner needs to decide.
 
-use botloft_core::chat::{PLAN_TOOL, SHOW_PLAN_TOOL};
+use botloft_core::chat::{
+    BROWSER_HELP_TOOL, BROWSER_SITE_TOOL, DESKTOP_TOOL, PLAN_TOOL, SHOW_PLAN_TOOL,
+};
 use botloft_core::ids::ApprovalId;
 use botloft_core::protocol::{
     ApprovalCard, ApprovalItem, ApprovalStatus, CARD_TEXT_MAX, CardBot, ChatBody, ChatItem,
@@ -130,6 +132,11 @@ pub fn approval_card(
         text,
         cut,
         at_computer: !may_allow(&shown.tool_name),
+        // With its powers a phone allows what the computer would (28.5), but
+        // not the browser in hand: the owner takes it at the computer (21.10).
+        with_pin: !may_allow(&shown.tool_name) && shown.tool_name != BROWSER_HELP_TOOL,
+        always: shown.always.clone(),
+        once: matches!(shown.tool_name.as_str(), DESKTOP_TOOL | BROWSER_SITE_TOOL),
     })
 }
 
