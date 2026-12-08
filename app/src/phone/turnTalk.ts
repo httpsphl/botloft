@@ -19,6 +19,8 @@ export interface Acted {
   reason?: string;
   /** The conversation that `conversation.new` made. */
   conversationId?: string;
+  /** The agent that `agent.create` made. */
+  botId?: string;
 }
 
 /** A button of a card pressed, or its form sent (spec 8.11). */
@@ -149,6 +151,7 @@ export class TurnTalk {
         ok: message.ok,
         ...(message.reason ? { reason: message.reason } : {}),
         ...(message.conversationId ? { conversationId: message.conversationId } : {}),
+        ...(message.botId ? { botId: message.botId } : {}),
       });
       return true;
     }

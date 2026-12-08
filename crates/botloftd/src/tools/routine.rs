@@ -228,7 +228,7 @@ pub(super) fn system_zone() -> String {
 /// The owner's time zone, as the app last said when it connected; the
 /// computer's before any did. On a server they differ: "at 9" means the
 /// owner's 9 (spec 20.12, 42.2).
-pub(super) fn owner_zone(daemon: &Daemon) -> String {
+pub(crate) fn owner_zone(daemon: &Daemon) -> String {
     daemon
         .store()
         .owner_time_zone()

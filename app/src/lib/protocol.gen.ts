@@ -3156,6 +3156,27 @@ export type PhoneCardAct = { version: number, buttons: Array<CardButton>, form?:
  */
 answered?: PhoneCardAnswered, };
 
+/**
+ * `agent.create`: a new agent in a crew, or an assistant with a crew of its
+ * own when `crewId` is absent (spec 46.3). The answer's `botId` is the new
+ * agent.
+ */
+export type PhoneNewAgent = { clientId: string, crewId?: CrewId, name: string, role: string, instructions: string, 
+/**
+ * `#RRGGBB`; the palette's next color when absent.
+ */
+color?: string, 
+/**
+ * The toy's shape; the one its role says when absent (spec 44.2).
+ */
+shape?: BotShape, };
+
+/**
+ * `routine.create`: a routine for an agent, in the owner's time zone as the
+ * computer knows it (spec 20.2). A wait is not made this way (20.14).
+ */
+export type PhoneNewRoutine = { clientId: string, botId: BotId, name: string, prompt: string, schedule: Schedule, };
+
 export type PhoneCardForm = { fields: Array<CardField>, 
 /**
  * The send button's label; the page's own word when absent.
@@ -3230,7 +3251,11 @@ conversationId?: ConversationId, } | { "t": "reaction", botId: BotId, itemId: Ch
 /**
  * The conversation `conversation.new` made.
  */
-conversationId?: ConversationId, } | { "t": "conversations", req: number, botId: BotId, conversations: Array<PhoneConversation>, canCreate: boolean, } | { "t": "conversation", conversation: PhoneConversation, } | { "t": "file", req: number, ok: boolean, reason?: string, 
+conversationId?: ConversationId, 
+/**
+ * The agent `agent.create` made.
+ */
+botId?: BotId, } | { "t": "conversations", req: number, botId: BotId, conversations: Array<PhoneConversation>, canCreate: boolean, } | { "t": "conversation", conversation: PhoneConversation, } | { "t": "file", req: number, ok: boolean, reason?: string, 
 /**
  * A `data:` address, at most 320 px on its longer side.
  */
@@ -3294,7 +3319,7 @@ conversationId?: ConversationId, } | { "t": "conversations", req: number, botId:
 /**
  * The form's values by field id: a check is "true" or "false".
  */
-form?: { [key in string]: string }, } | { "t": "agent", req: number, botId: BotId, } | { "t": "agent.set", clientId: string, botId: BotId, paused?: boolean, model?: BotModel, effort?: BotEffort, mode?: PermissionMode, } | { "t": "routines" } | { "t": "routine.detail", req: number, routineId: RoutineId, } | { "t": "routine.set", clientId: string, routineId: RoutineId, enabled: boolean, } | { "t": "search", req: number, query: string, before?: ChatItemId, };
+form?: { [key in string]: string }, } | { "t": "agent.create" } & PhoneNewAgent | { "t": "routine.create" } & PhoneNewRoutine | { "t": "agent", req: number, botId: BotId, } | { "t": "agent.set", clientId: string, botId: BotId, paused?: boolean, model?: BotModel, effort?: BotEffort, mode?: PermissionMode, } | { "t": "routines" } | { "t": "routine.detail", req: number, routineId: RoutineId, } | { "t": "routine.set", clientId: string, routineId: RoutineId, enabled: boolean, } | { "t": "search", req: number, query: string, before?: ChatItemId, };
 
 /**
  * A device the owner paired.

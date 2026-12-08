@@ -21,6 +21,7 @@ pub const CAPS: &[&str] = &[
     "usage",
     "search",
     "powers",
+    "create",
 ];
 
 pub fn bot_id(bot: &Value) -> BotId {

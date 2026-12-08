@@ -13,9 +13,11 @@ import type {
 } from "../lib/protocol.gen";
 import type { AgentChange } from "./agentTalk";
 import { noConvos } from "./convos";
+import type { Creation } from "./createTalk";
 import { FakeAgents } from "./fakeAgents";
 import { FakeCardAct } from "./fakeCardAct";
 import { FakeConvos } from "./fakeConvos";
+import { FakeCreate } from "./fakeCreate";
 import { type ComputerFiles, servedFile } from "./fakeFileServe";
 import { FakeRoutines } from "./fakeRoutineList";
 import { FakeSearch } from "./fakeSearch";
@@ -63,6 +65,12 @@ export class FakePhone implements PhoneApi {
   /** The made-up computer's answers on cards (spec 8.11). */
   readonly cards = new FakeCardAct(
     () => this.state,
+    (message) => this.receive(message),
+    (method, args) => this.calls.push({ method, args }),
+    () => this.sendable,
+  );
+  /** It makes agents and routines (spec 28.19). */
+  readonly making = new FakeCreate(
     (message) => this.receive(message),
     (method, args) => this.calls.push({ method, args }),
     () => this.sendable,
@@ -273,6 +281,7 @@ export class FakePhone implements PhoneApi {
     }
     return this.reactAnswer;
   };
+  create = (what: Creation) => this.making.create(what);
   actOnCard = (itemId: string, version: number, choice: CardChoice) =>
     this.cards.act(itemId, version, choice);
   agentSettings = (botId: string) => this.agents.settings(botId);

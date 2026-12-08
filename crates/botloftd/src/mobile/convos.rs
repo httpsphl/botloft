@@ -124,6 +124,7 @@ impl Mobile {
                 ok,
                 reason,
                 conversation_id,
+                bot_id: None,
             },
         );
     }

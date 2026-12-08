@@ -115,6 +115,7 @@ impl Mobile {
                 ok: result.is_ok(),
                 reason: result.err().map(str::to_owned),
                 conversation_id: None,
+                bot_id: None,
             },
         );
     }

@@ -9,7 +9,8 @@ use crate::ids::{
     ApprovalId, BotId, ChatItemId, ConversationId, PostId, QuestionId, RoutineId, TrackerId,
 };
 use crate::protocol::{
-    BotEffort, BotModel, PermissionMode, PhoneFile, PhoneFileRef, PhoneTrackerAct, PostAct,
+    BotEffort, BotModel, PermissionMode, PhoneFile, PhoneFileRef, PhoneNewAgent, PhoneNewRoutine,
+    PhoneTrackerAct, PostAct,
 };
 
 /// What the phone sends the computer, sealed (spec 28.3).
@@ -224,6 +225,12 @@ pub enum FromPhone {
         #[cfg_attr(test, ts(optional))]
         form: Option<BTreeMap<String, String>>,
     },
+    /// Makes an agent, only with the PIN's powers (spec 28.19).
+    #[serde(rename = "agent.create")]
+    AgentCreate(PhoneNewAgent),
+    /// Makes a routine, only with the PIN's powers (spec 28.19).
+    #[serde(rename = "routine.create")]
+    RoutineCreate(PhoneNewRoutine),
     /// An agent's settings (spec 28.16), for a computer with `control`.
     #[serde(rename = "agent")]
     Agent { req: u32, bot_id: BotId },

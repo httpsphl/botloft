@@ -302,6 +302,7 @@ fn the_turn_messages_have_the_shape_the_phone_reads() {
         ok: false,
         reason: Some("invalid".into()),
         conversation_id: None,
+        bot_id: None,
     })
     .expect("json");
     assert_eq!(

@@ -121,6 +121,7 @@ impl Mobile {
                     ok,
                     reason: result.err().map(str::to_owned),
                     conversation_id: None,
+                    bot_id: None,
                 };
                 self.send_to(daemon, phone, &acted);
                 if ok && pausing {
@@ -132,7 +133,7 @@ impl Mobile {
     }
 
     /// The agent's line, paused or not, goes to every phone on now.
-    async fn line_to_all(&self, daemon: &Arc<Daemon>, bot: &BotId) {
+    pub(super) async fn line_to_all(&self, daemon: &Arc<Daemon>, bot: &BotId) {
         let bot = bot.clone();
         let line = blocking_result(daemon, move |daemon| super::chats::line(daemon, &bot)).await;
         let Some(line) = line.flatten() else {

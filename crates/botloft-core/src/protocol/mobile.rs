@@ -223,8 +223,8 @@ pub enum ToPhone {
         item_id: ChatItemId,
         emoji: Option<String>,
     },
-    /// What came of something the owner did in a conversation: `stop`,
-    /// `react` and the `conversation.*` messages.
+    /// What came of something the owner did: in a conversation, to an
+    /// agent or a routine, or a card's answer.
     #[serde(rename = "chat.acted")]
     ChatActed {
         client_id: String,
@@ -236,6 +236,10 @@ pub enum ToPhone {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         conversation_id: Option<ConversationId>,
+        /// The agent `agent.create` made.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        bot_id: Option<BotId>,
     },
     /// The answer to `conversations` (spec 40): the agent's open ones,
     /// the main one first and then the last used, as many as fit.
