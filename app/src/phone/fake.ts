@@ -15,6 +15,7 @@ import type { AgentChange } from "./agentTalk";
 import { noConvos } from "./convos";
 import { FakeAgents } from "./fakeAgents";
 import { FakeConvos } from "./fakeConvos";
+import { FakeRoutines } from "./fakeRoutineList";
 import { type BlobUrls, FileTalk, fileKey, noFiles } from "./files";
 import { PAGE_CAPS } from "./hello";
 import { HomeTalk, noHome } from "./home";
@@ -22,6 +23,7 @@ import { MainTalk, noMain } from "./mainTalk";
 import type { NoticeState } from "./notices";
 import { type Outgoing, UploadError } from "./outgoing";
 import type { PhoneApi, PhoneState } from "./phoneApi";
+import { noRoutines } from "./routinesTalk";
 import type { SeenStore } from "./seen";
 import { noChats, Talk } from "./talk";
 import type { Acted, ToolDetail } from "./turnTalk";
@@ -42,12 +44,12 @@ export class FakePhone implements PhoneApi {
     ...noHome,
     ...noMain,
     ...noFiles,
+    ...noRoutines,
     computerApp: { version: "0.25.0", caps: [...PAGE_CAPS] },
   };
   /** What the screens asked of the computer, in order. */
   readonly asked: FromPhone[] = [];
   private readonly talk: Talk;
-  /** The made-up computer's conversations of each agent (spec 40). */
   /** The made-up computer's agent settings (spec 28.16). */
   readonly agents = new FakeAgents(
     () => this.state,
@@ -55,6 +57,14 @@ export class FakePhone implements PhoneApi {
     (method, args) => this.calls.push({ method, args }),
     () => this.sendable,
   );
+  /** The made-up computer's routines (spec 28.17). */
+  readonly routines = new FakeRoutines(
+    () => this.state,
+    (change) => this.set(change),
+    (method, args) => this.calls.push({ method, args }),
+    () => this.sendable,
+  );
+  /** The made-up computer's conversations of each agent (spec 40). */
   readonly convos = new FakeConvos(
     () => this.state,
     (change) => this.set(change),
@@ -189,7 +199,8 @@ export class FakePhone implements PhoneApi {
       this.talk.handle(message) ||
       this.convos.handle(message) ||
       this.main.handle(message) ||
-      this.files.handle(message);
+      this.files.handle(message) ||
+      this.routines.handle(message);
     if (!handled) {
       this.home.handle(message);
     }
@@ -269,6 +280,10 @@ export class FakePhone implements PhoneApi {
   };
   agentSettings = (botId: string) => this.agents.settings(botId);
   setAgent = (botId: string, change: AgentChange) => this.agents.set(botId, change);
+  askRoutines = () => this.routines.ask();
+  routineDetail = (routineId: string) => this.routines.detail(routineId);
+  setRoutine = (routineId: string, enabled: boolean) =>
+    this.routines.setEnabled(routineId, enabled);
   stopAgent = async (botId: string): Promise<Acted> => {
     this.calls.push({ method: "stopAgent", args: [botId] });
     return this.sendable ? this.stopAnswer : { ok: false, reason: "offline" };

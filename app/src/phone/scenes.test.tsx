@@ -56,4 +56,11 @@ describe("the preview's scenes", () => {
     await show("main");
     expect(screen.getByRole("tablist", { name: "Redatora's pages" })).toBeTruthy();
   });
+
+  test("the routines open on their tab", async () => {
+    await show("routines");
+    expect(screen.getByRole("tab", { name: /Routines/, selected: true })).toBeTruthy();
+    const lead = await screen.findByRole("region", { name: "Lead's routines" });
+    expect(within(lead).getByText("Resumo da manhã")).toBeTruthy();
+  });
 });

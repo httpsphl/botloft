@@ -7,6 +7,7 @@ import type {
   MessageReply,
   PhoneAgent,
   PhoneFileRef,
+  PhoneRoutineDetail,
   PhoneTrackerAct,
   PostAct,
   QuestionCard,
@@ -20,6 +21,7 @@ import type { HomePart } from "./home";
 import type { MainPart } from "./mainTalk";
 import type { NoticePlatform, NoticeState } from "./notices";
 import type { Outgoing } from "./outgoing";
+import type { RoutinesPart } from "./routinesTalk";
 import type { SeenStore } from "./seen";
 import type { SessionStore } from "./store";
 import type { ChatPart } from "./talk";
@@ -27,7 +29,14 @@ import type { Acted, ToolDetail } from "./turnTalk";
 
 export type Ended = Exclude<ApprovalStatus, "pending"> | Exclude<QuestionStatus, "open">;
 
-export interface PhoneState extends ChatPart, ConvoPart, HomePart, MainPart, HelloPart, FilesPart {
+export interface PhoneState
+  extends ChatPart,
+    ConvoPart,
+    HomePart,
+    MainPart,
+    HelloPart,
+    FilesPart,
+    RoutinesPart {
   /** `revoked`: the server or the computer cut this phone off. `left`: the owner left from here. */
   session: "ok" | "revoked" | "left";
   link: "connecting" | "online" | "offline";
@@ -72,8 +81,17 @@ export interface PhoneApi {
   askHome(): Promise<void>;
   /** Asks the computer for everything on screen again (the page pulled down). */
   refresh(): Promise<void>;
-  /** Runs one of the owner's shortcuts. False if it could not even be sent. */
+  /**
+   * Runs a routine now: a shortcut, or any routine of the Routines tab but
+   * an agent's wait (spec 28.17). False if it could not even be sent.
+   */
   runShortcut(routineId: string): Promise<boolean>;
+  /** Asks for the owner's routines (spec 28.17). */
+  askRoutines(): Promise<void>;
+  /** What a routine asks and its last runs; `null` when they did not come. */
+  routineDetail(routineId: string): Promise<PhoneRoutineDetail | null>;
+  /** Turns a routine on or off. */
+  setRoutine(routineId: string, enabled: boolean): Promise<Acted>;
   /** Asks for what the main assistant follows and its news (spec 49.6). */
   openMain(botId: string): Promise<void>;
   /** Asks for the newest of what a followed thing's checks found. */

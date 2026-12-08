@@ -29,7 +29,14 @@ export const phone = {
   },
   /** The Home (spec 28.15). */
   home: { running: "Starting…" },
-  tabs: { home: "Home", chats: "Chats", more: "More", label: "Sections", newReply: "new reply" },
+  tabs: {
+    home: "Home",
+    chats: "Chats",
+    routines: "Routines",
+    more: "More",
+    label: "Sections",
+    newReply: "new reply",
+  },
   /** The app's frame on the phone (spec 28.7). */
   shell: {
     refreshing: "Updating…",

@@ -23,6 +23,9 @@ export const PAGE_CAPS: readonly string[] = [
   "conversations",
   // An agent's settings: `agent`, `agent.set` and `paused` on its line (28.16).
   "control",
+  // The owner's routines: `routines`, `routine`, `routine.gone`,
+  // `routine.detail` and `routine.set`; any listed one runs (28.17).
+  "routines",
 ];
 
 /** What the computer said it is: `old` when it said nothing, `null` until it answers. */

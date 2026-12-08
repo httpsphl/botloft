@@ -1,8 +1,9 @@
 // The phone's page once it is connected (spec 28.7): tabs along the bottom
-// (Home, Chats, More), a chat on top of them when one is open, the phone's
+// (Home, Chats, Routines with a computer that lists them, More), a chat on
+// top of them when one is open, the phone's
 // back closing whatever is on top, and a word when a request arrives.
 
-import { House, MessageCircle, MoreHorizontal } from "lucide-react";
+import { AlarmClock, House, MessageCircle, MoreHorizontal } from "lucide-react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useT } from "../i18n";
 import { ChatsList, CrewChips, isUnread } from "./ChatsList";
@@ -10,11 +11,13 @@ import { ChatView } from "./ChatView";
 import { ChatLooks } from "./chatLooks";
 import { failureOf } from "./FailedRuns";
 import { HomeTab } from "./HomeTab";
+import { can } from "./hello";
 import { MainScreen } from "./MainScreen";
 import { MoreTab } from "./MoreTab";
 import type { LockApi } from "./PinSettings";
 import { PhoneButton } from "./parts";
 import type { PhoneApi, PhoneState } from "./phoneApi";
+import { RoutinesTab } from "./RoutinesTab";
 import { Suggestion } from "./Suggestion";
 import { Shell } from "./screen";
 import { PullRefresh } from "./shell/PullRefresh";
@@ -25,7 +28,7 @@ import { RequestToast } from "./shell/Toast";
 import { NavProvider, useStep } from "./shell/useStep";
 import { useFreshHome } from "./useFreshHome";
 
-export type PhoneTab = "home" | "chats" | "more";
+export type PhoneTab = "home" | "chats" | "routines" | "more";
 
 /** Where the page starts (a preview opens a screen at once). */
 export interface Start {
@@ -120,6 +123,8 @@ function PhoneScreens({
   const failures = state.chats.filter((line) => failureOf(line, state.seen) !== null).length;
   const waiting = state.approvals.length + state.questions.length + failures;
   const news = state.chats.some((line) => isUnread(line, state.seen));
+  // The tab comes with a computer that lists the routines (spec 28.17).
+  const routinesOn = can(state, "routines");
   const openChat = (botId: string) => void api.openChat(botId);
   const convo = state.convo;
   const top = convo && {
@@ -171,6 +176,7 @@ function PhoneScreens({
       <div className={tab === "home" ? "contents" : undefined} hidden={tab !== "home"}>
         <HomeTab api={api} state={state} waiting={waiting} open={openChat} />
       </div>
+      {tab === "routines" && routinesOn && <RoutinesTab api={api} state={state} />}
       {tab === "more" && (
         <MoreTab api={api} name={state.name} lock={lock} computer={state.computerApp} />
       )}
@@ -202,6 +208,9 @@ function PhoneScreens({
               />
             ),
           },
+          ...(routinesOn
+            ? [{ id: "routines" as const, label: t.tabs.routines, icon: AlarmClock }]
+            : []),
           { id: "more", label: t.tabs.more, icon: MoreHorizontal },
         ]}
       />

@@ -6,12 +6,12 @@
 use serde::{Deserialize, Serialize};
 
 use crate::ids::{
-    ApprovalId, BotId, ChatItemId, ConversationId, CrewId, PostId, QuestionId, TrackerId,
+    ApprovalId, BotId, ChatItemId, ConversationId, CrewId, PostId, QuestionId, RoutineId, TrackerId,
 };
 use crate::protocol::{
     ApprovalCard, ApprovalStatus, BotState, ChatLine, DayActivity, PhoneAgent, PhoneConversation,
-    PhoneCrew, PhoneFile, PhoneItem, PhoneShortcut, Post, QuestionCard, QuestionStatus, TodoItem,
-    Tracker, TrackerUpdate,
+    PhoneCrew, PhoneFile, PhoneItem, PhoneRoutine, PhoneRoutineDetail, PhoneShortcut, Post,
+    QuestionCard, QuestionStatus, TodoItem, Tracker, TrackerUpdate,
 };
 
 /// What the computer sends the phone, sealed (spec 28.3).
@@ -272,14 +272,25 @@ pub enum ToPhone {
     /// archived or gone.
     #[serde(rename = "agent")]
     Agent { req: u32, agent: Option<PhoneAgent> },
+    /// The owner's routines (spec 28.17), in parts; `first` starts the list.
+    #[serde(rename = "routines")]
+    Routines {
+        routines: Vec<PhoneRoutine>,
+        first: bool,
+    },
+    /// A routine began, changed or ran (with `routines`).
+    #[serde(rename = "routine")]
+    Routine { routine: PhoneRoutine },
+    /// A routine was archived (with `routines`).
+    #[serde(rename = "routine.gone")]
+    RoutineGone { routine_id: RoutineId },
+    /// The answer to `routine.detail`; `null` for one that is gone.
+    #[serde(rename = "routine.detail")]
+    RoutineDetail {
+        req: u32,
+        detail: Option<PhoneRoutineDetail>,
+    },
 }
-
-/// The biggest text of one chat item the phone gets, in bytes (spec 28.12).
-pub const ITEM_TEXT_MAX: usize = 6 * 1024;
-/// The biggest `text` a card carries, in bytes (spec 28.5).
-pub const CARD_TEXT_MAX: usize = 8 * 1024;
-/// The biggest sealed message either way, in bytes of JSON.
-pub const SEALED_MAX: usize = 16 * 1024;
 
 #[cfg(test)]
 #[path = "mobile_tests.rs"]

@@ -33,6 +33,7 @@ export const phone: Messages["phone"] = {
   tabs: {
     home: "Inicio",
     chats: "Conversaciones",
+    routines: "Rutinas",
     more: "Más",
     label: "Secciones",
     newReply: "respuesta nueva",

@@ -146,7 +146,7 @@ pub fn page(
 }
 
 /// Splits `things` into groups that each fit one sealed message.
-fn groups<T: Serialize>(things: Vec<T>) -> Vec<Vec<T>> {
+pub(super) fn groups<T: Serialize>(things: Vec<T>) -> Vec<Vec<T>> {
     let mut groups = vec![Vec::new()];
     let mut room = PART_ROOM;
     for thing in things {

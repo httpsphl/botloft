@@ -35,6 +35,7 @@ import { permissions } from "./permissions";
 import { phone } from "./phone";
 import { phoneAgent } from "./phoneAgent";
 import { phoneMain } from "./phoneMain";
+import { phoneRoutines } from "./phoneRoutines";
 import { phoneTurn } from "./phoneTurn";
 import { plugins } from "./plugins";
 import { questions } from "./questions";
@@ -90,6 +91,7 @@ export const es: Messages = {
   permissions,
   phone,
   phoneAgent,
+  phoneRoutines,
   phoneMain,
   phoneTurn,
   plugins,

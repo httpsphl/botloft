@@ -38,13 +38,21 @@ fn shortcuts(daemon: &Daemon) -> Vec<PhoneShortcut> {
     found
 }
 
-/// Runs the routine if it is one of the owner's shortcuts; the phone runs
-/// nothing else.
+/// Runs a routine the phone lists (spec 28.17), as "Run now" does in the
+/// app; an agent's wait runs only when what it waits for happens (20.14).
 fn run(daemon: &Daemon, params: RoutineIdParams) -> Result<(), &'static str> {
-    let shortcut = shortcuts(daemon)
-        .iter()
-        .any(|shortcut| shortcut.routine_id == params.routine_id);
-    if !shortcut {
+    let runnable = {
+        let store = daemon.store();
+        store
+            .routine(&params.routine_id)
+            .ok()
+            .flatten()
+            .is_some_and(|routine| {
+                super::routine_tab::listed(&store, &routine)
+                    && !matches!(routine.schedule, Schedule::Wait { .. })
+            })
+    };
+    if !runnable {
         return Err("not_found");
     }
     routines::run_now(daemon, params)
