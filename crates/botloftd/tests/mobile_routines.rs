@@ -95,6 +95,9 @@ async fn the_phone_lists_turns_off_and_runs_the_routines() {
     let daemon = &t.daemon;
     let create = |params| botloftd::service::routines::create(daemon, params).expect("routine");
     let report = create(routine(&bot, "Report", Schedule::Manual));
+    // Made in another millisecond: in the same one, the order of two ids
+    // is chance (Windows CI caught it).
+    std::thread::sleep(std::time::Duration::from_millis(3));
     let hourly = create(routine(
         &bot,
         "Hourly check",
