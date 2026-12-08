@@ -12,7 +12,7 @@ import { seedHome } from "./previewHome";
 import { seedMain } from "./previewMain";
 import { seedRoutines } from "./previewRoutines";
 import { hitAt, seedSearch } from "./previewSearch";
-import { readLine, seedTurns, turnItems } from "./previewTurns";
+import { askCard, readLine, seedTurns, turnItems } from "./previewTurns";
 
 /** The screens the preview opens at once, by `?scene=`. */
 export const SCENES = ["home", "chats", "crew", "chat", "welcome", "main", "routines"] as const;
@@ -195,6 +195,7 @@ export async function previewPhone(
       cut: false,
       replyTo: { itemId: "i3", text: "Pronto! Escrevi três versões do post" },
     },
+    askCard,
   ];
   await seedFiles(phone);
 

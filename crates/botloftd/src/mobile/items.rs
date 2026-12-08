@@ -96,6 +96,7 @@ pub fn item(daemon: &Daemon, item: &ChatItem) -> Option<PhoneItem> {
                 cut,
                 document: None,
                 reaction: None,
+                card: None,
             }
         }
         ChatBody::Tool(tool) => match shared(tool, &item.bot_id) {
@@ -127,8 +128,9 @@ pub fn item(daemon: &Daemon, item: &ChatItem) -> Option<PhoneItem> {
         },
         // Pasting a key is for the computer (spec 32.5).
         ChatBody::KeyRequest(_) => return None,
-        // Read-only on the phone: its buttons and form are at the computer.
-        // A document says what it is, to be shown as one (spec 48.4).
+        // Its buttons and form come beside its text, to answer it here
+        // (spec 28.12). A document says what it is, to be shown as one
+        // (spec 48.4).
         ChatBody::Card(card) => {
             let (text, cut) = cut(&botloft_core::cards::as_markdown(card));
             let document = card.document.as_ref().map(|document| PhoneDocument {
@@ -143,6 +145,7 @@ pub fn item(daemon: &Daemon, item: &ChatItem) -> Option<PhoneItem> {
                 cut,
                 document,
                 reaction: None,
+                card: super::card_act::act_of(card),
             }
         }
         ChatBody::Turn(turn) => match turn.error.as_deref() {

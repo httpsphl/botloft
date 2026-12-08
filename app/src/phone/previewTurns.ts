@@ -70,3 +70,26 @@ export function seedTurns(phone: FakePhone, botId: string): void {
   phone.receive({ t: "state", botId, state: "busy" });
   phone.receive({ t: "todos", botId, todos: steps });
 }
+
+/** A card the agent showed, to answer from the phone (spec 28.12). */
+export const askCard: PhoneItem = {
+  kind: "reply",
+  id: "i5",
+  at: 5,
+  text: "**Quando publicar?**\n\nA versão curta está pronta. O melhor horário da semana passada foi às 18h.",
+  cut: false,
+  card: {
+    version: 1,
+    buttons: [
+      { id: "now", label: "Publicar agora" },
+      { id: "six", label: "Hoje às 18h" },
+    ],
+    form: {
+      submit: "Agendar",
+      fields: [
+        { id: "when", label: "Outro horário", kind: "text", options: [], required: true },
+        { id: "story", label: "Também nos stories", kind: "check", options: [], required: false },
+      ],
+    },
+  },
+};

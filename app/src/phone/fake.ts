@@ -14,6 +14,7 @@ import type {
 import type { AgentChange } from "./agentTalk";
 import { noConvos } from "./convos";
 import { FakeAgents } from "./fakeAgents";
+import { FakeCardAct } from "./fakeCardAct";
 import { FakeConvos } from "./fakeConvos";
 import { type ComputerFiles, servedFile } from "./fakeFileServe";
 import { FakeRoutines } from "./fakeRoutineList";
@@ -28,7 +29,7 @@ import type { AnswerHow, PhoneApi, PhoneState } from "./phoneApi";
 import { noRoutines } from "./routinesTalk";
 import type { SeenStore } from "./seen";
 import { noChats, Talk } from "./talk";
-import type { Acted, ToolDetail } from "./turnTalk";
+import type { Acted, CardChoice, ToolDetail } from "./turnTalk";
 
 export class FakePhone implements PhoneApi {
   private state: PhoneState = {
@@ -54,6 +55,13 @@ export class FakePhone implements PhoneApi {
   private readonly talk: Talk;
   /** The made-up computer's agent settings (spec 28.16). */
   readonly agents = new FakeAgents(
+    () => this.state,
+    (message) => this.receive(message),
+    (method, args) => this.calls.push({ method, args }),
+    () => this.sendable,
+  );
+  /** The made-up computer's answers on cards (spec 8.11). */
+  readonly cards = new FakeCardAct(
     () => this.state,
     (message) => this.receive(message),
     (method, args) => this.calls.push({ method, args }),
@@ -265,6 +273,8 @@ export class FakePhone implements PhoneApi {
     }
     return this.reactAnswer;
   };
+  actOnCard = (itemId: string, version: number, choice: CardChoice) =>
+    this.cards.act(itemId, version, choice);
   agentSettings = (botId: string) => this.agents.settings(botId);
   setAgent = (botId: string, change: AgentChange) => this.agents.set(botId, change);
   askRoutines = () => this.routines.ask();

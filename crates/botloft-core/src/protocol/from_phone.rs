@@ -1,6 +1,8 @@
 //! What the phone sends the computer, sealed (spec 28.3); the answers are
 //! in `mobile.rs`.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::ids::{
@@ -203,6 +205,24 @@ pub enum FromPhone {
         bot_id: BotId,
         item_id: ChatItemId,
         emoji: Option<String>,
+    },
+    /// Presses a button of a card the agent showed, or sends its form
+    /// (spec 8.11, 28.12), on the version the phone shows. The computer
+    /// answers `chat.acted`; `changed` when that version moved on or
+    /// already took an answer.
+    #[serde(rename = "card.act")]
+    CardAct {
+        client_id: String,
+        bot_id: BotId,
+        item_id: ChatItemId,
+        version: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        button: Option<String>,
+        /// The form's values by field id: a check is "true" or "false".
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        form: Option<BTreeMap<String, String>>,
     },
     /// An agent's settings (spec 28.16), for a computer with `control`.
     #[serde(rename = "agent")]

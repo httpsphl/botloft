@@ -4,6 +4,7 @@
 
 mod answers;
 mod bridge;
+mod card_act;
 pub(crate) mod cards;
 mod chats;
 mod control;
