@@ -28,7 +28,7 @@ export const phone = {
     inCrew: (crew: string) => `in ${crew}`,
   },
   /** The Home (spec 28.15). */
-  home: { running: "Starting…" },
+  home: { running: "Starting…", usage: "Plan usage" },
   tabs: {
     home: "Home",
     chats: "Chats",

@@ -4,6 +4,7 @@
 
 import { Hand, Smartphone } from "lucide-react";
 import type { ReactNode } from "react";
+import { PlanUsage } from "../features/account/PlanUsage";
 import { useT } from "../i18n";
 import { duration } from "../lib/format";
 import type { ChatLine, DayActivity, PhoneShortcut } from "../lib/protocol.gen";
@@ -93,6 +94,16 @@ export function HomeTab({
               </li>
             ))}
           </ul>
+        </Part>
+      )}
+      {state.usage.length > 0 && (
+        <Part id="phone-usage" title={t.phone.home.usage}>
+          <div className="flex flex-col gap-4 rounded-2xl bg-bubble p-4">
+            <PlanUsage
+              entries={state.usage}
+              named={state.usage.some((entry) => entry.agent !== "claude")}
+            />
+          </div>
         </Part>
       )}
       {state.today && (

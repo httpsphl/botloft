@@ -26,6 +26,8 @@ export const PAGE_CAPS: readonly string[] = [
   // The owner's routines: `routines`, `routine`, `routine.gone`,
   // `routine.detail` and `routine.set`; any listed one runs (28.17).
   "routines",
+  // How much of each plan is used, on the Home: `usage` in `home` (28.15).
+  "usage",
 ];
 
 /** What the computer said it is: `old` when it said nothing, `null` until it answers. */

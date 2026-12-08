@@ -7,6 +7,7 @@ import { mainOf } from "./convos";
 import { FakePhone } from "./fake";
 import type { Start } from "./PhoneApp";
 import { brief, chart, draft, seedFiles } from "./previewFiles";
+import { seedHome } from "./previewHome";
 import { seedMain } from "./previewMain";
 import { seedRoutines } from "./previewRoutines";
 import { readLine, seedTurns, turnItems } from "./previewTurns";
@@ -112,30 +113,8 @@ export async function previewPhone(
   phone.receive({ t: "crews.order", crewIds: ["crw_Financeiro", "crw_Agência"] });
   // A reply the owner has not seen.
   phone.set({ seen: { bot_1: now, bot_2: 0, bot_3: now, bot_4: now, bot_5: now } });
-  // The Home: shortcuts and the day so far (spec 28.15).
-  phone.receive({
-    t: "home",
-    shortcuts: [
-      { routineId: "rtn_1", name: "Conciliar o mês", botId: "bot_4" },
-      { routineId: "rtn_2", name: "Post da semana", botId: "bot_2" },
-      { routineId: "rtn_3", name: "Revisar o site", botId: "bot_1" },
-    ],
-    today: {
-      tasksDone: 6,
-      tasksFailed: 1,
-      botMessages: 14,
-      requestsAnswered: 5,
-      filesEdited: 9,
-      lines: { added: 120, removed: 34 },
-      busiest: {
-        botId: "bot_1",
-        name: "Lead",
-        color: "#FF7A59",
-        crew: "Agência",
-        workMs: 5_400_000,
-      },
-    },
-  });
+  // The Home: shortcuts, the day so far and the plan (spec 28.15).
+  seedHome(phone, now);
   const run = phone.runShortcut;
   phone.runShortcut = async (routineId: string) => {
     const sent = await run(routineId);
