@@ -33,6 +33,7 @@ async fn the_computer_answers_hello_before_the_list_the_phone_asks_next() {
                 "stop",
                 "reactions",
                 "conversations",
+                "control",
             ]
             .map(String::from)
             .to_vec(),

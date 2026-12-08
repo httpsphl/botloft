@@ -11,7 +11,9 @@ import type {
   QuestionCard,
   ToPhone,
 } from "../lib/protocol.gen";
+import type { AgentChange } from "./agentTalk";
 import { noConvos } from "./convos";
+import { FakeAgents } from "./fakeAgents";
 import { FakeConvos } from "./fakeConvos";
 import { type BlobUrls, FileTalk, fileKey, noFiles } from "./files";
 import { PAGE_CAPS } from "./hello";
@@ -19,7 +21,6 @@ import { HomeTalk, noHome } from "./home";
 import { MainTalk, noMain } from "./mainTalk";
 import type { NoticeState } from "./notices";
 import { type Outgoing, UploadError } from "./outgoing";
-import type { LockApi } from "./PinSettings";
 import type { PhoneApi, PhoneState } from "./phoneApi";
 import type { SeenStore } from "./seen";
 import { noChats, Talk } from "./talk";
@@ -47,6 +48,13 @@ export class FakePhone implements PhoneApi {
   readonly asked: FromPhone[] = [];
   private readonly talk: Talk;
   /** The made-up computer's conversations of each agent (spec 40). */
+  /** The made-up computer's agent settings (spec 28.16). */
+  readonly agents = new FakeAgents(
+    () => this.state,
+    (message) => this.receive(message),
+    (method, args) => this.calls.push({ method, args }),
+    () => this.sendable,
+  );
   readonly convos = new FakeConvos(
     () => this.state,
     (change) => this.set(change),
@@ -259,6 +267,8 @@ export class FakePhone implements PhoneApi {
     }
     return this.reactAnswer;
   };
+  agentSettings = (botId: string) => this.agents.settings(botId);
+  setAgent = (botId: string, change: AgentChange) => this.agents.set(botId, change);
   stopAgent = async (botId: string): Promise<Acted> => {
     this.calls.push({ method: "stopAgent", args: [botId] });
     return this.sendable ? this.stopAnswer : { ok: false, reason: "offline" };
@@ -269,31 +279,4 @@ export class FakePhone implements PhoneApi {
   };
 }
 
-/** The page's lock, for the tests: it keeps the PIN it was given. */
-export class FakeLock implements LockApi {
-  state_: "off" | "on" | "old" = "off";
-  pin: string | null = null;
-  dismissed = false;
-  readonly calls: string[] = [];
-
-  state = async () => this.state_;
-  setPin = async (pin: string) => {
-    this.calls.push("setPin");
-    this.pin = pin;
-    this.state_ = "on";
-  };
-  removePin = async (pin: string) => {
-    this.calls.push("removePin");
-    if (pin !== this.pin) {
-      return false;
-    }
-    this.pin = null;
-    this.state_ = "off";
-    return true;
-  };
-  nudgeDismissed = () => this.dismissed;
-  dismissNudge = () => {
-    this.calls.push("dismissNudge");
-    this.dismissed = true;
-  };
-}
+export { FakeLock } from "./fakeLock";

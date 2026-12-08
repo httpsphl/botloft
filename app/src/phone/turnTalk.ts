@@ -30,7 +30,7 @@ export interface Open {
 const WAIT = 20_000;
 
 /** Answers waited for, each by a key; `null` for one that never came. */
-class Waiting<T> {
+export class Waiting<T> {
   private readonly waiting = new Map<
     string,
     { done: (answer: T | null) => void; timer: ReturnType<typeof setTimeout> }

@@ -24,10 +24,13 @@ pub(crate) const REACTIONS: &str = "reactions";
 /// Conversations by subject (40): `conversations`, `conversation` and
 /// `conversation.*`, and `conversationId` on what names a conversation.
 pub(crate) const CONVERSATIONS: &str = "conversations";
+/// An agent's settings from the phone (28.16): `agent` and `agent.set`,
+/// and `paused` on its line.
+pub(crate) const CONTROL: &str = "control";
 
 /// What this computer can do for a phone beyond the first version (28.3).
 /// Each slice that sends the phone something new adds its name here.
-pub(crate) const CAPS: &[&str] = &[FILES, TOOLS, TODOS, STOP, REACTIONS, CONVERSATIONS];
+pub(crate) const CAPS: &[&str] = &[FILES, TOOLS, TODOS, STOP, REACTIONS, CONVERSATIONS, CONTROL];
 
 /// What one phone said in its `hello`.
 #[derive(Debug, Clone, Default)]

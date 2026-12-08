@@ -2933,6 +2933,11 @@ wear?: Wear,
  */
 createdAt?: number, state: BotState, 
 /**
+ * The agent or its crew is paused (spec 28.16): it takes up nothing
+ * until it comes back.
+ */
+paused?: boolean, 
+/**
  * When the bot last finished a reply, in Unix milliseconds.
  */
 lastReplyAt?: number, 
@@ -2950,6 +2955,31 @@ readAt?: number,
  * shows it until the owner reads the chat, here or there.
  */
 failed?: RunFailure, };
+
+/**
+ * One agent's settings, for the sheet the phone opens from its chat.
+ */
+export type PhoneAgent = { botId: BotId, 
+/**
+ * The engine under it (spec 30): model and effort change from the
+ * phone only on Claude Code.
+ */
+agent: AgentKind, paused: boolean, 
+/**
+ * Its crew is paused: it stays stopped until the crew comes back,
+ * which only the computer does.
+ */
+crewPaused: boolean, model: BotModel, 
+/**
+ * The model it runs on, as Claude Code names it ("claude-opus-5-5");
+ * absent until it has run.
+ */
+modelInUse?: string, effort: BotEffort, 
+/**
+ * The level its model uses by itself, `none` for a model without
+ * levels; absent until Claude Code said it.
+ */
+effortDefault?: ModelEffort, };
 
 /**
  * One conversation of an agent as the phone lists it (spec 28.12, 40).
@@ -3082,7 +3112,7 @@ conversationId?: ConversationId, } | { "t": "conversations", req: number, botId:
 /**
  * A `data:` address, at most 320 px on its longer side.
  */
-thumb?: string, file?: PhoneFile, };
+thumb?: string, file?: PhoneFile, } | { "t": "agent", req: number, agent: PhoneAgent | null, };
 
 /**
  * A file sealed for the other side: the phone's in a `send`, the
@@ -3130,7 +3160,7 @@ conversationId?: ConversationId, } | { "t": "home", since: number, } | { "t": "r
  * The conversation (spec 40); the main one when there is none.
  * For a computer with `conversations`.
  */
-conversationId?: ConversationId, } | { "t": "conversations", req: number, botId: BotId, } | { "t": "conversation.new", clientId: string, botId: BotId, } | { "t": "conversation.rename", clientId: string, conversationId: ConversationId, title: string, } | { "t": "conversation.archive", clientId: string, conversationId: ConversationId, } | { "t": "file.get", req: number, file: PhoneFileRef, thumb?: boolean, } | { "t": "react", clientId: string, botId: BotId, itemId: ChatItemId, emoji: string | null, };
+conversationId?: ConversationId, } | { "t": "conversations", req: number, botId: BotId, } | { "t": "conversation.new", clientId: string, botId: BotId, } | { "t": "conversation.rename", clientId: string, conversationId: ConversationId, title: string, } | { "t": "conversation.archive", clientId: string, conversationId: ConversationId, } | { "t": "file.get", req: number, file: PhoneFileRef, thumb?: boolean, } | { "t": "react", clientId: string, botId: BotId, itemId: ChatItemId, emoji: string | null, } | { "t": "agent", req: number, botId: BotId, } | { "t": "agent.set", clientId: string, botId: BotId, paused?: boolean, model?: BotModel, effort?: BotEffort, };
 
 /**
  * A device the owner paired.

@@ -5,11 +5,13 @@
 import type {
   FromPhone,
   MessageReply,
+  PhoneAgent,
   PhoneFileRef,
   PhoneTrackerAct,
   PostAct,
   ToPhone,
 } from "../lib/protocol.gen";
+import { type AgentChange, AgentTalk } from "./agentTalk";
 import { Cards } from "./cards";
 import { ConvoTalk, noConvos } from "./convos";
 import { FileTalk, noFiles, takeFromServer } from "./files";
@@ -39,6 +41,7 @@ export class PhoneClient implements PhoneApi {
   private readonly files: FileTalk;
   private readonly turns: TurnTalk;
   private readonly convos: ConvoTalk;
+  private readonly agents: AgentTalk;
   private readonly notices: ReturnType<typeof phoneNotices>;
 
   constructor(
@@ -86,6 +89,7 @@ export class PhoneClient implements PhoneApi {
     this.convos = new ConvoTalk(this.getState, set, send, (kind, message) =>
       this.turns.act(kind, message),
     );
+    this.agents = new AgentTalk(send, (kind, message) => this.turns.act(kind, message));
     this.notices = phoneNotices(deps.notices, () =>
       pushServer(this.deps.origin, this.deps.fetch, this.sealed.current.token),
     );
@@ -120,6 +124,7 @@ export class PhoneClient implements PhoneApi {
   stop(): void {
     this.files.dispose();
     this.turns.dispose();
+    this.agents.dispose();
     this.relay.stop();
   }
 
@@ -183,7 +188,8 @@ export class PhoneClient implements PhoneApi {
       this.convos.handle(message) ||
       this.main.handle(message) ||
       this.files.handle(message) ||
-      this.turns.handle(message);
+      this.turns.handle(message) ||
+      this.agents.handle(message);
     if (!handled) {
       this.home.handle(message);
     }
@@ -231,6 +237,8 @@ export class PhoneClient implements PhoneApi {
     this.convos.rename(conversationId, title);
   archiveConversation = (conversationId: string): Promise<Acted> =>
     this.convos.archive(conversationId);
+  agentSettings = (botId: string): Promise<PhoneAgent | null> => this.agents.settings(botId);
+  setAgent = (botId: string, change: AgentChange): Promise<Acted> => this.agents.set(botId, change);
 
   noticeState = (): Promise<NoticeState> => this.notices.state();
   turnOnNotices = (): Promise<NoticeState> => this.notices.on();

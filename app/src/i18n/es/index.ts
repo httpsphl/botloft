@@ -33,6 +33,7 @@ import { onboarding } from "./onboarding";
 import { overview } from "./overview";
 import { permissions } from "./permissions";
 import { phone } from "./phone";
+import { phoneAgent } from "./phoneAgent";
 import { phoneMain } from "./phoneMain";
 import { phoneTurn } from "./phoneTurn";
 import { plugins } from "./plugins";
@@ -88,6 +89,7 @@ export const es: Messages = {
   overview,
   permissions,
   phone,
+  phoneAgent,
   phoneMain,
   phoneTurn,
   plugins,

@@ -29,6 +29,7 @@ pub fn line(daemon: &Daemon, bot: &BotId) -> Option<ChatLine> {
     let (crew, record) = bots::active(&store, bot).ok()?;
     let crew_name = crew.name.clone();
     let crew_id = crew.id.clone();
+    let crew_paused = crew.paused;
     let chief = lead::is_lead(&crew, &record.id);
     let bot = bots::to_protocol(daemon, &store, &crew, record);
     // The toy as the computer shows it (spec 44): the chief is the crowned star.
@@ -51,6 +52,7 @@ pub fn line(daemon: &Daemon, bot: &BotId) -> Option<ChatLine> {
         wear: (wear != Wear::default()).then_some(wear),
         created_at: Some(bot.created_at),
         state: bot.state,
+        paused: bot.paused || crew_paused,
         last_reply_at: bot.last_reply_at,
         last: bot.last_activity,
         read_at,
