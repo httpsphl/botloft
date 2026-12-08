@@ -20,6 +20,7 @@ mod pair;
 mod phones;
 mod reacts;
 mod relay;
+mod routine_tab;
 pub mod seal;
 mod talk;
 mod thumb;

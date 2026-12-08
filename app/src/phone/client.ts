@@ -7,6 +7,7 @@ import type {
   MessageReply,
   PhoneAgent,
   PhoneFileRef,
+  PhoneRoutineDetail,
   PhoneTrackerAct,
   PostAct,
   ToPhone,
@@ -24,6 +25,7 @@ import type { NoticeState } from "./notices";
 import { type Outgoing, upload } from "./outgoing";
 import type { Deps, PhoneApi, PhoneState } from "./phoneApi";
 import { phoneNotices, pushServer } from "./pushServer";
+import { noRoutines, RoutinesTalk } from "./routinesTalk";
 import type { Session } from "./store";
 import { noChats, Talk } from "./talk";
 import { type Acted, type ToolDetail, TurnTalk } from "./turnTalk";
@@ -42,6 +44,7 @@ export class PhoneClient implements PhoneApi {
   private readonly turns: TurnTalk;
   private readonly convos: ConvoTalk;
   private readonly agents: AgentTalk;
+  private readonly routines: RoutinesTalk;
   private readonly notices: ReturnType<typeof phoneNotices>;
 
   constructor(
@@ -65,6 +68,7 @@ export class PhoneClient implements PhoneApi {
       ...noMain,
       ...noHello,
       ...noFiles,
+      ...noRoutines,
     };
     this.relay = new Relay(deps, this.sealed, {
       connecting: () => this.set({ link: "connecting" }),
@@ -90,6 +94,9 @@ export class PhoneClient implements PhoneApi {
       this.turns.act(kind, message),
     );
     this.agents = new AgentTalk(send, (kind, message) => this.turns.act(kind, message));
+    this.routines = new RoutinesTalk(this.getState, set, send, (kind, message) =>
+      this.turns.act(kind, message),
+    );
     this.notices = phoneNotices(deps.notices, () =>
       pushServer(this.deps.origin, this.deps.fetch, this.sealed.current.token),
     );
@@ -125,6 +132,7 @@ export class PhoneClient implements PhoneApi {
     this.files.dispose();
     this.turns.dispose();
     this.agents.dispose();
+    this.routines.dispose();
     this.relay.stop();
   }
 
@@ -172,6 +180,10 @@ export class PhoneClient implements PhoneApi {
       await this.convos.ask(convo.botId);
     }
     await this.home.ask();
+    // The routines, once the tab has shown them.
+    if (this.state.routinesLoaded) {
+      await this.routines.ask();
+    }
     // The main screen that was open asks again.
     if (mainFor) {
       await this.main.open(mainFor);
@@ -189,7 +201,8 @@ export class PhoneClient implements PhoneApi {
       this.main.handle(message) ||
       this.files.handle(message) ||
       this.turns.handle(message) ||
-      this.agents.handle(message);
+      this.agents.handle(message) ||
+      this.routines.handle(message);
     if (!handled) {
       this.home.handle(message);
     }
@@ -239,6 +252,11 @@ export class PhoneClient implements PhoneApi {
     this.convos.archive(conversationId);
   agentSettings = (botId: string): Promise<PhoneAgent | null> => this.agents.settings(botId);
   setAgent = (botId: string, change: AgentChange): Promise<Acted> => this.agents.set(botId, change);
+  askRoutines = (): Promise<void> => this.routines.ask();
+  routineDetail = (routineId: string): Promise<PhoneRoutineDetail | null> =>
+    this.routines.detail(routineId);
+  setRoutine = (routineId: string, enabled: boolean): Promise<Acted> =>
+    this.routines.setEnabled(routineId, enabled);
 
   noticeState = (): Promise<NoticeState> => this.notices.state();
   turnOnNotices = (): Promise<NoticeState> => this.notices.on();
@@ -256,6 +274,7 @@ export class PhoneClient implements PhoneApi {
       ...noChats,
       ...noConvos,
       ...noHome,
+      ...noRoutines,
     });
   }
 

@@ -8,10 +8,11 @@ import { FakePhone } from "./fake";
 import type { Start } from "./PhoneApp";
 import { brief, chart, draft, seedFiles } from "./previewFiles";
 import { seedMain } from "./previewMain";
+import { seedRoutines } from "./previewRoutines";
 import { readLine, seedTurns, turnItems } from "./previewTurns";
 
 /** The screens the preview opens at once, by `?scene=`. */
-export const SCENES = ["home", "chats", "crew", "chat", "welcome", "main"] as const;
+export const SCENES = ["home", "chats", "crew", "chat", "welcome", "main", "routines"] as const;
 export type Scene = (typeof SCENES)[number];
 
 export function sceneOf(name: string | null): Scene {
@@ -275,7 +276,9 @@ export async function previewPhone(
     seedMain(phone, "bot_2", now);
   }
 
-  const start: Start = scene === "home" ? {} : { tab: "chats" };
+  seedRoutines(phone, now);
+  const start: Start =
+    scene === "home" ? {} : scene === "routines" ? { tab: "routines" } : { tab: "chats" };
   if (scene === "crew") {
     start.crew = "Financeiro";
   }

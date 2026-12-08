@@ -9,6 +9,13 @@ use crate::protocol::{
     Wear,
 };
 
+/// The biggest text of one chat item the phone gets, in bytes (spec 28.12).
+pub const ITEM_TEXT_MAX: usize = 6 * 1024;
+/// The biggest `text` a card carries, in bytes (spec 28.5).
+pub const CARD_TEXT_MAX: usize = 8 * 1024;
+/// The biggest sealed message either way, in bytes of JSON.
+pub const SEALED_MAX: usize = 16 * 1024;
+
 /// The bot that asks, as the phone shows it. The id lets the app's home
 /// open the bot's chat (spec 15.1); the phone's chat list has it already.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -2982,6 +2982,42 @@ modelInUse?: string, effort: BotEffort,
 effortDefault?: ModelEffort, };
 
 /**
+ * A routine as the phone lists it: what the app's row shows, without
+ * what it asks (that comes with `routine.detail`).
+ */
+export type PhoneRoutine = { id: RoutineId, botId: BotId, name: string, schedule: Schedule, 
+/**
+ * IANA name, like `America/Sao_Paulo`: the times read in it.
+ */
+timezone: string, enabled: boolean, 
+/**
+ * Unix ms of the next scheduled time; `null` while off or waiting.
+ */
+nextRunAt: number | null, 
+/**
+ * The latest run, skipped ones included, with a signal's note cut to
+ * `PHONE_RUN_NOTE_MAX`.
+ */
+lastRun?: RoutineRun, 
+/**
+ * Failures in a row (spec 20.3).
+ */
+failStreak: number, createdAt: number, };
+
+/**
+ * What a routine asks and its last runs, newest first, for its sheet.
+ */
+export type PhoneRoutineDetail = { 
+/**
+ * What the agent is asked, cut to `ITEM_TEXT_MAX` bytes.
+ */
+prompt: string, 
+/**
+ * The prompt was cut: the rest is on the computer.
+ */
+cut: boolean, runs: Array<RoutineRun>, };
+
+/**
  * One conversation of an agent as the phone lists it (spec 28.12, 40).
  */
 export type PhoneConversation = { id: ConversationId, botId: BotId, 
@@ -3112,7 +3148,7 @@ conversationId?: ConversationId, } | { "t": "conversations", req: number, botId:
 /**
  * A `data:` address, at most 320 px on its longer side.
  */
-thumb?: string, file?: PhoneFile, } | { "t": "agent", req: number, agent: PhoneAgent | null, };
+thumb?: string, file?: PhoneFile, } | { "t": "agent", req: number, agent: PhoneAgent | null, } | { "t": "routines", routines: Array<PhoneRoutine>, first: boolean, } | { "t": "routine", routine: PhoneRoutine, } | { "t": "routine.gone", routineId: RoutineId, } | { "t": "routine.detail", req: number, detail: PhoneRoutineDetail | null, };
 
 /**
  * A file sealed for the other side: the phone's in a `send`, the
@@ -3160,7 +3196,7 @@ conversationId?: ConversationId, } | { "t": "home", since: number, } | { "t": "r
  * The conversation (spec 40); the main one when there is none.
  * For a computer with `conversations`.
  */
-conversationId?: ConversationId, } | { "t": "conversations", req: number, botId: BotId, } | { "t": "conversation.new", clientId: string, botId: BotId, } | { "t": "conversation.rename", clientId: string, conversationId: ConversationId, title: string, } | { "t": "conversation.archive", clientId: string, conversationId: ConversationId, } | { "t": "file.get", req: number, file: PhoneFileRef, thumb?: boolean, } | { "t": "react", clientId: string, botId: BotId, itemId: ChatItemId, emoji: string | null, } | { "t": "agent", req: number, botId: BotId, } | { "t": "agent.set", clientId: string, botId: BotId, paused?: boolean, model?: BotModel, effort?: BotEffort, };
+conversationId?: ConversationId, } | { "t": "conversations", req: number, botId: BotId, } | { "t": "conversation.new", clientId: string, botId: BotId, } | { "t": "conversation.rename", clientId: string, conversationId: ConversationId, title: string, } | { "t": "conversation.archive", clientId: string, conversationId: ConversationId, } | { "t": "file.get", req: number, file: PhoneFileRef, thumb?: boolean, } | { "t": "react", clientId: string, botId: BotId, itemId: ChatItemId, emoji: string | null, } | { "t": "agent", req: number, botId: BotId, } | { "t": "agent.set", clientId: string, botId: BotId, paused?: boolean, model?: BotModel, effort?: BotEffort, } | { "t": "routines" } | { "t": "routine.detail", req: number, routineId: RoutineId, } | { "t": "routine.set", clientId: string, routineId: RoutineId, enabled: boolean, };
 
 /**
  * A device the owner paired.

@@ -27,10 +27,22 @@ pub(crate) const CONVERSATIONS: &str = "conversations";
 /// An agent's settings from the phone (28.16): `agent` and `agent.set`,
 /// and `paused` on its line.
 pub(crate) const CONTROL: &str = "control";
+/// The owner's routines (28.17): `routines`, `routine`, `routine.gone`,
+/// `routine.detail` and `routine.set`.
+pub(crate) const ROUTINES: &str = "routines";
 
 /// What this computer can do for a phone beyond the first version (28.3).
 /// Each slice that sends the phone something new adds its name here.
-pub(crate) const CAPS: &[&str] = &[FILES, TOOLS, TODOS, STOP, REACTIONS, CONVERSATIONS, CONTROL];
+pub(crate) const CAPS: &[&str] = &[
+    FILES,
+    TOOLS,
+    TODOS,
+    STOP,
+    REACTIONS,
+    CONVERSATIONS,
+    CONTROL,
+    ROUTINES,
+];
 
 /// What one phone said in its `hello`.
 #[derive(Debug, Clone, Default)]

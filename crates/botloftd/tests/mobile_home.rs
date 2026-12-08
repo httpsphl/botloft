@@ -45,7 +45,7 @@ async fn ran(phone: &mut Phone, client_id: &str, routine_id: &str) -> (bool, Opt
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn the_home_lists_the_shortcuts_and_runs_only_those() {
+async fn the_home_lists_the_shortcuts_and_runs_what_the_phone_lists() {
     let (cloud, t, mut app) = setup().await;
     let mut phone = connect_phone(&cloud, &mut app).await;
     let crew = app
@@ -85,9 +85,10 @@ async fn the_home_lists_the_shortcuts_and_runs_only_those() {
         .expect("runs");
     assert_eq!(runs.as_array().expect("runs").len(), 1);
 
+    // A scheduled routine is not a shortcut, but the phone runs it from
+    // the Routines tab (spec 28.17).
     let (ok, reason) = ran(&mut phone, "r2", hourly.id.as_str()).await;
-    assert!(!ok);
-    assert_eq!(reason.as_deref(), Some("not_found"));
+    assert!(ok, "{reason:?}");
 
     // An archived shortcut leaves the Home and cannot be run from there.
     app.call("routines.archive", json!({ "routineId": backup.id }))

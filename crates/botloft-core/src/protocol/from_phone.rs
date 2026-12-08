@@ -209,4 +209,18 @@ pub enum FromPhone {
         #[cfg_attr(test, ts(optional))]
         effort: Option<BotEffort>,
     },
+    /// The owner's routines (spec 28.17); the computer answers with
+    /// `routines` parts.
+    #[serde(rename = "routines")]
+    Routines,
+    /// What a routine asks and its last runs.
+    #[serde(rename = "routine.detail")]
+    RoutineDetail { req: u32, routine_id: RoutineId },
+    /// Turns a routine on or off; the computer answers `chat.acted`.
+    #[serde(rename = "routine.set")]
+    RoutineSet {
+        client_id: String,
+        routine_id: RoutineId,
+        enabled: bool,
+    },
 }
