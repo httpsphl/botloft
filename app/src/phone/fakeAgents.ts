@@ -29,6 +29,7 @@ export class FakeAgents {
       crewPaused: false,
       model: "default",
       effort: "default",
+      mode: "auto",
     };
     return this.of[botId];
   }

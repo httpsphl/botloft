@@ -1,11 +1,22 @@
 // An agent's settings from the phone (spec 28.16): asked for when the
 // sheet opens, and changed one at a time, each answered by `chat.acted`.
 
-import type { BotEffort, BotModel, FromPhone, PhoneAgent, ToPhone } from "../lib/protocol.gen";
+import type {
+  BotEffort,
+  BotModel,
+  FromPhone,
+  PermissionMode,
+  PhoneAgent,
+  ToPhone,
+} from "../lib/protocol.gen";
 import { type Acted, Waiting } from "./turnTalk";
 
-/** One change of an agent's settings. */
-export type AgentChange = { paused: boolean } | { model: BotModel } | { effort: BotEffort };
+/** One change of an agent's settings; the mode only with the PIN's powers (28.5). */
+export type AgentChange =
+  | { paused: boolean }
+  | { model: BotModel }
+  | { effort: BotEffort }
+  | { mode: PermissionMode };
 
 export class AgentTalk {
   private counter = 0;
