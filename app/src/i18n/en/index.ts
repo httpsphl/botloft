@@ -35,6 +35,7 @@ import { phone } from "./phone";
 import { phoneAgent } from "./phoneAgent";
 import { phoneMain } from "./phoneMain";
 import { phoneRoutines } from "./phoneRoutines";
+import { phoneSearch } from "./phoneSearch";
 import { phoneTurn } from "./phoneTurn";
 import { plugins } from "./plugins";
 import { questions } from "./questions";
@@ -91,6 +92,7 @@ export const en = {
   phone,
   phoneAgent,
   phoneRoutines,
+  phoneSearch,
   phoneMain,
   phoneTurn,
   plugins,

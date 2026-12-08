@@ -10,8 +10,9 @@ use crate::ids::{
 };
 use crate::protocol::{
     AgentUsage, ApprovalCard, ApprovalStatus, BotState, ChatLine, DayActivity, PhoneAgent,
-    PhoneConversation, PhoneCrew, PhoneFile, PhoneItem, PhoneRoutine, PhoneRoutineDetail,
-    PhoneShortcut, Post, QuestionCard, QuestionStatus, TodoItem, Tracker, TrackerUpdate,
+    PhoneConversation, PhoneCrew, PhoneFile, PhoneFound, PhoneItem, PhoneRoutine,
+    PhoneRoutineDetail, PhoneShortcut, Post, QuestionCard, QuestionStatus, TodoItem, Tracker,
+    TrackerUpdate,
 };
 
 /// What the computer sends the phone, sealed (spec 28.3).
@@ -70,8 +71,7 @@ pub enum ToPhone {
         items: Vec<PhoneItem>,
         more: bool,
         done: bool,
-        /// The conversation it is of (spec 40); a computer older than
-        /// `conversations` leaves it out, and then it is the main one.
+        /// Its conversation (spec 40); absent from an older computer: the main one.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         conversation_id: Option<ConversationId>,
@@ -90,8 +90,7 @@ pub enum ToPhone {
     Item {
         bot_id: BotId,
         item: PhoneItem,
-        /// The conversation it is of (spec 40); a computer older than
-        /// `conversations` leaves it out, and then it is the main one.
+        /// Its conversation (spec 40); absent from an older computer: the main one.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         conversation_id: Option<ConversationId>,
@@ -101,8 +100,7 @@ pub enum ToPhone {
     Live {
         bot_id: BotId,
         text: String,
-        /// The conversation it is of (spec 40); a computer older than
-        /// `conversations` leaves it out, and then it is the main one.
+        /// Its conversation (spec 40); absent from an older computer: the main one.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         conversation_id: Option<ConversationId>,
@@ -112,8 +110,7 @@ pub enum ToPhone {
     State {
         bot_id: BotId,
         state: BotState,
-        /// The conversation it is of (spec 40); a computer older than
-        /// `conversations` leaves it out, and then it is the main one.
+        /// Its conversation (spec 40); absent from an older computer: the main one.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         conversation_id: Option<ConversationId>,
@@ -211,8 +208,7 @@ pub enum ToPhone {
     Todos {
         bot_id: BotId,
         todos: Vec<TodoItem>,
-        /// The conversation it is of (spec 40); a computer older than
-        /// `conversations` leaves it out, and then it is the main one.
+        /// Its conversation (spec 40); absent from an older computer: the main one.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         conversation_id: Option<ConversationId>,
@@ -293,6 +289,9 @@ pub enum ToPhone {
         req: u32,
         detail: Option<PhoneRoutineDetail>,
     },
+    /// The answer to `search` (spec 28.18), in parts.
+    #[serde(rename = "found")]
+    Found(PhoneFound),
 }
 
 #[cfg(test)]

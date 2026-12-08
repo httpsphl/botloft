@@ -22,6 +22,7 @@ import type { MainPart } from "./mainTalk";
 import type { NoticePlatform, NoticeState } from "./notices";
 import type { Outgoing } from "./outgoing";
 import type { RoutinesPart } from "./routinesTalk";
+import type { Found } from "./searchTalk";
 import type { SeenStore } from "./seen";
 import type { SessionStore } from "./store";
 import type { ChatPart } from "./talk";
@@ -67,9 +68,10 @@ export interface PhoneApi {
   disconnect(): Promise<void>;
   /**
    * Opens a conversation of `botId`, its main one unless named (spec 40):
-   * its newest items come, and then what happens in it.
+   * its newest items come, and then what happens in it. With `at`, a
+   * search's hit, it opens from there (spec 28.18).
    */
-  openChat(botId: string, conversationId?: string): Promise<void>;
+  openChat(botId: string, conversationId?: string, at?: string): Promise<void>;
   closeChat(): Promise<void>;
   olderItems(): Promise<void>;
   /**
@@ -92,6 +94,8 @@ export interface PhoneApi {
   routineDetail(routineId: string): Promise<PhoneRoutineDetail | null>;
   /** Turns a routine on or off. */
   setRoutine(routineId: string, enabled: boolean): Promise<Acted>;
+  /** A page of the chats' items with every word (spec 28.18); `null` when no answer came. */
+  search(query: string, before?: string): Promise<Found | null>;
   /** Asks for what the main assistant follows and its news (spec 49.6). */
   openMain(botId: string): Promise<void>;
   /** Asks for the newest of what a followed thing's checks found. */

@@ -219,6 +219,7 @@ impl Mobile {
             | FromPhone::History { .. }
             | FromPhone::Send { .. }
             | FromPhone::Watch { .. }) => self.talk_apply(daemon, phone, message).await,
+            message @ FromPhone::Search { .. } => self.search_apply(daemon, phone, message).await,
             message @ (FromPhone::Home { .. } | FromPhone::RoutineRun { .. }) => {
                 self.home_apply(daemon, phone, message).await;
             }

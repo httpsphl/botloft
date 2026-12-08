@@ -10,6 +10,7 @@ import { brief, chart, draft, seedFiles } from "./previewFiles";
 import { seedHome } from "./previewHome";
 import { seedMain } from "./previewMain";
 import { seedRoutines } from "./previewRoutines";
+import { hitAt, seedSearch } from "./previewSearch";
 import { readLine, seedTurns, turnItems } from "./previewTurns";
 
 /** The screens the preview opens at once, by `?scene=`. */
@@ -115,6 +116,7 @@ export async function previewPhone(
   phone.set({ seen: { bot_1: now, bot_2: 0, bot_3: now, bot_4: now, bot_5: now } });
   // The Home: shortcuts, the day so far and the plan (spec 28.15).
   seedHome(phone, now);
+  seedSearch(phone, now);
   const run = phone.runShortcut;
   phone.runShortcut = async (routineId: string) => {
     const sent = await run(routineId);
@@ -205,12 +207,13 @@ export async function previewPhone(
   ];
 
   const original = phone.openChat;
-  phone.openChat = async (botId: string, conversationId?: string) => {
-    await original(botId, conversationId);
+  phone.openChat = async (botId: string, conversationId?: string, hit?: string) => {
+    await original(botId, conversationId, hit);
     const req = phone.asked.filter((ask) => ask.t === "history").at(-1);
     if (req?.t === "history" && req.conversationId) {
       const at = { req: req.req, botId, conversationId: req.conversationId };
-      phone.receive({ t: "history", ...at, items: [...blog], more: false, done: true });
+      const items = [...hitAt(phone, req.until), ...blog];
+      phone.receive({ t: "history", ...at, items, more: false, done: true });
       return;
     }
     if (req?.t === "history" && scene === "welcome") {
@@ -238,7 +241,7 @@ export async function previewPhone(
         t: "history",
         req: req.req,
         botId,
-        items: [...history],
+        items: [...hitAt(phone, req.until), ...history],
         more: true,
         done: true,
       });

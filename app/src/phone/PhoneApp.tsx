@@ -1,11 +1,12 @@
 // The phone's page once it is connected (spec 28.7): tabs along the bottom
-// (Home, Chats, Routines with a computer that lists them, More), a chat on
-// top of them when one is open, the phone's
+// (Home, Chats, Routines with a computer that lists them, More), the search
+// at the top of Chats, a chat on top of them when one is open, the phone's
 // back closing whatever is on top, and a word when a request arrives.
 
 import { AlarmClock, House, MessageCircle, MoreHorizontal } from "lucide-react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useT } from "../i18n";
+import { SearchField, SearchResults, useChatSearch } from "./ChatSearch";
 import { ChatsList, CrewChips, isUnread } from "./ChatsList";
 import { ChatView } from "./ChatView";
 import { ChatLooks } from "./chatLooks";
@@ -89,6 +90,8 @@ function PhoneScreens({
   const closeChat = () => void api.closeChat();
   useStep(chatOpen, closeChat);
   useFreshHome(api, state, tab === "home" && !chatOpen);
+  // Kept here, so the hits are still there when the chat opened at one closes.
+  const search = useChatSearch(api);
 
   // Each tab comes back where it was; the tab already open goes to its top.
   const places = useRef<Partial<Record<PhoneTab, number>>>({});
@@ -126,6 +129,9 @@ function PhoneScreens({
   // The tab comes with a computer that lists the routines (spec 28.17).
   const routinesOn = can(state, "routines");
   const openChat = (botId: string) => void api.openChat(botId);
+  // With a computer that searches (spec 28.18), the hits take the list's place.
+  const searchOn = can(state, "search");
+  const searching = searchOn && search.on;
   const convo = state.convo;
   const top = convo && {
     key: convo.botId,
@@ -146,7 +152,8 @@ function PhoneScreens({
       <PullRefresh on={!chatOpen && tab !== "more"} refresh={api.refresh} />
       <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-3 bg-panel px-4 pt-1 pb-2">
         <h1 className="py-1 font-semibold text-xl">{t.tabs[tab]}</h1>
-        {tab === "chats" && (
+        {tab === "chats" && searchOn && <SearchField search={search} />}
+        {tab === "chats" && !searching && (
           <CrewChips
             chats={state.chats}
             seen={state.seen}
@@ -160,7 +167,15 @@ function PhoneScreens({
       <StatusStrip state={state} />
       {tab === "home" && <Suggestion api={api} lock={lock} openMore={() => pick("more")} />}
 
-      {tab === "chats" && (
+      {tab === "chats" && searching && (
+        <SearchResults
+          search={search}
+          chats={state.chats}
+          marks={state.marks}
+          open={(hit) => void api.openChat(hit.botId, hit.conversationId, hit.itemId)}
+        />
+      )}
+      {tab === "chats" && !searching && (
         <ChatsList
           chats={state.chats}
           loaded={state.chatsLoaded}

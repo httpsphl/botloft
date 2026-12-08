@@ -37,6 +37,7 @@ async fn history(phone: &mut Phone, bot: &Value, req: u32) -> (Vec<PhoneItem>, b
             req,
             bot_id: bot_id(bot),
             before: None,
+            until: None,
             conversation_id: None,
         })
         .await;

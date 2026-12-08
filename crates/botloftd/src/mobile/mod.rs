@@ -22,6 +22,7 @@ mod reacts;
 mod relay;
 mod routine_tab;
 pub mod seal;
+mod search;
 mod talk;
 mod thumb;
 mod turns;

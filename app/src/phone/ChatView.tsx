@@ -1,6 +1,7 @@
 // One conversation (spec 28.12): the newest items at the bottom, older ones
 // a tap away, the reply as it is written, and the box to write in. A long
-// press on what the agent wrote opens what can be done with it.
+// press on what the agent wrote opens what can be done with it. Opened at
+// a search's hit, it starts there (spec 28.18).
 
 import { ChevronLeft } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -15,6 +16,7 @@ import { BotDot, PhoneButton, PhoneMarkdown } from "./parts";
 import type { PhoneApi, PhoneState } from "./phoneApi";
 import { Skeleton } from "./shell/Skeleton";
 import { StopButton } from "./TurnWork";
+import { useHit } from "./useHit";
 import { followsWelcome } from "./Welcome";
 
 export type { Draft } from "./Composer";
@@ -56,6 +58,7 @@ export function ChatView({
   // A panel in its place (the main assistant's tabs) puts the column back
   // when it closes: it is followed again from the end.
   const open = convo !== null && !panel;
+  const hit = useHit(convo, atEnd);
   useEffect(() => {
     const node = column.current;
     if (!open || !node) {
@@ -154,6 +157,17 @@ export function ChatView({
                 <p key={item.id} className="self-center text-muted text-xs">
                   {named}
                 </p>
+              ) : item.id === convo.target ? (
+                <div
+                  key={item.id}
+                  ref={hit.node}
+                  data-hit={hit.marked || undefined}
+                  className={`-mx-2 -my-1 flex flex-col gap-3 rounded-2xl px-2 py-1 transition-colors duration-700 motion-reduce:transition-none ${
+                    hit.marked ? "bg-warn/15" : ""
+                  }`}
+                >
+                  <ChatItem item={item} api={api} state={state} hold={setHeld} />
+                </div>
               ) : (
                 <ChatItem key={item.id} item={item} api={api} state={state} hold={setHeld} />
               ),
@@ -165,6 +179,14 @@ export function ChatView({
               <div className="chat-bubble self-start rounded-bubble bg-bubble px-4 py-2.5">
                 <PhoneMarkdown>{convo.live}</PhoneMarkdown>
               </div>
+            )}
+            {hit.tooFar && (
+              <p
+                role="status"
+                className="self-center rounded-xl bg-sunken px-3 py-2 text-center text-muted text-sm"
+              >
+                {words.phoneSearch.tooFar}
+              </p>
             )}
             {convo.working && convo.live === "" && (
               <p role="status" className="text-muted text-sm">

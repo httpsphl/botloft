@@ -28,6 +28,8 @@ export const PAGE_CAPS: readonly string[] = [
   "routines",
   // How much of each plan is used, on the Home: `usage` in `home` (28.15).
   "usage",
+  // Searching the chats: `search`, `found` and `until` on `history` (28.18).
+  "search",
 ];
 
 /** What the computer said it is: `old` when it said nothing, `null` until it answers. */

@@ -32,6 +32,8 @@ pub(crate) const CONTROL: &str = "control";
 pub(crate) const ROUTINES: &str = "routines";
 /// The plans' usage on the Home (28.15): `usage` in the answer to `home`.
 pub(crate) const USAGE: &str = "usage";
+/// Searching the chats (28.18): `search`, `found` and `until` on `history`.
+pub(crate) const SEARCH: &str = "search";
 
 /// What this computer can do for a phone beyond the first version (28.3).
 /// Each slice that sends the phone something new adds its name here.
@@ -45,6 +47,7 @@ pub(crate) const CAPS: &[&str] = &[
     CONTROL,
     ROUTINES,
     USAGE,
+    SEARCH,
 ];
 
 /// What one phone said in its `hello`.
