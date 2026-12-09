@@ -29,10 +29,11 @@ export const phone: Messages["phone"] = {
     thisPhone: "Este móvil",
     inCrew: (crew: string) => `en ${crew}`,
   },
-  home: { running: "Empezando…" },
+  home: { running: "Empezando…", usage: "Uso del plan" },
   tabs: {
     home: "Inicio",
     chats: "Conversaciones",
+    routines: "Rutinas",
     more: "Más",
     label: "Secciones",
     newReply: "respuesta nueva",

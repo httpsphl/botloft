@@ -6,25 +6,31 @@
 use serde::{Deserialize, Serialize};
 
 use crate::ids::{
-    ApprovalId, BotId, ChatItemId, ConversationId, CrewId, PostId, QuestionId, TrackerId,
+    ApprovalId, BotId, ChatItemId, ConversationId, CrewId, PostId, QuestionId, RoutineId, TrackerId,
 };
 use crate::protocol::{
-    ApprovalCard, ApprovalStatus, BotState, ChatLine, DayActivity, PhoneConversation, PhoneCrew,
-    PhoneFile, PhoneItem, PhoneShortcut, Post, QuestionCard, QuestionStatus, TodoItem, Tracker,
+    AgentUsage, ApprovalCard, ApprovalStatus, BotState, ChatLine, DayActivity, PhoneAgent,
+    PhoneConversation, PhoneCrew, PhoneFile, PhoneFound, PhoneItem, PhoneRoutine,
+    PhoneRoutineDetail, PhoneShortcut, Post, QuestionCard, QuestionStatus, TodoItem, Tracker,
     TrackerUpdate,
 };
 
 /// What the computer sends the phone, sealed (spec 28.3).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "t", rename_all_fields = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub enum ToPhone {
-    /// The answer to the phone's `hello` (spec 28.3): this computer's
-    /// version and what it can do. It comes before the `snapshot` the
-    /// phone asks next, so a `snapshot` with no `hello` before it is a
-    /// computer older than the handshake, which can do none of it.
+    /// The answer to `hello` (spec 28.3), before the `snapshot` the phone asks
+    /// next: this computer's version, what it can do and whether this phone's
+    /// powers are on (28.5). A `snapshot` with no `hello` is an older computer.
     #[serde(rename = "hello")]
-    Hello { version: String, caps: Vec<String> },
+    Hello {
+        version: String,
+        caps: Vec<String>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[cfg_attr(test, ts(as = "Option<bool>", optional))]
+        powers: bool,
+    },
     /// What is waiting right now: the answer to `sync`.
     #[serde(rename = "snapshot")]
     Snapshot {
@@ -49,20 +55,16 @@ pub enum ToPhone {
     /// The list of conversations, in parts when it is long (spec 28.12).
     #[serde(rename = "chats")]
     Chats { bots: Vec<ChatLine>, first: bool },
-    /// A crew's mark, one message each, after the list and when the crew
-    /// changes (spec 43.6).
+    /// A crew's mark, one each, after the list and when it changes (spec 43.6).
     #[serde(rename = "crew.mark")]
     CrewMark { crew: PhoneCrew },
-    /// The crews as the owner arranged them (spec 15.1), after the marks and
-    /// when the owner arranges them again.
+    /// The crews as the owner arranged them (spec 15.1), after the marks.
     #[serde(rename = "crews.order")]
     CrewOrder { crew_ids: Vec<CrewId> },
-    /// Which assistant is the main one (spec 49.1), after the order and
-    /// when the owner chooses another; `null` for none.
+    /// Which assistant is the main one (spec 49.1); `null` for none.
     #[serde(rename = "assistants.main")]
     MainAssistant { bot_id: Option<BotId> },
-    /// A part of a page of history, oldest first; `done` on the last part,
-    /// `more` when there are older pages.
+    /// A part of a page of history, oldest first; `more`: older pages are left.
     #[serde(rename = "history")]
     History {
         req: u32,
@@ -70,8 +72,7 @@ pub enum ToPhone {
         items: Vec<PhoneItem>,
         more: bool,
         done: bool,
-        /// The conversation it is of (spec 40); a computer older than
-        /// `conversations` leaves it out, and then it is the main one.
+        /// Its conversation (spec 40); absent from an older computer: the main one.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         conversation_id: Option<ConversationId>,
@@ -90,8 +91,7 @@ pub enum ToPhone {
     Item {
         bot_id: BotId,
         item: PhoneItem,
-        /// The conversation it is of (spec 40); a computer older than
-        /// `conversations` leaves it out, and then it is the main one.
+        /// Its conversation (spec 40); absent from an older computer: the main one.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         conversation_id: Option<ConversationId>,
@@ -101,8 +101,7 @@ pub enum ToPhone {
     Live {
         bot_id: BotId,
         text: String,
-        /// The conversation it is of (spec 40); a computer older than
-        /// `conversations` leaves it out, and then it is the main one.
+        /// Its conversation (spec 40); absent from an older computer: the main one.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         conversation_id: Option<ConversationId>,
@@ -112,8 +111,7 @@ pub enum ToPhone {
     State {
         bot_id: BotId,
         state: BotState,
-        /// The conversation it is of (spec 40); a computer older than
-        /// `conversations` leaves it out, and then it is the main one.
+        /// Its conversation (spec 40); absent from an older computer: the main one.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         conversation_id: Option<ConversationId>,
@@ -124,13 +122,16 @@ pub enum ToPhone {
     /// The owner read the bot's chat on the computer, up to this reply.
     #[serde(rename = "read")]
     Read { bot_id: BotId, upto: i64 },
-    /// The Home's shortcuts and the day so far: the answer to `home` (28.15).
+    /// The answer to `home` (28.15); `usage` only for a phone with `usage`.
     #[serde(rename = "home")]
     Home {
         shortcuts: Vec<PhoneShortcut>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         today: Option<DayActivity>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        #[cfg_attr(test, ts(as = "Option<Vec<AgentUsage>>", optional))]
+        usage: Vec<AgentUsage>,
     },
     /// What came of a `routine.run`.
     #[serde(rename = "ran")]
@@ -208,8 +209,7 @@ pub enum ToPhone {
     Todos {
         bot_id: BotId,
         todos: Vec<TodoItem>,
-        /// The conversation it is of (spec 40); a computer older than
-        /// `conversations` leaves it out, and then it is the main one.
+        /// Its conversation (spec 40); absent from an older computer: the main one.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         conversation_id: Option<ConversationId>,
@@ -223,8 +223,8 @@ pub enum ToPhone {
         item_id: ChatItemId,
         emoji: Option<String>,
     },
-    /// What came of something the owner did in a conversation: `stop`,
-    /// `react` and the `conversation.*` messages.
+    /// What came of something the owner did: in a conversation, to an
+    /// agent or a routine, or a card's answer.
     #[serde(rename = "chat.acted")]
     ChatActed {
         client_id: String,
@@ -236,6 +236,10 @@ pub enum ToPhone {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         conversation_id: Option<ConversationId>,
+        /// The agent `agent.create` made.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        bot_id: Option<BotId>,
     },
     /// The answer to `conversations` (spec 40): the agent's open ones,
     /// the main one first and then the last used, as many as fit.
@@ -268,14 +272,32 @@ pub enum ToPhone {
         #[cfg_attr(test, ts(optional))]
         file: Option<PhoneFile>,
     },
+    /// The answer to `agent` (spec 28.16); `null` for an agent that is
+    /// archived or gone.
+    #[serde(rename = "agent")]
+    Agent { req: u32, agent: Option<PhoneAgent> },
+    /// The owner's routines (spec 28.17), in parts; `first` starts the list.
+    #[serde(rename = "routines")]
+    Routines {
+        routines: Vec<PhoneRoutine>,
+        first: bool,
+    },
+    /// A routine began, changed or ran (with `routines`).
+    #[serde(rename = "routine")]
+    Routine { routine: PhoneRoutine },
+    /// A routine was archived (with `routines`).
+    #[serde(rename = "routine.gone")]
+    RoutineGone { routine_id: RoutineId },
+    /// The answer to `routine.detail`; `null` for one that is gone.
+    #[serde(rename = "routine.detail")]
+    RoutineDetail {
+        req: u32,
+        detail: Option<PhoneRoutineDetail>,
+    },
+    /// The answer to `search` (spec 28.18), in parts.
+    #[serde(rename = "found")]
+    Found(PhoneFound),
 }
-
-/// The biggest text of one chat item the phone gets, in bytes (spec 28.12).
-pub const ITEM_TEXT_MAX: usize = 6 * 1024;
-/// The biggest `text` a card carries, in bytes (spec 28.5).
-pub const CARD_TEXT_MAX: usize = 8 * 1024;
-/// The biggest sealed message either way, in bytes of JSON.
-pub const SEALED_MAX: usize = 16 * 1024;
 
 #[cfg(test)]
 #[path = "mobile_tests.rs"]

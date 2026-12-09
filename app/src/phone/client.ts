@@ -1,17 +1,20 @@
-// The phone's connection (spec 28.4): the sealed messages both ways through
-// the relay (`net/relay.ts`), and what the screen shows, which is in memory
-// only.
+// The phone's connection (spec 28.4): sealed messages both ways through the
+// relay (`net/relay.ts`), and what the screen shows, in memory only.
 
 import type {
   FromPhone,
   MessageReply,
+  PhoneAgent,
   PhoneFileRef,
+  PhoneRoutineDetail,
   PhoneTrackerAct,
   PostAct,
   ToPhone,
 } from "../lib/protocol.gen";
+import { type AgentChange, AgentTalk } from "./agentTalk";
 import { Cards } from "./cards";
 import { ConvoTalk, noConvos } from "./convos";
+import { type Creation, creationMessage } from "./createTalk";
 import { FileTalk, noFiles, takeFromServer } from "./files";
 import { Handshake, noHello } from "./hello";
 import { HomeTalk, noHome } from "./home";
@@ -20,11 +23,13 @@ import { Relay } from "./net/relay";
 import { Sealed } from "./net/sealed";
 import type { NoticeState } from "./notices";
 import { type Outgoing, upload } from "./outgoing";
-import type { Deps, PhoneApi, PhoneState } from "./phoneApi";
+import type { AnswerHow, Deps, PhoneApi, PhoneState } from "./phoneApi";
 import { phoneNotices, pushServer } from "./pushServer";
+import { noRoutines, RoutinesTalk } from "./routinesTalk";
+import { SearchTalk } from "./searchTalk";
 import type { Session } from "./store";
 import { noChats, Talk } from "./talk";
-import { type Acted, type ToolDetail, TurnTalk } from "./turnTalk";
+import { type Acted, type CardChoice, type ToolDetail, TurnTalk } from "./turnTalk";
 
 export class PhoneClient implements PhoneApi {
   private state: PhoneState;
@@ -39,6 +44,9 @@ export class PhoneClient implements PhoneApi {
   private readonly files: FileTalk;
   private readonly turns: TurnTalk;
   private readonly convos: ConvoTalk;
+  private readonly agents: AgentTalk;
+  private readonly routines: RoutinesTalk;
+  private readonly searches: SearchTalk;
   private readonly notices: ReturnType<typeof phoneNotices>;
 
   constructor(
@@ -62,6 +70,7 @@ export class PhoneClient implements PhoneApi {
       ...noMain,
       ...noHello,
       ...noFiles,
+      ...noRoutines,
     };
     this.relay = new Relay(deps, this.sealed, {
       connecting: () => this.set({ link: "connecting" }),
@@ -86,6 +95,11 @@ export class PhoneClient implements PhoneApi {
     this.convos = new ConvoTalk(this.getState, set, send, (kind, message) =>
       this.turns.act(kind, message),
     );
+    this.agents = new AgentTalk(send, (kind, message) => this.turns.act(kind, message));
+    this.routines = new RoutinesTalk(this.getState, set, send, (kind, message) =>
+      this.turns.act(kind, message),
+    );
+    this.searches = new SearchTalk(send);
     this.notices = phoneNotices(deps.notices, () =>
       pushServer(this.deps.origin, this.deps.fetch, this.sealed.current.token),
     );
@@ -120,6 +134,9 @@ export class PhoneClient implements PhoneApi {
   stop(): void {
     this.files.dispose();
     this.turns.dispose();
+    this.agents.dispose();
+    this.routines.dispose();
+    this.searches.dispose();
     this.relay.stop();
   }
 
@@ -167,6 +184,10 @@ export class PhoneClient implements PhoneApi {
       await this.convos.ask(convo.botId);
     }
     await this.home.ask();
+    // The routines, once the tab has shown them.
+    if (this.state.routinesLoaded) {
+      await this.routines.ask();
+    }
     // The main screen that was open asks again.
     if (mainFor) {
       await this.main.open(mainFor);
@@ -183,21 +204,24 @@ export class PhoneClient implements PhoneApi {
       this.convos.handle(message) ||
       this.main.handle(message) ||
       this.files.handle(message) ||
-      this.turns.handle(message);
+      this.turns.handle(message) ||
+      this.agents.handle(message) ||
+      this.routines.handle(message) ||
+      this.searches.handle(message);
     if (!handled) {
       this.home.handle(message);
     }
   }
 
-  answerApproval = (id: string, allow: boolean, note?: string): Promise<boolean> =>
-    this.cards.answerApproval(id, allow, note);
+  answerApproval = (id: string, allow: boolean, note?: string, how?: AnswerHow) =>
+    this.cards.answerApproval(id, allow, note, how);
   answerQuestion = (id: string, answer: string): Promise<boolean> =>
     this.cards.answerQuestion(id, answer);
   dismissQuestion = (id: string): Promise<boolean> => this.cards.dismissQuestion(id);
   meet = (botId: string, name: string): Promise<boolean> => this.cards.meet(botId, name);
   /** Opens a conversation of `botId`, its main one unless named, and asks for its list. */
-  openChat = async (botId: string, conversationId?: string): Promise<void> => {
-    await this.talk.open(botId, conversationId);
+  openChat = async (botId: string, conversationId?: string, at?: string): Promise<void> => {
+    await this.talk.open(botId, conversationId, at);
     await this.convos.ask(botId);
   };
   closeChat = (): Promise<void> => {
@@ -226,11 +250,23 @@ export class PhoneClient implements PhoneApi {
   toolDetail = (itemId: string): Promise<ToolDetail | null> => this.turns.toolDetail(itemId);
   stopAgent = (botId: string): Promise<Acted> => this.turns.stop(botId);
   react = (itemId: string, emoji: string | null): Promise<Acted> => this.turns.react(itemId, emoji);
+  actOnCard = (itemId: string, version: number, choice: CardChoice): Promise<Acted> =>
+    this.turns.actOnCard(itemId, version, choice);
+  create = (what: Creation): Promise<Acted> =>
+    this.turns.act(what.kind, (clientId) => creationMessage(what, clientId));
   newConversation = (botId: string): Promise<Acted> => this.convos.create(botId);
   renameConversation = (conversationId: string, title: string): Promise<Acted> =>
     this.convos.rename(conversationId, title);
   archiveConversation = (conversationId: string): Promise<Acted> =>
     this.convos.archive(conversationId);
+  agentSettings = (botId: string): Promise<PhoneAgent | null> => this.agents.settings(botId);
+  setAgent = (botId: string, change: AgentChange): Promise<Acted> => this.agents.set(botId, change);
+  askRoutines = (): Promise<void> => this.routines.ask();
+  routineDetail = (routineId: string): Promise<PhoneRoutineDetail | null> =>
+    this.routines.detail(routineId);
+  setRoutine = (routineId: string, enabled: boolean): Promise<Acted> =>
+    this.routines.setEnabled(routineId, enabled);
+  search = (query: string, before?: string) => this.searches.run(query, before);
 
   noticeState = (): Promise<NoticeState> => this.notices.state();
   turnOnNotices = (): Promise<NoticeState> => this.notices.on();
@@ -248,6 +284,7 @@ export class PhoneClient implements PhoneApi {
       ...noChats,
       ...noConvos,
       ...noHome,
+      ...noRoutines,
     });
   }
 

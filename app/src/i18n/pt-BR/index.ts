@@ -33,7 +33,12 @@ import { onboarding } from "./onboarding";
 import { overview } from "./overview";
 import { permissions } from "./permissions";
 import { phone } from "./phone";
+import { phoneAgent } from "./phoneAgent";
+import { phoneCreate } from "./phoneCreate";
 import { phoneMain } from "./phoneMain";
+import { phonePowers } from "./phonePowers";
+import { phoneRoutines } from "./phoneRoutines";
+import { phoneSearch } from "./phoneSearch";
 import { phoneTurn } from "./phoneTurn";
 import { plugins } from "./plugins";
 import { questions } from "./questions";
@@ -88,6 +93,11 @@ export const ptBR: Messages = {
   overview,
   permissions,
   phone,
+  phoneAgent,
+  phoneRoutines,
+  phoneCreate,
+  phonePowers,
+  phoneSearch,
   phoneMain,
   phoneTurn,
   plugins,

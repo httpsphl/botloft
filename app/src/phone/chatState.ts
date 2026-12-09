@@ -22,6 +22,8 @@ export interface Convo {
   pending: Pending[];
   /** The agent's list of steps as it works (spec 45.2); empty when none. */
   todos: TodoItem[];
+  /** The search's hit it was opened at (spec 28.18): it opens from there. */
+  target?: string;
 }
 
 /** The part of the phone's state that is about conversations. */

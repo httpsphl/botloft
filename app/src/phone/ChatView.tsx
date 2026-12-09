@@ -1,9 +1,12 @@
 // One conversation (spec 28.12): the newest items at the bottom, older ones
 // a tap away, the reply as it is written, and the box to write in. A long
-// press on what the agent wrote opens what can be done with it.
+// press on what the agent wrote opens what can be done with it. Opened at
+// a search's hit, it starts there (spec 28.18).
 
+import { ChevronLeft } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useT } from "../i18n";
+import { AgentButton } from "./AgentSheet";
 import { ChatItem, PendingItem } from "./ChatItems";
 import { Composer, type Draft, type ReplyTarget } from "./Composer";
 import { ConvoTitle, choiceOf } from "./ConvoSheet";
@@ -13,6 +16,7 @@ import { BotDot, PhoneButton, PhoneMarkdown } from "./parts";
 import type { PhoneApi, PhoneState } from "./phoneApi";
 import { Skeleton } from "./shell/Skeleton";
 import { StopButton } from "./TurnWork";
+import { useHit } from "./useHit";
 import { followsWelcome } from "./Welcome";
 
 export type { Draft } from "./Composer";
@@ -54,6 +58,7 @@ export function ChatView({
   // A panel in its place (the main assistant's tabs) puts the column back
   // when it closes: it is followed again from the end.
   const open = convo !== null && !panel;
+  const hit = useHit(convo, atEnd);
   useEffect(() => {
     const node = column.current;
     if (!open || !node) {
@@ -90,10 +95,17 @@ export function ChatView({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <header className="sticky top-0 z-10 -mx-4 flex flex-col gap-2 bg-panel px-4 py-2">
-        <div className="flex items-center gap-3">
-          <PhoneButton onClick={back} className="flex-none">
-            {c.back}
-          </PhoneButton>
+        <div className="flex items-center gap-2">
+          {/* An arrow, so the name keeps its room beside Stop and the
+              settings; it is still "Chats" to a screen reader. */}
+          <button
+            type="button"
+            aria-label={c.back}
+            onClick={back}
+            className="-ml-2 flex h-11 w-11 flex-none items-center justify-center rounded-xl text-ink active:bg-sunken"
+          >
+            <ChevronLeft aria-hidden size={26} />
+          </button>
           {line && (
             <BotDot botId={line.botId} name={line.name} color={line.color} state={line.state} />
           )}
@@ -107,6 +119,15 @@ export function ChatView({
           )}
           {convo.working && can(state, "stop") && (
             <StopButton api={api} botId={convo.botId} name={name} />
+          )}
+          {line && can(state, "control") && (
+            <AgentButton
+              api={api}
+              botId={line.botId}
+              name={name}
+              crew={line.crew}
+              working={convo.working}
+            />
           )}
         </div>
         {top}
@@ -136,6 +157,17 @@ export function ChatView({
                 <p key={item.id} className="self-center text-muted text-xs">
                   {named}
                 </p>
+              ) : item.id === convo.target ? (
+                <div
+                  key={item.id}
+                  ref={hit.node}
+                  data-hit={hit.marked || undefined}
+                  className={`-mx-2 -my-1 flex flex-col gap-3 rounded-2xl px-2 py-1 transition-colors duration-700 motion-reduce:transition-none ${
+                    hit.marked ? "bg-warn/15" : ""
+                  }`}
+                >
+                  <ChatItem item={item} api={api} state={state} hold={setHeld} />
+                </div>
               ) : (
                 <ChatItem key={item.id} item={item} api={api} state={state} hold={setHeld} />
               ),
@@ -147,6 +179,14 @@ export function ChatView({
               <div className="chat-bubble self-start rounded-bubble bg-bubble px-4 py-2.5">
                 <PhoneMarkdown>{convo.live}</PhoneMarkdown>
               </div>
+            )}
+            {hit.tooFar && (
+              <p
+                role="status"
+                className="self-center rounded-xl bg-sunken px-3 py-2 text-center text-muted text-sm"
+              >
+                {words.phoneSearch.tooFar}
+              </p>
             )}
             {convo.working && convo.live === "" && (
               <p role="status" className="text-muted text-sm">

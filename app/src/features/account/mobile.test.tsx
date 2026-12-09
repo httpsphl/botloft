@@ -52,6 +52,12 @@ describe("the phone block in Settings", () => {
     // The phone says its PIN is on.
     act(() => fakePhonesPin(fake, true));
     expect(await within(list).findByText("Online now, locked with a PIN")).toBeTruthy();
+    // What a phone with a PIN may do more is on, and the owner turns it off.
+    const powers = within(dialog).getByRole("switch", { name: "More for a phone with a PIN" });
+    expect(powers.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(powers);
+    await waitFor(() => expect(powers.getAttribute("aria-checked")).toBe("false"));
+    expect(fake.calls.some((call) => call.method === "mobile.set_powers")).toBe(true);
 
     // Disconnecting asks first, and the phone is gone.
     fireEvent.click(within(list).getByRole("button", { name: "Disconnect" }));

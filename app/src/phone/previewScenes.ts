@@ -5,13 +5,17 @@
 import type { BotShape, PhoneItem } from "../lib/protocol.gen";
 import { mainOf } from "./convos";
 import { FakePhone } from "./fake";
+import { PAGE_CAPS } from "./hello";
 import type { Start } from "./PhoneApp";
 import { brief, chart, draft, seedFiles } from "./previewFiles";
+import { seedHome } from "./previewHome";
 import { seedMain } from "./previewMain";
-import { readLine, seedTurns, turnItems } from "./previewTurns";
+import { seedRoutines } from "./previewRoutines";
+import { hitAt, seedSearch } from "./previewSearch";
+import { askCard, readLine, seedTurns, turnItems } from "./previewTurns";
 
 /** The screens the preview opens at once, by `?scene=`. */
-export const SCENES = ["home", "chats", "crew", "chat", "welcome", "main"] as const;
+export const SCENES = ["home", "chats", "crew", "chat", "welcome", "main", "routines"] as const;
 export type Scene = (typeof SCENES)[number];
 
 export function sceneOf(name: string | null): Scene {
@@ -109,32 +113,18 @@ export async function previewPhone(
   });
   // The owner put Financeiro first on the computer.
   phone.receive({ t: "crews.order", crewIds: ["crw_Financeiro", "crw_Agência"] });
+  for (const [name, color] of [
+    ["Financeiro", "#3FBF6F"],
+    ["Agência", "#A48BFF"],
+  ] as const) {
+    const crew = { id: `crw_${name}`, name, color, logo: null, tone: null, background: null };
+    phone.receive({ t: "crew.mark", crew });
+  }
   // A reply the owner has not seen.
   phone.set({ seen: { bot_1: now, bot_2: 0, bot_3: now, bot_4: now, bot_5: now } });
-  // The Home: shortcuts and the day so far (spec 28.15).
-  phone.receive({
-    t: "home",
-    shortcuts: [
-      { routineId: "rtn_1", name: "Conciliar o mês", botId: "bot_4" },
-      { routineId: "rtn_2", name: "Post da semana", botId: "bot_2" },
-      { routineId: "rtn_3", name: "Revisar o site", botId: "bot_1" },
-    ],
-    today: {
-      tasksDone: 6,
-      tasksFailed: 1,
-      botMessages: 14,
-      requestsAnswered: 5,
-      filesEdited: 9,
-      lines: { added: 120, removed: 34 },
-      busiest: {
-        botId: "bot_1",
-        name: "Lead",
-        color: "#FF7A59",
-        crew: "Agência",
-        workMs: 5_400_000,
-      },
-    },
-  });
+  // The Home: shortcuts, the day so far and the plan (spec 28.15).
+  seedHome(phone, now);
+  seedSearch(phone, now);
   const run = phone.runShortcut;
   phone.runShortcut = async (routineId: string) => {
     const sent = await run(routineId);
@@ -158,8 +148,29 @@ export async function previewPhone(
         text: "git status --short",
         cut: false,
         atComputer: false,
+        always: { toolName: "Bash", kind: "command", value: "git status" },
+      },
+      // One that waits for the computer, open here with the PIN (spec 28.5).
+      {
+        approvalId: "apr_2",
+        bot: { id: "bot_2", name: "Redatora", color: "#6C8EF5" },
+        crew: "Agência",
+        createdAt: now,
+        toolName: "mcp__botloft__desktop",
+        summary: "Usar o Word",
+        text: JSON.stringify({
+          path: "Microsoft Word",
+          level: "act",
+          why: "Para formatar o post no modelo da agência.",
+        }),
+        cut: false,
+        atComputer: true,
+        withPin: true,
+        once: true,
       },
     ],
+    // This phone's PIN is on, and the computer lets it use it.
+    computerApp: { version: "0.26.0", caps: [...PAGE_CAPS], powers: true },
   });
 
   const history: PhoneItem[] = [
@@ -191,6 +202,7 @@ export async function previewPhone(
       cut: false,
       replyTo: { itemId: "i3", text: "Pronto! Escrevi três versões do post" },
     },
+    askCard,
   ];
   await seedFiles(phone);
 
@@ -225,12 +237,13 @@ export async function previewPhone(
   ];
 
   const original = phone.openChat;
-  phone.openChat = async (botId: string, conversationId?: string) => {
-    await original(botId, conversationId);
+  phone.openChat = async (botId: string, conversationId?: string, hit?: string) => {
+    await original(botId, conversationId, hit);
     const req = phone.asked.filter((ask) => ask.t === "history").at(-1);
     if (req?.t === "history" && req.conversationId) {
       const at = { req: req.req, botId, conversationId: req.conversationId };
-      phone.receive({ t: "history", ...at, items: [...blog], more: false, done: true });
+      const items = [...hitAt(phone, req.until), ...blog];
+      phone.receive({ t: "history", ...at, items, more: false, done: true });
       return;
     }
     if (req?.t === "history" && scene === "welcome") {
@@ -258,7 +271,7 @@ export async function previewPhone(
         t: "history",
         req: req.req,
         botId,
-        items: [...history],
+        items: [...hitAt(phone, req.until), ...history],
         more: true,
         done: true,
       });
@@ -275,7 +288,9 @@ export async function previewPhone(
     seedMain(phone, "bot_2", now);
   }
 
-  const start: Start = scene === "home" ? {} : { tab: "chats" };
+  seedRoutines(phone, now);
+  const start: Start =
+    scene === "home" ? {} : scene === "routines" ? { tab: "routines" } : { tab: "chats" };
   if (scene === "crew") {
     start.crew = "Financeiro";
   }

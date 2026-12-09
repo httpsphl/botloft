@@ -4,9 +4,12 @@
 
 mod answers;
 mod bridge;
+mod card_act;
 pub(crate) mod cards;
 mod chats;
+mod control;
 mod convos;
+mod create;
 pub mod files;
 mod files_down;
 mod follow;
@@ -17,9 +20,12 @@ pub(crate) mod kdf;
 mod main;
 mod pair;
 mod phones;
+mod powers;
 mod reacts;
 mod relay;
+mod routine_tab;
 pub mod seal;
+mod search;
 mod talk;
 mod thumb;
 mod turns;
@@ -160,6 +166,7 @@ impl Mobile {
     }
 
     pub fn status(&self, daemon: &Daemon) -> MobileStatus {
+        let powers = powers::switch_on(daemon);
         let now = daemon.clock.now_ms();
         let mut state = self.lock();
         if state
@@ -199,6 +206,7 @@ impl Mobile {
                 .unwrap_or(MobileRelay::Off),
             phones,
             pending,
+            powers,
         }
     }
 

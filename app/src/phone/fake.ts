@@ -11,19 +11,27 @@ import type {
   QuestionCard,
   ToPhone,
 } from "../lib/protocol.gen";
+import type { AgentChange } from "./agentTalk";
 import { noConvos } from "./convos";
+import type { Creation } from "./createTalk";
+import { FakeAgents } from "./fakeAgents";
+import { FakeCardAct } from "./fakeCardAct";
 import { FakeConvos } from "./fakeConvos";
-import { type BlobUrls, FileTalk, fileKey, noFiles } from "./files";
+import { FakeCreate } from "./fakeCreate";
+import { type ComputerFiles, servedFile } from "./fakeFileServe";
+import { FakeRoutines } from "./fakeRoutineList";
+import { FakeSearch } from "./fakeSearch";
+import { type BlobUrls, FileTalk, noFiles } from "./files";
 import { PAGE_CAPS } from "./hello";
 import { HomeTalk, noHome } from "./home";
 import { MainTalk, noMain } from "./mainTalk";
 import type { NoticeState } from "./notices";
 import { type Outgoing, UploadError } from "./outgoing";
-import type { LockApi } from "./PinSettings";
-import type { PhoneApi, PhoneState } from "./phoneApi";
+import type { AnswerHow, PhoneApi, PhoneState } from "./phoneApi";
+import { noRoutines } from "./routinesTalk";
 import type { SeenStore } from "./seen";
 import { noChats, Talk } from "./talk";
-import type { Acted, ToolDetail } from "./turnTalk";
+import type { Acted, CardChoice, ToolDetail } from "./turnTalk";
 
 export class FakePhone implements PhoneApi {
   private state: PhoneState = {
@@ -41,11 +49,44 @@ export class FakePhone implements PhoneApi {
     ...noHome,
     ...noMain,
     ...noFiles,
+    ...noRoutines,
     computerApp: { version: "0.25.0", caps: [...PAGE_CAPS] },
   };
   /** What the screens asked of the computer, in order. */
   readonly asked: FromPhone[] = [];
   private readonly talk: Talk;
+  /** The made-up computer's agent settings (spec 28.16). */
+  readonly agents = new FakeAgents(
+    () => this.state,
+    (message) => this.receive(message),
+    (method, args) => this.calls.push({ method, args }),
+    () => this.sendable,
+  );
+  /** The made-up computer's answers on cards (spec 8.11). */
+  readonly cards = new FakeCardAct(
+    () => this.state,
+    (message) => this.receive(message),
+    (method, args) => this.calls.push({ method, args }),
+    () => this.sendable,
+  );
+  /** It makes agents and routines (spec 28.19). */
+  readonly making = new FakeCreate(
+    (message) => this.receive(message),
+    (method, args) => this.calls.push({ method, args }),
+    () => this.sendable,
+  );
+  /** The made-up computer's routines (spec 28.17). */
+  readonly routines = new FakeRoutines(
+    () => this.state,
+    (change) => this.set(change),
+    (method, args) => this.calls.push({ method, args }),
+    () => this.sendable,
+  );
+  /** The made-up computer's search (spec 28.18). */
+  readonly searches = new FakeSearch(
+    (method, args) => this.calls.push({ method, args }),
+    () => this.sendable,
+  );
   /** The made-up computer's conversations of each agent (spec 40). */
   readonly convos = new FakeConvos(
     () => this.state,
@@ -57,7 +98,7 @@ export class FakePhone implements PhoneApi {
    * The files on the made-up computer, by `fileKey`: asked for, they come at
    * once. One that is not here waits for a test to answer it.
    */
-  readonly computerFiles: Record<string, { thumb?: string; blob?: Blob }> = {};
+  readonly computerFiles: ComputerFiles = {};
   /** The addresses of opened files: names in a test, real ones in the preview. */
   fileUrls: BlobUrls = { make: (blob) => `blob:fake/${blob.size}`, drop: () => {} };
   private readonly files = new FileTalk(
@@ -159,8 +200,8 @@ export class FakePhone implements PhoneApi {
     return this.sendable;
   }
 
-  answerApproval = (id: string, allow: boolean, note?: string) =>
-    this.answer("answerApproval", id, allow, note);
+  answerApproval = (id: string, allow: boolean, note?: string, how?: AnswerHow) =>
+    this.answer("answerApproval", id, allow, note, ...(how ? [how] : []));
   answerQuestion = (id: string, text: string) => this.answer("answerQuestion", id, text);
   dismissQuestion = (id: string) => this.answer("dismissQuestion", id);
   meet = (botId: string, name: string) => this.answer("meet", botId, name);
@@ -181,7 +222,8 @@ export class FakePhone implements PhoneApi {
       this.talk.handle(message) ||
       this.convos.handle(message) ||
       this.main.handle(message) ||
-      this.files.handle(message);
+      this.files.handle(message) ||
+      this.routines.handle(message);
     if (!handled) {
       this.home.handle(message);
     }
@@ -189,34 +231,14 @@ export class FakePhone implements PhoneApi {
 
   /** The made-up computer answers `file.get` for the files it has. */
   private serveFile(req: number, file: PhoneFileRef, thumb: boolean): void {
-    const key = fileKey(file);
-    const there = this.computerFiles[key];
-    if (!there) {
-      return;
+    const answer = servedFile(this.computerFiles, req, file, thumb);
+    if (answer) {
+      setTimeout(() => this.receive(answer), 0);
     }
-    const answer = (): ToPhone => {
-      if (thumb) {
-        return there.thumb
-          ? { t: "file", req, ok: true, thumb: there.thumb }
-          : { t: "file", req, ok: false, reason: "no_thumb" };
-      }
-      const blob = there.blob ?? new Blob([key]);
-      // The download finds the bytes by the server's id.
-      const id = `fil_${req}`;
-      this.computerFiles[id] = { blob };
-      const name = file.kind === "bot_file" ? (file.path.split("/").at(-1) ?? "") : key;
-      return {
-        t: "file",
-        req,
-        ok: true,
-        file: { id, key: "fake", name, mediaType: blob.type, size: blob.size },
-      };
-    };
-    setTimeout(() => this.receive(answer()), 0);
   }
 
-  openChat = async (botId: string, conversationId?: string) => {
-    await this.talk.open(botId, conversationId);
+  openChat = async (botId: string, conversationId?: string, at?: string) => {
+    await this.talk.open(botId, conversationId, at);
     this.convos.listFor(botId);
   };
   closeChat = () => {
@@ -259,6 +281,16 @@ export class FakePhone implements PhoneApi {
     }
     return this.reactAnswer;
   };
+  create = (what: Creation) => this.making.create(what);
+  actOnCard = (itemId: string, version: number, choice: CardChoice) =>
+    this.cards.act(itemId, version, choice);
+  agentSettings = (botId: string) => this.agents.settings(botId);
+  setAgent = (botId: string, change: AgentChange) => this.agents.set(botId, change);
+  askRoutines = () => this.routines.ask();
+  routineDetail = (routineId: string) => this.routines.detail(routineId);
+  setRoutine = (routineId: string, enabled: boolean) =>
+    this.routines.setEnabled(routineId, enabled);
+  search = (query: string, before?: string) => this.searches.run(query, before);
   stopAgent = async (botId: string): Promise<Acted> => {
     this.calls.push({ method: "stopAgent", args: [botId] });
     return this.sendable ? this.stopAnswer : { ok: false, reason: "offline" };
@@ -269,31 +301,4 @@ export class FakePhone implements PhoneApi {
   };
 }
 
-/** The page's lock, for the tests: it keeps the PIN it was given. */
-export class FakeLock implements LockApi {
-  state_: "off" | "on" | "old" = "off";
-  pin: string | null = null;
-  dismissed = false;
-  readonly calls: string[] = [];
-
-  state = async () => this.state_;
-  setPin = async (pin: string) => {
-    this.calls.push("setPin");
-    this.pin = pin;
-    this.state_ = "on";
-  };
-  removePin = async (pin: string) => {
-    this.calls.push("removePin");
-    if (pin !== this.pin) {
-      return false;
-    }
-    this.pin = null;
-    this.state_ = "off";
-    return true;
-  };
-  nudgeDismissed = () => this.dismissed;
-  dismissNudge = () => {
-    this.calls.push("dismissNudge");
-    this.dismissed = true;
-  };
-}
+export { FakeLock } from "./fakeLock";

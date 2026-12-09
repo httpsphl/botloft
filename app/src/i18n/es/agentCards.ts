@@ -13,6 +13,8 @@ export const agentCards: typeof en = {
   waiting: (bot) =>
     `${bot} ya tiene tu respuesta. Para preguntar de nuevo, vuelve a mostrar la tarjeta.`,
   failed: "No se pudo enviar. Inténtalo de nuevo.",
+  changed: (bot) => `${bot} cambió esta tarjeta, o ya tiene respuesta. Mírala de nuevo.`,
+  invalid: "Revisa lo que completaste y envía de nuevo.",
   chart: {
     label: (kind, series) => `Gráfico de ${kind} de ${series}`,
     bar: "barras",

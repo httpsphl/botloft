@@ -131,14 +131,22 @@ impl Mobile {
                 req,
                 bot_id,
                 before,
+                until,
                 conversation_id,
             } => {
                 let what = self.understands(phone);
                 let parts = blocking_result(daemon, move |daemon| {
                     let place = seat(daemon, &bot_id, conversation_id);
+                    // At a search's hit (28.18), or the newest when it is too far back.
+                    let at_hit = |seat| {
+                        let until = until.as_ref()?;
+                        super::search::page_until(daemon, seat, until)
+                    };
                     let (shown, more) = place
                         .as_ref()
-                        .and_then(|seat| chats::page(daemon, seat, before.as_ref()))
+                        .and_then(|seat| {
+                            at_hit(seat).or_else(|| chats::page(daemon, seat, before.as_ref()))
+                        })
                         .unwrap_or_default();
                     let shown = shown
                         .into_iter()

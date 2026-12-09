@@ -9,6 +9,8 @@ use crate::{Result, Store};
 const OWNER_INSTRUCTIONS: &str = "owner_instructions";
 /// The owner's time zone, as the app last said (spec 20.12, 42.2).
 const OWNER_TIME_ZONE: &str = "owner_time_zone";
+/// There when the owner turned the phones' powers off (spec 28.5).
+const PHONE_POWERS_OFF: &str = "phone_powers_off";
 
 impl Store {
     /// The owner's time zone, IANA; `None` before an app said it.
@@ -48,6 +50,28 @@ impl Store {
         Ok(())
     }
 
+    /// Whether a phone with its PIN on may do more (spec 28.5): on unless
+    /// the owner turned it off.
+    pub fn phone_powers(&self) -> Result<bool> {
+        Ok(self.setting(PHONE_POWERS_OFF)?.is_none())
+    }
+
+    pub fn set_phone_powers(&self, on: bool) -> Result<()> {
+        if on {
+            self.conn.execute(
+                "DELETE FROM settings WHERE key = ?1",
+                params![PHONE_POWERS_OFF],
+            )?;
+        } else {
+            self.conn.execute(
+                "INSERT INTO settings (key, value) VALUES (?1, '1')
+                 ON CONFLICT (key) DO NOTHING",
+                params![PHONE_POWERS_OFF],
+            )?;
+        }
+        Ok(())
+    }
+
     pub(crate) fn setting(&self, key: &str) -> Result<Option<String>> {
         let mut stmt = self
             .conn
@@ -76,6 +100,17 @@ mod tests {
         );
         fx.store.set_owner_instructions("").expect("take out");
         assert_eq!(fx.store.owner_instructions().expect("gone"), "");
+    }
+
+    #[test]
+    fn the_phones_powers_are_on_until_the_owner_turns_them_off() {
+        let fx = Fixture::new();
+        assert!(fx.store.phone_powers().expect("read"));
+        fx.store.set_phone_powers(false).expect("off");
+        fx.store.set_phone_powers(false).expect("off again");
+        assert!(!fx.store.phone_powers().expect("read"));
+        fx.store.set_phone_powers(true).expect("on");
+        assert!(fx.store.phone_powers().expect("read"));
     }
 
     #[test]

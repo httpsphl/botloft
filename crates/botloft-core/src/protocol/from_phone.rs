@@ -1,12 +1,17 @@
 //! What the phone sends the computer, sealed (spec 28.3); the answers are
 //! in `mobile.rs`.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::ids::{
     ApprovalId, BotId, ChatItemId, ConversationId, PostId, QuestionId, RoutineId, TrackerId,
 };
-use crate::protocol::{PhoneFile, PhoneFileRef, PhoneTrackerAct, PostAct};
+use crate::protocol::{
+    BotEffort, BotModel, PermissionMode, PhoneFile, PhoneFileRef, PhoneNewAgent, PhoneNewRoutine,
+    PhoneTrackerAct, PostAct,
+};
 
 /// What the phone sends the computer, sealed (spec 28.3).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -28,6 +33,14 @@ pub enum FromPhone {
         #[serde(default)]
         #[cfg_attr(test, ts(optional))]
         note: Option<String>,
+        /// With `allow`, for good: only a phone with its powers on (28.5).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[cfg_attr(test, ts(as = "Option<bool>", optional))]
+        always: bool,
+        /// With `allow`, only for the agent's turn (spec 24.2, 21.5).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[cfg_attr(test, ts(as = "Option<bool>", optional))]
+        once: bool,
     },
     #[serde(rename = "question.answer")]
     QuestionAnswer {
@@ -48,7 +61,8 @@ pub enum FromPhone {
     /// Asks for the list of conversations (spec 28.12).
     #[serde(rename = "chats")]
     Chats,
-    /// A page of a conversation: the newest, or those before `before`.
+    /// A page of a conversation: the newest, those before `before` or,
+    /// for a computer with `search`, from `until` to the newest (28.18).
     #[serde(rename = "history")]
     History {
         req: u32,
@@ -56,6 +70,9 @@ pub enum FromPhone {
         #[serde(default)]
         #[cfg_attr(test, ts(optional))]
         before: Option<ChatItemId>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        until: Option<ChatItemId>,
         /// The conversation (spec 40); the main one when there is none.
         /// For a computer with `conversations`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -189,5 +206,76 @@ pub enum FromPhone {
         bot_id: BotId,
         item_id: ChatItemId,
         emoji: Option<String>,
+    },
+    /// Presses a button of a card the agent showed, or sends its form
+    /// (spec 8.11, 28.12), on the version the phone shows. The computer
+    /// answers `chat.acted`; `changed` when that version moved on or
+    /// already took an answer.
+    #[serde(rename = "card.act")]
+    CardAct {
+        client_id: String,
+        bot_id: BotId,
+        item_id: ChatItemId,
+        version: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        button: Option<String>,
+        /// The form's values by field id: a check is "true" or "false".
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        form: Option<BTreeMap<String, String>>,
+    },
+    /// Makes an agent, only with the PIN's powers (spec 28.19).
+    #[serde(rename = "agent.create")]
+    AgentCreate(PhoneNewAgent),
+    /// Makes a routine, only with the PIN's powers (spec 28.19).
+    #[serde(rename = "routine.create")]
+    RoutineCreate(PhoneNewRoutine),
+    /// An agent's settings (spec 28.16), for a computer with `control`.
+    #[serde(rename = "agent")]
+    Agent { req: u32, bot_id: BotId },
+    /// One change to an agent's settings: exactly one of `paused`, `model`,
+    /// `effort` and `mode` (spec 28.16); `mode` only with the PIN's powers
+    /// (28.5). The computer answers `chat.acted`.
+    #[serde(rename = "agent.set")]
+    AgentSet {
+        client_id: String,
+        bot_id: BotId,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        paused: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        model: Option<BotModel>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        effort: Option<BotEffort>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        mode: Option<PermissionMode>,
+    },
+    /// The owner's routines (spec 28.17); the computer answers with
+    /// `routines` parts.
+    #[serde(rename = "routines")]
+    Routines,
+    /// What a routine asks and its last runs.
+    #[serde(rename = "routine.detail")]
+    RoutineDetail { req: u32, routine_id: RoutineId },
+    /// Turns a routine on or off; the computer answers `chat.acted`.
+    #[serde(rename = "routine.set")]
+    RoutineSet {
+        client_id: String,
+        routine_id: RoutineId,
+        enabled: bool,
+    },
+    /// Searches every chat (spec 28.18), newest first; `before` pages
+    /// back. The computer answers `found`.
+    #[serde(rename = "search")]
+    Search {
+        req: u32,
+        query: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        before: Option<ChatItemId>,
     },
 }

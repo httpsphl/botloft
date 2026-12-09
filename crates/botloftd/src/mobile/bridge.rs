@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use botloft_core::protocol::{
     ApprovalStatus, BotConversationParams, ChatBody, FromPhone, QuestionStatus, ReactionsSetParams,
-    RoutineRun, RunStatus, SEALED_MAX, ToPhone,
+    RunStatus, SEALED_MAX, ToPhone,
 };
 use serde_json::json;
 use tracing::{debug, warn};
@@ -75,8 +75,16 @@ impl Mobile {
             Event::MainAssistant(main) => Some(ToPhone::MainAssistant {
                 bot_id: main.bot_id.clone(),
             }),
-            Event::RoutineRun(run) if run.status == RunStatus::Failed => {
-                self.routine_failed(daemon, run);
+            Event::RoutineRun(run) => {
+                if run.status == RunStatus::Failed {
+                    self.routine_failed(daemon, run);
+                }
+                // Its last run and next time changed (spec 28.17).
+                self.routine_changed(daemon, &run.routine_id);
+                None
+            }
+            Event::RoutineChanged(routine) => {
+                self.routine_changed(daemon, &routine.id);
                 None
             }
             // The main assistant's screen (spec 49.6): what it follows and
@@ -102,23 +110,6 @@ impl Mobile {
         ) {
             self.send_frame(&json!({ "t": "wake" }));
         }
-    }
-
-    /// A routine failed (spec 28.12): the bot's line, with the failure,
-    /// goes to the phones on now, and the others are woken with an empty
-    /// push, like for a request (28.8).
-    fn routine_failed(&self, daemon: &Daemon, run: &RoutineRun) {
-        let bot = match daemon.store().routine(&run.routine_id) {
-            Ok(Some(routine)) => routine.bot_id,
-            _ => return,
-        };
-        let Some(line) = super::chats::line(daemon, &bot) else {
-            return;
-        };
-        for phone in self.online_phones(daemon) {
-            self.send_to(daemon, &phone.id, &ToPhone::Line { bot: line.clone() });
-        }
-        self.send_frame(&json!({ "t": "wake" }));
     }
 
     /// Sends `phone` what is waiting right now.
@@ -228,6 +219,7 @@ impl Mobile {
             | FromPhone::History { .. }
             | FromPhone::Send { .. }
             | FromPhone::Watch { .. }) => self.talk_apply(daemon, phone, message).await,
+            message @ FromPhone::Search { .. } => self.search_apply(daemon, phone, message).await,
             message @ (FromPhone::Home { .. } | FromPhone::RoutineRun { .. }) => {
                 self.home_apply(daemon, phone, message).await;
             }
@@ -270,8 +262,20 @@ impl Mobile {
                 };
                 self.react(daemon, phone, client_id, params).await;
             }
+            message @ FromPhone::CardAct { .. } => self.card_act(daemon, phone, message).await,
+            message @ (FromPhone::AgentCreate(_) | FromPhone::RoutineCreate(_)) => {
+                self.create_apply(daemon, phone, message).await;
+            }
             FromPhone::FileGet { req, file, thumb } => {
                 self.file_get(daemon, phone, req, file, thumb == Some(true));
+            }
+            message @ (FromPhone::Agent { .. } | FromPhone::AgentSet { .. }) => {
+                self.control_apply(daemon, phone, message).await;
+            }
+            message @ (FromPhone::Routines
+            | FromPhone::RoutineDetail { .. }
+            | FromPhone::RoutineSet { .. }) => {
+                self.routines_apply(daemon, phone, message).await;
             }
         }
     }

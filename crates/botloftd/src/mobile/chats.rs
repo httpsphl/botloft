@@ -29,6 +29,7 @@ pub fn line(daemon: &Daemon, bot: &BotId) -> Option<ChatLine> {
     let (crew, record) = bots::active(&store, bot).ok()?;
     let crew_name = crew.name.clone();
     let crew_id = crew.id.clone();
+    let crew_paused = crew.paused;
     let chief = lead::is_lead(&crew, &record.id);
     let bot = bots::to_protocol(daemon, &store, &crew, record);
     // The toy as the computer shows it (spec 44): the chief is the crowned star.
@@ -51,6 +52,7 @@ pub fn line(daemon: &Daemon, bot: &BotId) -> Option<ChatLine> {
         wear: (wear != Wear::default()).then_some(wear),
         created_at: Some(bot.created_at),
         state: bot.state,
+        paused: bot.paused || crew_paused,
         last_reply_at: bot.last_reply_at,
         last: bot.last_activity,
         read_at,
@@ -144,7 +146,7 @@ pub fn page(
 }
 
 /// Splits `things` into groups that each fit one sealed message.
-fn groups<T: Serialize>(things: Vec<T>) -> Vec<Vec<T>> {
+pub(super) fn groups<T: Serialize>(things: Vec<T>) -> Vec<Vec<T>> {
     let mut groups = vec![Vec::new()];
     let mut room = PART_ROOM;
     for thing in things {
@@ -199,7 +201,7 @@ pub fn history_parts(
 
 #[cfg(test)]
 mod tests {
-    use botloft_core::protocol::ITEM_TEXT_MAX;
+    use botloft_core::protocol::{CARD_ACT_MAX, CardButton, ITEM_TEXT_MAX, PhoneCardAct};
 
     use super::*;
 
@@ -213,6 +215,16 @@ mod tests {
                 cut: false,
                 document: None,
                 reaction: None,
+                // The biggest card a reply carries fits beside its text.
+                card: (n % 2 == 0).then(|| PhoneCardAct {
+                    version: 1,
+                    buttons: vec![CardButton {
+                        id: "b".to_owned(),
+                        label: "y".repeat(CARD_ACT_MAX - 64),
+                    }],
+                    form: None,
+                    answered: None,
+                }),
             })
             .collect();
         let bot = BotId::generate();

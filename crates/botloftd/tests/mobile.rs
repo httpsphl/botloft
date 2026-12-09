@@ -7,52 +7,12 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use botloft_core::protocol::{ApprovalStatus, FromPhone, QuestionStatus, ToPhone};
+use common::TestDaemon;
 use common::bots::ready_bot;
 use common::cloud_server::{cloud_server_pushing, sign_in};
-use common::mcp::Mcp;
 use common::mobile::{connect_phone, join, setup, status_where};
-use common::{Client, TestDaemon, stream};
+use common::phone_asks::{ask, lead};
 use serde_json::{Value, json};
-
-/// A lead in a turn, ready to ask for permission.
-async fn lead(
-    t: &TestDaemon,
-    app: &mut Client,
-) -> (
-    botloftd::runtime::fake::FakeProcess,
-    std::net::SocketAddr,
-    String,
-) {
-    let crew = app
-        .call("crews.create", json!({ "name": "Ops" }))
-        .await
-        .expect("crew");
-    let (bot, process, mcp) = ready_bot(t, app, &crew, "Lead").await;
-    app.call("messages.send", json!({ "botId": bot["id"], "body": "Go" }))
-        .await
-        .expect("send");
-    let lines = process.wait_lines(1).await;
-    process
-        .emit(stream::replay(lines.last().expect("line")))
-        .await;
-    (process, mcp.addr, mcp.token.clone())
-}
-
-/// Claude Code asks for permission; the decision comes out of the handle.
-async fn ask(
-    process: &botloftd::runtime::fake::FakeProcess,
-    at: &(std::net::SocketAddr, String),
-    id: &str,
-    tool: &str,
-    input: &Value,
-) -> tokio::task::JoinHandle<Value> {
-    process
-        .emit(stream::tool_use(id, tool, input.clone()))
-        .await;
-    let mut mcp = Mcp::new(at.0, at.1.clone());
-    let args = json!({ "tool_name": tool, "input": input, "tool_use_id": id });
-    tokio::spawn(async move { mcp.tool("permission_prompt", args).await.expect("decision") })
-}
 
 #[tokio::test]
 async fn a_phone_is_connected_with_the_code_and_answers_a_question_once() {
@@ -139,8 +99,7 @@ async fn a_phone_is_connected_with_the_code_and_answers_a_question_once() {
 async fn the_phone_allows_what_it_can_read_whole_and_only_denies_the_rest() {
     let (cloud, t, mut app) = setup().await;
     let mut phone = connect_phone(&cloud, &mut app).await;
-    let (process, addr, token) = lead(&t, &mut app).await;
-    let at = (addr, token);
+    let (process, at, _) = lead(&t, &mut app).await;
 
     // A plain command: shown whole, allowed from the phone.
     let input = json!({ "command": "git status", "description": "Shows what changed" });
@@ -163,6 +122,8 @@ async fn the_phone_allows_what_it_can_read_whole_and_only_denies_the_rest() {
             approval_id: card.approval_id.clone(),
             allow: true,
             note: None,
+            always: false,
+            once: false,
         })
         .await;
     assert_eq!(decision.await.expect("task")["behavior"], "allow");
@@ -193,6 +154,8 @@ async fn the_phone_allows_what_it_can_read_whole_and_only_denies_the_rest() {
             approval_id: card.approval_id.clone(),
             allow: true,
             note: None,
+            always: false,
+            once: false,
         })
         .await;
     let ToPhone::ApprovalOpen { card: again } = phone.next().await else {
@@ -205,6 +168,8 @@ async fn the_phone_allows_what_it_can_read_whole_and_only_denies_the_rest() {
             approval_id: card.approval_id.clone(),
             allow: false,
             note: Some("not now".into()),
+            always: false,
+            once: false,
         })
         .await;
     assert_eq!(decision.await.expect("task")["behavior"], "deny");
@@ -228,6 +193,8 @@ async fn the_phone_allows_what_it_can_read_whole_and_only_denies_the_rest() {
             approval_id: card.approval_id.clone(),
             allow: true,
             note: None,
+            always: false,
+            once: false,
         })
         .await;
     assert!(matches!(phone.next().await, ToPhone::ApprovalOpen { .. }));
@@ -237,6 +204,8 @@ async fn the_phone_allows_what_it_can_read_whole_and_only_denies_the_rest() {
             approval_id: card.approval_id.clone(),
             allow: false,
             note: None,
+            always: false,
+            once: false,
         })
         .await;
     assert_eq!(decision.await.expect("task")["behavior"], "deny");
@@ -247,8 +216,7 @@ async fn the_phone_allows_what_it_can_read_whole_and_only_denies_the_rest() {
 async fn an_answer_at_the_computer_closes_the_card_and_a_late_answer_changes_nothing() {
     let (cloud, t, mut app) = setup().await;
     let mut phone = connect_phone(&cloud, &mut app).await;
-    let (process, addr, token) = lead(&t, &mut app).await;
-    let at = (addr, token);
+    let (process, at, _) = lead(&t, &mut app).await;
 
     let decision = ask(
         &process,
@@ -291,6 +259,8 @@ async fn an_answer_at_the_computer_closes_the_card_and_a_late_answer_changes_not
             approval_id: card.approval_id.clone(),
             allow: true,
             note: None,
+            always: false,
+            once: false,
         })
         .await;
     assert!(matches!(

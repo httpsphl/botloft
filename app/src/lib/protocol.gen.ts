@@ -2818,7 +2818,12 @@ expiresAt: number, joined?: MobileJoined, };
 /**
  * `mobile.status`, and the `mobile.changed` notification.
  */
-export type MobileStatus = { relay: MobileRelay, phones: Array<MobilePhone>, pending?: MobilePairing, };
+export type MobileStatus = { relay: MobileRelay, phones: Array<MobilePhone>, pending?: MobilePairing, 
+/**
+ * The phones' powers (28.5) are on: a phone with its PIN on may allow
+ * for good and allow what is answered at the computer.
+ */
+powers: boolean, };
 
 /**
  * `mobile.pair_start`: what the QR code carries.
@@ -2847,6 +2852,11 @@ export type MobilePairConfirmParams = { pairId: string, accept: boolean, };
  * `mobile.revoke`.
  */
 export type MobileRevokeParams = { phoneId: string, };
+
+/**
+ * `mobile.set_powers`: turns the phones' powers (28.5) on or off.
+ */
+export type MobilePowersParams = { on: boolean, };
 
 /**
  * The `mobile.pair_request` notification: a phone opened the code.
@@ -2884,7 +2894,21 @@ cut: boolean,
  * The request is of a kind that is answered at the computer: the phone
  * may only deny it.
  */
-atComputer: boolean, };
+atComputer: boolean, 
+/**
+ * Answered at the computer, but a phone with its powers on (28.5) may
+ * allow it; `at_computer` stays true for a page that does not know.
+ */
+withPin?: boolean, 
+/**
+ * What "Allow always" would cover (spec 10.1), for a phone with its
+ * powers on; absent when the request cannot be allowed for good.
+ */
+always?: AllowScope, 
+/**
+ * It may be allowed only for the agent's turn (spec 24.2, 21.5).
+ */
+once?: boolean, };
 
 /**
  * A question or a note waiting for the owner, as the phone shows it.
@@ -2933,6 +2957,11 @@ wear?: Wear,
  */
 createdAt?: number, state: BotState, 
 /**
+ * The agent or its crew is paused (spec 28.16): it takes up nothing
+ * until it comes back.
+ */
+paused?: boolean, 
+/**
  * When the bot last finished a reply, in Unix milliseconds.
  */
 lastReplyAt?: number, 
@@ -2950,6 +2979,106 @@ readAt?: number,
  * shows it until the owner reads the chat, here or there.
  */
 failed?: RunFailure, };
+
+/**
+ * One agent's settings, for the sheet the phone opens from its chat.
+ */
+export type PhoneAgent = { botId: BotId, 
+/**
+ * The engine under it (spec 30): model and effort change from the
+ * phone only on Claude Code.
+ */
+agent: AgentKind, paused: boolean, 
+/**
+ * Its crew is paused: it stays stopped until the crew comes back,
+ * which only the computer does.
+ */
+crewPaused: boolean, model: BotModel, 
+/**
+ * The model it runs on, as Claude Code names it ("claude-opus-5-5");
+ * absent until it has run.
+ */
+modelInUse?: string, effort: BotEffort, 
+/**
+ * The level its model uses by itself, `none` for a model without
+ * levels; absent until Claude Code said it.
+ */
+effortDefault?: ModelEffort, 
+/**
+ * How much it may do without asking (spec 7.4); absent from a
+ * computer older than the phone's powers.
+ */
+mode?: PermissionMode, };
+
+/**
+ * A routine as the phone lists it: what the app's row shows, without
+ * what it asks (that comes with `routine.detail`).
+ */
+export type PhoneRoutine = { id: RoutineId, botId: BotId, name: string, schedule: Schedule, 
+/**
+ * IANA name, like `America/Sao_Paulo`: the times read in it.
+ */
+timezone: string, enabled: boolean, 
+/**
+ * Unix ms of the next scheduled time; `null` while off or waiting.
+ */
+nextRunAt: number | null, 
+/**
+ * The latest run, skipped ones included, with a signal's note cut to
+ * `PHONE_RUN_NOTE_MAX`.
+ */
+lastRun?: RoutineRun, 
+/**
+ * Failures in a row (spec 20.3).
+ */
+failStreak: number, createdAt: number, };
+
+/**
+ * What a routine asks and its last runs, newest first, for its sheet.
+ */
+export type PhoneRoutineDetail = { 
+/**
+ * What the agent is asked, cut to `ITEM_TEXT_MAX` bytes.
+ */
+prompt: string, 
+/**
+ * The prompt was cut: the rest is on the computer.
+ */
+cut: boolean, runs: Array<RoutineRun>, };
+
+/**
+ * A chat item with every searched word, as the phone shows it. The agent's
+ * name, color and crew come from its line (28.12).
+ */
+export type PhoneHit = { itemId: ChatItemId, botId: BotId, 
+/**
+ * The agent's conversation it is in (spec 40); absent for its main one.
+ */
+conversationId?: ConversationId, 
+/**
+ * That conversation's title, when it has one.
+ */
+conversationTitle?: string, at: number, 
+/**
+ * Who sent a message the agent got; absent for what the agent wrote.
+ */
+from?: SenderKind, 
+/**
+ * The agent that sent it, for `from: bot`; absent when it is gone.
+ */
+fromName?: string, 
+/**
+ * A few words around the match, each matched word between `\u0002`
+ * and `\u0003` (spec 8.8), cut at [`PHONE_SNIPPET_MAX`] bytes.
+ */
+snippet: string, };
+
+/**
+ * A part of a page of hits, newest first: the answer to `search`. `done`
+ * on the last part, `more` when older hits are left; `reason` when the
+ * search did not run (`invalid`, `rate_limited` or `failed`).
+ */
+export type PhoneFound = { req: number, hits: Array<PhoneHit>, more: boolean, done: boolean, reason?: string, };
 
 /**
  * One conversation of an agent as the phone lists it (spec 28.12, 40).
@@ -3016,10 +3145,59 @@ export type PhoneFileRef = { "kind": "attachment", attachmentId: AttachmentId, }
 export type PhoneChatFile = { file: PhoneFileRef, name: string, mediaType: string, size: number, };
 
 /**
+ * What the owner can answer on a card an agent showed (spec 8.11,
+ * 28.12): the buttons, the options to choose as buttons, and the form
+ * of the version the phone shows, and the answer it took. A computer
+ * older than that sends none, and the card is only read on the phone.
+ */
+export type PhoneCardAct = { version: number, buttons: Array<CardButton>, form?: PhoneCardForm, 
+/**
+ * The owner's answer to this version; absent until they answer.
+ */
+answered?: PhoneCardAnswered, };
+
+/**
+ * `agent.create`: a new agent in a crew, or an assistant with a crew of its
+ * own when `crewId` is absent (spec 46.3). The answer's `botId` is the new
+ * agent.
+ */
+export type PhoneNewAgent = { clientId: string, crewId?: CrewId, name: string, role: string, instructions: string, 
+/**
+ * `#RRGGBB`; the palette's next color when absent.
+ */
+color?: string, 
+/**
+ * The toy's shape; the one its role says when absent (spec 44.2).
+ */
+shape?: BotShape, };
+
+/**
+ * `routine.create`: a routine for an agent, in the owner's time zone as the
+ * computer knows it (spec 20.2). A wait is not made this way (20.14).
+ */
+export type PhoneNewRoutine = { clientId: string, botId: BotId, name: string, prompt: string, schedule: Schedule, };
+
+export type PhoneCardForm = { fields: Array<CardField>, 
+/**
+ * The send button's label; the page's own word when absent.
+ */
+submit?: string, };
+
+export type PhoneCardAnswered = { 
+/**
+ * What the button pressed said; absent for the form.
+ */
+button?: string, at: number, };
+
+/**
  * One thing in a conversation, as the phone shows it (spec 28.12): the
  * text, and a tool's output only when the phone asks.
  */
-export type PhoneItem = { "kind": "you", id: ChatItemId, at: number, text: string, cut: boolean, files?: Array<string>, attachments?: Array<PhoneChatFile>, replyTo?: MessageReply, } | { "kind": "bot_message", id: ChatItemId, at: number, from: string, text: string, cut: boolean, } | { "kind": "reply", id: ChatItemId, at: number, text: string, cut: boolean, document?: PhoneDocument, reaction?: string, } | { "kind": "tool", id: ChatItemId, at: number, summary: string, name?: string, status?: ToolStatus, file?: string, lines?: EditLines, } | { "kind": "turn", id: ChatItemId, at: number, durationMs: number, stopped: boolean, quiet: boolean, todos?: Array<TodoItem>, } | { "kind": "files", id: ChatItemId, at: number, files: Array<PhoneChatFile>, } | { "kind": "approval", id: ChatItemId, at: number, approvalId: ApprovalId, summary: string, status: ApprovalStatus, } | { "kind": "question", id: ChatItemId, at: number, questionId: QuestionId, 
+export type PhoneItem = { "kind": "you", id: ChatItemId, at: number, text: string, cut: boolean, files?: Array<string>, attachments?: Array<PhoneChatFile>, replyTo?: MessageReply, } | { "kind": "bot_message", id: ChatItemId, at: number, from: string, text: string, cut: boolean, } | { "kind": "reply", id: ChatItemId, at: number, text: string, cut: boolean, document?: PhoneDocument, reaction?: string, 
+/**
+ * A card's buttons and form, to answer it from the phone.
+ */
+card?: PhoneCardAct, } | { "kind": "tool", id: ChatItemId, at: number, summary: string, name?: string, status?: ToolStatus, file?: string, lines?: EditLines, } | { "kind": "turn", id: ChatItemId, at: number, durationMs: number, stopped: boolean, quiet: boolean, todos?: Array<TodoItem>, } | { "kind": "files", id: ChatItemId, at: number, files: Array<PhoneChatFile>, } | { "kind": "approval", id: ChatItemId, at: number, approvalId: ApprovalId, summary: string, status: ApprovalStatus, } | { "kind": "question", id: ChatItemId, at: number, questionId: QuestionId, 
 /**
  * A note the bot left (spec 23.10), not a question.
  */
@@ -3045,44 +3223,43 @@ export type PhoneTrackerAct = "check" | "pause" | "resume" | "seen";
 /**
  * What the computer sends the phone, sealed (spec 28.3).
  */
-export type ToPhone = { "t": "hello", version: string, caps: Array<string>, } | { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "crew.mark", crew: PhoneCrew, } | { "t": "crews.order", crewIds: Array<CrewId>, } | { "t": "assistants.main", botId: BotId | null, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, 
+export type ToPhone = { "t": "hello", version: string, caps: Array<string>, powers?: boolean, } | { "t": "snapshot", approvals: Array<ApprovalCard>, questions: Array<QuestionCard>, } | { "t": "approval.open", card: ApprovalCard, } | { "t": "approval.closed", approvalId: ApprovalId, status: ApprovalStatus, } | { "t": "question.open", card: QuestionCard, } | { "t": "question.closed", questionId: QuestionId, status: QuestionStatus, } | { "t": "chats", bots: Array<ChatLine>, first: boolean, } | { "t": "crew.mark", crew: PhoneCrew, } | { "t": "crews.order", crewIds: Array<CrewId>, } | { "t": "assistants.main", botId: BotId | null, } | { "t": "history", req: number, botId: BotId, items: Array<PhoneItem>, more: boolean, done: boolean, 
 /**
- * The conversation it is of (spec 40); a computer older than
- * `conversations` leaves it out, and then it is the main one.
+ * Its conversation (spec 40); absent from an older computer: the main one.
  */
 conversationId?: ConversationId, } | { "t": "sent", clientId: string, ok: boolean, reason?: string, } | { "t": "item", botId: BotId, item: PhoneItem, 
 /**
- * The conversation it is of (spec 40); a computer older than
- * `conversations` leaves it out, and then it is the main one.
+ * Its conversation (spec 40); absent from an older computer: the main one.
  */
 conversationId?: ConversationId, } | { "t": "live", botId: BotId, text: string, 
 /**
- * The conversation it is of (spec 40); a computer older than
- * `conversations` leaves it out, and then it is the main one.
+ * Its conversation (spec 40); absent from an older computer: the main one.
  */
 conversationId?: ConversationId, } | { "t": "state", botId: BotId, state: BotState, 
 /**
- * The conversation it is of (spec 40); a computer older than
- * `conversations` leaves it out, and then it is the main one.
+ * Its conversation (spec 40); absent from an older computer: the main one.
  */
-conversationId?: ConversationId, } | { "t": "line", bot: ChatLine, } | { "t": "read", botId: BotId, upto: number, } | { "t": "home", shortcuts: Array<PhoneShortcut>, today?: DayActivity, } | { "t": "ran", clientId: string, ok: boolean, reason?: string, } | { "t": "main.trackers", botId: BotId, trackers: Array<Tracker>, } | { "t": "main.tracker", tracker: Tracker, } | { "t": "main.updates", trackerId: TrackerId, updates: Array<TrackerUpdate>, } | { "t": "main.posts", botId: BotId, before?: PostId, posts: Array<Post>, more: boolean, } | { "t": "main.post", post: Post, } | { "t": "main.acted", clientId: string, ok: boolean, reason?: string, } | { "t": "tool.detail", req: number, ok: boolean, explanation?: string, input?: string, output?: string, 
+conversationId?: ConversationId, } | { "t": "line", bot: ChatLine, } | { "t": "read", botId: BotId, upto: number, } | { "t": "home", shortcuts: Array<PhoneShortcut>, today?: DayActivity, usage?: Array<AgentUsage>, } | { "t": "ran", clientId: string, ok: boolean, reason?: string, } | { "t": "main.trackers", botId: BotId, trackers: Array<Tracker>, } | { "t": "main.tracker", tracker: Tracker, } | { "t": "main.updates", trackerId: TrackerId, updates: Array<TrackerUpdate>, } | { "t": "main.posts", botId: BotId, before?: PostId, posts: Array<Post>, more: boolean, } | { "t": "main.post", post: Post, } | { "t": "main.acted", clientId: string, ok: boolean, reason?: string, } | { "t": "tool.detail", req: number, ok: boolean, explanation?: string, input?: string, output?: string, 
 /**
  * The input or the output was cut to fit.
  */
 cut: boolean, } | { "t": "todos", botId: BotId, todos: Array<TodoItem>, 
 /**
- * The conversation it is of (spec 40); a computer older than
- * `conversations` leaves it out, and then it is the main one.
+ * Its conversation (spec 40); absent from an older computer: the main one.
  */
 conversationId?: ConversationId, } | { "t": "reaction", botId: BotId, itemId: ChatItemId, emoji: string | null, } | { "t": "chat.acted", clientId: string, ok: boolean, reason?: string, 
 /**
  * The conversation `conversation.new` made.
  */
-conversationId?: ConversationId, } | { "t": "conversations", req: number, botId: BotId, conversations: Array<PhoneConversation>, canCreate: boolean, } | { "t": "conversation", conversation: PhoneConversation, } | { "t": "file", req: number, ok: boolean, reason?: string, 
+conversationId?: ConversationId, 
+/**
+ * The agent `agent.create` made.
+ */
+botId?: BotId, } | { "t": "conversations", req: number, botId: BotId, conversations: Array<PhoneConversation>, canCreate: boolean, } | { "t": "conversation", conversation: PhoneConversation, } | { "t": "file", req: number, ok: boolean, reason?: string, 
 /**
  * A `data:` address, at most 320 px on its longer side.
  */
-thumb?: string, file?: PhoneFile, };
+thumb?: string, file?: PhoneFile, } | { "t": "agent", req: number, agent: PhoneAgent | null, } | { "t": "routines", routines: Array<PhoneRoutine>, first: boolean, } | { "t": "routine", routine: PhoneRoutine, } | { "t": "routine.gone", routineId: RoutineId, } | { "t": "routine.detail", req: number, detail: PhoneRoutineDetail | null, } | { "t": "found" } & PhoneFound;
 
 /**
  * A file sealed for the other side: the phone's in a `send`, the
@@ -3105,7 +3282,15 @@ size: number, };
 /**
  * What the phone sends the computer, sealed (spec 28.3).
  */
-export type FromPhone = { "t": "hello", caps: Array<string>, pin: boolean, } | { "t": "sync" } | { "t": "approval.answer", approvalId: ApprovalId, allow: boolean, note?: string, } | { "t": "question.answer", questionId: QuestionId, answer: string, } | { "t": "question.dismiss", questionId: QuestionId, } | { "t": "assistants.meet", botId: BotId, name: string, language?: string, } | { "t": "chats" } | { "t": "history", req: number, botId: BotId, before?: ChatItemId, 
+export type FromPhone = { "t": "hello", caps: Array<string>, pin: boolean, } | { "t": "sync" } | { "t": "approval.answer", approvalId: ApprovalId, allow: boolean, note?: string, 
+/**
+ * With `allow`, for good: only a phone with its powers on (28.5).
+ */
+always?: boolean, 
+/**
+ * With `allow`, only for the agent's turn (spec 24.2, 21.5).
+ */
+once?: boolean, } | { "t": "question.answer", questionId: QuestionId, answer: string, } | { "t": "question.dismiss", questionId: QuestionId, } | { "t": "assistants.meet", botId: BotId, name: string, language?: string, } | { "t": "chats" } | { "t": "history", req: number, botId: BotId, before?: ChatItemId, until?: ChatItemId, 
 /**
  * The conversation (spec 40); the main one when there is none.
  * For a computer with `conversations`.
@@ -3130,7 +3315,11 @@ conversationId?: ConversationId, } | { "t": "home", since: number, } | { "t": "r
  * The conversation (spec 40); the main one when there is none.
  * For a computer with `conversations`.
  */
-conversationId?: ConversationId, } | { "t": "conversations", req: number, botId: BotId, } | { "t": "conversation.new", clientId: string, botId: BotId, } | { "t": "conversation.rename", clientId: string, conversationId: ConversationId, title: string, } | { "t": "conversation.archive", clientId: string, conversationId: ConversationId, } | { "t": "file.get", req: number, file: PhoneFileRef, thumb?: boolean, } | { "t": "react", clientId: string, botId: BotId, itemId: ChatItemId, emoji: string | null, };
+conversationId?: ConversationId, } | { "t": "conversations", req: number, botId: BotId, } | { "t": "conversation.new", clientId: string, botId: BotId, } | { "t": "conversation.rename", clientId: string, conversationId: ConversationId, title: string, } | { "t": "conversation.archive", clientId: string, conversationId: ConversationId, } | { "t": "file.get", req: number, file: PhoneFileRef, thumb?: boolean, } | { "t": "react", clientId: string, botId: BotId, itemId: ChatItemId, emoji: string | null, } | { "t": "card.act", clientId: string, botId: BotId, itemId: ChatItemId, version: number, button?: string, 
+/**
+ * The form's values by field id: a check is "true" or "false".
+ */
+form?: { [key in string]: string }, } | { "t": "agent.create" } & PhoneNewAgent | { "t": "routine.create" } & PhoneNewRoutine | { "t": "agent", req: number, botId: BotId, } | { "t": "agent.set", clientId: string, botId: BotId, paused?: boolean, model?: BotModel, effort?: BotEffort, mode?: PermissionMode, } | { "t": "routines" } | { "t": "routine.detail", req: number, routineId: RoutineId, } | { "t": "routine.set", clientId: string, routineId: RoutineId, enabled: boolean, } | { "t": "search", req: number, query: string, before?: ChatItemId, };
 
 /**
  * A device the owner paired.
@@ -4919,6 +5108,7 @@ export interface RpcMethods {
   "mobile.pair_cancel": { params: MobilePairIdParams; result: null };
   "mobile.pair_confirm": { params: MobilePairConfirmParams; result: null };
   "mobile.revoke": { params: MobileRevokeParams; result: MobileStatus };
+  "mobile.set_powers": { params: MobilePowersParams; result: MobileStatus };
   "devices.list": { params: undefined; result: DeviceList };
   "devices.pair": { params: DevicesPairParams; result: DevicePaired };
   "devices.revoke": { params: DeviceIdParams; result: DeviceList };

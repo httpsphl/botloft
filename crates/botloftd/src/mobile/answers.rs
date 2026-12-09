@@ -11,10 +11,18 @@ use botloft_core::protocol::{
 };
 use tracing::{debug, warn};
 
-use super::{Mobile, cards};
+use super::{Mobile, cards, powers};
 use crate::approvals;
 use crate::service::{questions, welcome};
 use crate::state::Daemon;
+
+/// How the phone answered a request: allowed or not, for good, or for
+/// the turn only.
+struct How {
+    allow: bool,
+    always: bool,
+    once: bool,
+}
 
 impl Mobile {
     /// An answer from the phone, at most 30 a minute.
@@ -32,8 +40,15 @@ impl Mobile {
                 approval_id,
                 allow,
                 note,
+                always,
+                once,
             } => {
-                self.answer_approval(daemon, phone, approval_id, allow, note)
+                let how = How {
+                    allow,
+                    always,
+                    once,
+                };
+                self.answer_approval(daemon, phone, approval_id, how, note)
                     .await;
             }
             FromPhone::QuestionAnswer {
@@ -91,7 +106,11 @@ impl Mobile {
         daemon: &Arc<Daemon>,
         phone: &str,
         id: ApprovalId,
-        allow: bool,
+        How {
+            allow,
+            always,
+            once,
+        }: How,
         note: Option<String>,
     ) {
         let Some((item, shown)) = cards::approval_item(daemon, &id) else {
@@ -108,12 +127,14 @@ impl Mobile {
             );
             return;
         }
-        // The phone allows only what it showed whole and plain (28.5).
+        // The phone allows only what it showed whole, and the rest only
+        // with its powers (28.5).
         if allow {
             let card = cards::approval_card(daemon, &item, &shown);
+            let powers = self.powers_on(daemon, phone);
             if card
                 .as_ref()
-                .is_none_or(|card| card.cut || card.at_computer)
+                .is_none_or(|card| !powers::may_allow(card, powers, always, once))
             {
                 warn!("a phone tried to allow a request that is answered at the computer");
                 if let Some(card) = card {
@@ -127,8 +148,8 @@ impl Mobile {
             allow,
             note: note.map(|note| note.chars().take(500).collect()),
             input: None,
-            always: None,
-            once: None,
+            always: (allow && always).then_some(true),
+            once: (allow && once).then_some(true),
         };
         let done = blocking(daemon, move |daemon| {
             approvals::answer(daemon, params).is_ok()

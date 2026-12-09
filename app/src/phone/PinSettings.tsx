@@ -17,7 +17,14 @@ export interface LockApi {
   /** Whether the owner said "not now" to the notice on the inbox. */
   nudgeDismissed(): boolean;
   dismissNudge(): void;
+  /** Whether the PIN was typed in the last five minutes (spec 28.13). */
+  recent(): boolean;
+  /** Checks the PIN again; a wrong one counts like at the lock. */
+  check(pin: string): Promise<PinCheck>;
 }
+
+/** A PIN typed again: right, wrong (tries left, the wait), too soon, or the last try. */
+export type PinCheck = "ok" | "wiped" | { left: number; wait: number } | { waiting: number };
 
 const digits = (value: string) => value.replace(/\D/g, "");
 

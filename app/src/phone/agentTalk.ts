@@ -1,0 +1,56 @@
+// An agent's settings from the phone (spec 28.16): asked for when the
+// sheet opens, and changed one at a time, each answered by `chat.acted`.
+
+import type {
+  BotEffort,
+  BotModel,
+  FromPhone,
+  PermissionMode,
+  PhoneAgent,
+  ToPhone,
+} from "../lib/protocol.gen";
+import { type Acted, Waiting } from "./turnTalk";
+
+/** One change of an agent's settings; the mode only with the PIN's powers (28.5). */
+export type AgentChange =
+  | { paused: boolean }
+  | { model: BotModel }
+  | { effort: BotEffort }
+  | { mode: PermissionMode };
+
+export class AgentTalk {
+  private counter = 0;
+  private readonly answers = new Waiting<PhoneAgent | false>();
+
+  constructor(
+    private readonly send: (message: FromPhone) => Promise<boolean>,
+    private readonly act: (
+      kind: string,
+      message: (clientId: string) => FromPhone,
+    ) => Promise<Acted>,
+  ) {}
+
+  /** The agent's settings; `null` when they did not come or it is gone. */
+  async settings(botId: string): Promise<PhoneAgent | null> {
+    this.counter += 1;
+    const req = this.counter;
+    const answer = await this.answers.ask(String(req), () => this.send({ t: "agent", req, botId }));
+    return answer || null;
+  }
+
+  set(botId: string, change: AgentChange): Promise<Acted> {
+    return this.act("agent", (clientId) => ({ t: "agent.set", clientId, botId, ...change }));
+  }
+
+  handle(message: ToPhone): boolean {
+    if (message.t !== "agent") {
+      return false;
+    }
+    this.answers.settle(String(message.req), message.agent ?? false);
+    return true;
+  }
+
+  dispose(): void {
+    this.answers.dispose();
+  }
+}

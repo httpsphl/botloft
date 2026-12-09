@@ -5,9 +5,19 @@ use serde::{Deserialize, Serialize};
 
 use crate::ids::{ApprovalId, BotId, ConversationId, CrewId, QuestionId};
 use crate::protocol::{
-    Activity, BotShape, BotState, Conversation, CrewIcon, LogoBackground, LogoTone, QuestionKind,
-    Wear,
+    Activity, AllowScope, BotShape, BotState, Conversation, CrewIcon, LogoBackground, LogoTone,
+    QuestionKind, Wear,
 };
+
+/// The biggest text of one chat item the phone gets, in bytes (spec 28.12).
+pub const ITEM_TEXT_MAX: usize = 6 * 1024;
+/// The biggest `text` a card carries, in bytes (spec 28.5).
+pub const CARD_TEXT_MAX: usize = 8 * 1024;
+/// The biggest `card` of a reply, in bytes of JSON (spec 28.12); a card
+/// with more to answer is only read on the phone.
+pub const CARD_ACT_MAX: usize = 6 * 1024;
+/// The biggest sealed message either way, in bytes of JSON.
+pub const SEALED_MAX: usize = 16 * 1024;
 
 /// The bot that asks, as the phone shows it. The id lets the app's home
 /// open the bot's chat (spec 15.1); the phone's chat list has it already.
@@ -44,6 +54,20 @@ pub struct ApprovalCard {
     /// The request is of a kind that is answered at the computer: the phone
     /// may only deny it.
     pub at_computer: bool,
+    /// Answered at the computer, but a phone with its powers on (28.5) may
+    /// allow it; `at_computer` stays true for a page that does not know.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(test, ts(as = "Option<bool>", optional))]
+    pub with_pin: bool,
+    /// What "Allow always" would cover (spec 10.1), for a phone with its
+    /// powers on; absent when the request cannot be allowed for good.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub always: Option<AllowScope>,
+    /// It may be allowed only for the agent's turn (spec 24.2, 21.5).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(test, ts(as = "Option<bool>", optional))]
+    pub once: bool,
 }
 
 /// A question or a note waiting for the owner, as the phone shows it.
@@ -96,6 +120,11 @@ pub struct ChatLine {
     #[cfg_attr(test, ts(optional))]
     pub created_at: Option<i64>,
     pub state: BotState,
+    /// The agent or its crew is paused (spec 28.16): it takes up nothing
+    /// until it comes back.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(test, ts(as = "Option<bool>", optional))]
+    pub paused: bool,
     /// When the bot last finished a reply, in Unix milliseconds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]

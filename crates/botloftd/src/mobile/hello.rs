@@ -6,6 +6,7 @@
 use botloft_core::protocol::{PhoneItem, ToPhone};
 
 use super::items::{self, Understands};
+use super::powers::POWERS;
 use super::{Mobile, State};
 use crate::state::Daemon;
 
@@ -24,10 +25,36 @@ pub(crate) const REACTIONS: &str = "reactions";
 /// Conversations by subject (40): `conversations`, `conversation` and
 /// `conversation.*`, and `conversationId` on what names a conversation.
 pub(crate) const CONVERSATIONS: &str = "conversations";
+/// An agent's settings from the phone (28.16): `agent` and `agent.set`,
+/// and `paused` on its line.
+pub(crate) const CONTROL: &str = "control";
+/// The owner's routines (28.17): `routines`, `routine`, `routine.gone`,
+/// `routine.detail` and `routine.set`.
+pub(crate) const ROUTINES: &str = "routines";
+/// The plans' usage on the Home (28.15): `usage` in the answer to `home`.
+pub(crate) const USAGE: &str = "usage";
+/// Searching the chats (28.18): `search`, `found` and `until` on `history`.
+pub(crate) const SEARCH: &str = "search";
+/// Making an agent and a routine with the PIN's powers (28.19):
+/// `agent.create`, `routine.create` and `botId` on `chat.acted`.
+pub(crate) const CREATE: &str = "create";
 
 /// What this computer can do for a phone beyond the first version (28.3).
 /// Each slice that sends the phone something new adds its name here.
-pub(crate) const CAPS: &[&str] = &[FILES, TOOLS, TODOS, STOP, REACTIONS, CONVERSATIONS];
+pub(crate) const CAPS: &[&str] = &[
+    FILES,
+    TOOLS,
+    TODOS,
+    STOP,
+    REACTIONS,
+    CONVERSATIONS,
+    CONTROL,
+    ROUTINES,
+    USAGE,
+    SEARCH,
+    POWERS,
+    CREATE,
+];
 
 /// What one phone said in its `hello`.
 #[derive(Debug, Clone, Default)]
@@ -54,17 +81,20 @@ impl Mobile {
                 .insert(phone.to_owned(), Hello { caps: known, pin });
             before != Some(pin)
         };
-        self.send_to(
-            daemon,
-            phone,
-            &ToPhone::Hello {
-                version: env!("CARGO_PKG_VERSION").to_owned(),
-                caps: CAPS.iter().map(|cap| (*cap).to_owned()).collect(),
-            },
-        );
+        self.say_hello(daemon, phone);
         if pin_changed {
             self.changed(daemon);
         }
+    }
+
+    /// Tells `phone` what this computer is, and whether its powers are on.
+    pub(super) fn say_hello(&self, daemon: &Daemon, phone: &str) {
+        let hello = ToPhone::Hello {
+            version: env!("CARGO_PKG_VERSION").to_owned(),
+            caps: CAPS.iter().map(|cap| (*cap).to_owned()).collect(),
+            powers: self.powers_on(daemon, phone),
+        };
+        self.send_to(daemon, phone, &hello);
     }
 
     /// A phone was taken off: it is no longer on, and what it said goes.

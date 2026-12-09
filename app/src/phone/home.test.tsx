@@ -3,7 +3,7 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
-import type { ChatLine, DayActivity, FromPhone } from "../lib/protocol.gen";
+import type { AgentUsage, ChatLine, DayActivity, FromPhone } from "../lib/protocol.gen";
 import { FakePhone } from "./fake";
 import { midnight } from "./home";
 import { PhoneApp } from "./PhoneApp";
@@ -124,6 +124,43 @@ describe("the Home", () => {
     expect(screen.queryByRole("heading", { name: "Shortcuts" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Working now" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Today" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Plan usage" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Needs you" })).toBeTruthy();
+  });
+
+  test("says how much of each plan is used, and when a limit stops the agents", () => {
+    const plan = (agent: AgentUsage["agent"], status: string, utilization: number) => ({
+      agent,
+      plan: agent === "codex" ? "plus" : null,
+      usage: {
+        status,
+        resetsAt: null,
+        windows: [{ name: "five_hour", utilization, resetsAt: Date.now() + 3_600_000 }],
+        observedAt: Date.now(),
+        extraUsage: false,
+        fromAccount: agent === "claude",
+      },
+    });
+    const phone = new FakePhone();
+    phone.receive({ t: "home", shortcuts: [], usage: [plan("claude", "allowed", 0.34)] });
+    render(<PhoneApp api={phone} />);
+    const usage = screen.getByRole("region", { name: "Plan usage" });
+    const bar = within(usage).getByRole("progressbar", { name: "5-hour window" });
+    expect(bar.getAttribute("aria-valuenow")).toBe("34");
+    expect(within(usage).getByText("34% used")).toBeTruthy();
+    expect(within(usage).getByText(/From your Claude account/)).toBeTruthy();
+    // With one engine, no engine's name heads it.
+    expect(within(usage).queryByRole("heading", { name: /Claude/ })).toBeNull();
+
+    act(() =>
+      phone.receive({
+        t: "home",
+        shortcuts: [],
+        usage: [plan("claude", "allowed", 0.34), plan("codex", "rejected", 1)],
+      }),
+    );
+    expect(within(usage).getByRole("heading", { name: /Codex/ })).toBeTruthy();
+    expect(within(usage).getByText("Plan: plus")).toBeTruthy();
+    expect(within(usage).getByText(/Limit reached\. Agents on Codex wait/)).toBeTruthy();
   });
 });

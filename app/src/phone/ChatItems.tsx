@@ -11,6 +11,7 @@ import type { PhoneChatFile, PhoneItem } from "../lib/protocol.gen";
 import { Callout } from "../ui/Callout";
 import { ApprovalView } from "./ApprovalView";
 import { Attached } from "./Attach";
+import { CardAnswer } from "./CardAnswer";
 import { DocumentReply } from "./DocumentReply";
 import { FileTiles } from "./FileTile";
 import { type Held, Holdable, ReactionMark } from "./MessageActions";
@@ -104,23 +105,35 @@ export function ChatItem({
           </div>
         </Holdable>
       );
-    case "reply":
+    case "reply": {
+      const who = state.chats.find((line) => line.botId === state.convo?.botId)?.name ?? "";
+      // A card's buttons and form, to answer it here (spec 28.12).
+      const answer = item.card && (
+        <CardAnswer itemId={item.id} card={item.card} bot={who} api={api} />
+      );
       if (item.document) {
-        return <DocumentReply text={item.text} cut={item.cut} doc={item.document} />;
+        return (
+          <DocumentReply text={item.text} cut={item.cut} doc={item.document}>
+            {answer}
+          </DocumentReply>
+        );
       }
       {
         const held: Held = {
           itemId: item.id,
-          who: state.chats.find((line) => line.botId === state.convo?.botId)?.name ?? "",
+          who,
           text: item.text,
           reply: true,
           reaction: item.reaction,
         };
         return (
           <Holdable held={held} hold={hold}>
-            <div className="chat-bubble flex max-w-full flex-col gap-1 self-start rounded-bubble bg-bubble px-4 py-2.5">
+            <div
+              className={`chat-bubble flex max-w-full flex-col gap-1 self-start rounded-bubble bg-bubble px-4 py-2.5 ${answer ? "w-full" : ""}`}
+            >
               <PhoneMarkdown>{item.text}</PhoneMarkdown>
               {item.cut && <Cut />}
+              {answer}
             </div>
             {item.reaction && (
               <ReactionMark emoji={item.reaction} onTap={hold && (() => hold(held))} />
@@ -128,6 +141,7 @@ export function ChatItem({
           </Holdable>
         );
       }
+    }
     case "tool":
       return <ToolRow item={item} api={api} state={state} />;
     case "turn":
@@ -141,7 +155,7 @@ export function ChatItem({
           <ApprovalView
             card={card}
             sending={state.sending.includes(card.approvalId)}
-            answer={(allow, note) => api.answerApproval(card.approvalId, allow, note)}
+            answer={(allow, note, how) => api.answerApproval(card.approvalId, allow, note, how)}
           />
         );
       }

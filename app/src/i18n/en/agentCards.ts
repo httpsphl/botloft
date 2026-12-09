@@ -15,6 +15,10 @@ export const agentCards = {
   sent: "You sent the form",
   waiting: (bot: string) => `${bot} has your answer. To ask again, it shows the card again.`,
   failed: "Could not send. Try again.",
+  /** On the phone: the version moved on, or took an answer, before this one. */
+  changed: (bot: string) =>
+    `${bot} changed this card, or it was answered already. Look at it again.`,
+  invalid: "Check what you filled in, then send again.",
   chart: {
     /** The chart's description for screen readers. */
     label: (kind: string, series: string) => `${kind} chart of ${series}`,

@@ -5,27 +5,46 @@ import type {
   ApprovalCard,
   ApprovalStatus,
   MessageReply,
+  PhoneAgent,
   PhoneFileRef,
+  PhoneRoutineDetail,
   PhoneTrackerAct,
   PostAct,
   QuestionCard,
   QuestionStatus,
 } from "../lib/protocol.gen";
+import type { AgentChange } from "./agentTalk";
 import type { ConvoPart } from "./convos";
+import type { Creation } from "./createTalk";
 import type { FilesPart } from "./files";
 import type { HelloPart } from "./hello";
 import type { HomePart } from "./home";
 import type { MainPart } from "./mainTalk";
 import type { NoticePlatform, NoticeState } from "./notices";
 import type { Outgoing } from "./outgoing";
+import type { RoutinesPart } from "./routinesTalk";
+import type { Found } from "./searchTalk";
 import type { SeenStore } from "./seen";
 import type { SessionStore } from "./store";
 import type { ChatPart } from "./talk";
-import type { Acted, ToolDetail } from "./turnTalk";
+import type { Acted, CardChoice, ToolDetail } from "./turnTalk";
+
+/** With the powers of a PIN (spec 28.5): for good, or only for the agent's turn. */
+export interface AnswerHow {
+  always?: boolean;
+  once?: boolean;
+}
 
 export type Ended = Exclude<ApprovalStatus, "pending"> | Exclude<QuestionStatus, "open">;
 
-export interface PhoneState extends ChatPart, ConvoPart, HomePart, MainPart, HelloPart, FilesPart {
+export interface PhoneState
+  extends ChatPart,
+    ConvoPart,
+    HomePart,
+    MainPart,
+    HelloPart,
+    FilesPart,
+    RoutinesPart {
   /** `revoked`: the server or the computer cut this phone off. `left`: the owner left from here. */
   session: "ok" | "revoked" | "left";
   link: "connecting" | "online" | "offline";
@@ -47,7 +66,7 @@ export interface PhoneApi {
   getState(): PhoneState;
   subscribe(listener: () => void): () => void;
   /** False when there is no connection to send it through. */
-  answerApproval(id: string, allow: boolean, note?: string): Promise<boolean>;
+  answerApproval(id: string, allow: boolean, note?: string, how?: AnswerHow): Promise<boolean>;
   answerQuestion(id: string, answer: string): Promise<boolean>;
   dismissQuestion(id: string): Promise<boolean>;
   /** The name chosen in the main assistant's welcome (spec 49.2). */
@@ -56,9 +75,10 @@ export interface PhoneApi {
   disconnect(): Promise<void>;
   /**
    * Opens a conversation of `botId`, its main one unless named (spec 40):
-   * its newest items come, and then what happens in it.
+   * its newest items come, and then what happens in it. With `at`, a
+   * search's hit, it opens from there (spec 28.18).
    */
-  openChat(botId: string, conversationId?: string): Promise<void>;
+  openChat(botId: string, conversationId?: string, at?: string): Promise<void>;
   closeChat(): Promise<void>;
   olderItems(): Promise<void>;
   /**
@@ -70,8 +90,19 @@ export interface PhoneApi {
   askHome(): Promise<void>;
   /** Asks the computer for everything on screen again (the page pulled down). */
   refresh(): Promise<void>;
-  /** Runs one of the owner's shortcuts. False if it could not even be sent. */
+  /**
+   * Runs a routine now: a shortcut, or any routine of the Routines tab but
+   * an agent's wait (spec 28.17). False if it could not even be sent.
+   */
   runShortcut(routineId: string): Promise<boolean>;
+  /** Asks for the owner's routines (spec 28.17). */
+  askRoutines(): Promise<void>;
+  /** What a routine asks and its last runs; `null` when they did not come. */
+  routineDetail(routineId: string): Promise<PhoneRoutineDetail | null>;
+  /** Turns a routine on or off. */
+  setRoutine(routineId: string, enabled: boolean): Promise<Acted>;
+  /** A page of the chats' items with every word (spec 28.18); `null` when no answer came. */
+  search(query: string, before?: string): Promise<Found | null>;
   /** Asks for what the main assistant follows and its news (spec 49.6). */
   openMain(botId: string): Promise<void>;
   /** Asks for the newest of what a followed thing's checks found. */
@@ -94,10 +125,18 @@ export interface PhoneApi {
   stopAgent(botId: string): Promise<Acted>;
   /** The owner's reaction on a reply of the open bot (spec 8.9); `null` takes it off. */
   react(itemId: string, emoji: string | null): Promise<Acted>;
+  /** Presses a button of a card in the open chat, or sends its form (spec 8.11). */
+  actOnCard(itemId: string, version: number, choice: CardChoice): Promise<Acted>;
+  /** Makes an agent or a routine, with the PIN's powers (spec 28.19). */
+  create(what: Creation): Promise<Acted>;
   /** A new conversation of the agent (spec 40); `conversationId` says which. */
   newConversation(botId: string): Promise<Acted>;
   renameConversation(conversationId: string, title: string): Promise<Acted>;
   archiveConversation(conversationId: string): Promise<Acted>;
+  /** An agent's settings (spec 28.16); `null` when they did not come. */
+  agentSettings(botId: string): Promise<PhoneAgent | null>;
+  /** One change of an agent's settings: pause, model or effort. */
+  setAgent(botId: string, change: AgentChange): Promise<Acted>;
   /** Notices when something waits (spec 28.8). */
   noticeState(): Promise<NoticeState>;
   turnOnNotices(): Promise<NoticeState>;

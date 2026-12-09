@@ -54,12 +54,34 @@ fn the_handshake_has_the_shape_both_sides_read() {
     let answer = serde_json::to_value(ToPhone::Hello {
         version: "0.25.0".into(),
         caps: vec![],
+        powers: false,
     })
     .expect("json");
     assert_eq!(
         answer,
-        serde_json::json!({ "t": "hello", "version": "0.25.0", "caps": [] })
+        serde_json::json!({ "t": "hello", "version": "0.25.0", "caps": [] }),
+        "the powers are said only when they are on"
     );
+    let powers = serde_json::to_value(ToPhone::Hello {
+        version: "0.26.0".into(),
+        caps: vec!["powers".into()],
+        powers: true,
+    })
+    .expect("json");
+    assert_eq!(powers["powers"], true);
+    // An older page's answer still reads: neither for good nor for the turn.
+    let plain: FromPhone = serde_json::from_value(serde_json::json!({
+        "t": "approval.answer", "approvalId": ApprovalId::generate(), "allow": true,
+    }))
+    .expect("an older page's answer");
+    assert!(matches!(
+        plain,
+        FromPhone::ApprovalAnswer {
+            always: false,
+            once: false,
+            ..
+        }
+    ));
 }
 
 #[test]
@@ -280,6 +302,7 @@ fn the_turn_messages_have_the_shape_the_phone_reads() {
         ok: false,
         reason: Some("invalid".into()),
         conversation_id: None,
+        bot_id: None,
     })
     .expect("json");
     assert_eq!(

@@ -4,8 +4,8 @@
 use std::future::Future;
 
 use botloft_core::protocol::{
-    MobilePairConfirmParams, MobilePairIdParams, MobilePairStarted, MobileRevokeParams,
-    MobileStatus,
+    MobilePairConfirmParams, MobilePairIdParams, MobilePairStarted, MobilePowersParams,
+    MobileRevokeParams, MobileStatus,
 };
 
 use super::cloud::fail;
@@ -53,5 +53,11 @@ pub fn revoke(daemon: &Daemon, params: MobileRevokeParams) -> ApiResult<MobileSt
     if !removed {
         return Err(ApiError::NotFound(format!("phone {}", params.phone_id)));
     }
+    Ok(daemon.mobile.status(daemon))
+}
+
+/// `mobile.set_powers`: what a phone with its PIN on may do more (28.5).
+pub fn set_powers(daemon: &Daemon, params: MobilePowersParams) -> ApiResult<MobileStatus> {
+    daemon.mobile.set_powers(daemon, params.on)?;
     Ok(daemon.mobile.status(daemon))
 }

@@ -4,9 +4,50 @@ use serde::{Deserialize, Serialize};
 
 use crate::ids::{ApprovalId, ChatItemId, QuestionId};
 use crate::protocol::{
-    ApprovalStatus, EditLines, MessageReply, NoticeCode, NoticeLevel, PhoneChatFile,
-    QuestionStatus, TodoItem, ToolStatus,
+    ApprovalStatus, CardButton, CardField, EditLines, MessageReply, NoticeCode, NoticeLevel,
+    PhoneChatFile, QuestionStatus, TodoItem, ToolStatus,
 };
+
+/// What the owner can answer on a card an agent showed (spec 8.11,
+/// 28.12): the buttons, the options to choose as buttons, and the form
+/// of the version the phone shows, and the answer it took. A computer
+/// older than that sends none, and the card is only read on the phone.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct PhoneCardAct {
+    pub version: u32,
+    pub buttons: Vec<CardButton>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub form: Option<PhoneCardForm>,
+    /// The owner's answer to this version; absent until they answer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub answered: Option<PhoneCardAnswered>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct PhoneCardForm {
+    pub fields: Vec<CardField>,
+    /// The send button's label; the page's own word when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub submit: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct PhoneCardAnswered {
+    /// What the button pressed said; absent for the form.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub button: Option<String>,
+    pub at: i64,
+}
 
 /// A document on the phone (spec 48.4): its kind, title and summary.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -70,6 +111,10 @@ pub enum PhoneItem {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         reaction: Option<String>,
+        /// A card's buttons and form, to answer it from the phone.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        card: Option<PhoneCardAct>,
     },
     /// A tool the agent used, on one line: its name and how it went, the
     /// file an edit changed and the lines it added and removed. Its input
