@@ -327,6 +327,9 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
   files and run your shortcuts, with a notice when one needs you.
 - **Like an app.** Tabs, screens that slide in and sheets from below; the files your agents made,
   the steps of what they are doing with Stop, and their conversations by subject.
+- **Run things from there.** Pause an agent or change its model, search your chats, see your plan
+  usage, turn routines on and off or run one now, answer an agent's cards, and create a new agent
+  or routine. Bigger changes, such as an agent's permission mode, ask for the PIN.
 - **Sealed end to end.** What passes between the phone and your computer goes through the server,
   which cannot read it. Anyone holding the phone unlocked can do the same, so you can lock the page
   with a PIN. Checked on Android, not yet on iPhone.
@@ -595,7 +598,7 @@ your computer and is not affiliated with or endorsed by Anthropic, Google or Ope
 ## Status
 
 Botloft is young (version 0.x) and moves fast: the latest release is
-[0.25.0](https://github.com/httpsphl/botloft/releases/tag/v0.25.0) (2026-12-07), and the
+[0.26.0](https://github.com/httpsphl/botloft/releases/tag/v0.26.0) (2026-12-09), and the
 [releases page](https://github.com/httpsphl/botloft/releases) says what each version brought. Still
 open: a code-signed installer, and checking the phone page on an iPhone.
 
