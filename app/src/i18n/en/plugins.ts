@@ -7,6 +7,7 @@ export const plugins = {
   intro:
     "The plugins turned on in your own Claude Code, installed there or from your claude.ai account. A plugin brings skills, commands and helpers together. Choose which agents use each one: an agent gets a copy in its folder. Only agents on Claude Code can.",
   none: "No plugins found. The plugins you install and turn on in Claude Code show up here.",
+  loadFailed: "Could not load the plugins",
   source: {
     claude_code: "Claude Code",
     claude_ai: "claude.ai",

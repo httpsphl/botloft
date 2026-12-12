@@ -4,11 +4,13 @@ import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
 import { when } from "../../lib/format";
 import type { Delivery, Message, MessageId } from "../../lib/protocol.gen";
+import { isUnknownMethod } from "../../lib/rpcErrors";
 import type { AppState } from "../../store/app";
 import { deadDeliveries } from "../../store/app";
 import { useApi, useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
+import { LoadError } from "../../ui/LoadError";
 import { attempt } from "../../ui/toast";
 import { BotAvatar } from "../bots/BotAvatar";
 
@@ -76,10 +78,15 @@ export function FailedDialog({ dead, onClose }: { dead: Delivery[]; onClose(): v
   const putDelivery = useApp((state) => state.putDelivery);
   const [bodies, setBodies] = useState<Record<MessageId, Message>>({});
   const botIds = [...new Set(dead.map((delivery) => delivery.botId))].sort().join(",");
+  // Why the text of the messages could not be read; the rows still retry without it.
+  const [readError, setReadError] = useState<unknown | null>(null);
+  const [again, setAgain] = useState(0);
 
   // The messages themselves, fetched per bot when the list opens.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `again` reads them again
   useEffect(() => {
     let alive = true;
+    setReadError(null);
     for (const botId of botIds.split(",")) {
       api.call("messages.list", { botId, limit: 200 }).then(
         (messages) =>
@@ -88,13 +95,18 @@ export function FailedDialog({ dead, onClose }: { dead: Delivery[]; onClose(): v
             ...current,
             ...Object.fromEntries(messages.map((message) => [message.id, message])),
           })),
-        () => {},
+        (failure: unknown) => {
+          // A Botloft without the list has no text to show: the rows stay plain.
+          if (alive && !isUnknownMethod(failure)) {
+            setReadError(failure);
+          }
+        },
       );
     }
     return () => {
       alive = false;
     };
-  }, [api, botIds]);
+  }, [api, botIds, again]);
 
   const retry = (delivery: Delivery) =>
     attempt(t.messages.delivery.retryFailed, async () =>
@@ -124,6 +136,15 @@ export function FailedDialog({ dead, onClose }: { dead: Delivery[]; onClose(): v
       }
     >
       <p className="mb-3 text-ink-soft text-sm">{text.explanation}</p>
+      {readError !== null && (
+        <div className="mb-3">
+          <LoadError
+            title={text.bodiesFailed}
+            error={readError}
+            onRetry={() => setAgain((n) => n + 1)}
+          />
+        </div>
+      )}
       <ul className="flex flex-col overflow-hidden rounded-xl border border-line">
         {dead.map((delivery) => {
           const bot = bots[delivery.botId];

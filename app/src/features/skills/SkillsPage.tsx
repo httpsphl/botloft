@@ -6,6 +6,7 @@
 import { Sparkles, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useT } from "../../i18n";
+import { LoadError } from "../../ui/LoadError";
 import { SearchField } from "../../ui/SearchField";
 import { plain } from "../account/settingsIndex";
 import { AllForEveryone } from "./AllForEveryone";
@@ -19,7 +20,7 @@ const SEARCH_FROM = 6;
 export function SkillsPage() {
   const t = useT();
   const words = t.skills;
-  const { skills, everyone, share, forEveryone } = useSkills(
+  const { skills, error, retry, everyone, share, forEveryone } = useSkills(
     words.shareFailed,
     words.everyone.failed,
   );
@@ -40,6 +41,9 @@ export function SkillsPage() {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-ink-soft text-sm leading-relaxed">{words.intro}</p>
+      {skills === null && error !== null && (
+        <LoadError title={words.failed} error={error} onRetry={retry} />
+      )}
       {skills !== null && skills.length === 0 && (
         <p className="text-muted text-sm leading-relaxed">{words.none}</p>
       )}

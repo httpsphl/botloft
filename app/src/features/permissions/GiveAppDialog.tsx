@@ -4,14 +4,17 @@
 // check, as in the agent's details.
 
 import { Check, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useT } from "../../i18n";
 import type { Bot, BotId, DesktopApp, DesktopLevel } from "../../lib/protocol.gen";
+import { isOnAServer, noneOn } from "../../lib/rpcErrors";
+import { useRead } from "../../lib/useRead";
 import { placeName } from "../../store/assistants";
 import { useApi, useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Choices } from "../../ui/Choices";
 import { Dialog } from "../../ui/Dialog";
+import { LoadError } from "../../ui/LoadError";
 import { Select } from "../../ui/Select";
 import { attempt } from "../../ui/toast";
 import { Field } from "../account/settingsParts";
@@ -35,25 +38,24 @@ export function GiveAppDialog({
   const api = useApi();
   const crews = useApp((state) => state.crews);
   const [botId, setBotId] = useState<BotId | null>(chosen ?? agents[0]?.id ?? null);
-  const [apps, setApps] = useState<DesktopApp[] | null>(null);
+  // A server has no screen, so no open apps (spec 42.2).
+  const read = useRead(() => api.call("desktop.apps"), [api], {
+    none: noneOn<DesktopApp[]>([], isOnAServer),
+  });
+  const apps = read.value;
   const [path, setPath] = useState<string | null>(null);
   const [level, setLevel] = useState<DesktopLevel>("see");
   const [understood, setUnderstood] = useState(false);
-  const read = useCallback(() => {
-    setApps(null);
-    api.call("desktop.apps").then(
-      (open) => {
-        setApps(open);
-        setPath((current) =>
-          current !== null && (current === WHOLE || open.some((app) => app.path === current))
-            ? current
-            : (open[0]?.path ?? WHOLE),
-        );
-      },
-      () => setApps([]),
-    );
-  }, [api]);
-  useEffect(read, [read]);
+  // The chosen app stays chosen while it is still open; else the first one.
+  useEffect(() => {
+    if (apps !== null) {
+      setPath((current) =>
+        current !== null && (current === WHOLE || apps.some((app) => app.path === current))
+          ? current
+          : (apps[0]?.path ?? WHOLE),
+      );
+    }
+  }, [apps]);
   const bot = agents.find((agent) => agent.id === botId) ?? null;
   const whole = path === WHOLE;
   const give = (to: Bot, what: string) =>
@@ -101,6 +103,9 @@ export function GiveAppDialog({
           />
         </Field>
         <Field label={words.giveApp} hint={words.giveHint}>
+          {apps === null && read.error !== null && (
+            <LoadError title={words.giveAppsFailed} error={read.error} onRetry={read.retry} />
+          )}
           <div role="radiogroup" aria-label={words.giveApp} className="flex flex-col gap-1">
             {apps?.length === 0 && <p className="text-ink-soft text-sm">{words.giveNoApps}</p>}
             {[...(apps ?? []), null].map((app) => {
@@ -131,7 +136,7 @@ export function GiveAppDialog({
               );
             })}
           </div>
-          <Button variant="ghost" size="sm" icon={RefreshCw} onClick={read}>
+          <Button variant="ghost" size="sm" icon={RefreshCw} onClick={read.retry}>
             {words.giveRefresh}
           </Button>
         </Field>

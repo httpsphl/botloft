@@ -236,4 +236,9 @@ export const phone: Messages["phone"] = {
     body: "Para usar de novo, conecte pelo Botloft no computador: Configurações, Celular.",
     ok: "OK",
   },
+  crash: {
+    title: "Algo deu errado",
+    body: "Esta página parou. Recarregue para continuar.",
+    reload: "Recarregar",
+  },
 };

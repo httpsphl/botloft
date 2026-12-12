@@ -27,4 +27,6 @@ export const gate: Messages["gate"] = {
   bringThem: "Trazer para cá",
   keepThese: "Ficar com os deste computador",
   restoreFailed: "Não deu para trazer os agentes",
+  copiesFailed: "Não foi possível carregar as cópias dos seus agentes",
+  continueWithout: "Continuar sem trazê-los",
 };

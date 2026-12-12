@@ -24,4 +24,13 @@ export const setup = {
   folder: (path: string) => `Folder: ${path}`,
   version: (version: string) => `Version: ${version}`,
   exitCode: (code: number) => `Exit code: ${code}`,
+  /** The window broke while drawn (spec 15.7). */
+  crash: {
+    title: "Something went wrong",
+    body: "This window stopped. Reload it, or close it and open it again.",
+    /** While the installer still runs behind it. */
+    installing:
+      "Botloft is still installing. Wait for it to finish: the buttons show up here then.",
+    reload: "Reload",
+  },
 };

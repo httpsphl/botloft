@@ -4,6 +4,7 @@ import { forgetLegacyFolds, legacyFolds } from "../features/crews/collapsed";
 import { forgetLegacyCrewOrder, legacyCrewOrder } from "../features/crews/crewOrder";
 import { type BotloftApi, type ConnectionState, errorText } from "../lib/api";
 import type { Delivery } from "../lib/protocol.gen";
+import { isConnectionLost, isUnknownMethod } from "../lib/rpcErrors";
 import { onVisibility, windowHidden } from "../shell/visibility";
 import { type AppStore, applyEvent } from "./app";
 import { onlyMain } from "./assistants";
@@ -34,20 +35,56 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
 
   // Each part is applied as soon as it arrives: a notification that comes
   // later in the stream is newer than the list and must win.
-  const load = () => {
+  // A part that is not the crews and agents: when its read fails, the owner
+  // is told that what shows may be incomplete (spec 15.1). A Botloft that
+  // does not have the part is not a failure, and a read cut by the lost
+  // connection is not one yet: everything is read again when it reopens.
+  const setMissed = (method: string, text: string | null) =>
+    store.setState((state) => {
+      if (text === null ? !(method in state.missed) : state.missed[method] === text) {
+        return state;
+      }
+      const { [method]: _gone, ...rest } = state.missed;
+      return { missed: text === null ? rest : { ...rest, [method]: text } };
+    });
+  const part = <T>(method: string, call: Promise<T>, apply: (value: T) => void) =>
+    call.then(
+      (value) => {
+        if (alive) {
+          apply(value);
+          setMissed(method, null);
+        }
+      },
+      (error: unknown) => {
+        if (alive && !isConnectionLost(error)) {
+          setMissed(method, isUnknownMethod(error) ? null : errorText(error));
+        }
+      },
+    );
+
+  // `again`: the owner asked to read once more; what is on screen stays,
+  // the failure screen included until a read works. Settles when it is done.
+  const load = (again = false): Promise<void> => {
+    // Once the app is open, a failed read of the crews or agents only makes
+    // what shows incomplete: it never trades the app for the failure screen.
+    const keep = again && store.getState().loaded;
     // What was held of the news may have changed while the connection was down.
-    store.setState((state) => ({
-      loaded: false,
-      loadError: null,
-      posts: forgotten(state.posts),
-      feeds: {},
-    }));
-    const fail = (error: unknown) => alive && store.setState({ loadError: errorText(error) });
+    if (!again) {
+      store.setState((state) => ({
+        loaded: false,
+        missed: {},
+        posts: forgotten(state.posts),
+        feeds: {},
+        loadError: null,
+      }));
+    }
+    const fail = (error: unknown) =>
+      alive && !isConnectionLost(error) && store.setState({ loadError: errorText(error) });
+    const parts: Promise<void>[] = [];
     refreshStatus();
-    api.call("settings.get").then(
-      (settings) => alive && store.setState({ settings }),
-      // An older daemon has no settings: they stay unset.
-      () => {},
+    // An older daemon has no settings: they stay unset.
+    parts.push(
+      part("settings.get", api.call("settings.get"), (settings) => store.setState({ settings })),
     );
     // The crews' order is the daemon's (spec 15.1). The first app to find
     // it empty hands over the order this computer kept by itself before.
@@ -85,32 +122,31 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
       () => {},
     );
     // Which assistant is the main one (spec 49.1).
-    const main = api.call("assistants.main").then(
-      (main) => {
-        if (alive) {
-          store.setState({ mainAssistantId: main.botId });
-          if (main.botId) {
-            readFeed(store, api, main.botId);
-          }
-        }
-      },
-      // An older daemon has none.
-      () => {},
+    // An older daemon has none.
+    const main = part("assistants.main", api.call("assistants.main"), (main) => {
+      store.setState({ mainAssistantId: main.botId });
+      if (main.botId) {
+        readFeed(store, api, main.botId);
+      }
+    });
+    const essential = <T>(method: string, call: Promise<T>, apply: (value: T) => void) =>
+      keep
+        ? part(method, call, apply)
+        : call.then((value) => {
+            if (alive) {
+              apply(value);
+            }
+          });
+    const crews = essential("crews.list", api.call("crews.list"), (list) =>
+      store.setState({ crews: Object.fromEntries(list.map((crew) => [crew.id, crew])) }),
     );
-    const crews = api.call("crews.list").then((list) => {
-      if (alive) {
-        store.setState({ crews: Object.fromEntries(list.map((crew) => [crew.id, crew])) });
-      }
-    });
-    const bots = api.call("bots.list", {}).then((list) => {
-      if (alive) {
-        store.setState(({ replyAt }) => ({
-          bots: Object.fromEntries(list.map((bot) => [bot.id, bot])),
-          activity: Object.fromEntries(list.map((bot) => [bot.id, bot.lastActivity])),
-          replyAt: list.reduce((at, bot) => withReply(at, bot.id, bot.lastReplyAt), replyAt),
-        }));
-      }
-    });
+    const bots = essential("bots.list", api.call("bots.list", {}), (list) =>
+      store.setState(({ replyAt }) => ({
+        bots: Object.fromEntries(list.map((bot) => [bot.id, bot])),
+        activity: Object.fromEntries(list.map((bot) => [bot.id, bot.lastActivity])),
+        replyAt: list.reduce((at, bot) => withReply(at, bot.id, bot.lastReplyAt), replyAt),
+      })),
+    );
     // Every agent's conversations, for the sidebar and its unread marks (spec 40.7).
     api.call("conversations.list", {}).then(
       (list) => {
@@ -121,29 +157,33 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
       () => {},
     );
     // Recent deliveries plus every dead one: the dead need the owner.
-    Promise.all([api.call("deliveries.list", {}), api.call("deliveries.list", { state: "dead" })])
-      .then(([recent, dead]) => {
-        if (alive) {
+    parts.push(
+      part(
+        "deliveries.list",
+        Promise.all([
+          api.call("deliveries.list", {}),
+          api.call("deliveries.list", { state: "dead" }),
+        ]),
+        ([recent, dead]) => {
           const byMessage: Record<string, Delivery> = {};
           for (const delivery of [...dead, ...recent]) {
             byMessage[delivery.messageId] = delivery;
           }
           store.setState({ deliveries: byMessage });
-        }
-      })
-      .catch(() => {});
-    api
-      .call("routines.list", {})
-      .then(
-        (list) =>
-          alive && store.setState({ routines: Object.fromEntries(list.map((r) => [r.id, r])) }),
-      )
-      .catch(() => {});
-    api
-      .call("trackers.list", {})
-      .then((list) => alive && store.setState({ trackers: trackersById(list) }))
-      // An older daemon follows nothing.
-      .catch(() => {});
+        },
+      ),
+    );
+    parts.push(
+      part("routines.list", api.call("routines.list", {}), (list) =>
+        store.setState({ routines: Object.fromEntries(list.map((r) => [r.id, r])) }),
+      ),
+    );
+    // An older daemon follows nothing.
+    parts.push(
+      part("trackers.list", api.call("trackers.list", {}), (list) =>
+        store.setState({ trackers: trackersById(list) }),
+      ),
+    );
     api
       .call("browser.list")
       .then(
@@ -151,19 +191,18 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
           alive && store.setState({ browsers: Object.fromEntries(list.map((b) => [b.botId, b])) }),
       )
       .catch(() => {});
-    api
-      .call("questions.list", {})
-      .then((list) => alive && store.setState({ questions: questionsById(list) }))
-      // An older daemon has no questions.
-      .catch(() => {});
-    api
-      .call("tasks.list", {})
-      .then(
-        (list) =>
-          alive && store.setState({ tasks: Object.fromEntries(list.map((t) => [t.id, t])) }),
-      )
-      .catch(() => {});
-    Promise.all([crews, bots, main]).then(() => {
+    // An older daemon has no questions.
+    parts.push(
+      part("questions.list", api.call("questions.list", {}), (list) =>
+        store.setState({ questions: questionsById(list) }),
+      ),
+    );
+    parts.push(
+      part("tasks.list", api.call("tasks.list", {}), (list) =>
+        store.setState({ tasks: Object.fromEntries(list.map((t) => [t.id, t])) }),
+      ),
+    );
+    const done = Promise.all([crews, bots, main]).then(() => {
       if (!alive) {
         return;
       }
@@ -179,19 +218,22 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
       if (first && !state.page && !state.selectedCrewId && !state.selectedBotId) {
         state.selectBot(first.id);
       }
-      store.setState({ loaded: true });
+      store.setState({ loaded: true, loadError: null });
     }, fail);
+    return Promise.all([done, ...parts]).then(() => {});
   };
 
   const onConnection = (connection: ConnectionState) => {
     store.setState({ connection });
     clearInterval(poll);
     if (connection.kind === "open") {
-      load();
+      void load();
       poll = setInterval(() => !windowHidden() && refreshStatus(), STATUS_POLL_MS);
     }
   };
 
+  // "Try again" runs the same reads, keeping what is on screen.
+  store.setState({ reload: () => load(true) });
   const unsubscribeEvents = api.subscribe((event) => {
     // The account's name is the owner's name on the rail (spec 47.6).
     if (event.name === "cloud.profile") {

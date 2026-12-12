@@ -179,7 +179,9 @@ export const account = {
       "This deletes your account and every copy saved in it, and it cannot be undone. We send a link to your e-mail, and nothing is deleted until you press the button there.",
     removeAccountSend: "Send the link",
     removeAccountSent: "We sent a link to your e-mail. Open it and press the button to finish.",
+    loadFailed: "Could not load your account",
     auto: {
+      loadFailed: "Could not load the automatic copies",
       title: "Copies by themselves",
       on: "On: a copy goes up when something changed, at most once an hour.",
       lastCopy: (when: string) => `Last copy sent: ${when}.`,
@@ -247,6 +249,7 @@ export const account = {
   },
   drive,
   mobile: {
+    loadFailed: "Could not load the phones",
     title: "Phone",
     intro:
       "Approve your agents' requests, answer their questions and talk with them from anywhere. Files stay only on this computer.",

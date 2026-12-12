@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "../../../i18n";
 import { useHost } from "../../../store/context";
 import { Button } from "../../../ui/Button";
+import { LoadError } from "../../../ui/LoadError";
 import { CloudKey } from "../CloudKey";
 import { CloudSignIn } from "../CloudSignIn";
 import type { useCloud } from "../useCloud";
@@ -70,12 +71,23 @@ export function AccountGate({
 /** After signing in: the key, the recovery code for an e-mail account, the agents. */
 function GateSetup({ cloud, onDone }: { cloud: Cloud; onDone(): void }) {
   const g = useT().gate;
+  const failed = useT().account.cloud.loadFailed;
   const [keyDone, setKeyDone] = useState(false);
   // Decided once, on the server's answer: making the recovery code changes
   // the status, and the code must stay on screen until they kept it.
   const keyStep = useRef<boolean | null>(null);
   const status = cloud.status;
   if (!status || !cloud.fresh) {
+    if (cloud.error !== null) {
+      return (
+        <>
+          <span id="gate-title" className="sr-only">
+            {g.reading}
+          </span>
+          <LoadError title={failed} error={cloud.error} onRetry={cloud.refresh} />
+        </>
+      );
+    }
     return (
       <p id="gate-title" role="status" className="text-muted text-sm">
         {g.reading}

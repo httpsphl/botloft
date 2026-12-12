@@ -33,6 +33,7 @@ export const keys: Messages["keys"] = {
   },
   details: {
     title: "Chaves",
+    loadFailed: "Não foi possível carregar as chaves",
     none: (bot: string) =>
       `Nenhuma chave ainda. Quando ${bot} precisar de um token ou senha de outro serviço, guarde aqui em vez de colar no chat.`,
     howItWorks: "Como funciona",

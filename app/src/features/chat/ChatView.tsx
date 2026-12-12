@@ -31,6 +31,7 @@ import { InboundRow } from "./InboundRow";
 import { NoticeRow } from "./NoticeRow";
 import { ReactionsOf, useReactions } from "./Reactions";
 import { type ReplyTarget, StartReply } from "./Replying";
+import { guardRow, guardRows } from "./RowGuard";
 import { chatRows, rowHas } from "./rows";
 import { SeatContext } from "./seat";
 import { TodoCard } from "./TodoCard";
@@ -147,7 +148,8 @@ export const ChatView = memo(function ChatView({
     .filter((row) => row.kind === "inbound" && row.message.fromKind === "owner")
     .at(-1)?.key;
 
-  const list: ReactNode[] = rows.map((row, index) => {
+  // Each row on its own: one that breaks leaves the others (spec 15.3).
+  const list: ReactNode[] = guardRows(rows, (row, index) => {
     if (row.kind === "day" || row.kind === "time") {
       return (
         // A line of the day or the time fades in with what it heads, not each
@@ -209,7 +211,7 @@ export const ChatView = memo(function ChatView({
   }, [focus, rows]);
 
   if (live && !openRun) {
-    list.push(<BotRun key="live" items={[]} bot={bot} live={live} />);
+    list.push(guardRow("live", <BotRun items={[]} bot={bot} live={live} />));
   }
 
   return (

@@ -27,6 +27,7 @@ export const messages: Messages["messages"] = {
     retryFailed: "Não foi possível tentar entregar de novo",
   },
   failed: {
+    bodiesFailed: "Não foi possível carregar as mensagens",
     button: (count: number) => `${count} não ${count === 1 ? "entregue" : "entregues"}`,
     title: "Mensagens não entregues",
     retryAll: "Tentar todas de novo",

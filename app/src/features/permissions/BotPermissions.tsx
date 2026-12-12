@@ -7,6 +7,7 @@ import { useT } from "../../i18n";
 import type { Bot } from "../../lib/protocol.gen";
 import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
+import { LoadError } from "../../ui/LoadError";
 import { AllowRules } from "../bots/AllowRules";
 import { CrewAccessList } from "../bots/CrewAccessList";
 import { SiteRow } from "./rows";
@@ -14,12 +15,15 @@ import { usePermissions } from "./usePermissions";
 
 function BotSites({ bot }: { bot: Bot }) {
   const words = useT().permissions;
-  const all = usePermissions();
+  const { value: all, error, retry } = usePermissions();
   const sites = all?.sites.filter((site) => site.botId === bot.id) ?? null;
   return (
     <div>
       <dt className="text-muted text-xs">{words.sites}</dt>
       <dd className="mt-1">
+        {sites === null && error !== null && (
+          <LoadError title={words.loadFailed} error={error} onRetry={retry} />
+        )}
         {sites !== null && sites.length === 0 && (
           <p className="text-ink-soft text-xs leading-relaxed">{words.sitesNone(bot.name)}</p>
         )}

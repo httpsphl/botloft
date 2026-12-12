@@ -20,6 +20,7 @@ export const desktop: Messages["desktop"] = {
     deniedUse: (bot, app) => `${bot} no puede usar ${app}`,
   },
   panel: {
+    loadFailed: "No se pudo cargar lo que muestra el escritorio",
     label: (bot) => `Escritorio de ${bot}`,
     screen: (bot, app) => `${app}, como lo ve ${bot}`,
     options: (app) => `Opciones en ${app}`,

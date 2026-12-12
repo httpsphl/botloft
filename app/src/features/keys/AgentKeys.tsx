@@ -7,43 +7,39 @@ import { useEffect, useState } from "react";
 import { useT } from "../../i18n";
 import { when } from "../../lib/format";
 import type { AgentKey, Bot } from "../../lib/protocol.gen";
+import { isGone, noneOn } from "../../lib/rpcErrors";
+import { type Read, useRead } from "../../lib/useRead";
 import { useApi } from "../../store/context";
 import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { Confirm } from "../../ui/Confirm";
+import { LoadError } from "../../ui/LoadError";
 import { notifyError } from "../../ui/toast";
 import { KeyForm } from "./KeyForm";
 
 /** The agent's keys, read when shown and again when it gets one it asked for. */
-export function useKeys(botId: Bot["id"]) {
+export function useKeys(botId: Bot["id"]): Read<AgentKey[]> {
   const api = useApi();
-  const [keys, setKeys] = useState<AgentKey[] | null>(null);
-  useEffect(() => {
-    let alive = true;
-    const read = () =>
-      api.call("keys.list", { botId }).then(
-        (listed) => alive && setKeys(listed),
-        // An older daemon has no keys: the part stays empty.
-        () => alive && setKeys([]),
-      );
-    setKeys(null);
-    read();
-    const stop = api.subscribe((event) => {
-      if (
-        event.name === "chat.item" &&
-        event.params.item.botId === botId &&
-        event.params.item.body.kind === "key_request" &&
-        event.params.item.body.status === "saved"
-      ) {
-        read();
-      }
-    });
-    return () => {
-      alive = false;
-      stop();
-    };
-  }, [api, botId]);
-  return [keys, setKeys] as const;
+  // A Botloft from before keys, or an agent just removed, has none.
+  const read = useRead(() => api.call("keys.list", { botId }), [api, botId], {
+    none: noneOn<AgentKey[]>([], isGone),
+  });
+  const { retry } = read;
+  useEffect(
+    () =>
+      api.subscribe((event) => {
+        if (
+          event.name === "chat.item" &&
+          event.params.item.botId === botId &&
+          event.params.item.body.kind === "key_request" &&
+          event.params.item.body.status === "saved"
+        ) {
+          retry();
+        }
+      }),
+    [api, botId, retry],
+  );
+  return read;
 }
 
 /** Which form is open: a new key, or replacing one by name. */
@@ -54,7 +50,7 @@ export function AgentKeys({ bot, titled = true }: { bot: Bot; titled?: boolean }
   const t = useT().keys;
   const words = t.details;
   const api = useApi();
-  const [keys, setKeys] = useKeys(bot.id);
+  const { value: keys, set: setKeys, error, retry } = useKeys(bot.id);
   const [editing, setEditing] = useState<Editing>(null);
   const [removing, setRemoving] = useState<string | null>(null);
 
@@ -72,6 +68,9 @@ export function AgentKeys({ bot, titled = true }: { bot: Bot; titled?: boolean }
     <div>
       <dt className={titled ? "text-muted text-xs" : "sr-only"}>{words.title}</dt>
       <dd className="mt-1 flex flex-col gap-1.5">
+        {keys === null && error !== null && (
+          <LoadError title={words.loadFailed} error={error} onRetry={retry} />
+        )}
         {keys !== null && keys.length === 0 && editing === null && (
           <p className="text-ink-soft text-xs leading-relaxed">{words.none(bot.name)}</p>
         )}

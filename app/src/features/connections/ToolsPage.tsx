@@ -9,6 +9,7 @@ import { clock } from "../../lib/format";
 import type { McpServer } from "../../lib/protocol.gen";
 import { useApp, useHost } from "../../store/context";
 import { Button } from "../../ui/Button";
+import { LoadError } from "../../ui/LoadError";
 import { Menu } from "../../ui/Menu";
 import { SearchField } from "../../ui/SearchField";
 import { attempt } from "../../ui/toast";
@@ -30,8 +31,13 @@ export function ToolsPage() {
   const p = t.page;
   const host = useHost();
   const bots = useApp((state) => state.bots);
-  const overview = useConnections();
-  const { list, looking, refresh } = useConnectorList({ fresh: true });
+  const tools = useConnections();
+  const overview = tools.value;
+  const connectors = useConnectorList({ fresh: true });
+  const { list, looking, refresh } = connectors;
+  // A list that could not be read says so, instead of looking empty.
+  const listFailed = list === null && connectors.error !== null;
+  const ownFailed = overview === null && tools.error !== null;
   const [tab, setTab] = useState<Tab>("yours");
   const [query, setQuery] = useState("");
   const [opened, setOpened] = useState<Opened | null>(null);
@@ -104,12 +110,28 @@ export function ToolsPage() {
               {t.claudeAi.refresh}
             </Button>
           </div>
-          {list === null ? (
+          {listFailed && (
+            <LoadError
+              title={t.claudeAi.loadFailed}
+              error={connectors.error}
+              onRetry={connectors.retry}
+            />
+          )}
+          {ownFailed && (
+            <LoadError title={t.loadFailed} error={tools.error} onRetry={tools.retry} />
+          )}
+          {list === null && !listFailed && (
             <p className="text-muted text-sm">{t.claudeAi.looking}</p>
-          ) : account.length + own.length === 0 ? (
-            <p className="text-muted text-sm">
-              {wanted ? p.nothingFound(query.trim()) : p.noneYet}
-            </p>
+          )}
+          {/* Each list shows once read, whatever the other does; "none yet"
+              only when both were read. */}
+          {account.length + own.length === 0 ? (
+            list !== null &&
+            overview !== null && (
+              <p className="text-muted text-sm">
+                {wanted ? p.nothingFound(query.trim()) : p.noneYet}
+              </p>
+            )
           ) : (
             <ul
               aria-label={p.yours}

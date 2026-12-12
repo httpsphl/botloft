@@ -4,6 +4,7 @@
 export const permissions = {
   intro:
     "What each agent may do without asking you again. Take back what you no longer want: the agent asks again the next time.",
+  loadFailed: "Could not load the permissions",
   agent: "Agent",
   everyone: "All agents",
   tabs: {
@@ -30,6 +31,7 @@ export const permissions = {
   giveApp: "App",
   giveLevel: "It may",
   giveRefresh: "Read the open apps again",
+  giveAppsFailed: "Could not load the open apps",
   giveNoApps:
     "No app that can be given is open. Open it on the computer, then read the list again.",
   giveHint: "Only apps open now are listed, never the ones that are never given.",

@@ -7,7 +7,7 @@ export const connections = {
   title: "Connected tools",
   intro:
     "Tools of your own that your agents can use besides the ones Botloft gives them, like a LinkedIn reader or a system of your company. Each agent gets only the ones you turn on for it, and it still asks you before using them.",
-  loadFailed: "Could not read the connected tools",
+  loadFailed: "Could not load the connected tools",
   none: "No tools connected yet.",
   add: "Connect a tool…",
   usedBy: (names: string) => `Used by ${names}`,
@@ -95,6 +95,7 @@ export const connections = {
   claudeAi: {
     looking: "Looking for the tools of your claude.ai account…",
     none: "No tools found. They show up when Claude Code uses your claude.ai account and you connected some on claude.ai.",
+    loadFailed: "Could not load the tools of your claude.ai account",
     refresh: "Look again",
     toggle: (tool: string, bot: string) => `${bot} can use ${tool}`,
     manage: "Manage on claude.ai",

@@ -1,17 +1,14 @@
 // The connected app: title bar, crews on the left, the selection on the
 // right.
 
-import { ChevronRight, LoaderCircle, TriangleAlert } from "lucide-react";
+import { LoaderCircle, TriangleAlert } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import { AccountGate } from "../features/account/gate/AccountGate";
 import { useAccountGate } from "../features/account/gate/useAccountGate";
 import { SettingsPage } from "../features/account/SettingsPage";
 import { useSettingsKey } from "../features/account/settingsKey";
-import { AssistantsMark } from "../features/assistants/AssistantsEntry";
 import { AssistantsView } from "../features/assistants/AssistantsView";
-import { BotAvatar } from "../features/bots/BotAvatar";
 import { BotView } from "../features/bots/BotView";
-import { CrewMark } from "../features/crews/CrewMark";
 import { CrewView } from "../features/crews/CrewView";
 import { Sidebar } from "../features/crews/Sidebar";
 import { AwayNotice } from "../features/desktop/AwayNotice";
@@ -31,16 +28,21 @@ import { crewList, makerBot } from "../store/app";
 import { assistantList, isSolo } from "../store/assistants";
 import { useApp } from "../store/context";
 import { Callout } from "../ui/Callout";
+import { ErrorBoundary } from "../ui/ErrorBoundary";
+import { LoadError } from "../ui/LoadError";
 import { useBotAlerts } from "./alerts";
 import { useAttentionMark } from "./attention";
 import { ClaudeSignInNotice } from "./ClaudeSignInNotice";
 import { useFolderNotices } from "./folders";
+import { MissedNotice } from "./MissedNotice";
 import { Rail } from "./Rail";
 import { useRoutineAlerts } from "./routineAlerts";
+import { areaFallback, screenFallback } from "./ScreenCrashed";
 import { SidebarSlot, SidebarToggle } from "./sidebarToggle";
 import { useOpenAtSignIn } from "./signIn";
 import { useAppSounds } from "./sounds";
 import { TitleBar } from "./TitleBar";
+import { Breadcrumb, Piece } from "./TitleBarParts";
 import { useTray } from "./tray";
 
 export function Workspace() {
@@ -48,6 +50,7 @@ export function Workspace() {
   useLocaleToDaemon();
   const loaded = useApp((state) => state.loaded);
   const loadError = useApp((state) => state.loadError);
+  const reload = useApp((state) => state.reload);
   // An assistant is a place of the owner's too (spec 46.5).
   const hasCrews = useApp((state) => crewList(state).length > 0 || assistantList(state).length > 0);
   // Before the first crew, the Maker's chat opens in place of the welcome.
@@ -80,9 +83,7 @@ export function Workspace() {
   if (loadError) {
     main = (
       <div className="p-6">
-        <Callout tone="danger" title={t.shell.loadFailed}>
-          {loadError}
-        </Callout>
+        <LoadError title={t.shell.loadFailed} error={loadError} onRetry={reload} />
       </div>
     );
   } else if (!loaded) {
@@ -104,7 +105,16 @@ export function Workspace() {
     main = <AccountGate phase={gate.phase} cloud={gate.cloud} onDone={gate.done} />;
   } else if (gate.phase === null) {
     // Whether the account is here is not known yet.
-    main = null;
+    main =
+      gate.cloud.error === null ? null : (
+        <div className="p-6">
+          <LoadError
+            title={t.account.cloud.loadFailed}
+            error={gate.cloud.error}
+            onRetry={gate.cloud.refresh}
+          />
+        </div>
+      );
   } else if (!hasCrews && !makerOpen && page !== "assistants") {
     // The sidebar stays, with the account area, before the first crew too.
     main = (
@@ -138,6 +148,7 @@ export function Workspace() {
           ) : (
             needsClaude && <ClaudeSignInNotice signedOut={signedOut} />
           )}
+          <MissedNotice />
           <AwayNotice />
           <Selection />
         </main>
@@ -152,16 +163,31 @@ export function Workspace() {
         <TitleBar
           status={
             <>
-              <UpdateButton />
-              <FailedDeliveries />
-              <ConnectionStatus />
+              <Piece>
+                <UpdateButton />
+              </Piece>
+              <Piece>
+                <FailedDeliveries />
+              </Piece>
+              <Piece>
+                <ConnectionStatus />
+              </Piece>
             </>
           }
         >
-          {hasCrews && <SidebarToggle />}
-          {hasCrews && <Breadcrumb />}
+          {hasCrews && (
+            <Piece>
+              <SidebarToggle />
+            </Piece>
+          )}
+          {hasCrews && (
+            <Piece>
+              <Breadcrumb />
+            </Piece>
+          )}
         </TitleBar>
-        {main}
+        {/* What breaks below the bar leaves the bar, the store and the tray (spec 15.3). */}
+        <ErrorBoundary fallback={areaFallback}>{main}</ErrorBoundary>
       </div>
     </PendingProvider>
   );
@@ -203,61 +229,9 @@ function Selection() {
   }
   return (
     <div key={key} className={`${last.current.motion} flex min-h-0 flex-1 flex-col`}>
-      {view}
+      {/* The rail and the list stay; another place starts it over. */}
+      <ErrorBoundary fallback={screenFallback}>{view}</ErrorBoundary>
     </div>
-  );
-}
-
-function Breadcrumb() {
-  const crew = useApp((state) => (state.selectedCrewId ? state.crews[state.selectedCrewId] : null));
-  const bot = useApp((state) => (state.selectedBotId ? state.bots[state.selectedBotId] : null));
-  const selectCrew = useApp((state) => state.selectCrew);
-  const openPage = useApp((state) => state.openPage);
-  const page = useApp((state) => state.page);
-  const t = useT();
-  // A rail page or the home says its name in big letters already: no crumb
-  // repeats it. The crumb is for where an agent sits, crew > agent.
-  if (page || !crew) {
-    return null;
-  }
-  return (
-    <>
-      {/* An assistant sits in the assistants, not in its hidden crew (spec 46.5). */}
-      {isSolo(crew) && (
-        <>
-          <ChevronRight aria-hidden size={14} className="text-muted" />
-          <button
-            type="button"
-            onClick={() => openPage("assistants")}
-            className="flex min-w-0 items-center gap-1.5 text-ink-soft hover:text-ink"
-          >
-            <AssistantsMark size={16} />
-            <span className="truncate">{t.assistants.title}</span>
-          </button>
-        </>
-      )}
-      {/* The Maker's crew is no place of the owner's (spec 36.2). */}
-      {!crew.system && (
-        <>
-          <ChevronRight aria-hidden size={14} className="text-muted" />
-          <button
-            type="button"
-            onClick={() => selectCrew(crew.id)}
-            className="flex min-w-0 items-center gap-1.5 text-ink-soft hover:text-ink"
-          >
-            <CrewMark crew={crew} size={16} />
-            <span className="truncate">{crew.name}</span>
-          </button>
-        </>
-      )}
-      {bot && (
-        <>
-          <ChevronRight aria-hidden size={14} className="text-muted" />
-          <BotAvatar color={bot.color} botId={bot.id} size={14} />
-          <span className="truncate font-medium">{bot.name}</span>
-        </>
-      )}
-    </>
   );
 }
 
