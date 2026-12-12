@@ -18,6 +18,7 @@ use sha2::{Digest, Sha256};
 use crate::config::Config;
 use crate::paths;
 use crate::platform::{self, TASK_KIND, TaskDefinition, TaskState, Triggers};
+use crate::start_failure;
 
 /// How long a daemon may take to stop or to answer after starting.
 const STOP_TIMEOUT: Duration = Duration::from_secs(10);
@@ -150,18 +151,11 @@ fn restart_task(home: &Path, port: u16) -> anyhow::Result<()> {
     let name = &task_name(home);
     stop_task(name, port)?;
     choice::mark_sign_in(home);
+    // Someone asked: a real try, whatever the last one said, and its own
+    // answer (spec 14).
+    start_failure::clear(home);
     platform::run_task(name).with_context(|| format!("cannot start the {TASK_KIND} {name}"))?;
-    let up = health::wait(port, START_TIMEOUT, |health| {
-        health.is_some_and(|health| health.version == VERSION)
-    });
-    if !up {
-        bail!(
-            "the daemon did not answer on 127.0.0.1:{port} within {} s. Another program may \
-             use the port, or another botloftd may run with this data folder; its log is in \
-             the logs folder",
-            START_TIMEOUT.as_secs()
-        );
-    }
+    health::wait_started(home, port, VERSION, START_TIMEOUT)?;
     println!("The daemon {VERSION} is running on 127.0.0.1:{port}.");
     Ok(())
 }
