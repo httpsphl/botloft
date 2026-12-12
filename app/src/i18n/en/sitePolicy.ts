@@ -29,7 +29,7 @@ const sections: Record<PolicyKey, PolicySection> = {
   who: {
     title: "Who we are",
     body: [
-      "Botloft is an independent project by Phelipe Lorran, with its code public on [GitHub](https://github.com/httpsphl/botloft). “We” on this page means the project and the account server it runs at botloft.comitium.com.br. Botloft is not affiliated with Anthropic, Google or OpenAI.",
+      "Botloft is an independent project by Phelipe Lorran, with its downloads on [GitHub](https://github.com/httpsphl/botloft). “We” on this page means the project and the account server it runs at botloft.comitium.com.br. Botloft is not affiliated with Anthropic, Google or OpenAI.",
     ],
   },
   computer: {
@@ -89,7 +89,7 @@ const sections: Record<PolicyKey, PolicySection> = {
       "Cloudflare carries the site’s traffic and stores the sealed copies and phone files;",
       "Resend delivers the sign-in and confirmation e-mails;",
       "Google, only if you sign in with Google or make a full backup in your Drive;",
-      "GitHub hosts the code, the downloads and the updates.",
+      "GitHub hosts the downloads and the updates.",
     ],
   },
   keep: {

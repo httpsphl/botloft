@@ -4,8 +4,9 @@
 //   node app/scripts/release.mjs stage <system>   this system's release files, with their
 //                                                 final names, in target/release/bundle/release,
 //                                                 and <system>.json saying what they are
-//   node app/scripts/release.mjs publish          a draft GitHub release with what every
-//                                                 system staged, and latest.json for all
+//   node app/scripts/release.mjs publish <run>    on the owner's computer: a draft release in
+//                                                 the public repository with what every system
+//                                                 of workflow run <run> staged, and latest.json
 //
 // Each system builds on its own runner: windows, linux and macos. Windows
 // carries the setup window people download (`-setup.exe`, from `pnpm
@@ -14,9 +15,13 @@
 // the .app.tar.gz the updater installs. Each updater file comes with its
 // signature. latest.json, the feed the updater reads from the latest
 // published release, names one file per system and installer; a draft is
-// invisible to it until the owner publishes the release. Between `stage`
-// and `publish`, each runner attests where its files come from; the
-// draft's notes open with their SHA-256 and how to check that attestation.
+// invisible to it until the owner publishes the release.
+//
+// The source repository is private; the releases live in a public one with
+// no source (spec 15.5). The workflow keeps the staged files as artifacts of
+// its run, and `publish` takes them from there with the owner's own GitHub
+// sign-in, so no token of the public repository sits in the private one. The
+// draft's notes open with the SHA-256 of every download.
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -26,13 +31,17 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import { root, workspaceVersion } from "./workspace.mjs";
 
 const tag = process.env.GITHUB_REF_NAME ?? "";
-const repo = process.env.GITHUB_REPOSITORY ?? "";
+/** Where people download Botloft and the updater looks: no source in it. */
+const RELEASES = process.env.BOTLOFT_RELEASES_REPO ?? "httpsphl/botloft";
+/** The private repository whose workflow builds the files. */
+const SOURCE = process.env.BOTLOFT_SOURCE_REPO ?? "httpsphl/botloft-source";
 const bundle = join(process.env.CARGO_TARGET_DIR ?? join(root, "target"), "release", "bundle");
 const staged = join(bundle, "release");
 const SYSTEMS = ["windows", "linux", "macos", "server-x86_64", "server-aarch64"];
@@ -152,24 +161,17 @@ function notes(all) {
   const rows = downloads
     .map((name) => `| \`${name}\` | \`${sha256(join(staged, name))}\` |`)
     .join("\n");
-  const setup = downloads.find((name) => name.endsWith("-setup.exe")) ?? downloads[0];
   return `### Verify your download
 
 | File | SHA-256 |
 |---|---|
 ${rows}
 
-Every file was built by GitHub Actions from this repository, which attested where it comes from. To check a download with the [GitHub CLI](https://cli.github.com/):
-
-\`\`\`
-gh attestation verify ${setup} --repo ${repo}
-\`\`\`
-
-How releases are made, and what Botloft changes on your computer: [Code signing policy](https://github.com/${repo}/blob/main/docs/code-signing-policy.md).
+How releases are made, how to check a download and what Botloft changes on your computer: [Code signing policy](https://github.com/${RELEASES}/blob/main/docs/code-signing-policy.md).
 
 ### Linux and macOS (preview)
 
-New in this release and not tried on many computers yet: please [open an issue](https://github.com/${repo}/issues) for anything that does not work.
+Not tried on many computers yet: please [open an issue](https://github.com/${RELEASES}/issues/new/choose) for anything that does not work.
 
 - **Linux:** the \`.deb\` for Debian and Ubuntu, or the \`.AppImage\` for any other distribution (make it executable first).
 - **macOS (Apple Silicon):** Apple has not notarized the app yet. Open the \`.dmg\`, drag Botloft to Applications and open it once; then allow it in System Settings → Privacy & Security → Open Anyway.
@@ -187,27 +189,57 @@ function serverNotes(downloads) {
 Botloft can run on your own Linux server (x86_64 or arm64), with nobody at its screen. As root, or with sudo:
 
 \`\`\`
-curl -fsSL https://github.com/${repo}/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/${RELEASES}/releases/latest/download/install.sh | sh
 \`\`\`
 
-It installs the daemon as a service, with a user of its own, and Claude Code for the agents, then says how to sign in to Claude and to connect the app (\`sudo botloftd pair\`).
+It installs Botloft as a service, with a user of its own, and Claude Code for the agents, then says how to sign in to Claude and to connect the app (\`sudo botloftd pair\`).
 
-With Docker instead, the image \`ghcr.io/${repo}\` has the daemon, Claude Code and Chromium (\`:slim\` without a browser); see [deploy/docker](https://github.com/${repo}/tree/main/deploy/docker).
+With Docker instead, the image \`ghcr.io/${RELEASES}\` has Botloft, Claude Code and Chromium (\`:slim\` without a browser); see [Botloft in Docker](https://github.com/${RELEASES}/blob/main/docs/docker.md).
 `;
 }
 
-function publish() {
+/**
+ * Puts the files every system of workflow run `run` staged into `staged`:
+ * `gh run download` makes one folder per artifact.
+ */
+function download(run) {
+  if (!/^\d+$/.test(run ?? "")) {
+    throw new Error("usage: release.mjs publish <workflow run id>");
+  }
+  const from = join(bundle, "artifacts");
+  rmSync(from, { recursive: true, force: true });
+  rmSync(staged, { recursive: true, force: true });
+  mkdirSync(staged, { recursive: true });
+  execFileSync(
+    "gh",
+    ["run", "download", run, "--repo", SOURCE, "--pattern", "release-*", "--dir", from],
+    { stdio: "inherit" },
+  );
+  for (const artifact of readdirSync(from)) {
+    for (const name of readdirSync(join(from, artifact))) {
+      copyFileSync(join(from, artifact, name), join(staged, name));
+    }
+  }
+}
+
+function publish(run) {
+  download(run);
   const version = workspaceVersion();
+  const releaseTag = `v${version}`;
   const all = manifests();
-  if (all.length === 0) {
-    throw new Error("run `release.mjs stage <system>` first: nothing is staged");
+  const absent = SYSTEMS.filter((system) => !all.some((found) => found.system === system));
+  if (absent.length > 0) {
+    throw new Error(`run ${run} staged nothing for ${absent.join(", ")}`);
   }
   const platforms = {};
   for (const { updater } of all) {
     for (const [key, { file, signature }] of Object.entries(updater)) {
+      if (!file.includes(`_${version}_`)) {
+        throw new Error(`${file} is not version ${version}: check out the release's commit`);
+      }
       platforms[key] = {
         signature,
-        url: `https://github.com/${repo}/releases/download/${tag}/${file}`,
+        url: `https://github.com/${RELEASES}/releases/download/${releaseTag}/${file}`,
       };
     }
   }
@@ -220,33 +252,39 @@ function publish() {
   if (missing.length > 0) {
     throw new Error(`staged files are missing:\n  ${missing.join("\n  ")}`);
   }
-  console.log(`publishing ${all.map(({ system }) => system).join(", ")}`);
+  console.log(
+    `drafting ${releaseTag} in ${RELEASES} with ${all.map(({ system }) => system).join(", ")}`,
+  );
+  // The public repository's own `main` gets the tag when the owner publishes
+  // the draft; its notes say nothing of the private pull requests.
   execFileSync(
     "gh",
     [
       "release",
       "create",
-      tag,
+      releaseTag,
       ...files,
+      "--repo",
+      RELEASES,
+      "--target",
+      "main",
       "--draft",
       "--title",
       `Botloft ${version}`,
-      // GitHub puts these notes before the ones it generates.
       "--notes",
       notes(all),
-      "--generate-notes",
     ],
     { stdio: "inherit" },
   );
 }
 
-const [step, system] = process.argv.slice(2);
+const [step, arg] = process.argv.slice(2);
 if (step === "check") {
   check();
 } else if (step === "stage") {
-  stage(system);
+  stage(arg);
 } else if (step === "publish") {
-  publish();
+  publish(arg);
 } else {
-  throw new Error("usage: release.mjs check|stage <system>|publish");
+  throw new Error("usage: release.mjs check|stage <system>|publish <workflow run id>");
 }

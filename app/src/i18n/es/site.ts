@@ -8,7 +8,7 @@ export const site: SiteMessages = {
   meta: {
     title: "Botloft: tus agentes de IA, siempre encendidos, trabajando juntos",
     description:
-      "Una app gratuita para la computadora que mantiene un equipo de agentes de IA trabajando, sobre Claude Code. Se pasan trabajo entre ellos, siguen después de que cierras la ventana y piden permiso antes de actuar.",
+      "Una app para la computadora, gratis para uso personal, que mantiene un equipo de agentes de IA trabajando, sobre Claude Code. Se pasan trabajo entre ellos, siguen después de que cierras la ventana y piden permiso antes de actuar.",
   },
   skip: "Ir al contenido",
   nav: {
@@ -33,10 +33,9 @@ export const site: SiteMessages = {
     appImageFile: "Linux AppImage (versión preliminar)",
   },
   hero: {
-    badge: "Gratis · Windows, Linux y macOS",
+    badge: "Gratis para uso personal · Windows, Linux y macOS",
     title: "Tus agentes de IA, siempre encendidos, trabajando juntos.",
     lead: "Botloft mantiene un equipo de agentes trabajando en tu computadora, cada uno sobre Claude Code. Se pasan trabajo entre ellos, siguen después de que cierras la ventana y te piden permiso antes de actuar.",
-    github: "Código en GitHub",
     needs: "Botloft instala Claude Code por ti. Inicias sesión con tu propio plan de Claude.",
     needsLink: "Cómo instalarlo",
     demo: "Un equipo trabajando en Botloft: Scout pide usar un sitio, encuentra las fuentes y se las pasa a Writer",
@@ -48,7 +47,7 @@ export const site: SiteMessages = {
       "Sigue cuando lo cierras",
       "Pide permiso antes de actuar",
       "Claude Code, Antigravity, Codex",
-      "Gratis, con el código público",
+      "Gratis para uso personal",
     ],
   },
   cards: {
@@ -164,9 +163,9 @@ export const site: SiteMessages = {
         title: "Claves fuera de la conversación",
         body: "Cuando un agente necesita una contraseña o un token, lo escribes en un campo oculto. Nunca entra en la conversación.",
       },
-      code: {
-        title: "Código público",
-        body: "Lee cada línea en GitHub. Cada versión también pasa a ser Apache 2.0 dos años después de publicarse.",
+      updates: {
+        title: "Actualizaciones firmadas",
+        body: "Cada actualización se firma con la clave propia de Botloft, y la app la comprueba antes de instalar nada.",
       },
     },
   },
@@ -175,7 +174,7 @@ export const site: SiteMessages = {
     items: {
       cost: {
         q: "¿Botloft cuesta algo?",
-        a: "No. Botloft es gratis, en casa o en el trabajo. Los agentes funcionan sobre el motor que elijas con tu propia cuenta, así que usan los límites de tu plan; con Claude Code, Botloft muestra cuánto queda.",
+        a: "Para uso personal, no: en casa, Botloft es gratis. Para usarlo en el trabajo o en una empresa, pide permiso antes en euphelipelorran@gmail.com. Los agentes funcionan sobre el motor que elijas con tu propia cuenta, así que usan los límites de tu plan; con Claude Code, Botloft muestra cuánto queda.",
       },
       window: {
         q: "¿Tengo que dejar la ventana abierta?",
@@ -187,7 +186,7 @@ export const site: SiteMessages = {
       },
       warning: {
         q: "¿Por qué mi computadora me avisa al instalarlo?",
-        a: "El instalador de Windows aún no tiene firma de código, así que SmartScreen no conoce a quien lo publica: elige “Más información” y luego “Ejecutar de todas formas”. Apple tampoco certificó aún la app de macOS: permítela una vez en Ajustes del Sistema, Privacidad y seguridad. Cada versión la arma GitHub a partir del código público, y las actualizaciones se firman y se comprueban antes de instalarse.",
+        a: "El instalador de Windows aún no tiene firma de código, así que SmartScreen no conoce a quien lo publica: elige “Más información” y luego “Ejecutar de todas formas”. Apple tampoco certificó aún la app de macOS: permítela una vez en Ajustes del Sistema, Privacidad y seguridad. Las actualizaciones se firman y se comprueban antes de instalarse, y cada versión incluye el SHA-256 de todos sus archivos.",
       },
       anthropic: {
         q: "¿Botloft lo hace Anthropic?",
@@ -197,13 +196,13 @@ export const site: SiteMessages = {
   },
   closing: {
     title: "Dale a tus agentes un lugar para trabajar.",
-    body: "Gratis, y listo en un par de minutos.",
+    body: "Gratis para uso personal, y listo en un par de minutos.",
   },
   footer: {
     links: "Enlaces",
     tagline: "Tus agentes de IA, siempre encendidos, trabajando juntos.",
     releases: "Versiones",
-    license: "Licencia (FSL-1.1-ALv2)",
+    license: "Licencia",
     signing: "Política de firma de código",
     security: "Seguridad",
     privacy: "Política de privacidad",

@@ -212,6 +212,21 @@ describe("settings", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "See the update" }));
     expect(screen.getByRole("dialog", { name: "Update Botloft" }).textContent).toContain("9.9.9");
   });
+
+  test("about opens Botloft's license and the third-party licenses", async () => {
+    const { host } = renderApp();
+    const dialog = await openSettings();
+    fireEvent.click(within(dialog).getByRole("tab", { name: "About" }));
+    expect(within(dialog).getByText(/free for personal use/)).toBeDefined();
+    fireEvent.click(within(dialog).getByRole("button", { name: "License" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Third-party licenses" }));
+    await waitFor(() =>
+      expect(host.opened).toEqual([
+        "https://github.com/httpsphl/botloft/blob/main/LICENSE",
+        "https://github.com/httpsphl/botloft/blob/main/THIRD-PARTY-NOTICES.md",
+      ]),
+    );
+  });
 });
 
 describe("closing the window", () => {

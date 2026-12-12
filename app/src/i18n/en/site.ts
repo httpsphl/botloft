@@ -10,7 +10,7 @@ export const site = {
   meta: {
     title: "Botloft: your AI agents, always on, working together",
     description:
-      "A free desktop app that keeps a crew of AI agents running on your computer, on Claude Code. They pass work to each other, keep going after you close the window and ask before they act.",
+      "A desktop app, free for personal use, that keeps a crew of AI agents running on your computer, on Claude Code. They pass work to each other, keep going after you close the window and ask before they act.",
   },
   skip: "Skip to the content",
   nav: {
@@ -35,10 +35,9 @@ export const site = {
     appImageFile: "Linux AppImage (preview)",
   },
   hero: {
-    badge: "Free · Windows, Linux and macOS",
+    badge: "Free for personal use · Windows, Linux and macOS",
     title: "Your AI agents, always on, working together.",
     lead: "Botloft keeps a crew of agents running on your computer, each on Claude Code. They pass work to each other, keep going after you close the window and ask you before they act.",
-    github: "Code on GitHub",
     needs: "Botloft installs Claude Code for you. You sign in with your own Claude plan.",
     needsLink: "How to install it",
     demo: "A crew at work in Botloft: Scout asks to use a website, finds sources and hands them to Writer",
@@ -50,7 +49,7 @@ export const site = {
       "Keeps going when you close it",
       "Asks before it acts",
       "Claude Code, Antigravity, Codex",
-      "Free, public code",
+      "Free for personal use",
     ],
   },
   cards: {
@@ -166,9 +165,9 @@ export const site = {
         title: "Keys stay out of the chat",
         body: "When an agent needs a password or a token, you type it in a hidden field. It never goes into the chat.",
       },
-      code: {
-        title: "Public code",
-        body: "Read every line on GitHub. Each version also becomes Apache 2.0 two years after it ships.",
+      updates: {
+        title: "Signed updates",
+        body: "Every update is signed with Botloft's own key, and the app checks it before installing anything.",
       },
     },
   },
@@ -177,7 +176,7 @@ export const site = {
     items: {
       cost: {
         q: "Does Botloft cost anything?",
-        a: "No. Botloft is free, at home or at work. The agents run on the engine you choose with your own account, so they use your plan's limits; with Claude Code, Botloft shows how much is left.",
+        a: "For personal use, no: at home, Botloft is free. To use it at work or in a business, ask us first at euphelipelorran@gmail.com. The agents run on the engine you choose with your own account, so they use your plan's limits; with Claude Code, Botloft shows how much is left.",
       },
       window: {
         q: "Do I need to keep the window open?",
@@ -189,7 +188,7 @@ export const site = {
       },
       warning: {
         q: "Why does my computer warn me when I install it?",
-        a: "The Windows installer is not code-signed yet, so SmartScreen does not know its publisher: choose “More info”, then “Run anyway”. Apple has not notarized the macOS app either: allow it once in System Settings, Privacy & Security. Each release is built by GitHub from the public code, and updates are signed and checked before they install.",
+        a: "The Windows installer is not code-signed yet, so SmartScreen does not know its publisher: choose “More info”, then “Run anyway”. Apple has not notarized the macOS app either: allow it once in System Settings, Privacy & Security. Updates are signed and checked before they install, and each release lists the SHA-256 of every file.",
       },
       anthropic: {
         q: "Is Botloft made by Anthropic?",
@@ -199,13 +198,13 @@ export const site = {
   },
   closing: {
     title: "Give your agents a place to work.",
-    body: "Free, and ready in a couple of minutes.",
+    body: "Free for personal use, and ready in a couple of minutes.",
   },
   footer: {
     links: "Links",
     tagline: "Your AI agents, always on, working together.",
     releases: "Releases",
-    license: "License (FSL-1.1-ALv2)",
+    license: "License",
     signing: "Code signing policy",
     security: "Security",
     privacy: "Privacy policy",

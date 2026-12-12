@@ -14,9 +14,3 @@ body:
     attributes:
       label: How it could work
       description: Your idea, if you have one. Rough is fine.
-  - type: checkboxes
-    id: help
-    attributes:
-      label: Building it
-      options:
-        - label: I would like to work on this myself.
