@@ -25,7 +25,13 @@ export function App({ host, connect }: { host: Host; connect: Connect }) {
   useEffect(() => {
     link.getState().check();
     // Choosing a server, or this computer again, connects anew (spec 42.6).
-    return server.subscribe(() => link.getState().check());
+    const off = server.subscribe(() => link.getState().check());
+    // Drawn again after the window broke, the app opens its own: this one
+    // must not stay connected beside it.
+    return () => {
+      off();
+      link.getState().close();
+    };
   }, [link]);
 
   return (

@@ -84,6 +84,8 @@ export default defineConfig(({ mode }) => ({
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],
+    // A part of the screen that breaks fails the test (src/test/crashes.ts).
+    setupFiles: ["src/test/crashes.ts"],
     // The mascot test reads its moods, flame and moment frames as text, and
     // the token and messages tests the color tokens; other CSS stays empty.
     css: {

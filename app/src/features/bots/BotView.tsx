@@ -9,29 +9,22 @@ import { PanelClosing, PanelRestored } from "../../ui/panelMotion";
 import { Tabs, tabId } from "../../ui/Tabs";
 import { useStable } from "../../ui/useStable";
 import { useChoosePane } from "../assistants/useBuildTab";
-import { BrowserPanel } from "../browser/BrowserPanel";
 import { ShowBrowser } from "../browser/showBrowser";
 import { ChatView } from "../chat/ChatView";
 import { TurnFiles } from "../chat/turnFiles";
-import { DesktopPanel } from "../desktop/DesktopPanel";
 import { ShowDesktop } from "../desktop/showDesktop";
-import { DocumentPanel } from "../documents/DocumentPanel";
 import { ShowDocument } from "../documents/showDocument";
 import { useDocumentSide } from "../documents/useOpenDocument";
-import { FilesPanel } from "../files/FilesPanel";
 import { ShowFile } from "../files/showFile";
 import { useBotFiles } from "../files/useBotFiles";
-import { OverviewPanel } from "../overview/OverviewPanel";
-import { ScreensPanel } from "../screens/ScreensPanel";
 import { ShowScreen } from "../screens/showScreen";
 import { useScreens } from "../screens/useScreens";
 import { Dock } from "../terminal/ComputerDock";
 import { ShowTerminal } from "../terminal/showTerminal";
-import { TerminalPanel } from "../terminal/TerminalPanel";
-import { Details } from "./BotDetails";
 import { BotHeader } from "./BotHeader";
 import { BotPane } from "./BotPane";
 import { Notices } from "./BotPanels";
+import { BotSidePanel } from "./BotSidePanel";
 import { stateView } from "./BotStateBadge";
 import { type Pane, useBotTabs } from "./useBotTabs";
 import { useFollowBot } from "./useFollowBot";
@@ -258,41 +251,24 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
         <Dock.Provider value={dock}>
           <PanelRestored.Provider value={restored}>
             <PanelClosing.Provider value={closing}>
-              {beside === "overview" && <OverviewPanel bot={bot} onClose={() => setSide(null)} />}
-              {beside === "details" && <Details bot={bot} onClose={() => setSide(null)} />}
-              {beside === "browser" && (
-                <BrowserPanel bot={bot} take={takeBrowser} onClose={() => setSide(null)} />
-              )}
-              {beside === "screens" && (
-                <ScreensPanel
-                  bot={bot}
-                  data={screens}
-                  path={screenPath}
-                  onPath={setScreenPath}
-                  onClose={() => setSide(null)}
-                />
-              )}
-              {beside === "files" && (
-                <FilesPanel
-                  bot={bot}
-                  data={files}
-                  since={since}
-                  path={shown}
-                  described={described}
-                  onPath={setShown}
-                  onClose={toggleFiles}
-                />
-              )}
-              {beside === "document" && (
-                <DocumentPanel
-                  bot={bot}
-                  item={doc.item}
-                  onOpen={doc.open}
-                  onClose={() => setSide(null)}
-                />
-              )}
-              {beside === "terminal" && <TerminalPanel bot={bot} onClose={() => setSide(null)} />}
-              {beside === "desktop" && <DesktopPanel bot={bot} onClose={() => setSide(null)} />}
+              <BotSidePanel
+                bot={bot}
+                beside={beside}
+                closed={side === null}
+                onClose={() => setSide(null)}
+                onGone={closing?.closed}
+                take={takeBrowser}
+                screens={{ data: screens, path: screenPath, onPath: setScreenPath }}
+                files={{
+                  data: files,
+                  since,
+                  path: shown,
+                  described,
+                  onPath: setShown,
+                  onClose: toggleFiles,
+                }}
+                doc={{ item: doc.item, onOpen: doc.open }}
+              />
             </PanelClosing.Provider>
           </PanelRestored.Provider>
         </Dock.Provider>

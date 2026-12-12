@@ -237,4 +237,10 @@ export const phone = {
     body: "To use it again, connect it from Botloft on your computer: Settings, Phone.",
     ok: "OK",
   },
+  /** The page broke while drawn (spec 28.7). */
+  crash: {
+    title: "Something went wrong",
+    body: "This page stopped. Reload it to go on.",
+    reload: "Reload",
+  },
 };

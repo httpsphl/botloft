@@ -46,4 +46,16 @@ export const shell: Messages["shell"] = {
     endsNow:
       "Ele pode acabar a qualquer momento. Entre de novo, ou os agentes param até alguém entrar.",
   },
+  crash: {
+    title: "O Botloft não conseguiu mostrar esta janela",
+    body: "Isso não interrompe o que seus agentes estão fazendo.",
+    reload: "Recarregar",
+    screen: "Não foi possível mostrar esta tela",
+    screenBody: "O resto do Botloft continua funcionando. Tente de novo ou recarregue a janela.",
+    areaBody:
+      "Isso não interrompe o que seus agentes estão fazendo. Tente de novo ou recarregue a janela.",
+    panel: "Não foi possível mostrar este painel",
+    closePanel: "Fechar painel",
+    message: "Não foi possível mostrar esta mensagem.",
+  },
 };

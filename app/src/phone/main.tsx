@@ -4,6 +4,8 @@
 
 import { StrictMode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { ErrorBoundary } from "../ui/ErrorBoundary";
+import { Crashed } from "./Crashed";
 import { PhoneClient } from "./client";
 import { LockScreen } from "./LockScreen";
 import { browserPlatform } from "./notices";
@@ -239,7 +241,9 @@ followTheme();
 followKeyboard();
 createRoot(root).render(
   <StrictMode>
-    <Boot />
+    <ErrorBoundary fallback={() => <Crashed />}>
+      <Boot />
+    </ErrorBoundary>
   </StrictMode>,
 );
 

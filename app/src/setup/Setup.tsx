@@ -10,6 +10,7 @@ import { useThemeRoot } from "../shell/theme";
 import { Button } from "../ui/Button";
 import { Details } from "../ui/Details";
 import { asFailure, type InstallFailure, type SetupHost, type SetupState } from "./host";
+import { installing } from "./installing";
 
 type Phase =
   | { kind: "loading" }
@@ -47,9 +48,16 @@ export function Setup({ host, openAfter = OPEN_AFTER }: { host: SetupHost; openA
   const install = useCallback(
     (state: SetupState) => {
       setPhase({ kind: "installing", state });
+      installing.set(true);
       host.install().then(
-        () => setPhase({ kind: "done", state, openFailed: false }),
-        (error) => setPhase({ kind: "failed", state, failure: asFailure(error) }),
+        () => {
+          installing.set(false);
+          setPhase({ kind: "done", state, openFailed: false });
+        },
+        (error) => {
+          installing.set(false);
+          setPhase({ kind: "failed", state, failure: asFailure(error) });
+        },
       );
     },
     [host],
