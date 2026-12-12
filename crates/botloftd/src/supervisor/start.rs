@@ -7,14 +7,14 @@ use std::io;
 use std::sync::Arc;
 
 use botloft_core::ids::ConversationId;
-use botloft_core::protocol::{AgentKind, BotState, Crew};
+use botloft_core::protocol::{AgentKind, BotState, Crew, NoticeItem};
 use botloft_store::BotRecord;
 use tokio::time::Instant;
 use tracing::{debug, warn};
 
 use super::slot::Running;
 use super::spawn::{Launch, launch_spec, pump, settle};
-use super::{ClaudeStatus, Inner, Supervisor};
+use super::{ClaudeStatus, Inner, Supervisor, trouble};
 use crate::agent::{self, ClaudeAgent};
 use crate::chat::{StreamReader, control};
 use crate::context;
@@ -67,6 +67,9 @@ impl Supervisor {
             // A bot on another agent does not need Claude Code (spec 30).
             _ if bot.agent != AgentKind::Claude => None,
             _ => {
+                // What it was woken for still waits: it stays offline, not
+                // asleep again, until Claude Code can be used.
+                slot.wake_asked = true;
                 self.set_state(&bot.id, slot, BotState::Offline);
                 return None;
             }
@@ -99,17 +102,22 @@ impl Supervisor {
             start.session.as_deref(),
         )
         .and_then(|(spec, launch)| Ok((self.runtime.spawn(spec)?, launch)));
-        let mut inner = self.lock();
-        self.commit(&mut inner, daemon, &start, launched);
+        let told = self.commit(&mut self.lock(), daemon, &start, launched);
+        if let Some(notice) = told {
+            let seat = Seat::new(start.bot.id.clone(), start.conversation.clone());
+            trouble::tell(daemon, &seat, notice);
+        }
     }
 
+    /// Records the process, or the start that failed: then returns what to
+    /// tell the owner, once the lock is let go (spec 7.3).
     fn commit(
         &self,
         inner: &mut Inner,
         daemon: &Arc<Daemon>,
         start: &Start,
         launched: io::Result<(Process, Launch)>,
-    ) {
+    ) -> Option<NoticeItem> {
         let bot = &start.bot;
         let conversation = &start.conversation;
         let main = conversation.is_main_of(&bot.id);
@@ -130,7 +138,7 @@ impl Supervisor {
                 {
                     warn!(bot = %bot.id, "could not stop a deleted bot: {err}");
                 }
-                return;
+                return None;
             }
         };
         slot.launching = false;
@@ -140,7 +148,7 @@ impl Supervisor {
                 warn!(bot = %bot.id, "could not start the bot: {err}");
                 slot.restart_at = Some(Instant::now() + slot.backoff.next_delay());
                 self.set_state(&bot.id, slot, BotState::Backoff);
-                return;
+                return slot.trouble.launch_failed(&err.to_string());
             }
         };
         let generation = self
@@ -209,5 +217,6 @@ impl Supervisor {
         ));
         // A launch setting changed while it started (spec 7.4).
         self.relaunch_if_idle(&bot.id, slot);
+        None
     }
 }

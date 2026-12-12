@@ -62,6 +62,9 @@ text_enum!(
         /// The main assistant's welcome, where the owner chooses what to
         /// call it (spec 49.2); the app draws it.
         Welcome => "welcome",
+        /// The agent could not be started, or its process ends right after
+        /// it starts (spec 7.3); `text` says why, in a whole sentence.
+        StartFailed => "start_failed",
     }
 );
 
