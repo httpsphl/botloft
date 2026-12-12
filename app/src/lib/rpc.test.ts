@@ -216,6 +216,16 @@ describe("RpcConnection", () => {
     await expect(scan).resolves.toMatchObject({ projects: [] });
   });
 
+  test("the first look for claude.ai's tools may take the usual time and more", async () => {
+    const { connection, socket, accept } = setup({ requestTimeoutMs: 30_000 });
+    connection.start();
+    accept();
+    const listed = connection.request("connectors.list", { refresh: false });
+    vi.advanceTimersByTime(45_000);
+    socket().reply(socket().last().id, { connectors: [], checkedAt: 1 });
+    await expect(listed).resolves.toMatchObject({ checkedAt: 1 });
+  });
+
   test("sealing or opening a backup waits minutes, not the usual time", async () => {
     const { connection, socket, accept } = setup({ requestTimeoutMs: 1000 });
     connection.start();

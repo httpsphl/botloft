@@ -1,15 +1,18 @@
 // The devices that reach these agents with a key of their own (spec 42.6),
 // kept current by `devices.changed`, each one removable.
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useT } from "../../i18n";
 import { errorText } from "../../lib/api";
 import { when } from "../../lib/format";
 import type { Device } from "../../lib/protocol.gen";
+import { noneOn } from "../../lib/rpcErrors";
+import { useRead } from "../../lib/useRead";
 import { useApi } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Callout } from "../../ui/Callout";
 import { Confirm } from "../../ui/Confirm";
+import { LoadError } from "../../ui/LoadError";
 
 /**
  * `always` on a server or from another computer; elsewhere the list shows
@@ -19,39 +22,42 @@ import { Confirm } from "../../ui/Confirm";
 export function DeviceList({ always }: { always: boolean }) {
   const d = useT().server.devices;
   const api = useApi();
-  const [devices, setDevices] = useState<Device[] | null>(null);
+  const {
+    value: devices,
+    error,
+    retry,
+    set,
+  } = useRead(async () => (await api.call("devices.list")).devices, [], {
+    none: noneOn<Device[]>([]),
+  });
   const [leaving, setLeaving] = useState<Device | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const connection = api.connection();
   const own = connection.kind === "open" ? connection.deviceId : undefined;
 
-  const refresh = useCallback(async () => {
-    try {
-      setDevices((await api.call("devices.list")).devices);
-    } catch {
-      // The list keeps what it had.
-    }
-  }, [api]);
-
-  useEffect(() => {
-    void refresh();
-    return api.subscribe((event) => {
-      if (event.name === "devices.changed") {
-        setDevices(event.params.devices);
-      }
-    });
-  }, [api, refresh]);
+  useEffect(
+    () =>
+      api.subscribe((event) => {
+        if (event.name === "devices.changed") {
+          set(event.params.devices);
+        }
+      }),
+    [api, set],
+  );
 
   const remove = async (device: Device) => {
     setProblem(null);
     try {
-      setDevices((await api.call("devices.revoke", { deviceId: device.id })).devices);
+      set((await api.call("devices.revoke", { deviceId: device.id })).devices);
     } catch (failure) {
       setProblem(errorText(failure));
     }
   };
 
-  if (!devices || (devices.length === 0 && !always)) {
+  if (!devices) {
+    return error === null ? null : <LoadError title={d.loadFailed} error={error} onRetry={retry} />;
+  }
+  if (devices.length === 0 && !always) {
     return null;
   }
   return (

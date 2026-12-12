@@ -5,7 +5,7 @@ export const skills: typeof en = {
   intro:
     "Las skills de tu propio Claude Code, de tu carpeta de skills y de tu cuenta de claude.ai. Elige qué agentes usan cada una: el agente recibe una copia en su carpeta. Solo agentes de Claude Code.",
   none: "No se encontraron skills. Una skill es una carpeta con un SKILL.md en .claude\\skills, en tu carpeta de usuario.",
-  failed: "No se pudieron leer tus skills.",
+  failed: "No se pudieron cargar tus skills",
   source: {
     personal: "Tuya",
     claude_ai: "claude.ai",

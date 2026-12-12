@@ -35,6 +35,11 @@ export const shell = {
     reconnecting: "Reconnecting…",
   },
   loadFailed: "Could not load your crews",
+  /** Part of the first read failed; the rest of the app shows (spec 15.1). */
+  missed: {
+    title: "Part of your Botloft could not be loaded",
+    body: "What you see may be incomplete.",
+  },
   /** A deleted bot's or crew's folder that could not go to the Recycle Bin. */
   recycleFailed: (path: string) =>
     `The folder ${path} did not go to the Recycle Bin and is still there`,

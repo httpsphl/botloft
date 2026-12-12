@@ -18,7 +18,7 @@ export function ToolsSection({ bot }: { bot: Bot }) {
   const w = t.overview.tools;
   const id = useId();
   const openSettingsPart = useApp((state) => state.openSettingsPart);
-  const overview = useConnections();
+  const overview = useConnections().value;
   const mine = overview?.bots.find((link) => link.botId === bot.id);
   const servers = overview?.servers.filter((server) => mine?.serverIds.includes(server.id)) ?? [];
   return (

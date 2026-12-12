@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { Bot, BrowserAction, BrowserFrame } from "../../lib/protocol.gen";
+import { isConnectionLost, isOnAServer, isUnknownMethod } from "../../lib/rpcErrors";
 import { useApi, useApp } from "../../store/context";
 
 export interface BrowserView {
@@ -13,6 +14,10 @@ export interface BrowserView {
   action: BrowserAction | null;
   /** The daemon answered the watch: this connection may take the browser. */
   watched: boolean;
+  /** Why the watch failed (spec 15.3); `null` while it works or when there is no browser to watch. */
+  error: unknown | null;
+  /** Starts the watch again. */
+  retry(): void;
 }
 
 /**
@@ -49,6 +54,8 @@ export function useBrowserView(bot: Bot, watching: boolean): BrowserView {
   );
   const [action, setAction] = useState<BrowserAction | null>(null);
   const [watched, setWatched] = useState(false);
+  const [error, setError] = useState<unknown | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: another bot's page is not this bot's
   useEffect(() => {
@@ -56,13 +63,19 @@ export function useBrowserView(bot: Bot, watching: boolean): BrowserView {
     setAction(null);
   }, [bot.id]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` starts the watch again
   useEffect(() => {
     if (!watching || !connected) {
       return;
     }
     let alive = true;
+    // A frame this watch heard is newer than its answer; the one shown
+    // before it (kept, or from before the connection dropped) is older.
+    let heardFrame = false;
+    setError(null);
     const unsubscribe = api.subscribe((event) => {
       if (event.name === "browser.frame" && event.params.botId === bot.id) {
+        heardFrame = true;
         setFrame(event.params);
       } else if (event.name === "browser.action" && event.params.botId === bot.id) {
         setAction(event.params);
@@ -73,12 +86,24 @@ export function useBrowserView(bot: Bot, watching: boolean): BrowserView {
         if (alive) {
           setWatched(true);
           putBrowser(view.state);
-          if (view.frame) {
-            setFrame((current) => current ?? view.frame);
+          if (view.frame && !heardFrame) {
+            setFrame(view.frame);
           }
         }
       },
-      () => {},
+      (failure: unknown) => {
+        // An older Botloft or a server has no browser to watch: stays quiet.
+        // So does a watch the lost connection cut: it starts again when the
+        // connection opens.
+        if (
+          alive &&
+          !isUnknownMethod(failure) &&
+          !isOnAServer(failure) &&
+          !isConnectionLost(failure)
+        ) {
+          setError(failure);
+        }
+      },
     );
     return () => {
       alive = false;
@@ -86,7 +111,8 @@ export function useBrowserView(bot: Bot, watching: boolean): BrowserView {
       unsubscribe();
       api.call("browser.unwatch").catch(() => {});
     };
-  }, [api, bot.id, watching, connected, putBrowser, setFrame]);
+  }, [api, bot.id, watching, connected, putBrowser, setFrame, attempt]);
 
-  return { frame, action, watched };
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  return { frame, action, watched, error, retry };
 }

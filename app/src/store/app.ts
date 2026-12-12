@@ -61,6 +61,14 @@ export interface AppState {
   /** True once crews and bots arrived from the current connection. */
   loaded: boolean;
   loadError: string | null;
+  /**
+   * Parts of the first read that failed (method -> raw error text), apart from
+   * the crews and agents, which are `loadError`. Each goes when its read works
+   * (spec 15.1).
+   */
+  missed: Record<string, string>;
+  /** Reads again what failed; set by `syncStore`. Settles when done, never rejects. */
+  reload(): Promise<void>;
   system: SystemStatus | null;
   /** The daemon's part of Settings (spec 11.2); null until read, or from an older daemon. */
   settings: Settings | null;
@@ -259,6 +267,8 @@ export function createAppStore(api: BotloftApi): AppStore {
       connection: api.connection(),
       loaded: false,
       loadError: null,
+      missed: {},
+      reload: () => Promise.resolve(),
       system: null,
       settings: null,
       crews: {},

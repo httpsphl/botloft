@@ -14,5 +14,5 @@ export const instructions: typeof en = {
   save: "Salvar",
   saved: "Salvo. Os agentes disponíveis começam de novo para ler.",
   saveFailed: "Não foi possível salvar as instruções",
-  loadFailed: "Não foi possível ler as instruções",
+  loadFailed: "Não foi possível carregar as instruções",
 };

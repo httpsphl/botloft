@@ -3,6 +3,7 @@ import type { Messages } from "../en";
 export const permissions: Messages["permissions"] = {
   intro:
     "O que cada agente pode fazer sem te perguntar de novo. Tire o que não quiser mais: o agente pede de novo na próxima vez.",
+  loadFailed: "Não foi possível carregar as permissões",
   agent: "Agente",
   everyone: "Todos os agentes",
   tabs: {
@@ -29,6 +30,7 @@ export const permissions: Messages["permissions"] = {
   giveApp: "App",
   giveLevel: "Ele pode",
   giveRefresh: "Ler de novo os apps abertos",
+  giveAppsFailed: "Não foi possível carregar os apps abertos",
   giveNoApps:
     "Nenhum app que pode ser dado está aberto. Abra o app no computador e leia a lista de novo.",
   giveHint: "A lista mostra só os apps abertos agora, nunca os que nunca são liberados.",

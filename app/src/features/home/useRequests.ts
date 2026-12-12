@@ -6,11 +6,16 @@
 // the changes of 200 ms read once. The home answers questions from the
 // store.
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { ApprovalCard, KeyCard, QuestionCard } from "../../lib/protocol.gen";
+import { useCallback, useEffect, useRef } from "react";
+import type { ApprovalCard, Cards, KeyCard, QuestionCard } from "../../lib/protocol.gen";
+import { noneOn } from "../../lib/rpcErrors";
+import { useRead } from "../../lib/useRead";
 import { useApi } from "../../store/context";
 
 const SETTLE_MS = 200;
+
+/** What a Botloft from before the cards shows: nothing waiting. */
+const NOTHING: Cards = { approvals: [], questions: [], keys: [] };
 
 export function useRequests(): {
   /** Oldest first; null until the first read. */
@@ -19,43 +24,26 @@ export function useRequests(): {
   questions: QuestionCard[] | null;
   /** The open requests for a key, oldest first; null until the first read. */
   keys: KeyCard[] | null;
+  /** Why the read failed, while nothing was read yet (spec 15.3). */
+  error: unknown | null;
+  /** Reads again now, after a failure. */
+  retry(): Promise<void>;
   /** Takes an answered request off at once, before the next read. */
   drop(approvalId: string): void;
   /** Reads again soon, as after an answer that may not have gone through. */
   refresh(): void;
 } {
   const api = useApi();
-  const [requests, setRequests] = useState<ApprovalCard[] | null>(null);
-  const [questions, setQuestions] = useState<QuestionCard[] | null>(null);
-  const [keys, setKeys] = useState<KeyCard[] | null>(null);
-  const soon = useRef(() => {});
+  // The connection coming back reads again by itself (`useRead`).
+  const cards = useRead<Cards>(() => api.call("cards.list"), [], { none: noneOn(NOTHING) });
+  const { retry, set } = cards;
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const refresh = useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(retry, SETTLE_MS);
+  }, [retry]);
 
   useEffect(() => {
-    let alive = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const read = () =>
-      api.call("cards.list").then(
-        (cards) => {
-          if (alive) {
-            setRequests(cards.approvals);
-            setQuestions(cards.questions);
-            // A daemon from before the requests for a key has no `keys`.
-            setKeys(cards.keys ?? []);
-          }
-        },
-        // An older daemon has no cards: nothing shows as waiting.
-        () => {
-          if (alive) {
-            setRequests((current) => current ?? []);
-            setQuestions((current) => current ?? []);
-            setKeys((current) => current ?? []);
-          }
-        },
-      );
-    soon.current = () => {
-      clearTimeout(timer);
-      timer = setTimeout(read, SETTLE_MS);
-    };
     const stop = api.subscribe((event) => {
       const kind = event.name === "chat.item" ? event.params.item.body.kind : null;
       if (
@@ -65,29 +53,33 @@ export function useRequests(): {
         event.name === "question.changed" ||
         event.name === "bot.state"
       ) {
-        soon.current();
+        refresh();
       }
     });
-    // What changed while the daemon was away, as across a restart.
-    const stopConnection = api.onConnection((state) => {
-      if (state.kind === "open") {
-        soon.current();
-      }
-    });
-    void read();
     return () => {
-      alive = false;
-      clearTimeout(timer);
+      clearTimeout(timer.current);
       stop();
-      stopConnection();
     };
-  }, [api]);
+  }, [api, refresh]);
 
   const drop = useCallback(
     (approvalId: string) =>
-      setRequests((current) => current?.filter((card) => card.approvalId !== approvalId) ?? null),
-    [],
+      set((current) =>
+        current
+          ? { ...current, approvals: current.approvals.filter((c) => c.approvalId !== approvalId) }
+          : null,
+      ),
+    [set],
   );
-  const refresh = useCallback(() => soon.current(), []);
-  return { requests, questions, keys, drop, refresh };
+  const value = cards.value;
+  return {
+    requests: value?.approvals ?? null,
+    questions: value?.questions ?? null,
+    // A daemon from before the requests for a key has no `keys`.
+    keys: value ? (value.keys ?? []) : null,
+    error: cards.error,
+    retry,
+    drop,
+    refresh,
+  };
 }

@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { useT } from "../../i18n";
 import { Button } from "../../ui/Button";
+import { LoadError } from "../../ui/LoadError";
 import { CloudCopies } from "./CloudCopies";
 import { CloudSync } from "./CloudSync";
 import { Section } from "./settingsParts";
@@ -12,9 +13,17 @@ import { useCloud } from "./useCloud";
 
 export function CloudBackup({ goToAccount }: { goToAccount(): void }) {
   const s = useT().settings;
-  const k = useT().account.cloud.key;
-  const { status, refresh } = useCloud();
+  const c = useT().account.cloud;
+  const k = c.key;
+  const { status, refresh, error } = useCloud();
   const [version, setVersion] = useState(0);
+  if (!status && error !== null) {
+    return (
+      <Section title={s.copiesTitle}>
+        <LoadError title={c.loadFailed} error={error} onRetry={refresh} />
+      </Section>
+    );
+  }
   // No cloud set up in this Botloft: the Account page says so.
   if (!status?.url) {
     return null;

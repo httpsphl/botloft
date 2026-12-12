@@ -3,6 +3,8 @@
 
 import { useEffect, useState } from "react";
 import type { LoginList } from "../../lib/protocol.gen";
+import { noneOn } from "../../lib/rpcErrors";
+import { useRead } from "../../lib/useRead";
 import { useApi } from "../../store/context";
 
 const NONE: LoginList = { logins: [], window: null };
@@ -12,13 +14,19 @@ export interface Closed {
   found: boolean;
 }
 
-/** `list` is `null` until the daemon has answered; an older one has none. */
-export function useLogins(): { list: LoginList | null; closed: Closed | null } {
+/** `list` is `null` until read; a Botloft from before logins has none. */
+export function useLogins(): {
+  list: LoginList | null;
+  closed: Closed | null;
+  /** Why the logins could not be read. */
+  error: unknown | null;
+  retry(): Promise<void>;
+} {
   const api = useApi();
-  const [list, setList] = useState<LoginList | null>(null);
+  const read = useRead(() => api.call("logins.list"), [api], { none: noneOn(NONE) });
+  const { set: setList } = read;
   const [closed, setClosed] = useState<Closed | null>(null);
   useEffect(() => {
-    let alive = true;
     const stop = api.subscribe((event) => {
       if (event.name !== "logins.changed") {
         return;
@@ -31,14 +39,7 @@ export function useLogins(): { list: LoginList | null; closed: Closed | null } {
         setClosed(null);
       }
     });
-    api.call("logins.list").then(
-      (listed) => alive && setList((current) => current ?? listed),
-      () => alive && setList((current) => current ?? NONE),
-    );
-    return () => {
-      alive = false;
-      stop();
-    };
-  }, [api]);
-  return { list, closed };
+    return stop;
+  }, [api, setList]);
+  return { list: read.value, closed, error: read.error, retry: read.retry };
 }

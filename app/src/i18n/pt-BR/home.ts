@@ -11,6 +11,8 @@ export const home: Messages["home"] = {
       .filter(Boolean)
       .join(" · ") || "Tudo calmo",
   needsYou: "Precisa de você",
+  /** The read of what waits failed (spec 15.3). */
+  needsYouFailed: "Não foi possível carregar o que espera por você",
   working: "Trabalhando agora",
   replies: "Respostas novas",
   crews: "Equipes",
@@ -25,6 +27,7 @@ export const home: Messages["home"] = {
     busiest: "Mais trabalhou",
   },
   keyRequest: {
+    loadFailed: "Não foi possível carregar os pedidos dos seus outros computadores",
     title: (device: string) => `${device} quer trazer seus agentes`,
     body: "Ele pede a chave das suas cópias. Aprove só se foi você e se a tela dele mostra este código:",
     approve: "Aprovar",

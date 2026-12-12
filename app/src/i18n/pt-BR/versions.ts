@@ -46,7 +46,7 @@ export const versions: typeof en = {
     confirm: "Voltar",
   },
   failed: {
-    load: "Não deu para carregar o histórico",
+    load: "Não foi possível carregar o histórico",
     restore: "Não deu para voltar àquela versão",
   },
 };

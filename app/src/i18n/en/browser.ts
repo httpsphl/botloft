@@ -4,6 +4,7 @@
 // (spec 21.10).
 
 export const browser = {
+  loadFailed: "Could not load what the browser shows",
   heading: "Browser",
   panel: (bot: string) => `${bot}'s browser`,
   show: "Show browser",

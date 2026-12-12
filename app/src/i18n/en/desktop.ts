@@ -21,6 +21,7 @@ export const desktop = {
     deniedUse: (bot: string, app: string) => `${bot} may not use ${app}`,
   },
   panel: {
+    loadFailed: "Could not load what the desktop shows",
     label: (bot: string) => `${bot}'s desktop`,
     screen: (bot: string, app: string) => `${app}, as ${bot} sees it`,
     options: (app: string) => `Options for ${app}`,

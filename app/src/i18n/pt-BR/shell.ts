@@ -32,6 +32,11 @@ export const shell: Messages["shell"] = {
     reconnecting: "Reconectando…",
   },
   loadFailed: "Não foi possível carregar suas equipes",
+  /** Part of the first read failed; the rest of the app shows (spec 15.1). */
+  missed: {
+    title: "Uma parte do seu Botloft não pôde ser carregada",
+    body: "O que você vê pode estar incompleto.",
+  },
   recycleFailed: (path: string) => `A pasta ${path} não foi para a Lixeira e continua lá`,
   botsCantStart: "Os agentes não conseguem iniciar",
   signIn: {

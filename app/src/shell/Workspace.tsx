@@ -29,10 +29,12 @@ import { assistantList, isSolo } from "../store/assistants";
 import { useApp } from "../store/context";
 import { Callout } from "../ui/Callout";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
+import { LoadError } from "../ui/LoadError";
 import { useBotAlerts } from "./alerts";
 import { useAttentionMark } from "./attention";
 import { ClaudeSignInNotice } from "./ClaudeSignInNotice";
 import { useFolderNotices } from "./folders";
+import { MissedNotice } from "./MissedNotice";
 import { Rail } from "./Rail";
 import { useRoutineAlerts } from "./routineAlerts";
 import { areaFallback, screenFallback } from "./ScreenCrashed";
@@ -48,6 +50,7 @@ export function Workspace() {
   useLocaleToDaemon();
   const loaded = useApp((state) => state.loaded);
   const loadError = useApp((state) => state.loadError);
+  const reload = useApp((state) => state.reload);
   // An assistant is a place of the owner's too (spec 46.5).
   const hasCrews = useApp((state) => crewList(state).length > 0 || assistantList(state).length > 0);
   // Before the first crew, the Maker's chat opens in place of the welcome.
@@ -80,9 +83,7 @@ export function Workspace() {
   if (loadError) {
     main = (
       <div className="p-6">
-        <Callout tone="danger" title={t.shell.loadFailed}>
-          {loadError}
-        </Callout>
+        <LoadError title={t.shell.loadFailed} error={loadError} onRetry={reload} />
       </div>
     );
   } else if (!loaded) {
@@ -104,7 +105,16 @@ export function Workspace() {
     main = <AccountGate phase={gate.phase} cloud={gate.cloud} onDone={gate.done} />;
   } else if (gate.phase === null) {
     // Whether the account is here is not known yet.
-    main = null;
+    main =
+      gate.cloud.error === null ? null : (
+        <div className="p-6">
+          <LoadError
+            title={t.account.cloud.loadFailed}
+            error={gate.cloud.error}
+            onRetry={gate.cloud.refresh}
+          />
+        </div>
+      );
   } else if (!hasCrews && !makerOpen && page !== "assistants") {
     // The sidebar stays, with the account area, before the first crew too.
     main = (
@@ -138,6 +148,7 @@ export function Workspace() {
           ) : (
             needsClaude && <ClaudeSignInNotice signedOut={signedOut} />
           )}
+          <MissedNotice />
           <AwayNotice />
           <Selection />
         </main>

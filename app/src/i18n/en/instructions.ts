@@ -13,5 +13,5 @@ export const instructions = {
   save: "Save",
   saved: "Saved. Available agents start again to read it.",
   saveFailed: "Could not save the instructions",
-  loadFailed: "Could not read the instructions",
+  loadFailed: "Could not load the instructions",
 };

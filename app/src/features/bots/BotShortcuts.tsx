@@ -63,11 +63,11 @@ export function BotShortcuts({ bot }: { bot: Bot }) {
   const words = t.bots.details.shortcuts;
   const openPermissions = useApp((state) => state.openPermissions);
   const openSettingsPart = useApp((state) => state.openSettingsPart);
-  const grants = useDesktopGrants(bot.id);
-  const permissions = usePermissions();
+  const grants = useDesktopGrants(bot.id).value;
+  const permissions = usePermissions().value;
   const chrome = permissions ? permissions.chrome.some((grant) => grant.botId === bot.id) : null;
-  const [keys] = useKeys(bot.id);
-  const tools = useConnections();
+  const keys = useKeys(bot.id).value;
+  const tools = useConnections().value;
   const { skills } = useSkills(t.skills.shareFailed);
   const claude = bot.agent === "claude";
   const mine = tools?.bots.find((link) => link.botId === bot.id);

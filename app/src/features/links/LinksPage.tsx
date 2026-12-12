@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useT } from "../../i18n";
 import type { CrewId, LinkEnd } from "../../lib/protocol.gen";
+import { LoadError } from "../../ui/LoadError";
 import { AllLinks } from "./AllLinks";
 import { CrewPanel } from "./CrewPanel";
 import { clearLinksFocus, linksFocus } from "./focus";
@@ -17,7 +18,7 @@ import { usePlaces } from "./usePlaces";
 
 export function LinksPage() {
   const words = useT().links;
-  const { links, set } = useLinks();
+  const { links, error, retry, set } = useLinks();
   const places = usePlaces();
   const counts = useMemo(() => {
     const counts: Record<CrewId, number> = {};
@@ -53,9 +54,13 @@ export function LinksPage() {
 
   /** Links `from` to `to` for talking, keeping its files, and opens the line. */
   const link = async (from: LinkEnd, to: LinkEnd) => {
+    // Unread, a link that exists would lose its files: no linking yet.
+    if (links === null) {
+      return;
+    }
     const a = crewOf(from, places.bots);
     const b = crewOf(to, places.bots);
-    if (a && b && a !== b && (await set(from, to, withTalk(links ?? [], from, to)))) {
+    if (a && b && a !== b && (await set(from, to, withTalk(links, from, to)))) {
       setChosen({ kind: "pair", key: pairKey(a, b) });
     }
   };
@@ -76,7 +81,9 @@ export function LinksPage() {
           onLink={(from, to) => void link(placeEnd(from, places), placeEnd(to, places))}
         />
         <aside className="w-80 shrink-0 overflow-y-auto border-line border-l p-4">
-          {links === null ? null : pair ? (
+          {links === null ? (
+            error !== null && <LoadError title={words.loadFailed} error={error} onRetry={retry} />
+          ) : pair ? (
             <PairPanel pair={pair} places={places} set={set} onBack={() => setChosen(null)} />
           ) : place ? (
             <CrewPanel

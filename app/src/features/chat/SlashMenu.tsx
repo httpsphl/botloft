@@ -24,7 +24,9 @@ export function SlashMenu({ bot, menu }: { bot: Bot; menu: SlashMenuState }) {
   const note = (text: string) => <p className="px-2.5 py-2 text-muted text-sm">{text}</p>;
   return (
     <div className={`absolute right-0 bottom-full left-0 mb-2 ${POPOVER}`}>
-      {menu.commands === null ? (
+      {menu.failed ? (
+        note(words.failed)
+      ) : menu.commands === null ? (
         note(words.looking)
       ) : menu.commands.length === 0 ? (
         note(words.none(bot.name))

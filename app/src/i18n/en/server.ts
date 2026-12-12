@@ -87,6 +87,7 @@ export const server = {
       "The agents on the server keep running. This app shows the ones on this computer instead, and you can connect to the server again with the same key.",
   },
   devices: {
+    loadFailed: "Could not load the devices",
     title: "Devices",
     hint: "Computers that reach these agents with a key of their own.",
     none: "No other device has a key.",

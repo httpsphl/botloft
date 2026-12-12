@@ -8,6 +8,7 @@ import type { BotId } from "../../lib/protocol.gen";
 import type { PermissionsTab } from "../../store/app";
 import { placeName } from "../../store/assistants";
 import { useApp } from "../../store/context";
+import { LoadError } from "../../ui/LoadError";
 import { Select } from "../../ui/Select";
 import { Tabs, tabId } from "../../ui/Tabs";
 import { ChromeTab } from "../chrome/ChromeTab";
@@ -24,7 +25,7 @@ const SCREEN_TABS: readonly PermissionsTab[] = ["desktop", "chrome"];
 export function PermissionsSettings() {
   const t = useT();
   const words = t.permissions;
-  const all = usePermissions();
+  const { value: all, error, retry } = usePermissions();
   const bots = useApp((state) => state.bots);
   const crews = useApp((state) => state.crews);
   const at = useApp((state) => state.permissionsAt);
@@ -84,6 +85,9 @@ export function PermissionsSettings() {
         onChange={setTab}
       />
       <div role="tabpanel" aria-labelledby={tabId(tab)} className="flex flex-col gap-3">
+        {all === null && error !== null && (
+          <LoadError title={words.loadFailed} error={error} onRetry={retry} />
+        )}
         {all !== null && tab === "desktop" && (
           <DesktopTab groups={desktop} agents={agents} only={only} />
         )}

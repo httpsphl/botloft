@@ -14,6 +14,7 @@ export const logins: typeof en = {
   nothing: (site) =>
     `No se encontró una sesión en ${site}. Inicia sesión antes de cerrar la ventana.`,
   none: "Aún no hay inicios de sesión. Inicia sesión en un sitio para dárselo a tus agentes.",
+  loadFailed: "No se pudieron cargar los inicios de sesión",
   list: "Tus inicios de sesión",
   signedAt: (when) => `Sesión iniciada ${when}`,
   agents: (count) => (count === 1 ? "1 agente" : `${count} agentes`),

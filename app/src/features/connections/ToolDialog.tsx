@@ -32,7 +32,7 @@ export function ToolDialog({ opened, onClose }: { opened: Opened; onClose(): voi
   const host = useHost();
   const putBot = useApp((state) => state.putBot);
   const bots = useApp(useShallow((state) => Object.values(state.bots)));
-  const overview = useConnections();
+  const overview = useConnections().value;
   const [asking, setAsking] = useState<"edit" | "remove" | null>(null);
   const name = opened.kind === "claude" ? opened.connector.name : opened.server.name;
   const known = knownTool(name);

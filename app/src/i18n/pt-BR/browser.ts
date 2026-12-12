@@ -6,6 +6,7 @@
 import type { Messages } from "../en";
 
 export const browser: Messages["browser"] = {
+  loadFailed: "Não foi possível carregar o que o navegador mostra",
   heading: "Navegador",
   panel: (bot) => `Navegador de ${bot}`,
   show: "Mostrar navegador",
