@@ -4,10 +4,11 @@
 // parts, so nothing it is inside can hold it.
 
 import { X } from "lucide-react";
-import { useEffect, useId, useLayoutEffect, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "../../i18n";
 import { exitDialog } from "../../ui/dialogExit";
+import { useModal } from "../../ui/useModal";
 
 export function ImageViewer({
   src,
@@ -21,27 +22,13 @@ export function ImageViewer({
   const t = useT();
   const titleId = useId();
   const backdrop = useRef<HTMLDivElement>(null);
-  const close = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
     const node = backdrop.current;
     return () => exitDialog(node);
   }, []);
-  useEffect(() => {
-    // Back where the owner was when it closes.
-    const before = document.activeElement as HTMLElement | null;
-    close.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      before?.focus?.();
-    };
-  }, [onClose]);
+  // Its close button takes the keyboard, and it goes back where the owner
+  // was when it closes.
+  useModal(backdrop, backdrop, onClose);
 
   return createPortal(
     // A click on the dark around the picture closes it; Escape does too.
@@ -51,8 +38,9 @@ export function ImageViewer({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
+      tabIndex={-1}
       onClick={(event) => event.target === event.currentTarget && onClose()}
-      className="fixed inset-0 z-40 flex animate-fade flex-col bg-black/85 p-4"
+      className="fixed inset-0 z-40 flex animate-fade flex-col bg-black/85 p-4 outline-none"
     >
       <div className="flex shrink-0 items-center gap-3 pb-3 text-white">
         <h2 id={titleId} className="min-w-0 flex-1 truncate font-medium text-sm">
@@ -60,8 +48,8 @@ export function ImageViewer({
           <span aria-hidden>{name}</span>
         </h2>
         <button
-          ref={close}
           type="button"
+          data-autofocus
           aria-label={t.common.close}
           title={t.common.close}
           onClick={onClose}

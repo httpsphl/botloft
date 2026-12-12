@@ -49,22 +49,11 @@ export function Tabs<T extends string>({
   // The tablist pattern: arrows move between the tabs (wrapping), Home and
   // End jump to the ends, and focus follows the selection.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const at = tabs.findIndex((tab) => tab.id === value);
-    const last = tabs.length - 1;
-    const to =
-      event.key === "ArrowRight"
-        ? at >= last
-          ? 0
-          : at + 1
-        : event.key === "ArrowLeft"
-          ? at <= 0
-            ? last
-            : at - 1
-          : event.key === "Home"
-            ? 0
-            : event.key === "End"
-              ? last
-              : -1;
+    const to = tabStep(
+      event.key,
+      tabs.findIndex((tab) => tab.id === value),
+      tabs.length,
+    );
     const next = tabs[to];
     if (!next) {
       return;
@@ -109,6 +98,22 @@ export function Tabs<T extends string>({
       )}
     </div>
   );
+}
+
+/**
+ * Where a key moves from tab `at` of `count`: the arrows along the row (or
+ * the column, when `vertical`) wrap at the ends, Home and End jump to them.
+ * -1 for any other key.
+ */
+export function tabStep(key: string, at: number, count: number, vertical = false): number {
+  const last = count - 1;
+  if (key === (vertical ? "ArrowDown" : "ArrowRight")) {
+    return at >= last ? 0 : at + 1;
+  }
+  if (key === (vertical ? "ArrowUp" : "ArrowLeft")) {
+    return at <= 0 ? last : at - 1;
+  }
+  return key === "Home" ? 0 : key === "End" ? last : -1;
 }
 
 export function tabId(id: string): string {
