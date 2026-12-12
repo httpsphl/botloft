@@ -3,6 +3,7 @@
 
 import { useEffect } from "react";
 import { useApp } from "../../store/context";
+import { modalOpen } from "../../ui/modalStack";
 
 export function useSearchKey(): void {
   const openPage = useApp((state) => state.openPage);
@@ -11,6 +12,10 @@ export function useSearchKey(): void {
     const onKey = (event: KeyboardEvent) => {
       const command = event.ctrlKey || event.metaKey;
       if (!command || event.altKey || event.shiftKey || event.key.toLowerCase() !== "k") {
+        return;
+      }
+      // Not behind a dialog: the search would take the keyboard from it.
+      if (modalOpen()) {
         return;
       }
       event.preventDefault();

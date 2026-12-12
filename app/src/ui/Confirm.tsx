@@ -1,9 +1,16 @@
 import { type ReactNode, useState } from "react";
 import { useT } from "../i18n";
+import { errorText } from "../lib/api";
 import { Button } from "./Button";
+import { Callout } from "./Callout";
+import { Details } from "./Details";
 import { Dialog } from "./Dialog";
 
-/** Asks before something that cannot be undone from the app. */
+/**
+ * Asks before something that cannot be undone from the app. The keyboard
+ * starts on Cancel, so Enter alone never does it. When it fails, it stays
+ * open and says so, and the owner can try again.
+ */
 export function Confirm({
   title,
   children,
@@ -19,13 +26,18 @@ export function Confirm({
 }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const confirm = async () => {
     setBusy(true);
+    setFailure(null);
     try {
       await onConfirm();
-    } finally {
+    } catch (error) {
+      setFailure(errorText(error));
       setBusy(false);
+      return;
     }
+    setBusy(false);
     onClose();
   };
   return (
@@ -34,7 +46,9 @@ export function Confirm({
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>{t.common.cancel}</Button>
+          <Button data-autofocus onClick={onClose}>
+            {t.common.cancel}
+          </Button>
           <Button variant="danger" disabled={busy} onClick={confirm}>
             {confirmLabel}
           </Button>
@@ -42,6 +56,13 @@ export function Confirm({
       }
     >
       <div className="text-ink-soft text-sm leading-relaxed">{children}</div>
+      {failure !== null && (
+        <div className="mt-3">
+          <Callout tone="danger" title={t.common.failed}>
+            <Details>{failure}</Details>
+          </Callout>
+        </div>
+      )}
     </Dialog>
   );
 }

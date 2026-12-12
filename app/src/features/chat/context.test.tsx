@@ -166,6 +166,20 @@ describe("conversation space", () => {
     expect(fake.bot(scout.id).state).toBe("sleeping");
   });
 
+  test("Escape closes the question to start fresh first, then the meter", async () => {
+    await openScout();
+    const fresh = within(open()).getByRole("button", { name: "Start fresh" });
+    fresh.focus();
+    fireEvent.click(fresh);
+    const ask = await screen.findByRole("dialog", { name: "Start a new conversation?" });
+    fireEvent.keyDown(ask, { key: "Escape" });
+    await act(() => Promise.resolve());
+    expect(screen.queryByRole("dialog", { name: "Start a new conversation?" })).toBeNull();
+    expect(document.activeElement).toBe(fresh);
+    fireEvent.keyDown(fresh, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Conversation space" })).toBeNull();
+  });
+
   test("compacting by itself and a compaction that failed read in the owner's words", async () => {
     const { fake, scout } = await openScout();
     act(() => {

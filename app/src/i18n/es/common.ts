@@ -7,6 +7,7 @@ export const common: Messages["common"] = {
   dismiss: "Descartar",
   details: "Detalles",
   tryAgain: "Reintentar",
+  failed: "No salió bien",
   errors: {
     closed: "la conexión se cerró",
     notConnected: "sin conexión con Botloft",

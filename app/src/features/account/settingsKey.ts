@@ -2,13 +2,15 @@
 
 import { useEffect } from "react";
 import { useApp } from "../../store/context";
+import { modalOpen } from "../../ui/modalStack";
 
 export function useSettingsKey(): void {
   const openPage = useApp((state) => state.openPage);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const command = event.ctrlKey || event.metaKey;
-      if (!command || event.altKey || event.shiftKey || event.key !== ",") {
+      // Not behind a dialog, which would stay over the page it changed.
+      if (!command || event.altKey || event.shiftKey || event.key !== "," || modalOpen()) {
         return;
       }
       event.preventDefault();

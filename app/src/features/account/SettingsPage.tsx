@@ -50,6 +50,7 @@ import { HistorySettings } from "./HistorySettings";
 import { PhoneSettings } from "./PhoneSettings";
 import { ServerSettings } from "./ServerSettings";
 import { type Page, plain, search, settingsIndex } from "./settingsIndex";
+import { settingsTabKeys, settingsTabs } from "./settingsTabs";
 import { UsageSettings } from "./UsageSettings";
 
 type GroupId = "groupApp" | "groupAgents" | "groupSafety" | "groupAccount";
@@ -144,6 +145,7 @@ export function SettingsPage() {
         pages: group.pages.filter((each) => each.id !== "logins"),
       }))
     : GROUPS;
+  const { pages, stop } = settingsTabs(shown, page);
 
   useEffect(() => {
     if (permissionsAt) {
@@ -179,7 +181,12 @@ export function SettingsPage() {
 
         <div className="flex gap-6">
           <nav aria-label={s.pages} className="flex w-48 shrink-0 flex-col gap-0.5 self-start">
-            <div role="tablist" aria-orientation="vertical" className="flex flex-col gap-0.5">
+            <div
+              role="tablist"
+              aria-orientation="vertical"
+              onKeyDown={(event) => settingsTabKeys(event, pages, open)}
+              className="flex flex-col gap-0.5"
+            >
               {shown.map((group) => (
                 <div
                   key={group.id}
@@ -197,6 +204,7 @@ export function SettingsPage() {
                         role="tab"
                         aria-selected={selected}
                         aria-controls={`${id}-panel`}
+                        tabIndex={each === stop ? 0 : -1}
                         onClick={() => open(each)}
                         className={`flex min-h-9 items-center gap-2.5 rounded-xl px-2.5 py-1 text-left font-medium text-sm transition-colors ${
                           selected
