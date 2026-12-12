@@ -246,15 +246,19 @@ describe("the phone's connection", () => {
         text.encode("{}"),
       ),
     });
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(
+    // Frames are read one after the other, so once a good one sent last is
+    // in, every frame before it was read. A fixed wait is too short on a
+    // busy machine.
+    await computer.sayRaw(10, { t: "approval.open", card: card("apr_z", 5) });
+    const cards = () =>
       client
         .getState()
         .approvals.map((c) => c.approvalId)
-        .sort(),
-    ).toEqual(["apr_a", "apr_y"]);
+        .sort();
+    await vi.waitFor(() => expect(cards()).toContain("apr_z"));
+    expect(cards()).toEqual(["apr_a", "apr_y", "apr_z"]);
     // What was taken is counted, and saved.
-    expect((await store.load())?.received).toBe(9);
+    expect((await store.load())?.received).toBe(10);
   });
 
   test("comes back after the connection drops and asks again for what waits", async () => {
