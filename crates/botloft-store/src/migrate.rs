@@ -1,12 +1,14 @@
-//! Schema migrations. Each file in `migrations/` runs once, in order, inside
-//! a transaction that also bumps `PRAGMA user_version`.
+//! Schema migrations. Each file in `migrations/` runs once, in order. Every
+//! one still to run goes in a single transaction that also sets `PRAGMA
+//! user_version`: a database is at the version a build wrote or at this
+//! build's, never in between (spec 12).
 
 use rusqlite::Connection;
 
 use crate::{Result, StoreError};
 
 /// `(version, sql)`; versions are consecutive and match the file prefix.
-const MIGRATIONS: &[(u32, &str)] = &[
+pub(crate) const MIGRATIONS: &[(u32, &str)] = &[
     (1, include_str!("../migrations/0001_init.sql")),
     (2, include_str!("../migrations/0002_messages.sql")),
     (3, include_str!("../migrations/0003_chat.sql")),
@@ -87,20 +89,41 @@ const MIGRATIONS: &[(u32, &str)] = &[
 /// Schema version after every migration has run.
 pub const LATEST_VERSION: u32 = MIGRATIONS.len() as u32;
 
+#[cfg(test)]
 pub(crate) fn run(conn: &mut Connection) -> Result<()> {
-    let current: u32 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
-    if current > LATEST_VERSION {
-        return Err(StoreError::TooNew {
-            found: current,
-            supported: LATEST_VERSION,
-        });
+    apply(conn, MIGRATIONS)
+}
+
+/// The schema version of `conn`, refused when a build newer than
+/// `migrations` wrote it.
+pub(crate) fn version(conn: &Connection, migrations: &[(u32, &str)]) -> Result<u32> {
+    let supported = migrations.last().map_or(0, |(version, _)| *version);
+    let found: u32 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    if found > supported {
+        return Err(StoreError::TooNew { found, supported });
     }
-    for &(version, sql) in MIGRATIONS.iter().filter(|(v, _)| *v > current) {
-        let tx = conn.transaction()?;
-        tx.execute_batch(sql)?;
-        tx.pragma_update(None, "user_version", version)?;
-        tx.commit()?;
+    Ok(found)
+}
+
+/// Runs what `migrations` holds past the version of `conn`, all of it or
+/// none: one that fails takes the earlier ones of this run back with it, so
+/// the build that wrote the database still opens it.
+pub(crate) fn apply(conn: &mut Connection, migrations: &[(u32, &str)]) -> Result<()> {
+    let current = version(conn, migrations)?;
+    let Some(&(latest, _)) = migrations.last().filter(|(latest, _)| *latest > current) else {
+        return Ok(());
+    };
+    let tx = conn.transaction()?;
+    for &(version, sql) in migrations.iter().filter(|(v, _)| *v > current) {
+        tx.execute_batch(sql)
+            .map_err(|source| StoreError::Migration {
+                version,
+                copy: None,
+                source,
+            })?;
     }
+    tx.pragma_update(None, "user_version", latest)?;
+    tx.commit()?;
     Ok(())
 }
 

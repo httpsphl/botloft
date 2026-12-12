@@ -59,6 +59,7 @@ pub mod server_mode;
 pub mod service;
 pub mod settings;
 pub mod skills;
+pub mod start_failure;
 pub mod state;
 pub mod supervisor;
 pub mod titles;

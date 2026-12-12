@@ -8,7 +8,6 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use anyhow::Context;
-use botloft_store::Store;
 use botloftd::browser::{self, BrowserSettings};
 use botloftd::clock::SystemClock;
 use botloftd::config::Config;
@@ -23,7 +22,8 @@ use botloftd::state::{BotSettings, Daemon, DaemonOptions};
 use botloftd::supervisor::{self, SupervisorSettings};
 use botloftd::trash::{FolderTrash, RecycleBin, Trash};
 use botloftd::{
-    approvals, autostart, keep_awake, logging, pair, routines, secrets, server, tunnel,
+    approvals, autostart, keep_awake, logging, pair, routines, secrets, server, start_failure,
+    tunnel,
 };
 use clap::Parser as _;
 use tokio::net::TcpListener;
@@ -143,6 +143,10 @@ fn run(paths: Paths, config: Config, config_path: PathBuf, scheduled: bool) -> a
         info!("a new sign-in, and Botloft does not start with Windows: waiting to be opened");
         return Ok(());
     }
+    // The last start failed for good: no new try a minute (spec 14).
+    if scheduled && start_failure::waits_for_the_owner(&paths.home) {
+        return Ok(());
+    }
 
     let owner_token = secrets::load_or_create_owner_token(&paths.secrets())
         .context("cannot prepare the owner token")?;
@@ -154,7 +158,9 @@ fn run(paths: Paths, config: Config, config_path: PathBuf, scheduled: bool) -> a
         Ok(None) => {}
         Err(err) => error!("could not restore the backup, so nothing changed: {err}"),
     }
-    let store = Store::open(&paths.db()).context("cannot open the database")?;
+    // With a copy first when an update changes how the data is kept (12).
+    let now = jiff::Timestamp::now().as_millisecond();
+    let store = start_failure::open_store(&paths, &stamp, now)?;
     std::fs::create_dir_all(&paths.workspaces_root)
         .with_context(|| format!("cannot create {}", paths.workspaces_root.display()))?;
 
