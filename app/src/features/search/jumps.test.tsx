@@ -142,6 +142,23 @@ describe("going to places from the search (spec 8.8)", () => {
     await waitFor(() => expect(found?.className).toContain("search-focus"));
   });
 
+  test("a result whose agent is gone since is no row for the arrows", async () => {
+    const { fake, cook } = world();
+    fake.chat.reply(cook.id, "The scout asked for soup.");
+    await opened(fake);
+    type("scout");
+    const results = await screen.findByRole("list", { name: "Results" });
+    expect(within(results).getAllByRole("button")).toHaveLength(2);
+    await fake.call("bots.delete", { botId: cook.id, recycleFolder: false });
+    await waitFor(() => expect(within(results).getAllByRole("button")).toHaveLength(1));
+    // One place and one result: Down twice comes back to the place.
+    key("ArrowDown");
+    const hit = within(results).getByRole("button", { name: /Scout/ });
+    expect(field().getAttribute("aria-activedescendant")).toBe(hit.id);
+    key("ArrowDown");
+    expect(within(goTo()).getAllByRole("option")[0]?.getAttribute("aria-selected")).toBe("true");
+  });
+
   test("Up from the first row goes around to the last, which the field points at", async () => {
     const { fake } = world();
     await opened(fake);

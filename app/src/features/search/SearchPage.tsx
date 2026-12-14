@@ -67,8 +67,12 @@ export function SearchPage() {
   const searched = enough(trimmed);
   // The crew chosen is for the chats only: the places are all there.
   const jumps = useJumps(trimmed);
+  // A result whose agent is gone since has no row: the keys skip it too.
+  const shown = useApp(
+    useShallow((state) => found.hits.filter((hit) => state.bots[hit.item.botId] !== undefined)),
+  );
   // Results still on screen while a new search waits are not the new one's.
-  const hits = searched && !found.loading ? found.hits : [];
+  const hits = searched && !found.loading ? shown : [];
 
   const go = (jump: Jump) => {
     if (jump.kind === "bot") {
@@ -195,16 +199,16 @@ export function SearchPage() {
             <p className="text-muted text-sm">{trimmed ? words.tooShort : words.hint}</p>
           )}
           {!trimmed && <p className="text-muted text-sm">{words.hintJump}</p>}
-          {searched && !found.loading && !found.error && found.hits.length === 0 && (
+          {searched && !found.loading && !found.error && shown.length === 0 && (
             <p className="text-muted text-sm">{words.nothing(trimmed)}</p>
           )}
-          {searched && found.hits.length > 0 && (
+          {searched && shown.length > 0 && (
             <ol
               id={`${keys.listId}-hits`}
               aria-label={words.results}
               className="flex flex-col gap-1"
             >
-              {found.hits.map((hit, index) => (
+              {shown.map((hit, index) => (
                 <SearchResult
                   key={hit.item.id}
                   hit={hit}
