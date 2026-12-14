@@ -61,10 +61,12 @@ async fn an_unknown_page_gets_the_sites_not_found_page() {
         ("/old.html", "en"),
         ("/404.html", "en"),
         ("/404.html/", "en"),
+        ("/404.html/.", "en"),
         ("/pt-BR/nada", "pt-BR"),
         ("/pt-BR/a/b/", "pt-BR"),
         ("/pt-BR/404.html", "pt-BR"),
         ("/pt-BR/404.html/", "pt-BR"),
+        ("/pt-BR/404.html/./", "pt-BR"),
         ("/es/nada", "es"),
         ("/%3Cb%3Eechoed", "en"),
     ] {

@@ -90,13 +90,15 @@ fn is_page(path: &str) -> bool {
         .is_none_or(|extension| extension == "html")
 }
 
-/// The "not found" page itself is never served as a page that was found,
-/// also with a slash after it (`404.html/` reads the same file).
+/// The "not found" page itself is never served as a page that was found.
+/// The address is read as the file's path is built from it (`statics`): a
+/// slash or a `.` part after the name reads the same file (`404.html/`,
+/// `404.html/.`).
 fn is_missing_page(relative: &str) -> bool {
-    relative
-        .trim_end_matches('/')
-        .strip_suffix(MISSING)
-        .is_some_and(|folder| folder.is_empty() || folder.ends_with('/'))
+    Path::new(relative)
+        .components()
+        .next_back()
+        .is_some_and(|last| last.as_os_str() == MISSING)
 }
 
 /// The site's "not found" page (spec 39.5), in the language of the
@@ -157,6 +159,9 @@ mod tests {
         assert!(is_missing_page("pt-BR/404.html"));
         assert!(is_missing_page("404.html/"));
         assert!(is_missing_page("pt-BR/404.html/"));
+        assert!(is_missing_page("404.html/."));
+        assert!(is_missing_page("pt-BR/404.html/./"));
+        assert!(is_missing_page("pt-BR/./404.html"));
         assert!(!is_missing_page("x404.html"));
         assert!(!is_missing_page("pt-BR/index.html"));
     }
