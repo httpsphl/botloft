@@ -15,12 +15,18 @@ export function Confirm({
   title,
   children,
   confirmLabel,
+  variant = "danger",
+  failureText,
   onConfirm,
   onClose,
 }: {
   title: string;
   children: ReactNode;
   confirmLabel: string;
+  /** "primary" for what deletes nothing; the red button is for what does. */
+  variant?: "danger" | "primary";
+  /** A plain sentence for a failure; the error's own text stays under Details. */
+  failureText?: string;
   onConfirm(): Promise<unknown>;
   onClose(): void;
 }) {
@@ -49,7 +55,7 @@ export function Confirm({
           <Button data-autofocus onClick={onClose}>
             {t.common.cancel}
           </Button>
-          <Button variant="danger" disabled={busy} onClick={confirm}>
+          <Button variant={variant} disabled={busy} onClick={confirm}>
             {confirmLabel}
           </Button>
         </>
@@ -59,6 +65,7 @@ export function Confirm({
       {failure !== null && (
         <div className="mt-3">
           <Callout tone="danger" title={t.common.failed}>
+            {failureText !== undefined && <p>{failureText}</p>}
             <Details>{failure}</Details>
           </Callout>
         </div>
