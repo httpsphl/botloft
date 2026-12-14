@@ -155,6 +155,47 @@ describe("disk space, cleaning", () => {
     );
   });
 
+  test("Measure again keeps the keyboard and says it is measuring while it runs", async () => {
+    const fake = new FakeBotloft();
+    const real = fake.call.bind(fake);
+    let release = () => {};
+    fake.call = ((method: string, ...rest: unknown[]) => {
+      const params = rest[0] as { fresh?: boolean } | undefined;
+      if (method === "storage.usage" && params?.fresh === true) {
+        return new Promise((resolve) => {
+          release = () =>
+            resolve((real as (...args: unknown[]) => Promise<never>)(method, ...rest));
+        });
+      }
+      return (real as (...args: unknown[]) => Promise<never>)(method, ...rest);
+    }) as typeof fake.call;
+    show(fake);
+    await parts();
+    const button = screen.getByRole("button", { name: "Measure again" });
+    button.focus();
+    fireEvent.click(button);
+
+    const status = await screen.findByRole("status");
+    await waitFor(() => expect(status.textContent).toBe("Measuring…"));
+    expect(button.hasAttribute("disabled")).toBe(false);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(button);
+    // A click meanwhile is ignored: one measurement at a time.
+    fireEvent.click(button);
+    const fresh = () =>
+      fake.calls.filter(
+        (call) =>
+          call.method === "storage.usage" &&
+          (call.params as { fresh?: boolean } | undefined)?.fresh === true,
+      ).length;
+    release();
+    await waitFor(() => expect(button.getAttribute("aria-disabled")).toBeNull());
+    expect(status.textContent).toBe("");
+    expect(button.textContent).toBe("Measure again");
+    expect(document.activeElement).toBe(button);
+    expect(fresh()).toBe(1);
+  });
+
   test("Measure again waits while a cleaning runs", async () => {
     const fake = new FakeBotloft();
     const real = fake.call.bind(fake);

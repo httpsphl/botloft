@@ -39,6 +39,14 @@ export interface CleanControl {
   closed(): void;
 }
 
+/**
+ * The free room tidying up needs when the disk has less than that, or
+ * `null`: there is enough, or the system cannot say how much is free.
+ */
+export function roomShort(usage: StorageUsage): number | null {
+  return usage.disk !== null && usage.disk.free < usage.compactNeeds ? usage.compactNeeds : null;
+}
+
 /** The sentence the page announces after a cleaning. */
 export function freedText(done: Freed, x: Messages["storage"]): string {
   const note =
@@ -50,10 +58,13 @@ export function CleanAction({
   what,
   part,
   control,
+  short = null,
 }: {
   what: StorageClean;
   part: StoragePart;
   control: CleanControl;
+  /** The free room the cleaning needs and the disk lacks: said instead of the offer. */
+  short?: number | null;
 }) {
   const x = useT().storage;
   const api = useApi();
@@ -81,7 +92,10 @@ export function CleanAction({
 
   return (
     <>
-      {part.reclaimable >= WORTH[what] && (
+      {part.reclaimable >= WORTH[what] && short !== null && (
+        <p className="text-ink-soft text-sm">{x.database.noRoom(fileSize(short))}</p>
+      )}
+      {part.reclaimable >= WORTH[what] && short === null && (
         <div className="flex flex-wrap items-center gap-3">
           <p className="min-w-0 flex-1 text-ink-soft text-sm">
             {words.offer(fileSize(part.reclaimable))}

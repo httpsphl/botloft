@@ -3817,6 +3817,12 @@ measuredAt: number,
  */
 disk: DiskSpace | null, 
 /**
+ * Bytes that must be free on that disk to compact the database
+ * (`storage.clean {database}`): about the size of the rewritten
+ * database, plus 5 percent and 32 MiB. Below it, the cleaning refuses.
+ */
+compactNeeds: number, 
+/**
  * Always all six kinds, in the order of `StorageKind`; bytes may be 0.
  */
 parts: Array<StoragePart>, 
@@ -3842,7 +3848,9 @@ export type StorageCleanParams = { what: StorageClean, };
 /**
  * The result of `storage.clean`. A compaction of the database that a
  * reader kept from finishing answers no result but a conflict error
- * (`error_code::CONFLICT`), after measuring again.
+ * (`error_code::CONFLICT`), after measuring again. One with less free room
+ * on the disk than `StorageUsage::compact_needs` answers a validation error
+ * and changes nothing.
  */
 export type StorageCleaned = { 
 /**

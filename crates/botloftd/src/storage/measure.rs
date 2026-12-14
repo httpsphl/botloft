@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use botloft_core::protocol::{
     AgentStorage, Crew, DiskSpace, LeftoverFolder, StorageKind, StoragePart, StorageUsage,
 };
-use botloft_store::{BotRecord, DbFiles};
+use botloft_store::{BotRecord, DbFiles, compact_needs};
 
 use super::walk;
 use crate::paths::Paths;
@@ -126,6 +126,7 @@ pub fn measure(paths: &Paths, browsers: &Path, known: &Known, now: i64) -> Stora
     StorageUsage {
         measured_at: now,
         disk: platform::disk_space(&paths.home).map(|(free, total)| DiskSpace { free, total }),
+        compact_needs: compact_needs(db.main, known.free_pages),
         parts,
         agents,
         leftovers,

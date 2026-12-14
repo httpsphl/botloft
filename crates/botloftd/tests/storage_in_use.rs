@@ -97,6 +97,14 @@ async fn tidying_a_database_on_a_file_empties_its_write_ahead_file() {
     }
     let before = app.call("storage.usage", json!({})).await.expect("usage");
     assert!(bytes(&part(&before, "database")["bytes"]) > 0);
+    // About the rewritten database's size, plus a margin of 32 MiB.
+    let needs = bytes(&before["compactNeeds"]);
+    let main = fs::metadata(t.paths.db()).expect("database").len();
+    assert!(needs >= 32 * 1024 * 1024, "{needs}");
+    assert!(
+        needs <= main + main / 20 + 32 * 1024 * 1024,
+        "{needs} for {main}"
+    );
 
     let cleaned = clean(&mut app, "database").await;
     let database = part(&cleaned["usage"], "database");

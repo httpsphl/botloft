@@ -96,6 +96,34 @@ describe("disk space", () => {
     expect(within(list).queryByRole("button", { name: "Tidy up" })).toBeNull();
   });
 
+  test("with too little free room on the disk, tidying up is not offered and the page says why", async () => {
+    const fake = new FakeBotloft();
+    setFakeStoragePart(fake, "database", 88 * MB, 36 * MB);
+    setFakeStorage(fake, { disk: { free: 50 * MB, total: 256 * GB } });
+    show(fake);
+    const list = await parts();
+    expect(
+      within(list).getByText(
+        /^There is not enough free space on the disk to tidy up now: it needs about 87 MB free\.$/,
+      ),
+    ).toBeDefined();
+    expect(within(list).queryByText(/Tidying up frees about/)).toBeNull();
+    expect(within(list).queryByRole("button", { name: "Tidy up" })).toBeNull();
+  });
+
+  test("with enough free room, or when the disk cannot say, tidying up is offered", async () => {
+    for (const disk of [{ free: 371 * GB, total: 2048 * GB }, null]) {
+      const fake = new FakeBotloft();
+      setFakeStoragePart(fake, "database", 88 * MB, 36 * MB);
+      setFakeStorage(fake, { disk });
+      show(fake);
+      const list = await parts();
+      expect(within(list).getByRole("button", { name: "Tidy up" })).toBeDefined();
+      expect(within(list).queryByText(/not enough free space/)).toBeNull();
+      cleanup();
+    }
+  });
+
   test("lists what each agent takes, and opens a folder left by a gone agent", async () => {
     const fake = new FakeBotloft();
     const agents = Array.from({ length: 14 }, (_, index) => ({

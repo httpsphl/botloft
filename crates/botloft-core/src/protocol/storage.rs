@@ -95,6 +95,10 @@ pub struct StorageUsage {
     pub measured_at: i64,
     /// The disk of Botloft's folder; null when the system cannot say.
     pub disk: Option<DiskSpace>,
+    /// Bytes that must be free on that disk to compact the database
+    /// (`storage.clean {database}`): about the size of the rewritten
+    /// database, plus 5 percent and 32 MiB. Below it, the cleaning refuses.
+    pub compact_needs: u64,
     /// Always all six kinds, in the order of `StorageKind`; bytes may be 0.
     pub parts: Vec<StoragePart>,
     /// Every agent in the database, biggest (folder + browser) first.
@@ -124,7 +128,9 @@ pub struct StorageCleanParams {
 
 /// The result of `storage.clean`. A compaction of the database that a
 /// reader kept from finishing answers no result but a conflict error
-/// (`error_code::CONFLICT`), after measuring again.
+/// (`error_code::CONFLICT`), after measuring again. One with less free room
+/// on the disk than `StorageUsage::compact_needs` answers a validation error
+/// and changes nothing.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]

@@ -6,7 +6,7 @@
 import { useT } from "../../i18n";
 import { fileSize } from "../../lib/format";
 import type { StorageKind, StoragePart, StorageUsage } from "../../lib/protocol.gen";
-import { CleanAction, type CleanControl } from "./StorageClean";
+import { CleanAction, type CleanControl, roomShort } from "./StorageClean";
 import { LeftoverFolders } from "./StorageLists";
 
 /** Kinds shown even when empty: every Botloft has them. */
@@ -57,7 +57,9 @@ export function StoragePartRow({
       {part.kind === "browsers" && (
         <CleanAction what="browserCache" part={part} control={control} />
       )}
-      {part.kind === "database" && <CleanAction what="database" part={part} control={control} />}
+      {part.kind === "database" && (
+        <CleanAction what="database" part={part} control={control} short={roomShort(usage)} />
+      )}
       {part.kind === "folders" && <LeftoverFolders leftovers={usage.leftovers} />}
     </li>
   );

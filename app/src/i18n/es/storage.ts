@@ -61,6 +61,8 @@ export const storage: Messages["storage"] = {
     offer: (size: string) =>
       `Ordenar libera unos ${size}. Tarda unos segundos y tus agentes esperan mientras tanto.`,
     tidy: "Ordenar",
+    noRoom: (size: string) =>
+      `No hay suficiente espacio libre en el disco para ordenar ahora: necesita unos ${size} libres.`,
     confirmTitle: "¿Ordenar las conversaciones y los registros?",
     confirmBody:
       "No se borra nada: Botloft solo devuelve el espacio que ya no usa. Tus agentes esperan esos pocos segundos.",

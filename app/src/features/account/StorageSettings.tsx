@@ -116,12 +116,24 @@ export function StorageSettings({ goToHistory }: { goToHistory(): void }) {
               {x.diskFree(fileSize(value.disk.free), fileSize(value.disk.total))}
             </p>
           )}
-          <p ref={status} role="status" tabIndex={-1} className="text-ok outline-none">
-            {freed !== null && freedText(freed, x)}
+          <p
+            ref={status}
+            role="status"
+            tabIndex={-1}
+            className={`outline-none ${busy === "measure" ? "text-muted" : "text-ok"}`}
+          >
+            {busy === "measure" ? x.measuringAgain : freed !== null && freedText(freed, x)}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button icon={RefreshCw} disabled={busy !== null} onClick={measureAgain}>
+          {/* Not `disabled` while it measures: that would drop the keyboard. */}
+          <Button
+            icon={RefreshCw}
+            disabled={busy === "clean"}
+            aria-disabled={busy === "measure" || undefined}
+            className={busy === "measure" ? "pointer-events-none opacity-45" : ""}
+            onClick={measureAgain}
+          >
             {busy === "measure" ? x.measuringAgain : x.measureAgain}
           </Button>
           <span className="text-muted text-xs">{x.measured(fromNow(value.measuredAt))}</span>

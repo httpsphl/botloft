@@ -83,7 +83,7 @@ pub use migrate::LATEST_VERSION;
 pub use posts::NewsFeedRecord;
 pub use questions::{Answered, QuestionRecord};
 pub use search::{Found, SearchFilter, fts_query};
-pub use space::{Compacted, DbFiles};
+pub use space::{Compacted, DbFiles, compact_needs};
 pub use tasks::TaskFilter;
 pub use trackers::TrackerRecord;
 

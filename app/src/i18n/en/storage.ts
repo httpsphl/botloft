@@ -63,6 +63,9 @@ export const storage = {
     offer: (size: string) =>
       `Tidying up frees about ${size}. It takes a few seconds and your agents wait meanwhile.`,
     tidy: "Tidy up",
+    /** In place of the offer when the disk has too little free room for it. */
+    noRoom: (size: string) =>
+      `There is not enough free space on the disk to tidy up now: it needs about ${size} free.`,
     confirmTitle: "Tidy up conversations and records?",
     confirmBody:
       "Nothing is deleted: Botloft only gives back the room it no longer uses. Your agents wait for those few seconds.",

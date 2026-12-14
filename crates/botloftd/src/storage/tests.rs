@@ -5,6 +5,7 @@ use botloft_core::protocol::LeftoverFolder;
 
 use super::clean::browser_temporary;
 use super::measure::list_leftovers;
+use super::room_to_compact;
 use super::walk::{self, is_temporary_name};
 
 fn file(path: &Path, bytes: usize) {
@@ -172,6 +173,16 @@ fn a_missing_browsers_folder_clears_nothing() {
     let cleared = browser_temporary(&dir.path().join("none"), |_| Some(()));
     assert_eq!(cleared.freed, 0);
     assert_eq!(cleared.skipped, 0);
+}
+
+#[test]
+fn compacting_waits_for_enough_free_room_unless_the_disk_cannot_say() {
+    assert!(room_to_compact(Some(100), 100));
+    assert!(room_to_compact(Some(101), 100));
+    assert!(!room_to_compact(Some(99), 100));
+    assert!(!room_to_compact(Some(0), 1));
+    // The system cannot say: it runs as it always did.
+    assert!(room_to_compact(None, u64::MAX));
 }
 
 #[test]

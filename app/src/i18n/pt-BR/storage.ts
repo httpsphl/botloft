@@ -60,6 +60,8 @@ export const storage: Messages["storage"] = {
     offer: (size: string) =>
       `Uma arrumação libera cerca de ${size}. Leva alguns segundos, e seus agentes esperam enquanto isso.`,
     tidy: "Arrumar",
+    noRoom: (size: string) =>
+      `Não há espaço livre suficiente no disco para arrumar agora: precisa de cerca de ${size} livres.`,
     confirmTitle: "Arrumar as conversas e os registros?",
     confirmBody:
       "Nada é apagado: o Botloft só devolve o espaço que não usa mais. Seus agentes esperam esses poucos segundos.",

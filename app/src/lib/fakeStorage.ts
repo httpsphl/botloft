@@ -92,6 +92,15 @@ function agentsOf(fake: FakeBotloft, state: FakeStorageState): AgentStorage[] {
   }));
 }
 
+/**
+ * The free room tidying up needs, as the daemon counts it: the database
+ * without what tidying frees, plus 5 percent and 32 MB.
+ */
+export function fakeCompactNeeds(database: { bytes: number; reclaimable: number }): number {
+  const rewritten = Math.max(0, database.bytes - database.reclaimable);
+  return rewritten + Math.floor(rewritten / 20) + 32 * MB;
+}
+
 function usageOf(fake: FakeBotloft): StorageUsage {
   const state = stateOf(fake);
   const parts: StoragePart[] = STORAGE_KINDS.map((kind) => ({ kind, ...state.parts[kind] }));
@@ -101,6 +110,7 @@ function usageOf(fake: FakeBotloft): StorageUsage {
   return {
     measuredAt: state.measuredAt,
     disk: state.disk,
+    compactNeeds: fakeCompactNeeds(state.parts.database),
     parts,
     agents,
     leftovers: [...state.leftovers].sort((a, b) => b.bytes - a.bytes).slice(0, 20),

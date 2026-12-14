@@ -14,6 +14,20 @@ const READERS_WAIT: Duration = Duration::from_millis(300);
 const LAST_TRIES: u32 = 6;
 const BETWEEN_TRIES: Duration = Duration::from_millis(200);
 
+/// Room a compaction needs on the disk beyond the rewritten database.
+const COMPACT_MARGIN: u64 = 32 * 1024 * 1024;
+
+/// The free room on the database's disk a [`Store::compact`] needs: the
+/// rewritten database goes through the write-ahead file first, so about the
+/// size it will have (`main` minus its `free_pages`), plus 5 percent and
+/// [`COMPACT_MARGIN`].
+pub fn compact_needs(main: u64, free_pages: u64) -> u64 {
+    let rewritten = main.saturating_sub(free_pages);
+    rewritten
+        .saturating_add(rewritten / 20)
+        .saturating_add(COMPACT_MARGIN)
+}
+
 /// What a [`Store::compact`] did.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Compacted {
@@ -110,7 +124,12 @@ impl Store {
     fn rewrite(&self) -> Result<bool> {
         // A reader in the way here only leaves more for the last one.
         self.checkpoint()?;
-        self.conn.execute("VACUUM", [])?;
+        if let Err(failed) = self.conn.execute("VACUUM", []) {
+            // What it wrote went through the write-ahead file (a full disk
+            // fills it): give that room back now, as far as one can.
+            let _ = self.checkpoint();
+            return Err(failed.into());
+        }
         for tried in 1..=LAST_TRIES {
             if self.checkpoint()? {
                 return Ok(true);
@@ -260,6 +279,17 @@ mod tests {
         let compacted = store.compact().expect("compact");
         assert_eq!(compacted.freed, 0);
         assert!(compacted.settled);
+    }
+
+    #[test]
+    fn compacting_needs_the_rewritten_size_and_a_margin() {
+        const MIB: u64 = 1024 * 1024;
+        // 100 MiB of which 20 are free pages: 80 + 4 + 32.
+        assert_eq!(compact_needs(100 * MIB, 20 * MIB), 116 * MIB);
+        assert_eq!(compact_needs(0, 0), 32 * MIB);
+        // Free pages never count for more than the file.
+        assert_eq!(compact_needs(10 * MIB, 50 * MIB), 32 * MIB);
+        assert_eq!(compact_needs(u64::MAX, 0), u64::MAX);
     }
 
     #[test]
