@@ -3,15 +3,16 @@
 //! shared-memory file, and the pages SQLite keeps free inside the file.
 
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::{BUSY_WAIT, Result, Store};
 
-/// How long each checkpoint of a compaction waits for readers, and how many
-/// times the last one is tried: a few seconds in all, while every other
-/// caller of the store waits.
+/// How long each checkpoint of a compaction waits for readers, and for how
+/// long the last one is tried again, while every other caller of the store
+/// waits. That limit is read off the clock: a count of tries takes several
+/// times longer where short sleeps are stretched, and each wait is many.
 const READERS_WAIT: Duration = Duration::from_millis(300);
-const LAST_TRIES: u32 = 6;
+const LAST_WITHIN: Duration = Duration::from_secs(3);
 const BETWEEN_TRIES: Duration = Duration::from_millis(200);
 
 /// Room a compaction needs on the disk beyond the rewritten database.
@@ -130,15 +131,14 @@ impl Store {
             let _ = self.checkpoint();
             return Err(failed.into());
         }
-        for tried in 1..=LAST_TRIES {
-            if self.checkpoint()? {
-                return Ok(true);
+        let give_up = Instant::now() + LAST_WITHIN;
+        while !self.checkpoint()? {
+            if Instant::now() + BETWEEN_TRIES >= give_up {
+                return Ok(false);
             }
-            if tried < LAST_TRIES {
-                std::thread::sleep(BETWEEN_TRIES);
-            }
+            std::thread::sleep(BETWEEN_TRIES);
         }
-        Ok(false)
+        Ok(true)
     }
 
     /// Moves the write-ahead file into the database and empties it. Whether
@@ -247,12 +247,14 @@ mod tests {
         let _: i64 = reader
             .query_row("SELECT COUNT(*) FROM settings", [], |row| row.get(0))
             .expect("read");
-        let started = std::time::Instant::now();
+        let started = Instant::now();
         let unsettled = store.compact().expect("compact");
         let waited = started.elapsed();
         let during = DbFiles::of(&path);
         assert!(!unsettled.settled, "{before:?} -> {during:?}");
-        assert!(waited < Duration::from_secs(6), "waited {waited:?}");
+        // The limit, with wide room for what runs before it and for the try
+        // under way when it passes, on a machine that stretches short sleeps.
+        assert!(waited < LAST_WITHIN + Duration::from_secs(5), "{waited:?}");
         // The rewritten database waits in the write-ahead file.
         assert!(during.wal > 0, "{before:?} -> {during:?}");
         assert_eq!(during.main, before.main, "{before:?} -> {during:?}");
