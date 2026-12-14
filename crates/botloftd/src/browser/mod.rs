@@ -9,6 +9,7 @@ mod cdp;
 mod cookies;
 mod events;
 mod hands;
+mod in_use;
 mod input;
 mod keys;
 mod launch;
@@ -43,8 +44,10 @@ use tokio::sync::broadcast;
 use tracing::{debug, warn};
 
 pub use self::call::Call;
+pub(crate) use self::cookies::LOGINS as LOGINS_PROFILE;
 pub use self::cookies::{CookieChange, of_site as cookies_of_site};
 pub use self::hands::{Asking, Hands, InputError, OWNER_WAIT, TakeError};
+pub use self::in_use::ProfileHold;
 pub use self::keys::{Key, find as find_key, names as key_names};
 pub use self::page::{Aim, Done, Scroll};
 pub use self::program::find as find_program;
@@ -126,6 +129,10 @@ struct Slot {
     window: Option<window::Window>,
     /// The page it showed last, to open again for the owner.
     last_url: Option<String>,
+    /// Browsers taken out of the slot whose process is still being ended.
+    closing: u32,
+    /// Its temporary files are being cleared: no browser of it may start.
+    clearing: bool,
 }
 
 type Slots = Arc<Mutex<HashMap<BotId, Slot>>>;
@@ -188,6 +195,8 @@ impl Browsers {
             asking: None,
             window: None,
             last_url: None,
+            closing: 0,
+            clearing: false,
         })
     }
 
@@ -235,11 +244,17 @@ impl Browsers {
             if slot.window.is_none() {
                 slot.held.send_replace(None);
             }
-            slot.session.take()
+            let session = slot.session.take();
+            // Still in use until its process is gone (`in_use.rs`).
+            slot.closing += u32::from(session.is_some());
+            session
         });
         if let Some((_, session)) = session {
             debug!(bot = %bot, "browser: closing");
             session.close();
+            if let Some(slot) = lock(&self.slots).get_mut(bot) {
+                slot.closing = slot.closing.saturating_sub(1);
+            }
         }
         self.set_state(bot, |state| {
             let window = state.window;

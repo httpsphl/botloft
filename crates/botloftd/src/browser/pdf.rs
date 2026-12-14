@@ -11,7 +11,7 @@ use super::{BrowserError, Browsers, launch, program};
 
 /// The profile the printing browser uses, beside the agents' ones (theirs
 /// are named by bot id, which never starts with `_`).
-const PROFILE: &str = "_pdf";
+pub(super) const PROFILE: &str = "_pdf";
 
 impl Browsers {
     /// `html` printed to PDF, base64.

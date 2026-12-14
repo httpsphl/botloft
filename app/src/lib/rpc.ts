@@ -25,9 +25,13 @@ export * from "./rpcTypes";
  * backup of big crew folders takes as long (spec 14.2), and a full backup in
  * the Drive is sealed and then sent, or brought down (spec 47.11). The first
  * look for the claude.ai tools can take the usual 30 s itself (spec 34.3).
+ * Measuring Botloft's disk space walks every agent's folder and browser, and
+ * cleaning it rewrites the conversations' file.
  */
 const SLOW_MS: Partial<Record<Method, number>> = {
   "connectors.list": 60_000,
+  "storage.usage": 10 * 60_000,
+  "storage.clean": 10 * 60_000,
   "imports.scan": 10 * 60_000,
   "imports.create": 10 * 60_000,
   "backup.export": 30 * 60_000,

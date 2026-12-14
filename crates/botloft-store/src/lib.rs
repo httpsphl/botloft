@@ -52,6 +52,7 @@ mod search;
 mod settings;
 mod signals;
 mod site_logins;
+mod space;
 mod tasks;
 mod today;
 mod trackers;
@@ -82,8 +83,12 @@ pub use migrate::LATEST_VERSION;
 pub use posts::NewsFeedRecord;
 pub use questions::{Answered, QuestionRecord};
 pub use search::{Found, SearchFilter, fts_query};
+pub use space::{Compacted, DbFiles, compact_needs};
 pub use tasks::TaskFilter;
 pub use trackers::TrackerRecord;
+
+/// How long a connection waits for a lock before it answers busy.
+const BUSY_WAIT: Duration = Duration::from_millis(5000);
 
 pub struct Store {
     conn: Connection,
@@ -103,7 +108,7 @@ impl Store {
             path,
             rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
         )?;
-        conn.busy_timeout(Duration::from_millis(5000))?;
+        conn.busy_timeout(BUSY_WAIT)?;
         let found: u32 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
         if found > LATEST_VERSION {
             return Err(StoreError::TooNew {
@@ -138,7 +143,7 @@ impl Store {
         conn.pragma_update(None, "temp_store", "MEMORY")?;
         conn.pragma_update(None, "cache_size", -16_000)?;
         conn.pragma_update(None, "journal_size_limit", 64 << 20)?;
-        conn.busy_timeout(Duration::from_millis(5000))?;
+        conn.busy_timeout(BUSY_WAIT)?;
         conn.set_prepared_statement_cache_capacity(128);
         let copy = match copies {
             Some(copies) => before_update::copy_first(&conn, copies, migrations)?,

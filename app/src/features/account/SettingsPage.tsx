@@ -27,6 +27,8 @@ import { GeneralSettings } from "./GeneralSettings";
 import { HistorySettings } from "./HistorySettings";
 import { PhoneSettings } from "./PhoneSettings";
 import { ServerSettings } from "./ServerSettings";
+import { SettingsResults } from "./SettingsResults";
+import { StorageSettings } from "./StorageSettings";
 import { settingsGroups, settingsNames } from "./settingsGroups";
 import { type Page, plain, search, settingsIndex } from "./settingsIndex";
 import { settingsTabKeys, settingsTabs } from "./settingsTabs";
@@ -138,7 +140,7 @@ export function SettingsPage() {
             className="flex min-w-0 flex-1 flex-col gap-6"
           >
             {searching ? (
-              <Results found={found} query={query} names={names} open={open} />
+              <SettingsResults found={found} query={query} names={names} open={open} />
             ) : (
               <>
                 <h2 className="font-semibold text-lg">{names[page]}</h2>
@@ -168,6 +170,7 @@ export function SettingsPage() {
                     <BackupSettings goToAccount={() => open("account")} />
                   </>
                 )}
+                {page === "storage" && <StorageSettings goToHistory={() => open("backup")} />}
                 {page === "security" && <PastedKeys />}
                 {page === "archived" && <ArchivedSettings />}
                 {page === "about" && <AboutSettings />}
@@ -177,38 +180,5 @@ export function SettingsPage() {
         </div>
       </div>
     </section>
-  );
-}
-
-function Results({
-  found,
-  query,
-  names,
-  open,
-}: {
-  found: ReturnType<typeof search>;
-  query: string;
-  names: Record<Page, string>;
-  open(page: Page): void;
-}) {
-  const s = useT().settings;
-  if (found.length === 0) {
-    return <p className="text-muted text-sm">{s.searchNone(query.trim())}</p>;
-  }
-  return (
-    <ul aria-label={s.search} className="flex flex-col divide-y divide-line">
-      {found.map((entry) => (
-        <li key={`${entry.page}/${entry.label}`}>
-          <button
-            type="button"
-            onClick={() => open(entry.page)}
-            className="flex w-full flex-col gap-0.5 rounded-lg px-2.5 py-2 text-left hover:bg-sunken"
-          >
-            <span className="font-medium text-sm">{entry.label}</span>
-            <span className="text-muted text-xs">{s.searchIn(names[entry.page])}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
   );
 }

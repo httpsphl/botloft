@@ -12,7 +12,7 @@ use crate::service::{
     chat, cloud, cloud_key, cloud_profile, conversations, crew_access, crew_logo, crew_order,
     crews, delete, deliveries, desktop, drive, files, home, keys, lead, links, main_assistant,
     mascot, mcp, mcp_claude, messages, mobile, models, modes, moves, permissions, posts, questions,
-    reactions, routines, rules, screens, settings, tasks, trackers, usage, versions,
+    reactions, routines, rules, screens, settings, storage, tasks, trackers, usage, versions,
 };
 use crate::state::Daemon;
 
@@ -267,6 +267,8 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::AGENTS_SET_PATH => reply(agents::set_path(daemon, parse(params)?)),
         method::USAGE_TOKENS => reply(usage::tokens(daemon, parse(params)?)),
         method::USAGE_COSTS => reply(usage::costs(daemon, parse(params)?)),
+        method::STORAGE_USAGE => reply(storage::usage(daemon, parse(params)?)),
+        method::STORAGE_CLEAN => reply(storage::clean(daemon, parse(params)?)),
         method::SESSION_HELLO => Err(RpcError::new(
             error_code::CONFLICT,
             "this connection is already authenticated",

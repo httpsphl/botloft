@@ -13,7 +13,7 @@ use super::{BrowserError, Browsers, launch, lock, program};
 use crate::platform::ProcessJob;
 
 /// The profile folder the owner signs in to sites with, for the agents.
-const LOGINS: &str = "logins";
+pub(crate) const LOGINS: &str = "logins";
 
 /// What `Storage.setCookies` takes of what `Storage.getCookies` gives.
 const KEPT: [&str; 10] = [

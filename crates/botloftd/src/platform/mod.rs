@@ -14,6 +14,20 @@ use std::path::{Path, PathBuf};
 
 pub use helper::run_helper;
 
+/// `(free, total)` bytes of the disk that holds `path`, or the nearest
+/// folder above it that exists; `None` when the system cannot say.
+pub fn disk_space(path: &Path) -> Option<(u64, u64)> {
+    let existing = path.ancestors().find(|dir| dir.exists())?;
+    #[cfg(unix)]
+    {
+        unix::disk::disk_space(existing)
+    }
+    #[cfg(windows)]
+    {
+        windows::disk::disk_space(existing)
+    }
+}
+
 #[cfg(unix)]
 pub use unix::make_own_home;
 #[cfg(unix)]
