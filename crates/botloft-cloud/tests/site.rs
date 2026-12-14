@@ -134,7 +134,7 @@ async fn nothing_outside_the_site_can_be_asked_for() {
 #[tokio::test]
 async fn without_a_site_there_is_no_page_and_no_download() {
     let s = server();
-    for address in ["/", "/pt-BR/", "/download/windows"] {
+    for address in ["/", "/pt-BR/", "/download/windows", "/nothing"] {
         assert_eq!(
             s.get(address).await.status,
             StatusCode::NOT_FOUND,

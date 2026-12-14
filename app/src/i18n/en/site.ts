@@ -201,6 +201,12 @@ export const site = {
     title: "Give your agents a place to work.",
     body: "Free, and ready in a couple of minutes.",
   },
+  missing: {
+    title: "This page does not exist",
+    body: "The address may be mistyped, or the page has moved.",
+    back: "Go to the start",
+    meta: "Botloft: page not found",
+  },
   footer: {
     links: "Links",
     tagline: "Your AI agents, always on, working together.",

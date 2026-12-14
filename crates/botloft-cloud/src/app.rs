@@ -15,8 +15,8 @@ use crate::mailer::Mailer;
 use crate::push::Pusher;
 use crate::store::CopyStore;
 use crate::{
-    copies, download, files, google_login, key_requests, keys, login, pairing, phone, profile,
-    push_api, relay, removal, session, site,
+    copies, download, files, google_login, health, key_requests, keys, login, pairing, phone,
+    profile, push_api, relay, removal, session, site,
 };
 
 #[derive(Clone)]
@@ -37,7 +37,7 @@ pub fn router(state: AppState) -> Router {
     Router::new()
         .route("/", get(site::index))
         .route("/download/{system}", get(download::installer))
-        .route("/health", get(|| async { "ok" }))
+        .route("/health", get(health::check))
         .route("/brand/mark.png", get(crate::html::mark))
         .route("/brand/flame.png", get(crate::html::mark))
         .route("/v1/login", post(login::ask))

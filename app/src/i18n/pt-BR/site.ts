@@ -200,6 +200,12 @@ export const site: SiteMessages = {
     title: "Dê aos seus agentes um lugar para trabalhar.",
     body: "Gratuito, e pronto em poucos minutos.",
   },
+  missing: {
+    title: "Esta página não existe",
+    body: "O endereço pode estar digitado errado, ou a página mudou de lugar.",
+    back: "Ir para o início",
+    meta: "Botloft: página não encontrada",
+  },
   footer: {
     links: "Links",
     tagline: "Seus agentes de IA, sempre ligados, trabalhando juntos.",
