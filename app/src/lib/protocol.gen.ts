@@ -3737,6 +3737,129 @@ always: AllowScope | null,
 once?: boolean, };
 
 /**
+ * `storage.usage`: the measurement.
+ */
+export type StorageUsageParams = { 
+/**
+ * Measure again even when the last result is younger than 10 minutes.
+ * Missing means false.
+ */
+fresh?: boolean, };
+
+/**
+ * The disk that holds Botloft's own folder.
+ */
+export type DiskSpace = { 
+/**
+ * Bytes free on the disk.
+ */
+free: number, 
+/**
+ * Size of the disk in bytes.
+ */
+total: number, };
+
+/**
+ * A kind of data Botloft keeps on disk.
+ */
+export type StorageKind = "browsers" | "folders" | "database" | "copies" | "restores" | "other";
+
+/**
+ * One kind of data: its size and how much of it can be freed safely.
+ */
+export type StoragePart = { kind: StorageKind, 
+/**
+ * Bytes this kind takes.
+ */
+bytes: number, 
+/**
+ * Of those bytes, what a cleaning of this kind frees (0 when nothing is
+ * safe to free here).
+ */
+reclaimable: number, };
+
+/**
+ * What one agent takes: its folder and its browser profile.
+ */
+export type AgentStorage = { botId: BotId, name: string, 
+/**
+ * The agent is archived.
+ */
+archived: boolean, 
+/**
+ * Bytes in the agent's folder.
+ */
+folder: number, 
+/**
+ * Bytes in the agent's browser profile.
+ */
+browser: number, };
+
+/**
+ * A folder under the agents' root that belongs to no crew of today.
+ */
+export type LeftoverFolder = { 
+/**
+ * Full path of the folder.
+ */
+path: string, bytes: number, };
+
+/**
+ * The result of `storage.usage`.
+ */
+export type StorageUsage = { 
+/**
+ * When the measurement was taken, Unix time in ms.
+ */
+measuredAt: number, 
+/**
+ * The disk of Botloft's folder; null when the system cannot say.
+ */
+disk: DiskSpace | null, 
+/**
+ * Always all six kinds, in the order of `StorageKind`; bytes may be 0.
+ */
+parts: Array<StoragePart>, 
+/**
+ * Every agent in the database, biggest (folder + browser) first.
+ */
+agents: Array<AgentStorage>, 
+/**
+ * Folders of agents that no longer exist, biggest first, at most 20.
+ */
+leftovers: Array<LeftoverFolder>, };
+
+/**
+ * What `storage.clean` removes.
+ */
+export type StorageClean = "browserCache" | "database";
+
+/**
+ * `storage.clean`: what to clean.
+ */
+export type StorageCleanParams = { what: StorageClean, };
+
+/**
+ * The result of `storage.clean`. A compaction of the database that a
+ * reader kept from finishing answers no result but a conflict error
+ * (`error_code::CONFLICT`), after measuring again.
+ */
+export type StorageCleaned = { 
+/**
+ * Bytes freed.
+ */
+freed: number, 
+/**
+ * Browser profiles left with some or all of their temporary files:
+ * their browser was in use, or a file could not be removed.
+ */
+skipped: number, 
+/**
+ * The measurement taken again after cleaning.
+ */
+usage: StorageUsage, };
+
+/**
  * Tokens of one turn, as the `usage` of Claude Code's `result` event: the
  * sum of every request to the model in the turn.
  */
@@ -5020,6 +5143,8 @@ export interface RpcMethods {
   "conversations.archive": { params: ConversationIdParams; result: Conversation };
   "conversations.unarchive": { params: ConversationIdParams; result: Conversation };
   "conversations.archived": { params: BotIdParams; result: Array<Conversation> };
+  "storage.usage": { params: StorageUsageParams; result: StorageUsage };
+  "storage.clean": { params: StorageCleanParams; result: StorageCleaned };
   "usage.tokens": { params: UsageTokensParams; result: Array<BotTokens> };
   "usage.costs": { params: UsageCostsParams; result: Array<CostGroup> };
   "versions.list": { params: VersionsListParams; result: Array<TextVersion> };

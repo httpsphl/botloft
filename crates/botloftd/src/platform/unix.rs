@@ -6,6 +6,7 @@ mod agent_box;
 mod agent_user;
 mod browser_user;
 mod credentials;
+pub(super) mod disk;
 mod env;
 mod job;
 // Both build everywhere, so each one's tests run on either system.

@@ -5,11 +5,10 @@
 //! fixed moment while the store goes on writing.
 
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
 use rusqlite::{Connection, OpenFlags};
 
-use crate::{Result, Store};
+use crate::{BUSY_WAIT, Result, Store};
 
 /// Reads the database at a path for a copy, without the daemon's store.
 pub struct Copier {
@@ -22,7 +21,7 @@ impl Copier {
             db,
             OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
         )?;
-        conn.busy_timeout(Duration::from_millis(5000))?;
+        conn.busy_timeout(BUSY_WAIT)?;
         Ok(Self { conn })
     }
 
