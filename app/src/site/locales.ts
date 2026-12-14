@@ -48,6 +48,17 @@ export function localeOfPath(path: string): SiteLocale {
 export type SitePage = "home" | "privacy";
 export const SITE_PAGES: readonly SitePage[] = ["home", "privacy"];
 
+/**
+ * What the top and the foot are drawn for: one of the pages, or the page an
+ * unknown address gets (spec 39.5), which has no address of its own.
+ */
+export type SiteView = SitePage | "missing";
+
+/** The page the language switch leads to from a view: home, from the missing page. */
+export function pageOfView(view: SiteView): SitePage {
+  return view === "missing" ? "home" : view;
+}
+
 /** The address of a page in a language, such as `/pt-BR/privacy/`. */
 export function pathOf(locale: SiteLocale, page: SitePage = "home"): string {
   const home = SITE_LOCALES.find((each) => each.id === locale)?.path ?? "/";

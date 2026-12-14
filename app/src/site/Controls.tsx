@@ -3,7 +3,7 @@
 
 import { ArrowRight, Download } from "lucide-react";
 import type { SiteMessages } from "../i18n/en/site";
-import { pathOf, SITE_LOCALES, type SiteLocale, type SitePage } from "./locales";
+import { pageOfView, pathOf, SITE_LOCALES, type SiteLocale, type SiteView } from "./locales";
 import { MAIN_DOWNLOAD, type System } from "./systems";
 
 /** The three languages, each a page of its own: this same page in each. */
@@ -14,14 +14,14 @@ export function Languages({
 }: {
   locale: SiteLocale;
   label: string;
-  page?: SitePage;
+  page?: SiteView;
 }) {
   return (
     <nav aria-label={label} className="site-languages">
       {SITE_LOCALES.map((each) => (
         <a
           key={each.id}
-          href={pathOf(each.id, page)}
+          href={pathOf(each.id, pageOfView(page))}
           hrefLang={each.id}
           lang={each.id}
           title={each.name}

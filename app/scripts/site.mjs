@@ -42,8 +42,9 @@ for (const name of await readdir(pictures).catch(() => [])) {
   }
 }
 
-// 3. Each page in each language: the site's page and the privacy policy.
-const { pathOf, render, SITE_LOCALES, SITE_PAGES, SITE_URL } = await import(
+// 3. Each page in each language: the site's page, the privacy policy and
+//    the page for an address the site does not have (404.html).
+const { pathOf, render, renderMissing, SITE_LOCALES, SITE_PAGES, SITE_URL } = await import(
   pathToFileURL(join(drawn, "render.js")).href
 );
 const template = await readFile(join(out, "index.html"), "utf8");
@@ -52,18 +53,22 @@ for (const marker of ['<html lang="en"', "<!--head-->", "<!--page-->"]) {
     throw new Error(`the built index.html has no ${marker}`);
   }
 }
+async function write(page) {
+  // Functions, so a "$" in the text is never read as a pattern.
+  const html = template
+    .replace('<html lang="en"', () => `<html lang="${page.lang}"`)
+    .replace("<!--head-->", () => page.head)
+    .replace("<!--page-->", () => page.body);
+  const file = join(out, page.file);
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, html);
+}
 for (const { id } of SITE_LOCALES) {
   for (const which of SITE_PAGES) {
-    const page = render(id, which);
-    // Functions, so a "$" in the text is never read as a pattern.
-    const html = template
-      .replace('<html lang="en"', () => `<html lang="${page.lang}"`)
-      .replace("<!--head-->", () => page.head)
-      .replace("<!--page-->", () => page.body);
-    const file = join(out, page.file);
-    await mkdir(dirname(file), { recursive: true });
-    await writeFile(file, html);
+    await write(render(id, which));
   }
+  // The page an unknown address gets, sent with status 404 (spec 39.5).
+  await write(renderMissing(id));
 }
 
 // 4. The app's icon, the same as the phone page's.
@@ -102,5 +107,5 @@ async function size(dir) {
 }
 await size(out);
 console.log(
-  `site: ${SITE_LOCALES.length * SITE_PAGES.length} pages in dist-site, ${(total / 1024 / 1024).toFixed(1)} MB in all`,
+  `site: ${SITE_LOCALES.length * (SITE_PAGES.length + 1)} pages in dist-site, ${(total / 1024 / 1024).toFixed(1)} MB in all`,
 );

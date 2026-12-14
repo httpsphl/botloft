@@ -16,6 +16,7 @@ mod file_rows;
 mod files;
 mod google;
 mod google_login;
+mod health;
 mod html;
 mod hub;
 mod identities;
