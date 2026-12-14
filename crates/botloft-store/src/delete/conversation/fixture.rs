@@ -122,6 +122,7 @@ pub(super) fn turn(fx: &Fixture, conversation: &ConversationId, input: u64, at: 
         stopped: false,
         quiet: false,
         todos: None,
+        session: None,
     });
     let item = ChatItem {
         id: ChatItemId::generate(),

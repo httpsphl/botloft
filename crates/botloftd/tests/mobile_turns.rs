@@ -5,7 +5,7 @@
 mod common;
 
 use botloft_core::ids::{BotId, ChatItemId};
-use botloft_core::protocol::{FromPhone, PhoneItem, ToPhone, TodoState, ToolStatus};
+use botloft_core::protocol::{ChatBody, FromPhone, PhoneItem, ToPhone, TodoState, ToolStatus};
 use common::bots::ready_bot;
 use common::mobile::{Phone, connect_phone, setup};
 use common::phone_chat::{CAPS, acted, bot_id, hello, page, wait_for};
@@ -139,6 +139,67 @@ async fn the_list_of_steps_reaches_only_a_phone_that_can_show_it() {
 
     // A page that does not know lists of steps never gets the turn's end.
     hello(&mut phone, &["files"]).await;
+    let items = page(&mut phone, &bot, 500).await;
+    assert!(
+        items
+            .iter()
+            .any(|item| matches!(item, PhoneItem::Reply { .. }))
+    );
+    assert!(
+        !items
+            .iter()
+            .any(|item| matches!(item, PhoneItem::Turn { .. }))
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_turn_that_emptied_the_list_has_no_line_on_the_phone() {
+    let (cloud, t, mut app) = setup().await;
+    let mut phone = connect_phone(&cloud, &mut app).await;
+    hello(&mut phone, CAPS).await;
+    let crew = app
+        .call("crews.create", json!({ "name": "Ops" }))
+        .await
+        .expect("crew");
+    let (bot, process, _mcp) = ready_bot(&t, &mut app, &crew, "Lead").await;
+
+    let ask = json!({ "botId": bot["id"], "body": "Plan it" });
+    app.call("messages.send", ask).await.expect("send");
+    let lines = process.wait_lines(1).await;
+    process.emit(stream::init("session-1")).await;
+    process.emit(stream::replay(&lines[0])).await;
+    let step = json!({ "content": "Read", "status": "pending", "activeForm": "Reading" });
+    for (call, todos) in [("toolu_1", json!([step])), ("toolu_2", json!([]))] {
+        let list = json!({ "todos": todos });
+        process
+            .emit(stream::tool_use(call, "TodoWrite", list))
+            .await;
+        process
+            .emit(stream::tool_result(call, "Todos have been modified", false))
+            .await;
+    }
+    process.emit(stream::text("Nothing left.")).await;
+    process.emit(stream::result(false)).await;
+    // The turn's line is saved, with its list emptied.
+    let mut saved = None;
+    for _ in 0..200 {
+        saved = t
+            .daemon
+            .store()
+            .chat_history(&bot_id(&bot), None, 50)
+            .expect("history")
+            .into_iter()
+            .find_map(|item| match item.body {
+                ChatBody::Turn(turn) => Some(turn.todos),
+                _ => None,
+            });
+        if saved.is_some() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    assert_eq!(saved, Some(Some(Vec::new())));
+
     let items = page(&mut phone, &bot, 500).await;
     assert!(
         items

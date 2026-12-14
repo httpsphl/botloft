@@ -262,10 +262,16 @@ pub struct TurnItem {
     #[serde(default)]
     pub quiet: bool,
     /// The agent's list of steps as the turn left it, when the turn changed
-    /// it (spec 45.2).
+    /// it (spec 45.2); empty when the turn emptied it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub todos: Option<Vec<super::TodoItem>>,
+    /// The Claude Code session the turn ran in, kept with `todos` only: the
+    /// daemon brings the list back after a restart when the conversation
+    /// still resumes this session (spec 45.3). Not for the app.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(skip))]
+    pub session: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -390,34 +396,5 @@ pub struct Activity {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn items_carry_their_kind() {
-        let body = ChatBody::Reply(ReplyItem {
-            text: "done".into(),
-        });
-        let json = serde_json::to_value(&body).expect("serialize");
-        assert_eq!(json, serde_json::json!({ "kind": "reply", "text": "done" }));
-        let tool = ChatBody::Tool(ToolItem {
-            tool_use_id: "toolu_1".into(),
-            name: "Bash".into(),
-            summary: "npm test".into(),
-            explanation: None,
-            input: "{}".into(),
-            status: ToolStatus::Running,
-            output: None,
-            file: None,
-            lines: None,
-        });
-        let mut json = serde_json::to_value(&tool).expect("serialize");
-        assert_eq!(json["kind"], "tool");
-        assert_eq!(json["toolUseId"], "toolu_1");
-        // Items stored before a field existed still read.
-        let object = json.as_object_mut().expect("object");
-        object.remove("explanation");
-        object.remove("lines");
-        assert_eq!(serde_json::from_value::<ChatBody>(json).ok(), Some(tool));
-    }
-}
+#[path = "chat_tests.rs"]
+mod tests;

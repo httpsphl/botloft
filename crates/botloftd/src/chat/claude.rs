@@ -176,6 +176,8 @@ fn result(daemon: &Daemon, bot: &Seat, generation: u64, event: &Value) {
     if super::session::missing(event) {
         debug!(bot = %bot, "Claude Code does not have the conversation to resume");
         daemon.supervisor.session_missing(bot, generation);
+        // A list brought back with that session went with it (spec 45.3).
+        crate::todos::forget(daemon, bot);
         return;
     }
     // A turn ran, so the conversation is on disk even when the replay that

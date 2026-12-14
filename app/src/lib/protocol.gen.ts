@@ -4105,7 +4105,7 @@ stopped: boolean,
 quiet: boolean, 
 /**
  * The agent's list of steps as the turn left it, when the turn changed
- * it (spec 45.2).
+ * it (spec 45.2); empty when the turn emptied it.
  */
 todos?: Array<TodoItem>, };
 
