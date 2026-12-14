@@ -1,6 +1,6 @@
 // An agent's archived conversations (spec 40.7), from its conversation
-// picker: each with its name and "Restore", which brings it back to the
-// list beside the others.
+// picker: each with its name, "Export…" (40.9) and "Restore", which brings
+// it back to the list beside the others.
 
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -12,12 +12,14 @@ import { Callout } from "../../ui/Callout";
 import { Dialog } from "../../ui/Dialog";
 import { attempt } from "../../ui/toast";
 import { conversationTitle } from "../crews/SidebarConversations";
+import { useExportConversation } from "./useExportConversation";
 
 export function ArchivedConversations({ bot, onClose }: { bot: Bot; onClose(): void }) {
   const t = useT().conversations;
   const api = useApi();
   const [list, setList] = useState<Conversation[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const exporting = useExportConversation(bot);
 
   useEffect(() => {
     let alive = true;
@@ -48,12 +50,23 @@ export function ArchivedConversations({ bot, onClose }: { bot: Bot; onClose(): v
         <ul aria-label={t.archivedTitle(bot.name)} className="flex flex-col gap-1">
           {list.map((conversation) => {
             const title = conversationTitle(conversation, t);
+            const busy = exporting.busy(conversation.id);
             return (
               <li
                 key={conversation.id}
                 className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm"
               >
                 <span className="min-w-0 flex-1 truncate">{title}</span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy}
+                  // Read aloud with the conversation's name: each row has one.
+                  aria-label={busy ? undefined : t.exportOf(title)}
+                  onClick={() => exporting.run({ id: conversation.id, title })}
+                >
+                  {busy ? t.exporting : t.exportOpen}
+                </Button>
                 <Button size="sm" onClick={() => void restore(conversation)}>
                   {t.restore}
                 </Button>

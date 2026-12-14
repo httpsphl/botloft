@@ -16,6 +16,8 @@ interface Formats {
   dollars: Intl.NumberFormat;
   /** "Sat, Nov 14". */
   shortDay: Intl.DateTimeFormat;
+  /** Date with the year and time: "Dec 14, 2026, 7:02 PM". */
+  stamp: Intl.DateTimeFormat;
 }
 
 const cache = new Map<Locale, Formats>();
@@ -54,6 +56,7 @@ function formats(): Formats {
         month: "short",
         day: "numeric",
       }),
+      stamp: new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }),
     };
     cache.set(locale, found);
   }
@@ -198,6 +201,18 @@ export function duration(ms: number): string {
   const minutes = Math.floor(seconds / 60);
   const rest = Math.round(seconds % 60);
   return rest === 0 ? `${minutes} min` : `${minutes} min ${rest} s`;
+}
+
+/** Date with the year and the time, for what is read away from the app (a saved file). */
+export function stamp(ms: number): string {
+  return formats().stamp.format(ms);
+}
+
+/** The local day of `ms` as `2026-12-14`. */
+export function isoDay(ms: number): string {
+  const date = new Date(ms);
+  const two = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }
 
 /** Clock time only, whatever the day. */

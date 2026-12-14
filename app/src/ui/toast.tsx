@@ -51,6 +51,13 @@ export function notify(text: string): void {
   setTimeout(() => dismiss(id), LIFETIME_MS);
 }
 
+/** A notice that stays while something runs; the function it returns takes it away. */
+export function working(text: string): () => void {
+  const id = nextId++;
+  toasts.setState((state) => ({ items: [...state.items.slice(-3), { id, text, done: true }] }));
+  return () => dismiss(id);
+}
+
 /** Runs `action`, reporting a failure as a toast. */
 export async function attempt(what: string, action: () => Promise<unknown>): Promise<boolean> {
   try {

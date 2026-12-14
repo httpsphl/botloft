@@ -4,7 +4,7 @@
 import { mainConversationOf } from "./conversations";
 import type { FakeBotloft, Handlers } from "./fake";
 import { scopeOf } from "./fakeAllow";
-import { conflict, notFound } from "./fakeRules";
+import { conflict, invalid, notFound } from "./fakeRules";
 import { TRACK_TOOL } from "./fakeTrackers";
 import type {
   Activity,
@@ -244,8 +244,15 @@ export class FakeChat {
           }
           return mine.slice(at).reverse().slice(0, 1000);
         }
+        // As the daemon: 1 to 200, and an unknown `before` has nothing older.
+        if (limit !== undefined && (limit < 1 || limit > 200)) {
+          throw invalid("limit must be 1 to 200");
+        }
         const end = before ? this.items.findIndex((item) => item.id === before) : this.items.length;
-        const older = this.items.slice(0, end < 0 ? this.items.length : end);
+        if (end < 0) {
+          return [];
+        }
+        const older = this.items.slice(0, end);
         return older
           .filter((item) => item.botId === botId && item.conversationId === of)
           .reverse()
