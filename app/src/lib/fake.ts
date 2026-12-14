@@ -47,6 +47,7 @@ import { conflict, invalid, notFound, slugify } from "./fakeRules";
 import { FakeScreens } from "./fakeScreens";
 import { searchHandlers } from "./fakeSearch";
 import { FakeSkills } from "./fakeSkills";
+import { storageHandlers } from "./fakeStorage";
 import { FakeTrackers } from "./fakeTrackers";
 import { uploadHandlers } from "./fakeUploads";
 import { type FakeCostPart, usageHandlers } from "./fakeUsage";
@@ -442,5 +443,6 @@ export class FakeBotloft implements BotloftApi {
     ...deviceHandlers(this),
     ...uploadHandlers(this),
     ...searchHandlers(this),
+    ...storageHandlers(this),
   };
 }

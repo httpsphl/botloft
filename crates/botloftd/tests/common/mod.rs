@@ -21,6 +21,7 @@ pub mod phone_chat;
 pub mod routines;
 pub mod site;
 pub mod skills;
+pub mod storage;
 pub mod stream;
 pub mod supervised;
 pub mod todos;
@@ -32,20 +33,14 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use botloft_store::Store;
 use botloftd::autobackup::{MemorySecrets, SecretStore};
-use botloftd::browser::BrowserSettings;
 use botloftd::clock::ManualClock;
-use botloftd::config::Config;
 use botloftd::courier::{self, CourierSettings};
 use botloftd::paths::Paths;
 use botloftd::runtime::claude::Claude;
 use botloftd::runtime::fake::FakeRuntime;
-use botloftd::secrets::TokenHash;
 use botloftd::server;
-use botloftd::service::tasks::TaskSettings;
-use botloftd::settings::LiveSettings;
-use botloftd::state::{BotSettings, Daemon, DaemonOptions};
+use botloftd::state::{BotSettings, Daemon};
 use botloftd::supervisor::{self, ClaudeSource, SupervisorSettings};
 use botloftd::trash::FakeTrash;
 use futures_util::{SinkExt, StreamExt};
@@ -157,50 +152,7 @@ pub fn new_daemon_with(
     secrets: Arc<dyn SecretStore>,
     server: bool,
 ) -> Parts {
-    let dir = tempfile::tempdir().expect("tempdir");
-    let paths = Paths::new(dir.path().join("home"), dir.path().join("workspaces"));
-    let runtime = FakeRuntime::new();
-    let clock = Arc::new(ManualClock::new());
-    let trash = FakeTrash::new(dir.path().join("bin"));
-    let memory = botloftd::memory::FakeMemory::default();
-    let daemon = Daemon::new(DaemonOptions {
-        paths: paths.clone(),
-        port: 45710,
-        store: Store::open_in_memory().expect("store"),
-        owner_token: TokenHash::of(TOKEN),
-        runtime: Arc::new(runtime.clone()),
-        supervisor: settings,
-        clock: Arc::clone(&clock) as _,
-        courier: courier_settings(),
-        tasks: TaskSettings {
-            max_hops: 3,
-            default_deadline: Duration::from_secs(120 * 60),
-        },
-        bots: bot_settings(),
-        browser: BrowserSettings::default(),
-        // Bots never sleep unless a test says so (spec 7.7).
-        settings: LiveSettings::new(None, &Config::default())
-            .with_approval_wait(approval_wait)
-            .with_sleep_after(None),
-        trash: Arc::new(trash.clone()),
-        // The owner is always right there, unless a test says otherwise.
-        owner_idle: Arc::new(|| Some(Duration::ZERO)),
-        cloud,
-        secrets,
-        server,
-        memory: Arc::new(memory.clone()),
-    });
-    // Tests never read the plugins of whoever runs them (spec 41.1).
-    daemon.plugins.use_root(dir.path().join("claude"));
-    Parts {
-        daemon,
-        runtime,
-        clock,
-        paths,
-        trash,
-        memory,
-        dir,
-    }
+    storage::new_daemon_stored(settings, approval_wait, cloud, secrets, server, false)
 }
 
 /// The relay tries again soon, so a test does not wait for it.
@@ -325,6 +277,10 @@ impl TestDaemon {
         server: bool,
     ) -> Self {
         let parts = new_daemon_with(test_settings(), approval_wait, cloud, secrets, server);
+        Self::serve(parts, supervised).await
+    }
+
+    async fn serve(parts: Parts, supervised: bool) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
         let addr = listener.local_addr().expect("addr");
         if supervised {

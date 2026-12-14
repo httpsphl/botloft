@@ -32,6 +32,7 @@ import { seedPlan } from "./seedPlan";
 import { seedQuestions } from "./seedQuestions";
 import { seedRoutines } from "./seedRoutines";
 import { seedScreens } from "./seedScreens";
+import { seedStorage } from "./seedStorage";
 import { seedTodos } from "./seedTodos";
 import { seedVersions } from "./seedVersions";
 
@@ -187,4 +188,5 @@ function seed(fake: FakeBotloft): void {
   seedLinks(fake, { research: research.id, ops: ops.id, scout: scout.id });
   seedMain(fake);
   seedDrive(fake);
+  seedStorage(fake);
 }

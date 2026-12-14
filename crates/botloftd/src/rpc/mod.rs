@@ -158,6 +158,9 @@ const ASIDE: &[&str] = &[
     method::CREWS_FIND_LOGO,
     method::USAGE_TOKENS,
     method::USAGE_COSTS,
+    // They walk every folder of Botloft's, or rewrite the database.
+    method::STORAGE_USAGE,
+    method::STORAGE_CLEAN,
     method::CHAT_SEARCH,
     // It waits for a browser to start and print (spec 48.6).
     method::DOCUMENTS_PDF,

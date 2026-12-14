@@ -33,6 +33,8 @@ impl Window {
 pub enum WindowError {
     #[error("the browser is already open in a window")]
     Open,
+    #[error("the browser's temporary files are being cleared: try again in a moment")]
+    Clearing,
     #[error(transparent)]
     Browser(#[from] BrowserError),
 }
@@ -49,6 +51,9 @@ impl Browsers {
             let slot = self.slot(&mut slots, bot);
             if slot.window.is_some() {
                 return Err(WindowError::Open);
+            }
+            if slot.clearing {
+                return Err(WindowError::Clearing);
             }
             // The bot's tools wait from now on, as for the owner's hands.
             slot.held.send_replace(Some(hold));
