@@ -9,11 +9,12 @@ mod measure;
 mod tests;
 mod walk;
 
+use std::path::Path;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use botloft_core::protocol::{StorageClean, StorageCleaned, StorageUsage};
-use botloft_store::{DbFiles, compact_needs};
+use botloft_store::{Compacted, DbFiles, Store, compact_needs};
 use tracing::info;
 
 use crate::browser::ProfileHold;
@@ -133,6 +134,24 @@ fn room_to_compact(free: Option<u64>, needs: u64) -> bool {
     free.is_none_or(|free| free >= needs)
 }
 
+/// Compacts `store`, unless `free_of` says the disk of its file has less
+/// free room than that takes ([`compact_needs`]): then it does not start
+/// and nothing changes. `home` stands in for a file with no folder.
+fn compact(
+    store: &Store,
+    home: &Path,
+    free_of: impl Fn(&Path) -> Option<u64>,
+) -> ApiResult<Compacted> {
+    if let Some(db) = store.file() {
+        let needs = compact_needs(DbFiles::of(&db).main, store.free_page_bytes()?);
+        if !room_to_compact(free_of(db.parent().unwrap_or(home)), needs) {
+            info!(needs, "too little free room to compact the database");
+            return Err(ApiError::validation(NO_ROOM));
+        }
+    }
+    Ok(store.compact()?)
+}
+
 /// `storage.clean`: clears the agents' browsers' temporary files or
 /// compacts the database, then measures again. One cleaning at a time.
 /// A compaction that a reader kept from finishing fails with a conflict,
@@ -157,18 +176,11 @@ pub fn clean(daemon: &Daemon, what: StorageClean) -> ApiResult<StorageCleaned> {
             (cleared.freed, cleared.skipped, true)
         }
         StorageClean::Database => {
-            let store = daemon.store();
-            if let Some(db) = store.file() {
-                let needs = compact_needs(DbFiles::of(&db).main, store.free_page_bytes()?);
-                let disk = db.parent().unwrap_or(&daemon.paths.home);
-                let free = platform::disk_space(disk).map(|(free, _)| free);
-                if !room_to_compact(free, needs) {
-                    info!(needs, "too little free room to compact the database");
-                    return Err(ApiError::validation(NO_ROOM));
-                }
-            }
             // Everything else waits for the store meanwhile: a few seconds.
-            let compacted = store.compact()?;
+            let store = daemon.store();
+            let compacted = compact(&store, &daemon.paths.home, |disk| {
+                platform::disk_space(disk).map(|(free, _)| free)
+            })?;
             drop(store);
             info!(
                 freed = compacted.freed,

@@ -1,12 +1,15 @@
+use std::cell::RefCell;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use botloft_core::protocol::LeftoverFolder;
+use botloft_store::{DbFiles, Store};
 
 use super::clean::browser_temporary;
 use super::measure::list_leftovers;
-use super::room_to_compact;
 use super::walk::{self, is_temporary_name};
+use super::{NO_ROOM, compact, room_to_compact};
+use crate::service::ApiError;
 
 fn file(path: &Path, bytes: usize) {
     fs::create_dir_all(path.parent().expect("parent")).expect("dirs");
@@ -183,6 +186,37 @@ fn compacting_waits_for_enough_free_room_unless_the_disk_cannot_say() {
     assert!(!room_to_compact(Some(0), 1));
     // The system cannot say: it runs as it always did.
     assert!(room_to_compact(None, u64::MAX));
+}
+
+#[test]
+fn a_compaction_without_room_is_refused_before_it_starts() {
+    let dir = tempfile::tempdir().expect("dir");
+    let db = dir.path().join("botloft.db");
+    let store = Store::open(&db).expect("store");
+    let sizes = || {
+        let files = DbFiles::of(&db);
+        (files.main, files.wal, files.shm)
+    };
+    let before = sizes();
+    let asked: RefCell<Vec<PathBuf>> = RefCell::default();
+
+    let refused = compact(&store, Path::new("unused"), |disk| {
+        asked.borrow_mut().push(disk.to_path_buf());
+        Some(0)
+    });
+    match refused {
+        Err(ApiError::Validation(why)) => assert!(why.to_string().contains(NO_ROOM), "{why}"),
+        _ => panic!("a compaction with no free room must be refused"),
+    }
+    // The disk asked about is the one the database is on, and nothing ran.
+    assert_eq!(*asked.borrow(), [dir.path().to_path_buf()]);
+    assert_eq!(sizes(), before);
+
+    // With room, or when the system cannot say, it runs.
+    for free in [Some(u64::MAX), None] {
+        let ran = compact(&store, Path::new("unused"), |_| free);
+        assert!(matches!(ran, Ok(done) if done.settled), "{free:?}");
+    }
 }
 
 #[test]
