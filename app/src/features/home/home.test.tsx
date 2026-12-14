@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
+import type { ChatBody } from "../../lib/protocol.gen";
 import { renderApp } from "../../test/app";
 
 afterEach(cleanup);
@@ -125,6 +126,29 @@ describe("the home", () => {
     const next = await within(page).findByRole("region", { name: "Writer needs a key" });
     fireEvent.click(within(next).getByRole("button", { name: "Open in the chat" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Writer" })).toBeDefined();
+  });
+
+  test("a request for a key leaves with the conversation the owner deleted", async () => {
+    const { fake, scout } = crew();
+    const made = await fake.call("conversations.create", { botId: scout.id });
+    const asked: ChatBody = {
+      kind: "key_request",
+      name: "GITHUB_TOKEN",
+      why: "To push",
+      status: "open",
+    };
+    fake.chat.add(scout.id, asked, made.id);
+    await fake.call("conversations.archive", { conversationId: made.id });
+    renderApp(fake);
+    const page = await screen.findByRole("region", { name: "Home" });
+    expect(await within(page).findByRole("region", { name: "Scout needs a key" })).toBeDefined();
+
+    await act(async () => {
+      await fake.call("conversations.delete", { conversationId: made.id });
+    });
+    await waitFor(() =>
+      expect(within(page).queryByRole("region", { name: "Scout needs a key" })).toBeNull(),
+    );
   });
 
   test("messages not delivered and a signed-out agent wait there too", async () => {

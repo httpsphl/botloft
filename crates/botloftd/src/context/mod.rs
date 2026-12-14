@@ -85,6 +85,11 @@ impl Contexts {
         self.lock().get(conversation).and_then(Entry::view)
     }
 
+    /// The conversation was deleted (spec 40.3): its entry goes.
+    pub(crate) fn forget(&self, conversation: &ConversationId) {
+        self.lock().remove(conversation);
+    }
+
     fn compacting(&self, conversation: &ConversationId) -> bool {
         self.lock()
             .get(conversation)
@@ -258,4 +263,22 @@ pub(crate) fn process_ended(daemon: &Daemon, bot: &Seat) {
             entry.compacting = false;
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_deleted_conversation_is_forgotten() {
+        let contexts = Contexts::default();
+        let kept = ConversationId::main_of(&BotId::generate());
+        let gone = ConversationId::main_of(&BotId::generate());
+        for id in [&kept, &gone] {
+            contexts.lock().entry(id.clone()).or_default().compacting = true;
+        }
+        contexts.forget(&gone);
+        assert!(contexts.compacting(&kept));
+        assert!(!contexts.lock().contains_key(&gone));
+    }
 }

@@ -111,6 +111,8 @@ pub enum Event {
     /// the apps once it has read the rest (spec 40.5).
     ConversationTouched(crate::seat::Seat),
     ConversationChanged(botloft_core::protocol::Conversation),
+    /// An archived conversation was deleted for good (spec 40.3).
+    ConversationDeleted(botloft_core::protocol::ConversationDeleted),
 }
 
 /// Events buffered per connection before a slow client is dropped.

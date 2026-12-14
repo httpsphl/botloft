@@ -747,9 +747,16 @@ readThrough: number | null, createdAt: number, archivedAt: number | null, };
 export type ConversationsListParams = { botId?: BotId, };
 
 /**
- * `conversations.archive`, `conversations.unarchive`.
+ * `conversations.archive`, `conversations.unarchive`,
+ * `conversations.delete`.
  */
 export type ConversationIdParams = { conversationId: ConversationId, };
+
+/**
+ * An archived conversation deleted for good (spec 40.3): the result of
+ * `conversations.delete` and the params of `conversation.deleted`.
+ */
+export type ConversationDeleted = { conversationId: ConversationId, botId: BotId, };
 
 /**
  * `conversations.rename`: the owner names a conversation, and the AI no
@@ -5020,6 +5027,7 @@ export interface RpcMethods {
   "conversations.archive": { params: ConversationIdParams; result: Conversation };
   "conversations.unarchive": { params: ConversationIdParams; result: Conversation };
   "conversations.archived": { params: BotIdParams; result: Array<Conversation> };
+  "conversations.delete": { params: ConversationIdParams; result: ConversationDeleted };
   "usage.tokens": { params: UsageTokensParams; result: Array<BotTokens> };
   "usage.costs": { params: UsageCostsParams; result: Array<CostGroup> };
   "versions.list": { params: VersionsListParams; result: Array<TextVersion> };
@@ -5189,6 +5197,7 @@ export interface RpcNotifications {
   "bot.background": BotBackgroundChanged;
   "bot.todos": BotTodosChanged;
   "conversation.changed": Conversation;
+  "conversation.deleted": ConversationDeleted;
   "routine.changed": Routine;
   "routine.run": RoutineRun;
   "tracker.changed": Tracker;

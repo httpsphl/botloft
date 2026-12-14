@@ -3,7 +3,7 @@
 // cards, and the agents' requests for a key (32.5), which only open the chat.
 // Read when the page opens and when the connection comes back, and again
 // when a request, a question, a request for a key or a bot's state changes,
-// the changes of 200 ms read once. The home answers questions from the
+// or a conversation is deleted, the changes of 200 ms read once. The home answers questions from the
 // store.
 
 import { useCallback, useEffect, useRef } from "react";
@@ -51,7 +51,9 @@ export function useRequests(): {
         kind === "question" ||
         kind === "key_request" ||
         event.name === "question.changed" ||
-        event.name === "bot.state"
+        event.name === "bot.state" ||
+        // Its requests for a key went with it (spec 40.3).
+        event.name === "conversation.deleted"
       ) {
         refresh();
       }

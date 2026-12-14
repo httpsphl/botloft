@@ -36,6 +36,7 @@ import {
   openConversationOf,
   rememberConversation,
   withConversation,
+  withoutConversation,
 } from "./conversations";
 import { type HeldPosts, withFeed, withoutBotsNews, withPost } from "./posts";
 import { withQuestion } from "./questions";
@@ -494,6 +495,8 @@ export function applyEvent(state: AppState, event: ServerEvent): Partial<AppStat
     }
     case "conversation.changed":
       return withConversation(state, event.params);
+    case "conversation.deleted":
+      return withoutConversation(state, event.params);
     case "message.created":
       return withCall(state, event.params);
     case "delivery.changed":

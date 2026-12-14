@@ -62,6 +62,7 @@ pub(super) fn to_notification(event: &Event) -> Option<String> {
         Event::ConversationChanged(conversation) => {
             note(notification::CONVERSATION_CHANGED, conversation)
         }
+        Event::ConversationDeleted(gone) => note(notification::CONVERSATION_DELETED, gone),
         Event::SeatState(_) | Event::ConversationTouched(_) | Event::DeviceRevoked(_) => {
             return None;
         }

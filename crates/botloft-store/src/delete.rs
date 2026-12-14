@@ -1,11 +1,13 @@
 //! Deleting a bot or a crew for good (spec 7.6 and 12). Archiving keeps the
 //! rows; this removes them with everything that points at them, in one
-//! transaction.
+//! transaction. Deleting one archived conversation is in `conversation`.
 
 use botloft_core::ids::{BotId, CrewId};
 use rusqlite::Connection;
 
 use crate::{Result, Store};
+
+mod conversation;
 
 /// Every statement takes the bot's id. The order follows the foreign keys:
 /// what points at a row goes, or lets go of it, before the row.

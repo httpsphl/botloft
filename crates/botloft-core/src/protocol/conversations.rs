@@ -58,12 +58,23 @@ pub struct ConversationsListParams {
     pub bot_id: Option<BotId>,
 }
 
-/// `conversations.archive`, `conversations.unarchive`.
+/// `conversations.archive`, `conversations.unarchive`,
+/// `conversations.delete`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct ConversationIdParams {
     pub conversation_id: ConversationId,
+}
+
+/// An archived conversation deleted for good (spec 40.3): the result of
+/// `conversations.delete` and the params of `conversation.deleted`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct ConversationDeleted {
+    pub conversation_id: ConversationId,
+    pub bot_id: BotId,
 }
 
 /// `conversations.rename`: the owner names a conversation, and the AI no

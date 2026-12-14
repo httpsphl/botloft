@@ -31,6 +31,15 @@ export const conversations = {
   archivedFailed: "Could not read the archived conversations",
   restore: "Restore",
   restoreFailed: "Could not restore the conversation",
+  /** Deleting an archived conversation for good (spec 40.3). */
+  deleteOpen: "Delete…",
+  /** The same, read aloud on a row of the archived list. */
+  deleteOf: (title: string) => `Delete ${title}`,
+  deleteTitle: (title: string) => `Delete ${title} for good?`,
+  deleteBody: (bot: string) =>
+    `Everything said in it goes, with its requests and its questions. The files you sent in it stay in ${bot}'s folder, with its memory and other conversations. This can't be undone.`,
+  delete: "Delete conversation",
+  deleted: "Conversation deleted",
   /** Saving a conversation as a file (spec 40.9). */
   exportOpen: "Export…",
   /** The same, read aloud on a row of the archived list. */
