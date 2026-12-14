@@ -5091,7 +5091,7 @@ Decisão do dono (2026-12-06): um assistente só, com o papel do Criador (36) de
 
 ## 50. Espaço em disco
 
-Status: **ED1, ED2 e ED3 implementadas** (50.10), ainda sem merge. Da lista de melhorias do dono depois da 0.26.0 (2026-12).
+Status: **ED1, ED2 e ED3 implementadas** (50.10). Da lista de melhorias do dono depois da 0.26.0 (2026-12).
 
 ### 50.1 O que é
 
