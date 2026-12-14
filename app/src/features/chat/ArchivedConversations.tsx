@@ -87,6 +87,8 @@ export function ArchivedConversations({ bot, onClose }: { bot: Bot; onClose(): v
                 <Button
                   size="sm"
                   variant="ghost"
+                  // Not while it is being saved: the file would end where it was.
+                  disabled={busy}
                   aria-label={t.deleteOf(title)}
                   onClick={() => setDeleting({ id: conversation.id, title })}
                 >
