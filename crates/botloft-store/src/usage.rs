@@ -92,6 +92,7 @@ mod tests {
             stopped: false,
             quiet: false,
             todos: None,
+            session: None,
         })
     }
 

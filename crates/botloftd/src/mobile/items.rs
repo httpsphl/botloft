@@ -154,14 +154,21 @@ pub fn item(daemon: &Daemon, item: &ChatItem) -> Option<PhoneItem> {
                 at,
                 error: Some(cut(error).0),
             },
-            None if turn.stopped || turn.todos.is_some() => PhoneItem::Turn {
-                id,
-                at,
-                duration_ms: turn.duration_ms,
-                stopped: turn.stopped,
-                quiet: turn.quiet,
-                todos: turn.todos.as_deref().map(super::turns::fit_todos),
-            },
+            // A turn that emptied the list has nothing to sum up.
+            None if turn.stopped || turn.todos.as_ref().is_some_and(|t| !t.is_empty()) => {
+                PhoneItem::Turn {
+                    id,
+                    at,
+                    duration_ms: turn.duration_ms,
+                    stopped: turn.stopped,
+                    quiet: turn.quiet,
+                    todos: turn
+                        .todos
+                        .as_deref()
+                        .filter(|todos| !todos.is_empty())
+                        .map(super::turns::fit_todos),
+                }
+            }
             None => return None,
         },
         ChatBody::Notice(notice) => PhoneItem::Notice {

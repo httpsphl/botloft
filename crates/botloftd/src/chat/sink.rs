@@ -105,6 +105,16 @@ pub(crate) fn turn_finished(
 ) {
     // A failed turn goes to the crew's chief (spec 10.6).
     crate::failures::turn_ended(daemon, bot, error.as_deref(), stopped == Stopped::ByBotloft);
+    // A copy of the list names the session it belongs to, which
+    // `session_started` saved before this (spec 45.3).
+    let todos = crate::todos::turn_ended(daemon, bot);
+    let session = todos.as_ref().and_then(|_| {
+        daemon
+            .store()
+            .conversation_session(&bot.conversation)
+            .ok()
+            .flatten()
+    });
     items::add_to(
         daemon,
         bot,
@@ -115,7 +125,8 @@ pub(crate) fn turn_finished(
             error,
             stopped: stopped != Stopped::No,
             quiet: stopped == Stopped::ByBotloft,
-            todos: crate::todos::turn_ended(daemon, bot),
+            todos,
+            session,
         }),
     );
 }
