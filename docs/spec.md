@@ -5182,7 +5182,7 @@ São seis partes, sempre as seis e nesta ordem (`StorageKind`). Cada uma vem com
 `storage.clean {what: "database"}` chama `Store::compact()`, que faz três passos:
 
 1. `PRAGMA wal_checkpoint(TRUNCATE)`: passa o arquivo de escrita para o banco e o zera.
-2. `VACUUM`: reescreve o banco sem as páginas livres que a limpeza do histórico (12.1) e as exclusões (7.6) deixaram.
+2. `VACUUM`: reescreve o banco sem as páginas livres que a limpeza do histórico (12.1), as exclusões (7.6) e as conversas apagadas (40.3) deixaram.
 3. O mesmo checkpoint de novo, para o `-wal` que o `VACUUM` escreveu, tentado até 6 vezes com 200 ms entre elas.
 
 - **O que foi liberado:** `freed` é o tamanho dos três arquivos antes menos o tamanho depois. Um banco em memória (o dos testes) não faz nada e libera 0.
@@ -5241,7 +5241,7 @@ Cada item abaixo espera a decisão do dono:
 
 - Apagar o que ficou de antes de uma restauração (`restores`, 14.2).
 - Mandar para a Lixeira as pastas de agentes que não existem mais (`leftovers`).
-- Apagar os arquivos de anexo (`attachments\`, 9.5) das conversas que a limpeza do histórico já tirou (12.1).
+- Apagar os arquivos de anexo (`attachments\`, 9.5) das conversas que a limpeza do histórico já tirou (12.1) ou que o dono apagou (40.3).
 - Medir as conversas que o Claude Code guarda dos agentes (`%USERPROFILE%\.claude\projects\`).
 - Impedir que os navegadores dos agentes baixem componentes (`component_crx_cache` ocupava 2,6 GB dos 9,1 GB), com uma opção na linha de comando do navegador (21.2) que precisa de teste antes.
 - No macOS, abrir os navegadores dos agentes com o cache de disco dentro do perfil (`--disk-cache-dir`), para a medida e a limpeza acharem o cache que o Chromium põe em `~/Library/Caches` (50.5). Não foi construído nem visto num Mac. Hoje, ao arquivar ou excluir um agente no macOS, só o perfil sai, e esse cache fica para trás.
