@@ -15,6 +15,7 @@ import type {
   RoutineId,
 } from "../../lib/protocol.gen";
 import { blocksMarkdown } from "./exportBlocks";
+import { closeOpen } from "./exportClose";
 import { noticeText } from "./noticeText";
 import { PLAN_TOOL, planText } from "./PlanCard";
 import { START_PLAN_TOOL, startPlanOf } from "./StartPlanCard";
@@ -72,32 +73,6 @@ function answeredIn(items: ChatItem[]): Answered {
     }
   }
   return { questions, cardAnswers: new Set(latest.values()) };
-}
-
-const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
-
-/**
- * `text` with a code block it leaves open closed at its end, so one cut-short
- * block does not swallow the rest of the file.
- */
-export function closeFences(text: string): string {
-  let open: string | null = null;
-  for (const line of text.split("\n")) {
-    const found = FENCE.exec(line);
-    if (!found) {
-      continue;
-    }
-    const [, fence = "", rest = ""] = found;
-    if (open === null) {
-      // A backtick fence's info string has no backticks (CommonMark 4.5).
-      if (!(fence.startsWith("`") && rest.includes("`"))) {
-        open = fence;
-      }
-    } else if (fence[0] === open[0] && fence.length >= open.length && rest.trim() === "") {
-      open = null;
-    }
-  }
-  return open === null ? text : `${text}\n${open}`;
 }
 
 function inbound(message: Message, at: number, ctx: ExportContext): Entry {
@@ -259,7 +234,7 @@ export function conversationMarkdown(items: ChatItem[], ctx: ExportContext): str
     entries.length === 0
       ? [ctx.words.conversations.exportEmpty]
       : entries.map(({ who, at, parts }) => {
-          const kept = parts.filter((part) => part !== "").map((part) => closeFences(part));
+          const kept = parts.filter((part) => part !== "").map((part) => closeOpen(part));
           return [`### ${who} · ${stamp(at)}`, ...kept].join("\n\n");
         });
   return `${[...header(items, ctx), ...body].join("\n\n")}\n`;
