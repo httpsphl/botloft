@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
-import { crewOpened, openBot, renderApp } from "../../test/app";
+import { closePanel, crewOpened, openBot, openPanel, renderApp } from "../../test/app";
 
 afterEach(cleanup);
 
@@ -22,7 +22,6 @@ async function openScout(fake: FakeBotloft) {
   return rendered;
 }
 
-const toggle = () => screen.getByRole("button", { name: /Show files|Hide files/ });
 const panel = () => screen.getByRole("complementary", { name: "Files from Scout" });
 
 describe("files panel", () => {
@@ -33,7 +32,7 @@ describe("files panel", () => {
     fake.files.add(scout.id, "report.pdf", { text: "%PDF", folder: "final", at: now - 1000 });
     await openScout(fake);
 
-    fireEvent.click(toggle());
+    openPanel("Files");
     const list = await within(panel()).findByRole("list", { name: "Files" });
     const names = within(list)
       .getAllByRole("button")
@@ -52,7 +51,7 @@ describe("files panel", () => {
     const { fake, scout } = crew();
     const file = fake.files.add(scout.id, "plan.csv", { text: "a,b" });
     const { host } = await openScout(fake);
-    fireEvent.click(toggle());
+    openPanel("Files");
     fireEvent.click(await within(panel()).findByRole("button", { name: /plan\.csv/ }));
     fireEvent.click(await within(panel()).findByRole("button", { name: "Open" }));
     fireEvent.click(within(panel()).getByRole("button", { name: "Show in folder" }));
@@ -64,7 +63,7 @@ describe("files panel", () => {
     const { fake, scout } = crew();
     fake.files.add(scout.id, "deck.docx", { text: "x" });
     await openScout(fake);
-    fireEvent.click(toggle());
+    openPanel("Files");
     fireEvent.click(await within(panel()).findByRole("button", { name: /deck\.docx/ }));
     expect(await within(panel()).findByText(/no preview for this kind of file/)).toBeDefined();
     expect(fake.calls.some((call) => call.method === "files.read")).toBe(false);
@@ -73,14 +72,14 @@ describe("files panel", () => {
   test("an empty agent says it has made nothing yet", async () => {
     const { fake } = crew();
     await openScout(fake);
-    fireEvent.click(toggle());
+    openPanel("Files");
     expect(await within(panel()).findByText("Scout hasn't made any files yet")).toBeDefined();
   });
 
   test("a file that shows up while the panel is closed puts a count on the button", async () => {
     const { fake, scout } = crew();
     await openScout(fake);
-    expect(toggle().getAttribute("aria-label")).toBe("Show files");
+    expect(screen.getByRole("button", { name: "Panels" })).toBeDefined();
 
     // The bot works, makes a file, and stops: the list is read once more.
     act(() => {
@@ -91,12 +90,14 @@ describe("files panel", () => {
       fake.files.add(scout.id, "result.txt", { text: "done", at: Date.now() });
       fake.setBotState(scout.id, "idle");
     });
-    await waitFor(() => expect(toggle().getAttribute("aria-label")).toBe("Show files: 1 new file"));
+    const notice = await screen.findByRole("button", { name: "1 new file" });
+    expect(notice.textContent).toBe("1 new file");
 
-    fireEvent.click(toggle());
+    openPanel("Files");
     expect(await within(panel()).findByText("New")).toBeDefined();
-    fireEvent.click(toggle());
-    expect(toggle().getAttribute("aria-label")).toBe("Show files");
+    closePanel();
+    expect(screen.getByRole("button", { name: "Panels" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "1 new file" })).toBeNull();
   });
 
   test("a Write line in the chat opens its file in the panel", async () => {
@@ -154,7 +155,7 @@ describe("files panel: what each file is", () => {
     fake.files.add(scout.id, "chart.png", { data: PNG, at: fake.now - 2000 });
     fake.files.add(scout.id, "plan.csv", { text: "a,b", at: fake.now - 1000 });
     await openScout(fake);
-    fireEvent.click(toggle());
+    openPanel("Files");
     const list = await within(panel()).findByRole("list", { name: "Files" });
     const chart = within(list).getByRole("button", { name: /chart\.png/ });
     expect(chart.textContent).toContain("Picture · PNG");
@@ -189,7 +190,7 @@ describe("files panel: what each file is", () => {
     const { fake, scout } = crew();
     fake.files.add(scout.id, "chart.png", { data: PNG });
     await openScout(fake);
-    fireEvent.click(toggle());
+    openPanel("Files");
     fireEvent.click(await within(panel()).findByRole("button", { name: /chart\.png/ }));
     expect(within(panel()).queryByRole("group", { name: "Show" })).toBeNull();
     expect(panel().style.width).not.toContain("calc");

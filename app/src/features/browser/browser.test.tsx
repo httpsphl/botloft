@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
-import { crewOpened, openBot, renderApp } from "../../test/app";
+import { closePanel, crewOpened, openBot, openPanel, renderApp } from "../../test/app";
 
 afterEach(() => {
   cleanup();
@@ -25,14 +25,21 @@ async function openScout(fake: FakeBotloft) {
   return rendered;
 }
 
-const toggle = () => screen.getByRole("button", { name: /Show browser|Hide browser/ });
+/** The Panels button, by its name: "Panels" closed, "Panels, showing Browser" open. */
+const panelsNamed = (name: string) => screen.getByRole("button", { name });
+/** The notice under the name while the agent uses a browser that is not open. */
+const usingNotice = () => {
+  const notice = screen.getByRole("button", { name: "Using the browser" });
+  expect(notice.title).toBe("Scout is using the browser");
+  return notice;
+};
 const panel = () => screen.getByRole("complementary", { name: "Scout's browser" });
 
 describe("browser panel", () => {
   test("watches the agent's browser while open, and says when it has not opened one", async () => {
     const { fake, scout } = crew();
     await openScout(fake);
-    fireEvent.click(toggle());
+    openPanel("Browser");
     expect(await within(panel()).findByText("Scout hasn't opened the browser yet")).toBeDefined();
     await waitFor(() => expect(fake.browser.watching).toBe(scout.id));
 
@@ -45,7 +52,7 @@ describe("browser panel", () => {
     const { fake, scout } = crew();
     fake.browser.open(scout.id, "https://example.com/signin", "Sign in");
     await openScout(fake);
-    fireEvent.click(toggle());
+    openPanel("Browser");
     const address = await within(panel()).findByRole("textbox", { name: "Address" });
     expect((address as HTMLInputElement).value).toBe("https://example.com/signin");
     await waitFor(() => expect(fake.browser.watching).toBe(scout.id));
@@ -79,7 +86,7 @@ describe("browser panel", () => {
     vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(560);
     vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(804);
     await openScout(fake);
-    fireEvent.click(toggle());
+    openPanel("Browser");
     const resized = () =>
       fake.calls.filter((call) => call.method === "browser.resize").map((call) => call.params);
     await waitFor(() =>
@@ -108,7 +115,7 @@ describe("browser panel", () => {
     const { fake, scout } = crew();
     fake.browser.open(scout.id, "https://example.com/", "Example");
     await openScout(fake);
-    fireEvent.click(toggle());
+    openPanel("Browser");
     await waitFor(() => expect(fake.browser.watching).toBe(scout.id));
     act(() => {
       fake.browser.frame(scout.id, "AAAA");
@@ -120,9 +127,9 @@ describe("browser panel", () => {
     act(() => {
       fake.browser.rest(scout.id);
     });
-    await waitFor(() => expect(toggle().getAttribute("aria-label")).toBe("Show browser"));
+    await waitFor(() => expect(panelsNamed("Panels")).toBeDefined());
     // Opened again, the page is still there and the panel says it rests.
-    fireEvent.click(toggle());
+    openPanel("Browser");
     const resting = within(panel()).getByText("Resting");
     expect(resting.title).toContain("Scout isn't using the browser");
     expect(within(panel()).queryByText("Live")).toBeNull();
@@ -141,7 +148,7 @@ describe("browser panel", () => {
     act(() => {
       fake.browser.open(scout.id, "https://example.com/", "Example");
     });
-    await waitFor(() => expect(toggle().getAttribute("aria-label")).toBe("Hide browser"));
+    await waitFor(() => expect(panelsNamed("Panels, showing Browser")).toBeDefined());
 
     act(() => {
       fake.browser.rest(scout.id);
@@ -154,7 +161,7 @@ describe("browser panel", () => {
     act(() => {
       fake.browser.open(scout.id, "https://example.com/next", "Next");
     });
-    await waitFor(() => expect(toggle().getAttribute("aria-label")).toBe("Hide browser"));
+    await waitFor(() => expect(panelsNamed("Panels, showing Browser")).toBeDefined());
 
     // With the browser in the owner's hands, it stays.
     await waitFor(() => expect(fake.browser.watching).toBe(scout.id));
@@ -166,14 +173,14 @@ describe("browser panel", () => {
     act(() => {
       fake.browser.rest(scout.id);
     });
-    expect(toggle().getAttribute("aria-label")).toBe("Hide browser");
+    expect(panelsNamed("Panels, showing Browser")).toBeDefined();
   });
 
   test("opens by itself when the agent starts browsing, and the button marks it once closed", async () => {
     const { fake, scout } = crew();
     await openScout(fake);
-    fireEvent.click(screen.getByRole("button", { name: "Show files" }));
-    expect(toggle().getAttribute("aria-label")).toBe("Show browser");
+    openPanel("Files");
+    expect(panelsNamed("Panels, showing Files")).toBeDefined();
     act(() => {
       fake.browser.open(scout.id, "https://example.com/", "Example");
     });
@@ -181,8 +188,8 @@ describe("browser panel", () => {
     expect(await screen.findByRole("complementary", { name: "Scout's browser" })).toBeDefined();
     expect(screen.queryByRole("complementary", { name: "Files from Scout" })).toBeNull();
 
-    fireEvent.click(toggle());
-    expect(toggle().getAttribute("aria-label")).toBe("Show browser: Scout is using the browser");
+    closePanel();
+    expect(usingNotice()).toBeDefined();
     // Going on browsing does not open it again.
     act(() => {
       fake.browser.open(scout.id, "https://example.com/more", "More");
@@ -194,7 +201,7 @@ describe("browser panel", () => {
     const { fake, scout } = crew();
     fake.browser.open(scout.id, "https://example.com/", "Example");
     await openScout(fake);
-    expect(toggle().getAttribute("aria-label")).toBe("Show browser: Scout is using the browser");
+    expect(usingNotice()).toBeDefined();
     expect(screen.queryByRole("complementary", { name: "Scout's browser" })).toBeNull();
   });
 
@@ -202,7 +209,7 @@ describe("browser panel", () => {
     const { fake, scout } = crew();
     fake.browser.open(scout.id, "https://example.com/", "Example");
     await openScout(fake);
-    fireEvent.click(toggle());
+    openPanel("Browser");
     await waitFor(() => expect(fake.browser.watching).toBe(scout.id));
     act(() => {
       fake.browser.frame(scout.id, "BBBB");

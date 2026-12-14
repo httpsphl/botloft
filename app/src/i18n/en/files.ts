@@ -3,9 +3,7 @@
 export const files = {
   heading: "Files",
   panel: (bot: string) => `Files from ${bot}`,
-  show: "Show files",
   showInPanel: "Show in files",
-  hide: "Hide files",
   close: "Close",
   refresh: "Refresh",
   fresh: (count: number) => (count === 1 ? "1 new file" : `${count} new files`),

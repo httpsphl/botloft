@@ -42,9 +42,18 @@ export const bots = {
     pause: "Pause",
     resume: "Resume",
     restart: "Restart",
-    showDetails: "Show details",
-    hideDetails: "Hide details",
     panels: "Panels",
+    /** The button's name while a panel is open beside the chat. */
+    panelsOpen: (panel: string) => `Panels, showing ${panel}`,
+    closePanel: "Close the panel",
+    /** What a panel has for the owner, under the agent's name (spec 15.1). */
+    signal: {
+      help: "Needs you in the browser",
+      drawing: "Drawing a screen",
+      browsing: "Using the browser",
+      /** Beside the panel's name, in the list of panels. */
+      note: { help: "needs you", drawing: "drawing now", browsing: "in use" },
+    },
     more: "More agent actions",
     menuOf: (name: string) => `Actions for ${name}`,
     edit: "Edit",

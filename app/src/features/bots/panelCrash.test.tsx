@@ -1,7 +1,7 @@
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
-import { crewOpened, openBot, renderApp } from "../../test/app";
+import { crewOpened, openBot, openPanel, panelsButton, renderApp } from "../../test/app";
 import { expectCrash } from "../../test/crashes";
 
 // The details panel breaks whenever it is drawn.
@@ -30,28 +30,42 @@ describe("a panel beside the chat that breaks while drawn", () => {
     const fake = new FakeBotloft();
     const ops = fake.addCrew("Ops");
     fake.setBotState(fake.addBot(ops.id, "Scout").id, "idle");
+    fake.setBotState(fake.addBot(ops.id, "Writer").id, "idle");
     renderApp(fake);
     await crewOpened("Ops");
     openBot("Scout");
     await screen.findByRole("region", { name: "Chat with Scout" });
 
-    fireEvent.click(screen.getByRole("button", { name: /^Show details/ }));
+    openPanel("Details");
     const panel = crashed();
     expect(panel).not.toBeNull();
-    expect(document.activeElement).toBe(
-      within(panel as HTMLElement).getByRole("button", { name: "Close panel" }),
-    );
+    // Opened from the list, the keyboard stays on the button that did it.
+    expect(document.activeElement).toBe(panelsButton());
+
+    // The panel that comes back broken while the focus is nowhere takes it.
+    openBot("Writer");
+    await screen.findByRole("region", { name: "Chat with Writer" });
+    (document.activeElement as HTMLElement | null)?.blur();
+    openBot("Scout");
+    await screen.findByRole("region", { name: "Chat with Scout" });
+    const again = await waitFor(() => {
+      const found = crashed();
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    expect(document.activeElement).toBe(within(again).getByRole("button", { name: "Close panel" }));
+    expect(panelsButton().getAttribute("aria-label")).toBe("Panels, showing Details");
     // The chat beside it still works.
     expect(screen.getByRole("region", { name: "Chat with Scout" })).toBeDefined();
     const field = screen.getByLabelText("Message to Scout") as HTMLTextAreaElement;
     fireEvent.change(field, { target: { value: "Still here" } });
     expect(field.value).toBe("Still here");
 
-    fireEvent.click(within(panel as HTMLElement).getByRole("button", { name: "Close panel" }));
+    fireEvent.click(within(again).getByRole("button", { name: "Close panel" }));
     expect(crashed()).toBeNull();
-    expect(screen.getByRole("button", { name: /^Show details/ })).toBeDefined();
+    expect(panelsButton().getAttribute("aria-label")).not.toContain("showing");
     // Another panel opens as usual after it.
-    fireEvent.click(screen.getByRole("button", { name: /^Show files/ }));
+    openPanel("Files");
     expect(screen.getByRole("complementary", { name: "Files from Scout" })).toBeDefined();
     expect(crashed()).toBeNull();
     // Leaves the draft as it was.

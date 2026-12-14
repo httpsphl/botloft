@@ -34,8 +34,8 @@ export function useOpenDocument(botId: BotId) {
 
 /**
  * The document panel of a bot's view: a document's card opens it, the
- * header's button opens the list or closes the panel, and the list opens a
- * document. `leaving` runs first, for the panel being left.
+ * header's list of panels opens the list of them (null), and that list
+ * opens a document. `leaving` runs first, for the panel being left.
  */
 export function useDocumentSide(
   botId: BotId,
@@ -51,6 +51,5 @@ export function useDocumentSide(
     doc.show(item);
     setSide("document");
   });
-  const toggle = () => (side === "document" ? setSide(null) : open(null));
-  return { item: doc.item, open, toggle };
+  return { item: doc.item, open };
 }

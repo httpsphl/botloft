@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
-import { crewOpened, openBot, renderApp } from "../../test/app";
+import { crewOpened, openBot, openPanel, renderApp } from "../../test/app";
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -131,7 +131,7 @@ describe("connected tools", () => {
     // Its overview says how the tool came up.
     openBot("Scout");
     await screen.findByRole("region", { name: "Chat with Scout" });
-    fireEvent.click(screen.getByRole("button", { name: "Show overview" }));
+    openPanel("Overview");
     const details = await screen.findByRole("complementary", { name: "Overview of Scout" });
 
     // The bot started and the tool did not come up.

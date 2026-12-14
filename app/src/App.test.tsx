@@ -4,7 +4,7 @@ import { App } from "./App";
 import type { Client } from "./lib/client";
 import { FakeBotloft } from "./lib/fake";
 import { FakeHost } from "./lib/fakeHost";
-import { crewOpened } from "./test/app";
+import { crewOpened, openPanel } from "./test/app";
 
 afterEach(cleanup);
 
@@ -160,7 +160,7 @@ describe("app", () => {
     fireEvent.click(within(sidebar()).getByRole("button", { name: /Scout/ }));
     expect(await screen.findByText("Start a conversation with Scout")).toBeDefined();
     expect(screen.queryByText(scout.workspace)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Show details" }));
+    openPanel("Details");
     const details = screen.getByRole("complementary", { name: "About Scout" });
     expect(within(details).getByText(scout.workspace)).toBeDefined();
     fireEvent.click(within(details).getByRole("button", { name: "Close details" }));

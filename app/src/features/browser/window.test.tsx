@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
-import { crewOpened, openBot, renderApp } from "../../test/app";
+import { crewOpened, openBot, openPanel, renderApp } from "../../test/app";
 
 afterEach(cleanup);
 
@@ -16,7 +16,7 @@ async function openScout() {
   await crewOpened("Ops");
   openBot("Scout");
   await screen.findByRole("list", { name: "Messages" });
-  fireEvent.click(screen.getByRole("button", { name: /^Show browser/ }));
+  openPanel("Browser");
   await waitFor(() => expect(fake.browser.watching).toBe(scout.id));
   act(() => {
     fake.browser.frame(scout.id, "AAAA");

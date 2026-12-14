@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
-import { crewOpened, openBot, renderApp } from "../../test/app";
+import { crewOpened, openBot, openPanel, renderApp } from "../../test/app";
 
 afterEach(cleanup);
 
@@ -37,7 +37,7 @@ describe("Allow always", () => {
       always: true,
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /^Show details/ }));
+    openPanel("Details");
     const rule = await within(details()).findByText("git status");
     expect(rule).toBeDefined();
     fireEvent.click(
