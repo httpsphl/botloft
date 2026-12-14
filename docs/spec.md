@@ -5091,7 +5091,7 @@ Decisão do dono (2026-12-06): um assistente só, com o papel do Criador (36) de
 
 ## 50. Espaço em disco
 
-Status: **ED1, ED2 e ED3 implementadas** (50.10), ainda sem merge. Da lista de melhorias do dono depois da 0.26.0 (2026-12).
+Status: **ED1, ED2 e ED3 implementadas** (50.10). Da lista de melhorias do dono depois da 0.26.0 (2026-12).
 
 ### 50.1 O que é
 
@@ -5155,10 +5155,10 @@ São seis partes, sempre as seis e nesta ordem (`StorageKind`). Cada uma vem com
 
 1. `PRAGMA wal_checkpoint(TRUNCATE)`: passa o arquivo de escrita para o banco e o zera.
 2. `VACUUM`: reescreve o banco sem as páginas livres que a limpeza do histórico (12.1) e as exclusões (7.6) deixaram.
-3. O mesmo checkpoint de novo, para o `-wal` que o `VACUUM` escreveu, tentado até 6 vezes com 200 ms entre elas.
+3. O mesmo checkpoint de novo, para o `-wal` que o `VACUUM` escreveu, tentado de novo, com 200 ms entre as tentativas, até 3 s depois do `VACUUM`.
 
 - **O que foi liberado:** `freed` é o tamanho dos três arquivos antes menos o tamanho depois. Um banco em memória (o dos testes) não faz nada e libera 0.
-- **Quanto espera um leitor.** Durante a organização, cada checkpoint espera os leitores no máximo 300 ms (o `busy_timeout` volta a 5000 ao fim, também se der erro), e o último é tentado até 6 vezes com 200 ms entre elas: cerca de 3 s no total, com o banco travado para os outros. Só conta como concluído se não ficou ocupado e moveu todo o arquivo de escrita para o banco.
+- **Quanto espera um leitor.** Durante a organização, cada checkpoint espera os leitores com o `busy_timeout` em 300 ms (ele volta a 5000 ao fim, também se der erro), e o último é tentado de novo, com 200 ms entre as tentativas, até 3 s depois do `VACUUM`: cerca de 3 s com o banco travado para os outros, além do primeiro checkpoint e do `VACUUM`. Esse limite é contado no relógio e não em tentativas, porque os 300 ms são várias pausas curtas dentro do SQLite, e há sistemas que alongam pausas curtas: no macOS do CI cada espera levou cerca de 1,2 s, e seis tentativas levavam 8 s. Passado o limite, a tentativa em andamento ainda termina. Só conta como concluído se não ficou ocupado e moveu todo o arquivo de escrita para o banco.
 - **Tudo espera esses segundos.** O `compact` roda segurando a trava do banco do daemon. Enquanto isso, os agentes, o courier, as rotinas e os outros requests esperam. Isso foi aceito: no banco de 88 MB do dono são poucos segundos, só acontece quando o dono pede, e a tela avisa antes. Fazer isso sem parar o resto exigiria outra conexão disputando o banco com o daemon.
 - **Memória:** com `temp_store=MEMORY` (12), o `VACUUM` monta o banco novo na memória. Por alguns segundos, o daemon usa mais uma quantidade de RAM perto do tamanho do banco.
 - **O arquivo de escrita volta a crescer** com o uso: depois de cada checkpoint, ele fica com até 64 MiB (`journal_size_limit`, 12). Os 36 MB da instalação do dono eram isso.
