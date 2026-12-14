@@ -3,7 +3,7 @@
 //! in its bot's chat that mirrors it, and an answer is a message to the
 //! bot, saved in the same transaction.
 
-use botloft_core::ids::{BotId, ChatItemId, QuestionId};
+use botloft_core::ids::{BotId, ChatItemId, ConversationId, QuestionId};
 use botloft_core::protocol::{
     ChatBody, ChatItem, Delivery, Message, Question, QuestionItem, QuestionStatus,
 };
@@ -178,6 +178,19 @@ impl Store {
              ORDER BY q.created_at DESC, q.rowid DESC"
         ))?;
         let rows = stmt.query_map([status.as_str()], |row| {
+            from_row(row).map(|record| record.question)
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// The open questions and notes shown in `conversation`, which go when
+    /// it is deleted (spec 40.3).
+    pub fn open_questions_in(&self, conversation: &ConversationId) -> Result<Vec<Question>> {
+        let mut stmt = self.conn.prepare_cached(&format!(
+            "SELECT {COLUMNS} FROM questions q WHERE q.status = 'open' \
+             AND q.chat_item_id IN (SELECT id FROM chat_items WHERE conversation_id = ?1)"
+        ))?;
+        let rows = stmt.query_map([conversation.as_str()], |row| {
             from_row(row).map(|record| record.question)
         })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)

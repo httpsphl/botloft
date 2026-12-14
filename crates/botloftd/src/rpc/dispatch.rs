@@ -120,6 +120,7 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::CONVERSATIONS_ARCHIVE => reply(conversations::archive(daemon, parse(params)?)),
         method::CONVERSATIONS_UNARCHIVE => reply(conversations::unarchive(daemon, parse(params)?)),
         method::CONVERSATIONS_ARCHIVED => reply(conversations::archived(daemon, parse(params)?)),
+        method::CONVERSATIONS_DELETE => reply(conversations::delete(daemon, parse(params)?)),
         method::CHAT_READ => {
             reply(conversations::read(daemon, parse(params)?).map(|()| Value::Null))
         }

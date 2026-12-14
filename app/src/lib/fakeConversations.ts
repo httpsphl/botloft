@@ -128,6 +128,31 @@ export class FakeConversations {
     return found;
   }
 
+  /**
+   * What was said in a deleted conversation goes with it (spec 40.3): its
+   * items and the messages read in it. One still on its way goes to the
+   * main one. The files sent in it stay in the agent's folder.
+   */
+  private forget(conversationId: ConversationId, botId: BotId): void {
+    const { chat, conversation } = this.fake;
+    const items = chat.items.filter((item) => item.conversationId !== conversationId);
+    chat.items.splice(0, chat.items.length, ...items);
+    const messages = new Set<string>();
+    for (const [id, delivery] of conversation.deliveries) {
+      if (delivery.conversationId !== conversationId) continue;
+      const done =
+        delivery.state === "dead" || (delivery.state === "sent" && delivery.readAt !== null);
+      if (done) {
+        conversation.deliveries.delete(id);
+        messages.add(delivery.messageId);
+      } else {
+        delivery.conversationId = mainConversationOf(botId);
+      }
+    }
+    const kept = conversation.messages.filter((message) => !messages.has(message.id));
+    conversation.messages.splice(0, conversation.messages.length, ...kept);
+  }
+
   private changed(conversation: Conversation): Conversation {
     this.fake.emit({ name: "conversation.changed", params: structuredClone(conversation) });
     return structuredClone(conversation);
@@ -177,6 +202,17 @@ export class FakeConversations {
         found.archivedAt = null;
         found.state = "sleeping";
         return this.changed(found);
+      },
+      "conversations.delete": ({ conversationId }) => {
+        const found = this.other(conversationId, "deleted");
+        if (found.archivedAt === null) {
+          throw invalid("archive the conversation before deleting it");
+        }
+        this.others.delete(conversationId);
+        this.forget(conversationId, found.botId);
+        const gone = { conversationId, botId: found.botId };
+        this.fake.emit({ name: "conversation.deleted", params: gone });
+        return gone;
       },
     };
   }

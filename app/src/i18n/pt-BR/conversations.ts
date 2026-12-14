@@ -32,6 +32,13 @@ export const conversations: Messages["conversations"] = {
   archivedFailed: "Não deu para ler as conversas arquivadas",
   restore: "Restaurar",
   restoreFailed: "Não deu para restaurar a conversa",
+  deleteOpen: "Apagar…",
+  deleteOf: (title: string) => `Apagar ${title}`,
+  deleteTitle: (title: string) => `Apagar ${title} para sempre?`,
+  deleteBody: (bot: string) =>
+    `Sai tudo o que foi dito nela, com os pedidos e as perguntas. Os arquivos que você mandou nela ficam na pasta de ${bot}, com a memória e as outras conversas. Não dá para desfazer.`,
+  delete: "Apagar conversa",
+  deleted: "Conversa apagada",
   exportOpen: "Exportar…",
   exportOf: (title: string) => `Exportar ${title}`,
   exporting: "Exportando…",

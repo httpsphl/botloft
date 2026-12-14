@@ -11,6 +11,7 @@ pub(super) fn decls(out: &mut Out) {
     out.decl::<Conversation>();
     out.decl::<ConversationsListParams>();
     out.decl::<ConversationIdParams>();
+    out.decl::<ConversationDeleted>();
     out.decl::<ConversationsRenameParams>();
     out.decl::<BotConversationParams>();
 }
@@ -34,6 +35,11 @@ pub(super) fn methods(out: &mut Out) {
     out.method(method::CONVERSATIONS_ARCHIVE, &id, &one);
     out.method(method::CONVERSATIONS_UNARCHIVE, &id, &one);
     out.method(method::CONVERSATIONS_ARCHIVED, &bot, &many);
+    out.method(
+        method::CONVERSATIONS_DELETE,
+        &id,
+        &out.name::<ConversationDeleted>(),
+    );
 }
 
 pub(super) fn notifications(out: &mut Out) {
@@ -42,5 +48,11 @@ pub(super) fn notifications(out: &mut Out) {
         out.text,
         "  \"{}\": {one};",
         notification::CONVERSATION_CHANGED
+    );
+    let deleted = out.name::<ConversationDeleted>();
+    let _ = writeln!(
+        out.text,
+        "  \"{}\": {deleted};",
+        notification::CONVERSATION_DELETED
     );
 }

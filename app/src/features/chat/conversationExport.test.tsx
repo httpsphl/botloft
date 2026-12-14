@@ -155,4 +155,27 @@ describe("exporting a conversation", () => {
       params: { botId: scout.id, conversationId: trip?.id, limit: 200 },
     });
   });
+
+  test("an archived conversation cannot be deleted while it is being saved", async () => {
+    const { fake, host, trip } = await scoutOpen();
+    act(() => {
+      if (trip) {
+        fake.conversations.handlers()["conversations.archive"]({ conversationId: trip.id });
+      }
+    });
+    let choose: (id: string | null) => void = () => {};
+    host.transfers.save = () =>
+      new Promise((resolve) => {
+        choose = resolve;
+      });
+    fireEvent.click(picker());
+    fireEvent.click(screen.getByRole("menuitem", { name: "Archived conversations" }));
+    const dialog = screen.getByRole("dialog", { name: "Archived conversations with Scout" });
+    const remove = await within(dialog).findByRole("button", { name: "Delete Trip plans" });
+    expect((remove as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Export Trip plans" }));
+    await waitFor(() => expect((remove as HTMLButtonElement).disabled).toBe(true));
+    await act(async () => choose(null));
+    await waitFor(() => expect((remove as HTMLButtonElement).disabled).toBe(false));
+  });
 });
