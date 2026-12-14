@@ -18,7 +18,7 @@ impl Store {
             "SELECT ci.conversation_id, ci.data, c.session_id FROM chat_items ci \
              JOIN conversations c ON c.id = ci.conversation_id \
              WHERE ci.kind = 'turn' AND json_extract(ci.data, '$.todos') IS NOT NULL \
-             ORDER BY ci.created_at, ci.rowid",
+             ORDER BY ci.rowid",
         )?;
         let rows = stmt.query_map([], |row| {
             Ok((
@@ -27,7 +27,8 @@ impl Store {
                 row.get::<_, Option<String>>(2)?,
             ))
         })?;
-        // Only the last copy of each conversation is decoded.
+        // Only the last copy of each conversation is decoded: the one
+        // written last, whatever the clock said when each was written.
         let mut last = HashMap::new();
         for row in rows {
             let (conversation, data, session) = row?;

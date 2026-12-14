@@ -46,27 +46,34 @@ async fn the_copy_a_turn_saved_is_the_list_a_restart_brings_back() {
 /// What a daemon that starts again finds: only the copy saved at the end
 /// of a turn of `copied`, while the conversation resumes `resumes`.
 fn restarted(s: &Setup, todos: Vec<TodoItem>, copied: &str, resumes: Option<&str>) {
-    let turn = TurnItem {
-        duration_ms: 1000,
-        tokens: None,
-        cost_micros: None,
-        error: None,
-        stopped: false,
-        quiet: false,
-        todos: Some(todos),
-        session: Some(copied.to_owned()),
-    };
+    restarted_after(s, vec![todos], copied, resumes);
+}
+
+/// The same after several turns of `copied`, each with its copy, oldest first.
+fn restarted_after(s: &Setup, copies: Vec<Vec<TodoItem>>, copied: &str, resumes: Option<&str>) {
     let store = s.daemon.store();
-    store
-        .insert_chat_item(&ChatItem {
-            id: ChatItemId::generate(),
-            bot_id: s.bot.clone(),
-            conversation_id: ConversationId::main_of(&s.bot),
-            body: ChatBody::Turn(turn),
-            created_at: 1,
-            updated_at: 1,
-        })
-        .expect("copy");
+    for todos in copies {
+        let turn = TurnItem {
+            duration_ms: 1000,
+            tokens: None,
+            cost_micros: None,
+            error: None,
+            stopped: false,
+            quiet: false,
+            todos: Some(todos),
+            session: Some(copied.to_owned()),
+        };
+        store
+            .insert_chat_item(&ChatItem {
+                id: ChatItemId::generate(),
+                bot_id: s.bot.clone(),
+                conversation_id: ConversationId::main_of(&s.bot),
+                body: ChatBody::Turn(turn),
+                created_at: 1,
+                updated_at: 1,
+            })
+            .expect("copy");
+    }
     store.set_session_id(&s.bot, resumes).expect("session");
     drop(store);
     botloftd::todos::restore(&s.daemon);
@@ -126,11 +133,20 @@ async fn a_restarted_daemon_leaves_a_list_of_another_session_behind() {
         );
         assert!(bot(&s).todos.is_empty(), "resuming {resumes:?}");
     }
-    // A list the last turn emptied stays empty.
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_restarted_daemon_keeps_a_list_the_last_turn_emptied_empty() {
     let s = setup().await;
     s.runtime.process(1).await;
     s.until(BotState::Idle).await;
-    restarted(&s, Vec::new(), "session-1", Some("session-1"));
+    // The copy of the turn before still holds a step: it must not come back.
+    restarted_after(
+        &s,
+        vec![vec![step("1", TodoState::Pending)], Vec::new()],
+        "session-1",
+        Some("session-1"),
+    );
     assert!(bot(&s).todos.is_empty());
 }
 

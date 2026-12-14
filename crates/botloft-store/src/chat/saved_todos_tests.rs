@@ -26,7 +26,11 @@ fn turn(todos: Option<Vec<TodoItem>>, session: Option<&str>) -> ChatBody {
 }
 
 fn add(fx: &Fixture, bot: &BotId, body: ChatBody) {
-    let at = 10;
+    add_at(fx, bot, body, 10);
+}
+
+/// A chat item whose clock said `at` when it was written.
+fn add_at(fx: &Fixture, bot: &BotId, body: ChatBody, at: i64) {
     fx.store
         .insert_chat_item(&ChatItem {
             id: ChatItemId::generate(),
@@ -89,6 +93,20 @@ fn a_list_the_last_turn_emptied_stays_empty() {
     add(&fx, bot, turn(Some(vec![step("1")]), Some("s1")));
     add(&fx, bot, turn(Some(Vec::new()), Some("s1")));
     assert!(fx.store.saved_todos().expect("saved").is_empty());
+}
+
+#[test]
+fn the_copy_written_last_wins_whatever_the_clock_said() {
+    let fx = Fixture::new();
+    let bot = &fx.bots[0].id;
+    fx.store.set_session_id(bot, Some("s1")).expect("session");
+    add_at(&fx, bot, turn(Some(vec![step("1")]), Some("s1")), 30);
+    // The computer's clock went back before the turn that emptied the list.
+    add_at(&fx, bot, turn(Some(Vec::new()), Some("s1")), 20);
+    assert!(fx.store.saved_todos().expect("saved").is_empty());
+    add_at(&fx, bot, turn(Some(vec![step("2")]), Some("s1")), 10);
+    let saved = fx.store.saved_todos().expect("saved");
+    assert_eq!(ids(&saved, bot), Some(vec!["2".into()]));
 }
 
 #[test]
