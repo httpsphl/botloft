@@ -46,7 +46,12 @@ export const onboarding = {
   welcome: {
     title: "Welcome to Botloft",
     intro:
-      "A crew is a group of agents that keep running, message each other and share a folder. Each agent runs on the engine you pick: Claude Code, or another one you turn on. Each crew starts with a chief: tell it what the crew is for, and it plans the work and suggests the agents it needs.",
+      "Start with your main assistant: one agent that helps with everyday things, talks to all your other agents and builds crews for you. A crew is a group of agents that keep running, message each other and share a folder. Each crew starts with a chief: tell it what the crew is for, and it plans the work and suggests the agents it needs.",
+    /** When this Botloft offers no main assistant: only the crews. */
+    introCrews:
+      "A crew is a group of agents that keep running, message each other and share a folder. Each crew starts with a chief: tell it what the crew is for, and it plans the work and suggests the agents it needs.",
+    mainTitle: "Create your main assistant",
+    mainBody: "The one you talk to most. It stays at the top of the list, one click away.",
     botloft: "Botloft",
     running: (system: string) =>
       `Running in the background. It starts with ${system}, so your agents keep working after you close this window.`,

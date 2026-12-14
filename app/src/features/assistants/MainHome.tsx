@@ -85,7 +85,16 @@ function MainCard({ bot }: { bot: Bot }) {
  * in one click: its chat opens on its welcome, where the owner names it
  * (spec 49.2). `onLater` puts the invitation away.
  */
-export function MainInvite({ onLater }: { onLater?: () => void }) {
+export function MainInvite({
+  onLater,
+  title,
+  body,
+}: {
+  onLater?: () => void;
+  /** Another heading and text for places that are not Home (the welcome screen). */
+  title?: string;
+  body?: string;
+}) {
   const words = useT().assistants.main;
   const bots = useApp(useShallow(assistantList));
   const choose = useChooseMain();
@@ -104,9 +113,12 @@ export function MainInvite({ onLater }: { onLater?: () => void }) {
     }
   };
   return (
-    <section aria-label={words.invite.title} className="relative rounded-2xl bg-bubble p-4">
-      <h2 className="pr-8 font-semibold text-base">{words.invite.title}</h2>
-      <p className="mt-0.5 text-muted text-sm">{words.invite.body}</p>
+    <section
+      aria-label={title ?? words.invite.title}
+      className="relative rounded-2xl bg-bubble p-4"
+    >
+      <h2 className="pr-8 font-semibold text-base">{title ?? words.invite.title}</h2>
+      <p className="mt-0.5 text-muted text-sm">{body ?? words.invite.body}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {bots.slice(0, OFFERED).map((bot) => (
           <Button

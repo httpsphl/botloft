@@ -12,15 +12,16 @@ import { createPortal } from "react-dom";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
 import type { Crew, CrewId } from "../../lib/protocol.gen";
-import { prefs, usePref } from "../../shell/prefs";
-import { crewList, makerBot } from "../../store/app";
-import { assistantList, mainAssistant } from "../../store/assistants";
+import { prefs } from "../../shell/prefs";
+import { crewList } from "../../store/app";
+import { assistantList } from "../../store/assistants";
 import { useApp } from "../../store/context";
 import { unreadIn } from "../../store/seen";
 import { CountBadge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { ContextMenu, menuPoint, type Point } from "../../ui/ContextMenu";
 import { AssistantsEntry } from "../assistants/AssistantsEntry";
+import { useShownMaker } from "../maker/useShownMaker";
 import { CrewDialog } from "./CrewDialog";
 import { CrewMark } from "./CrewMark";
 import { useCrewActions } from "./crewActions";
@@ -98,22 +99,16 @@ export function Sidebar() {
   );
 }
 
-/**
- * The Maker, above the crews, unless the owner hid it (spec 36.3) or has a
- * main assistant, who builds the crews in its place (spec 49.9).
- */
+/** The Maker, above the crews, when it is offered (`useShownMaker`). */
 function MakerEntry() {
-  const shown = usePref(prefs.showMaker);
-  const hasMain = useApp((state) => mainAssistant(state) !== undefined);
-  const maker = useApp(makerBot);
-  const crew = useApp((state) => (maker ? state.crews[maker.crewId] : undefined));
-  if (!shown || hasMain || !maker || !crew) {
+  const shown = useShownMaker();
+  if (!shown) {
     return null;
   }
   return (
     <li className="mt-1">
       <ul>
-        <Conversation bot={maker} crew={crew} />
+        <Conversation bot={shown.maker} crew={shown.crew} />
       </ul>
     </li>
   );

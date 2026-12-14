@@ -45,7 +45,11 @@ export const onboarding: Messages["onboarding"] = {
   welcome: {
     title: "Te damos la bienvenida a Botloft",
     intro:
-      "Un equipo es un grupo de agentes que siguen funcionando, se escriben entre sí y comparten una carpeta. Cada agente corre en el motor que elijas: Claude Code, u otro que actives. Cada equipo empieza con un jefe: dile para qué sirve el equipo, y él planea el trabajo y sugiere los agentes que necesita.",
+      "Empieza por tu asistente principal: un agente que te ayuda con las cosas del día a día, habla con todos tus otros agentes y arma equipos por ti. Un equipo es un grupo de agentes que siguen funcionando, se escriben entre sí y comparten una carpeta. Cada equipo empieza con un jefe: dile para qué sirve el equipo, y él planea el trabajo y sugiere los agentes que necesita.",
+    introCrews:
+      "Un equipo es un grupo de agentes que siguen funcionando, se escriben entre sí y comparten una carpeta. Cada equipo empieza con un jefe: dile para qué sirve el equipo, y él planea el trabajo y sugiere los agentes que necesita.",
+    mainTitle: "Crea tu asistente principal",
+    mainBody: "Con quien más hablas. Queda arriba en la lista, a un clic.",
     botloft: "Botloft",
     running: (system: string) =>
       `Funcionando en segundo plano. Se inicia con ${system}, así que tus agentes siguen trabajando después de cerrar esta ventana.`,
