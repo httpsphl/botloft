@@ -209,7 +209,11 @@ fn a_compaction_without_room_is_refused_before_it_starts() {
         _ => panic!("a compaction with no free room must be refused"),
     }
     // The disk asked about is the one the database is on, and nothing ran.
-    assert_eq!(*asked.borrow(), [dir.path().to_path_buf()]);
+    // SQLite gives the real path: on macOS the temporary folder under `/var`
+    // is `/private/var`.
+    let real = |path: &Path| path.canonicalize().expect("real path");
+    let asked: Vec<PathBuf> = asked.borrow().iter().map(|disk| real(disk)).collect();
+    assert_eq!(asked, [real(dir.path())]);
     assert_eq!(sizes(), before);
 
     // With room, or when the system cannot say, it runs.
