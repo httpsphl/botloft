@@ -23,6 +23,7 @@ pub mod site;
 pub mod skills;
 pub mod stream;
 pub mod supervised;
+pub mod todos;
 pub mod trackers;
 
 use std::collections::VecDeque;
