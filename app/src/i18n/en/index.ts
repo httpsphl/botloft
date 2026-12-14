@@ -49,6 +49,7 @@ import { settings } from "./settings";
 import { setup } from "./setup";
 import { shell } from "./shell";
 import { skills } from "./skills";
+import { storage } from "./storage";
 import { terminal } from "./terminal";
 import { todos } from "./todos";
 import { tools } from "./tools";
@@ -108,6 +109,7 @@ export const en = {
   settings,
   setup,
   skills,
+  storage,
   terminal,
   todos,
   tools,

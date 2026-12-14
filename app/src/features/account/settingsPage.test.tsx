@@ -44,6 +44,7 @@ describe("the page of settings", () => {
       "Pasted keys",
       "Usage and costs",
       "History and copies",
+      "Disk space",
       "Archived",
       "Account",
       "Phone",
@@ -102,6 +103,17 @@ describe("the page of settings", () => {
     expect(slot.dataset.open).toBe("true");
     fireEvent.click(within(rail()).getByRole("button", { name: "Settings" }));
     expect(screen.getByRole("region", { name: "Settings" })).toBeDefined();
+  });
+
+  test("Disk space shows what Botloft takes and leads to how long the chats stay", async () => {
+    renderApp();
+    const page = await openSettings();
+    fireEvent.click(within(page).getByRole("tab", { name: "Disk space" }));
+    expect(await within(page).findByText(/^Botloft takes .+\.$/)).toBeDefined();
+    fireEvent.click(within(page).getByRole("button", { name: "Choose in History and copies" }));
+    expect(
+      within(page).getByRole("tab", { name: "History and copies" }).getAttribute("aria-selected"),
+    ).toBe("true");
   });
 
   test("opens before the first crew too, where a copy can be brought back", async () => {

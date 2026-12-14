@@ -118,6 +118,7 @@ export const settings: Messages["settings"] = {
   restoreFailed: (name: string) => `No se pudo restaurar ${name}`,
   about: "Acerca de",
   backup: "Historial y copias",
+  storage: "Espacio en disco",
   tools: "Herramientas",
   logins: "Inicios de sesión",
   skills: "Skills",

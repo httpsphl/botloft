@@ -65,6 +65,7 @@ pub mod routines;
 pub mod rules;
 pub mod screens;
 pub mod settings;
+pub mod storage;
 pub mod tasks;
 mod tracker_state;
 pub(crate) mod tracker_view;

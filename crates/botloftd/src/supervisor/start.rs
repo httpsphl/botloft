@@ -172,7 +172,7 @@ impl Supervisor {
             }
         }
         // What is still the bot's, not each conversation's, follows the
-        // main one (spec 40.9, C2).
+        // main one (spec 40.10, C2).
         if main {
             // Each connected tool says whether it came up (spec 25.5).
             crate::service::mcp_state::forget(daemon, &bot.id);

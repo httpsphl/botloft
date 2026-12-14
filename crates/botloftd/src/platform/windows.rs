@@ -4,6 +4,7 @@
 mod agent_user;
 mod console;
 mod credentials;
+pub(super) mod disk;
 mod env;
 mod job;
 mod memory;

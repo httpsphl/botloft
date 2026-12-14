@@ -61,6 +61,7 @@ pub mod settings;
 pub mod skills;
 pub mod start_failure;
 pub mod state;
+pub mod storage;
 pub mod supervisor;
 pub mod titles;
 pub mod todos;

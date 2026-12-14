@@ -215,6 +215,8 @@ pub struct Daemon {
     pub skills: crate::skills::Skills,
     /// The shared site logins' window and profile (spec 35).
     pub logins: crate::logins::Logins,
+    /// The last measurement of the disk space Botloft takes.
+    pub storage: crate::storage::Storage,
     /// How each bot's connected tools stand since it started (spec 25.5).
     pub mcp_states: crate::service::mcp_state::McpStates,
     /// The values of the agents' keys, read from their files (spec 32).
@@ -283,6 +285,7 @@ impl Daemon {
             plugins: Default::default(),
             skills: Default::default(),
             logins: Default::default(),
+            storage: Default::default(),
             mcp_states: Default::default(),
             keys: Default::default(),
             clock: options.clock,

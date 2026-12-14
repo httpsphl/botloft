@@ -112,6 +112,7 @@ mod search;
 mod session;
 mod settings;
 mod skills;
+mod storage;
 mod todos;
 mod trackers;
 mod transfer;
@@ -179,6 +180,7 @@ pub use search::*;
 pub use session::*;
 pub use settings::*;
 pub use skills::*;
+pub use storage::*;
 pub use todos::*;
 pub use trackers::*;
 pub use transfer::*;
@@ -448,6 +450,8 @@ pub mod method {
     pub const AGENTS_SET_PATH: &str = "agents.setPath";
     pub const USAGE_TOKENS: &str = "usage.tokens";
     pub const USAGE_COSTS: &str = "usage.costs";
+    pub const STORAGE_USAGE: &str = "storage.usage";
+    pub const STORAGE_CLEAN: &str = "storage.clean";
 }
 
 /// Server notification method names.
