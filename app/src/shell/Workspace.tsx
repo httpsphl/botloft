@@ -122,9 +122,10 @@ export function Workspace() {
         <Rail />
         {/* Settings takes the whole window, without the list (spec 15.1). */}
         {page !== "settings" && <Sidebar />}
-        {page === "settings" ? (
+        {page === "settings" || page === "search" ? (
           <main className="flex min-w-0 flex-1 flex-col bg-panel">
-            <SettingsPage />
+            {/* Ctrl+K goes to Settings from here too (spec 8.8). */}
+            {page === "settings" ? <SettingsPage /> : <SearchPage />}
           </main>
         ) : (
           <Welcome />

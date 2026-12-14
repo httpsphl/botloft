@@ -1,5 +1,6 @@
 // One search result: whose chat, who wrote it, when, and the words around
-// what was found, highlighted. A click opens the chat there.
+// what was found, highlighted. A click, or Enter on it from the field,
+// opens the chat there.
 
 import { useT } from "../../i18n";
 import { when } from "../../lib/format";
@@ -9,7 +10,16 @@ import { isSolo } from "../../store/assistants";
 import { useApp } from "../../store/context";
 import { BotAvatar } from "../bots/BotAvatar";
 
-export function SearchResult({ hit }: { hit: SearchHit }) {
+export function SearchResult({
+  hit,
+  id,
+  active = false,
+}: {
+  hit: SearchHit;
+  /** For the field to point at while the keyboard is on it. */
+  id?: string;
+  active?: boolean;
+}) {
   const t = useT();
   const words = t.search;
   const bot = useApp((state) => state.bots[hit.item.botId]);
@@ -42,9 +52,10 @@ export function SearchResult({ hit }: { hit: SearchHit }) {
     <li>
       <button
         type="button"
+        id={id}
         title={words.openHere(bot.name)}
         onClick={() => openAt(bot.id, hit.item.id, hit.item.conversationId)}
-        className="flex w-full gap-3 rounded-xl px-3 py-2.5 text-left transition-colors duration-150 hover:bg-sunken"
+        className={`flex w-full gap-3 rounded-xl px-3 py-2.5 text-left transition-colors duration-150 hover:bg-sunken ${active ? "bg-sunken" : ""}`}
       >
         <BotAvatar color={bot.color} botId={bot.id} size={32} still />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">

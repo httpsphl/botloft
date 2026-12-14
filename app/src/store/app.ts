@@ -3,6 +3,7 @@
 // are not here: each open chat keeps its own page (spec 15.1).
 
 import { createStore, type StoreApi } from "zustand/vanilla";
+import type { Page as SettingsPage } from "../features/account/settingsIndex";
 import { legacyFolds } from "../features/crews/collapsed";
 import { legacyCrewOrder } from "../features/crews/crewOrder";
 import type { BotloftApi, ConnectionState, ServerEvent } from "../lib/api";
@@ -42,8 +43,8 @@ import { withQuestion } from "./questions";
 import { loadMarked, loadSeen, loadSeenSince, seenActions, seenKey, withReply } from "./seen";
 import { withTracker } from "./trackers";
 
-/** Parts of Settings the rest of the app opens them on. */
-export type SettingsPart = "tools" | "skills" | "keys" | "usage";
+/** A part of Settings the rest of the app opens them on (the search's "Go to" any of them). */
+export type SettingsPart = SettingsPage;
 
 /** A panel beside a bot's chat (spec 15.1). */
 export type BotPanel =

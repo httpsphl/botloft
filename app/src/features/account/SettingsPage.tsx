@@ -2,28 +2,6 @@
 // search on top, the parts on the left in four groups (the app, the agents,
 // safety and data, the account) and the part open on the right.
 
-import {
-  Archive,
-  Bell,
-  Bot,
-  CircleUserRound,
-  DatabaseBackup,
-  Gauge,
-  Info,
-  KeyRound,
-  KeySquare,
-  LockKeyhole,
-  type LucideIcon,
-  Palette,
-  Plug,
-  Puzzle,
-  Server,
-  ShieldCheck,
-  SlidersHorizontal,
-  Smartphone,
-  Sparkles,
-  WandSparkles,
-} from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useT } from "../../i18n";
 import { mainAssistant } from "../../store/assistants";
@@ -49,53 +27,10 @@ import { GeneralSettings } from "./GeneralSettings";
 import { HistorySettings } from "./HistorySettings";
 import { PhoneSettings } from "./PhoneSettings";
 import { ServerSettings } from "./ServerSettings";
+import { settingsGroups, settingsNames } from "./settingsGroups";
 import { type Page, plain, search, settingsIndex } from "./settingsIndex";
 import { settingsTabKeys, settingsTabs } from "./settingsTabs";
 import { UsageSettings } from "./UsageSettings";
-
-type GroupId = "groupApp" | "groupAgents" | "groupSafety" | "groupAccount";
-
-const GROUPS: { id: GroupId; pages: { id: Page; icon: LucideIcon }[] }[] = [
-  {
-    id: "groupApp",
-    pages: [
-      { id: "general", icon: SlidersHorizontal },
-      { id: "appearance", icon: Palette },
-      { id: "alerts", icon: Bell },
-    ],
-  },
-  {
-    id: "groupAgents",
-    pages: [
-      { id: "agents", icon: Bot },
-      { id: "maker", icon: WandSparkles },
-      { id: "tools", icon: Plug },
-      { id: "logins", icon: KeyRound },
-      { id: "skills", icon: Sparkles },
-      { id: "plugins", icon: Puzzle },
-      { id: "keys", icon: KeySquare },
-    ],
-  },
-  {
-    id: "groupSafety",
-    pages: [
-      { id: "permissions", icon: LockKeyhole },
-      { id: "security", icon: ShieldCheck },
-      { id: "usage", icon: Gauge },
-      { id: "backup", icon: DatabaseBackup },
-      { id: "archived", icon: Archive },
-    ],
-  },
-  {
-    id: "groupAccount",
-    pages: [
-      { id: "account", icon: CircleUserRound },
-      { id: "phone", icon: Smartphone },
-      { id: "server", icon: Server },
-      { id: "about", icon: Info },
-    ],
-  },
-];
 
 export function SettingsPage() {
   const t = useT();
@@ -111,40 +46,14 @@ export function SettingsPage() {
   );
   const [query, setQuery] = useState("");
   const id = useId();
-  const names: Record<Page, string> = {
-    general: s.general,
-    appearance: s.appearance,
-    alerts: s.alerts,
-    agents: s.agents,
-    // Once the main assistant builds the crews, it is no part about the Maker (spec 49.9).
-    maker: hasMain ? t.maker.settings.building : t.maker.settings.title,
-    account: s.account,
-    phone: s.phone,
-    server: s.server,
-    usage: s.usage,
-    tools: s.tools,
-    logins: s.logins,
-    skills: s.skills,
-    plugins: s.plugins,
-    keys: s.keys,
-    permissions: s.permissions,
-    backup: s.backup,
-    security: s.security,
-    archived: s.archived,
-    about: s.about,
-  };
+  const names = settingsNames(t, hasMain);
   const entries = useMemo(() => settingsIndex(t), [t]);
   const found = search(entries, query, names);
   const searching = plain(query) !== "";
   // A site login opens a window on the screen where Botloft runs, and a
   // server has none (spec 42.2).
   const onServer = useApp((state) => state.system?.server ?? false);
-  const shown = onServer
-    ? GROUPS.map((group) => ({
-        ...group,
-        pages: group.pages.filter((each) => each.id !== "logins"),
-      }))
-    : GROUPS;
+  const shown = settingsGroups(onServer);
   const { pages, stop } = settingsTabs(shown, page);
 
   useEffect(() => {
