@@ -21,7 +21,8 @@ export function useSearchKey(): void {
       event.preventDefault();
       if (open) {
         // Selected, so typing starts a new search.
-        document.querySelector<HTMLInputElement>('input[type="search"]')?.select();
+        // Its own field, not another search box on the screen.
+        document.querySelector<HTMLInputElement>("input[data-chat-search]")?.select();
       } else {
         openPage("search");
       }
