@@ -4,7 +4,7 @@
 
 import type { Messages } from "../i18n";
 import type { Bot, Crew } from "../lib/protocol.gen";
-import { type AppState, crewList } from "./app";
+import { type AppState, activityOf, crewList } from "./app";
 
 /** `Crew.system` of an assistant's hidden crew. */
 export const SOLO = "solo";
@@ -42,6 +42,17 @@ export function onlyMain(state: AppState): Bot | undefined {
   const main = mainAssistant(state);
   const alone = crewList(state).length === 0 && assistantList(state).length === 1;
   return alone ? main : undefined;
+}
+
+/**
+ * The main assistant Botloft made by itself, and nothing more: no crew of
+ * the owner's, no other assistant, and nothing in its chat yet but its
+ * welcome, which is no activity (spec 49.2). Such a computer still counts
+ * as one with no agents when a copy comes back (spec 47.7).
+ */
+export function onlyUntouchedMain(state: AppState): boolean {
+  const main = onlyMain(state);
+  return main !== undefined && activityOf(state, main.id) === null && main.lastReplyAt === null;
 }
 
 /** Whether `bot` is the main assistant. */

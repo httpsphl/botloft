@@ -122,9 +122,9 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
       () => {},
     );
     // Which assistant is the main one (spec 49.1).
-    // An older daemon has none.
+    // An older daemon has none, and `knowsMain` stays false there.
     const main = part("assistants.main", api.call("assistants.main"), (main) => {
-      store.setState({ mainAssistantId: main.botId });
+      store.setState({ mainAssistantId: main.botId, knowsMain: true });
       if (main.botId) {
         readFeed(store, api, main.botId);
       }

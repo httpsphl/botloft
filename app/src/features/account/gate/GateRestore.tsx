@@ -1,6 +1,7 @@
-// The agents come back (spec 47.7): on a computer with no agents yet, the
-// account's newest copy sealed with its key comes back by itself; on one
-// with agents, the owner chooses. Restoring restarts Botloft, which then
+// The agents come back (spec 47.7): on a computer with no agents yet (the
+// main assistant Botloft made, still unused, does not count), the account's
+// newest copy sealed with its key comes back by itself; on one with agents,
+// the owner chooses. Restoring restarts Botloft, which then
 // opens on the agents.
 
 import { LoaderCircle } from "lucide-react";
@@ -10,7 +11,7 @@ import { when } from "../../../lib/format";
 import type { CloudCopy, CloudStatus } from "../../../lib/protocol.gen";
 import { isSignedOut, isUnknownMethod } from "../../../lib/rpcErrors";
 import { crewList } from "../../../store/app";
-import { assistantList } from "../../../store/assistants";
+import { assistantList, onlyUntouchedMain } from "../../../store/assistants";
 import { useApi, useApp, useHost } from "../../../store/context";
 import { Button } from "../../../ui/Button";
 import { Callout } from "../../../ui/Callout";
@@ -22,9 +23,11 @@ export function GateRestore({ status, onDone }: { status: CloudStatus; onDone():
   const reasons = useT().account.backup.reasons;
   const api = useApi();
   const host = useHost();
-  const hasAgents = useApp(
-    (state) => crewList(state).length > 0 || assistantList(state).length > 0,
-  );
+  // The main assistant Botloft made by itself, unused, is no agent of the owner's yet.
+  const hasAgents = useApp((state) => {
+    const any = crewList(state).length > 0 || assistantList(state).length > 0;
+    return any && !onlyUntouchedMain(state);
+  });
   const [offer, setOffer] = useState<CloudCopy | null>(null);
   const [bringing, setBringing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);

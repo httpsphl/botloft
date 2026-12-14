@@ -4,14 +4,15 @@ import { useT } from "../../i18n";
 import type { AgentCheck } from "../../lib/protocol.gen";
 import { SYSTEM } from "../../lib/system";
 import { prefs, usePref } from "../../shell/prefs";
-import { makerBot } from "../../store/app";
 import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { useDaemonSettings } from "../account/useDaemonSettings";
+import { MainInvite } from "../assistants/MainHome";
 import { BotAvatar } from "../bots/BotAvatar";
 import { BrandMark } from "../bots/BrandMark";
 import { CrewDialog } from "../crews/CrewDialog";
 import { CREW_TEMPLATES, type CrewTemplate } from "../crews/crewTemplates";
+import { useShownMaker } from "../maker/useShownMaker";
 import { ClaudeCodeHelp } from "./ClaudeCodeHelp";
 import { SignInButton } from "./SignIn";
 
@@ -20,7 +21,10 @@ const NO_CHECKS: AgentCheck[] = [];
 /** Templates shown as ideas on the first screen. */
 const IDEAS = 4;
 
-/** First run: what is ready, what is not, and the first crew. */
+/**
+ * With nothing of the owner's (no crew, no assistant): the main assistant to
+ * create, what is ready, what is not, and the first crew (spec 49.1).
+ */
 export function Welcome() {
   const t = useT();
   const w = t.onboarding.welcome;
@@ -29,7 +33,10 @@ export function Welcome() {
   const [creating, setCreating] = useState(false);
   const [idea, setIdea] = useState<CrewTemplate | undefined>(undefined);
   const checks = useApp((state) => state.system?.agentChecks ?? NO_CHECKS);
-  const maker = useApp(makerBot);
+  // The same rule as the sidebar's Maker entry.
+  const maker = useShownMaker()?.maker;
+  // An older Botloft knows no main assistant: offering one would fail.
+  const knowsMain = useApp((state) => state.knowsMain);
   const selectBot = useApp((state) => state.selectBot);
   const otherReady = checks.some((check) => check.path !== null);
   const whenClosed = usePref(prefs.whenClosed);
@@ -106,7 +113,12 @@ export function Welcome() {
           <BrandMark size={56} />
         </span>
         <h1 className="font-semibold text-2xl tracking-tight">{w.title}</h1>
-        <p className="mt-1 text-ink-soft leading-relaxed">{w.intro}</p>
+        <p className="mt-1 text-ink-soft leading-relaxed">{knowsMain ? w.intro : w.introCrews}</p>
+        {knowsMain && (
+          <div className="mt-6">
+            <MainInvite title={w.mainTitle} body={w.mainBody} />
+          </div>
+        )}
         <ul className="mt-6 flex flex-col gap-0.5 rounded-2xl bg-bubble p-1.5">
           <Check state="ok" title={w.botloft} detail={running} />
           {claude}

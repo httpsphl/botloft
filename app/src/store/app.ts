@@ -141,6 +141,8 @@ export interface AppState {
   foldCrews(ids: CrewId[]): void;
   /** The assistant the app opens on, kept by the daemon (spec 49.1); `mainAssistant` reads it. */
   mainAssistantId: BotId | null;
+  /** Whether this Botloft knows main assistants: it answered `assistants.main` or told a change. */
+  knowsMain: boolean;
   /** Keeps what the daemon answered to `assistants.setMain`. */
   putMainAssistant(botId: BotId | null): void;
   selectedCrewId: CrewId | null;
@@ -308,6 +310,7 @@ export function createAppStore(api: BotloftApi): AppStore {
         api.call("crews.setFolds", { crewIds: ids }).catch(() => {});
       },
       mainAssistantId: null,
+      knowsMain: false,
       putMainAssistant: (botId) => set({ mainAssistantId: botId }),
       selectedCrewId: null,
       selectedBotId: null,
@@ -447,7 +450,7 @@ export function applyEvent(state: AppState, event: ServerEvent): Partial<AppStat
     case "crews.folded":
       return { foldedCrews: event.params.crewIds };
     case "assistants.mainChanged":
-      return { mainAssistantId: event.params.botId };
+      return { mainAssistantId: event.params.botId, knowsMain: true };
     case "bot.changed":
       return withBot(state, event.params);
     case "bot.deleted":
