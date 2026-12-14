@@ -3,10 +3,11 @@
 
 import { CircleAlert, Info, TriangleAlert } from "lucide-react";
 import { memo } from "react";
-import { type Messages, useT } from "../../i18n";
+import { useT } from "../../i18n";
 import type { NoticeItem } from "../../lib/protocol.gen";
 import { useArrival } from "../../ui/motion";
 import { TONES } from "../../ui/tone";
+import { noticeText } from "./noticeText";
 
 const LOOK = {
   info: { icon: Info, tone: TONES.work.text, frame: TONES.quiet.frame },
@@ -37,31 +38,3 @@ export const NoticeRow = memo(function NoticeRow({
     </li>
   );
 });
-
-/** The app's own words for notices it knows; the daemon's text otherwise. */
-function noticeText(notice: NoticeItem, words: Messages["chat"]["notice"]): string {
-  switch (notice.code) {
-    case "signed_out":
-      return words.signedOut;
-    case "api_key_failed":
-      return words.apiKeyFailed;
-    case "usage_limit":
-      return words.usageLimit;
-    case "turn_failed":
-      return words.turnFailed(notice.text);
-    case "model_unavailable":
-      return words.modelUnavailable;
-    case "compacted":
-      return words.compacted;
-    case "auto_compacted":
-      return words.autoCompacted;
-    case "compact_failed":
-      return words.compactFailed(notice.text);
-    case "fresh_start":
-      return words.freshStart;
-    case "stuck_turn":
-      return words.stuckTurn;
-    default:
-      return notice.text;
-  }
-}
