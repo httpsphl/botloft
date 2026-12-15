@@ -11,6 +11,7 @@ import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { Callout } from "../../ui/Callout";
 import { EmptyState } from "../../ui/EmptyState";
+import { LoadError } from "../../ui/LoadError";
 import { SidePanel } from "../../ui/SidePanel";
 import { attempt } from "../../ui/toast";
 import { BotAvatar } from "../bots/BotAvatar";
@@ -61,7 +62,7 @@ export function DesktopPanel({ bot, onClose }: { bot: Bot; onClose(): void }) {
   const words = texts.permissions;
   const openPermissions = useApp((state) => state.openPermissions);
   const api = useApi();
-  const { state, frame } = useDesktopView(bot.id);
+  const { state, frame, error, retry } = useDesktopView(bot.id);
   const stopped = state?.stopped === true;
   const window = state?.window ?? null;
   const stop = () => attempt(t.stopFailed, () => api.call("desktop.stop", { botId: bot.id }));
@@ -94,6 +95,9 @@ export function DesktopPanel({ bot, onClose }: { bot: Bot; onClose(): void }) {
         </div>
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+        {state === null && error !== null && (
+          <LoadError title={t.loadFailed} error={error} onRetry={retry} />
+        )}
         {stopped && (
           <Callout tone="warn" title={t.stoppedTitle(bot.name)}>
             <p>{t.stoppedBody(bot.name)}</p>

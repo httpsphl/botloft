@@ -2,6 +2,8 @@
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { ErrorBoundary } from "../ui/ErrorBoundary";
+import { Crashed } from "./Crashed";
 import type { SetupHost } from "./host";
 import { Setup } from "./Setup";
 import "../index.css";
@@ -27,7 +29,9 @@ async function host(): Promise<SetupHost> {
 host().then((setupHost) => {
   createRoot(root).render(
     <StrictMode>
-      <Setup host={setupHost} />
+      <ErrorBoundary fallback={() => <Crashed host={setupHost} />}>
+        <Setup host={setupHost} />
+      </ErrorBoundary>
     </StrictMode>,
   );
 });

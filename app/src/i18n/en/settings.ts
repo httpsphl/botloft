@@ -119,6 +119,7 @@ export const settings = {
   restoreFailed: (name: string) => `Could not restore ${name}`,
   about: "About",
   backup: "History and copies",
+  storage: "Disk space",
   tools: "Tools",
   logins: "Logins",
   skills: "Skills",

@@ -16,6 +16,8 @@ interface Formats {
   dollars: Intl.NumberFormat;
   /** "Sat, Nov 14". */
   shortDay: Intl.DateTimeFormat;
+  /** Date with the year and time: "Dec 14, 2026, 7:02 PM". */
+  stamp: Intl.DateTimeFormat;
 }
 
 const cache = new Map<Locale, Formats>();
@@ -54,6 +56,7 @@ function formats(): Formats {
         month: "short",
         day: "numeric",
       }),
+      stamp: new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }),
     };
     cache.set(locale, found);
   }
@@ -89,20 +92,41 @@ function decimal(value: number, digits: 0 | 1): string {
   return formats().decimals[digits].format(value);
 }
 
-/** "912 B", "48 KB", "3.4 MB", "15.6 GB". */
+/**
+ * `value` for a size unit: one decimal below `limit`, whole after, judged on
+ * the rounded number ("99.95" is "100", not "100.0"). `null` when it rounds
+ * up to 1024, which belongs to the next unit.
+ */
+function scaled(value: number, limit: number): string | null {
+  const tenth = Math.round(value * 10) / 10;
+  if (tenth < limit) {
+    return decimal(tenth, 1);
+  }
+  const whole = Math.round(value);
+  return whole < 1024 ? String(whole) : null;
+}
+
+/** "912 B", "48 KB", "3.4 MB", "15.6 GB", "371 GB", "1.9 TB". */
 export function fileSize(bytes: number): string {
   if (bytes < 1024) {
     return `${bytes} B`;
   }
   const kb = bytes / 1024;
-  if (kb < 1024) {
-    return `${Math.round(kb)} KB`;
+  const inKb = scaled(kb, 0);
+  if (inKb !== null) {
+    return `${inKb} KB`;
   }
   const mb = kb / 1024;
-  if (mb < 1024) {
-    return `${mb < 10 ? decimal(mb, 1) : Math.round(mb)} MB`;
+  const inMb = scaled(mb, 10);
+  if (inMb !== null) {
+    return `${inMb} MB`;
   }
-  return `${decimal(mb / 1024, 1)} GB`;
+  const gb = mb / 1024;
+  const inGb = scaled(gb, 100);
+  if (inGb !== null) {
+    return `${inGb} GB`;
+  }
+  return `${decimal(gb / 1024, 1)} TB`;
 }
 
 /** Processors from hundredths: 200 is "2", 150 is "1.5" (spec 42.4). */
@@ -177,6 +201,18 @@ export function duration(ms: number): string {
   const minutes = Math.floor(seconds / 60);
   const rest = Math.round(seconds % 60);
   return rest === 0 ? `${minutes} min` : `${minutes} min ${rest} s`;
+}
+
+/** Date with the year and the time, for what is read away from the app (a saved file). */
+export function stamp(ms: number): string {
+  return formats().stamp.format(ms);
+}
+
+/** The local day of `ms` as `2026-12-14`. */
+export function isoDay(ms: number): string {
+  const date = new Date(ms);
+  const two = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }
 
 /** Clock time only, whatever the day. */

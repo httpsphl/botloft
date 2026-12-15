@@ -24,4 +24,11 @@ export const setup: Messages["setup"] = {
   folder: (path: string) => `Pasta: ${path}`,
   version: (version: string) => `Versão: ${version}`,
   exitCode: (code: number) => `Código de saída: ${code}`,
+  crash: {
+    title: "Algo deu errado",
+    body: "Esta janela parou. Recarregue, ou feche e abra de novo.",
+    installing:
+      "O Botloft ainda está sendo instalado. Espere terminar: os botões aparecem aqui depois.",
+    reload: "Recarregar",
+  },
 };

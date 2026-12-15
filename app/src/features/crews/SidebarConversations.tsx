@@ -1,7 +1,8 @@
 // The conversations of an agent under its line in the sidebar (spec 40.7):
 // an agent with more than one gets an arrow; open, it lists the main one
 // and the others with the time of their last activity and the unread mark,
-// and ends in "New conversation". Each other one has Rename and Archive.
+// and ends in "New conversation". Each one has Export (40.9) in its menu,
+// and each other one Rename and Archive too.
 
 import { ChevronRight, MessageSquarePlus } from "lucide-react";
 import { type FormEvent, useCallback, useState } from "react";
@@ -19,6 +20,7 @@ import { Dialog } from "../../ui/Dialog";
 import { TextField } from "../../ui/Field";
 import { attempt } from "../../ui/toast";
 import { useStartConversation } from "../assistants/TopicDialog";
+import { useExportConversation } from "../chat/useExportConversation";
 import { row } from "./SidebarPages";
 
 const NONE: Conversation[] = [];
@@ -89,6 +91,8 @@ function ConversationLine({ bot, conversation }: { bot: Bot; conversation: Conve
   const [menuAt, setMenuAt] = useState<Point | null>(null);
   const [asking, setAsking] = useState<"rename" | "archive" | null>(null);
   const closeMenu = useCallback(() => setMenuAt(null), []);
+  const exporting = useExportConversation(bot);
+  const busyExport = exporting.busy(conversation.id);
   const title = conversationTitle(conversation, t);
   return (
     <li>
@@ -98,10 +102,8 @@ function ConversationLine({ bot, conversation }: { bot: Bot; conversation: Conve
         aria-label={[title, unread && t.unread].filter(Boolean).join(", ")}
         onClick={() => openConversation(bot.id, conversation.id)}
         onContextMenu={(event) => {
-          if (!conversation.main) {
-            event.preventDefault();
-            setMenuAt(menuPoint(event));
-          }
+          event.preventDefault();
+          setMenuAt(menuPoint(event));
         }}
         className={`${row} gap-2 px-2 py-1 text-xs ${open || menuAt ? "bg-sunken" : ""}`}
       >
@@ -118,8 +120,18 @@ function ConversationLine({ bot, conversation }: { bot: Bot; conversation: Conve
         <ContextMenu
           label={t.menuOf(title)}
           items={[
-            { label: t.rename, onSelect: () => setAsking("rename") },
-            { label: t.archive, onSelect: () => setAsking("archive") },
+            // The main conversation keeps its name and cannot be archived.
+            ...(conversation.main
+              ? []
+              : [
+                  { label: t.rename, onSelect: () => setAsking("rename") },
+                  { label: t.archive, onSelect: () => setAsking("archive") },
+                ]),
+            {
+              label: busyExport ? t.exporting : t.exportOpen,
+              disabled: busyExport,
+              onSelect: () => exporting.run({ id: conversation.id, title }),
+            },
           ]}
           at={menuAt}
           onClose={closeMenu}

@@ -27,6 +27,12 @@ export interface Link {
   install(): Promise<void>;
   /** Restarts the daemon, then connects. */
   restart(): Promise<void>;
+  /**
+   * Lets go of the connection and of any run under way, when the app goes
+   * away (a window that broke draws it again with a link of its own).
+   * `check` starts it over.
+   */
+  close(): void;
 }
 
 export function createLink(host: Host, connect: Connect): StoreApi<Link> {
@@ -196,6 +202,9 @@ export function createLink(host: Host, connect: Connect): StoreApi<Link> {
       restart: async () => {
         const run = begin();
         await change(run, "restart", () => host.restartDaemon());
+      },
+      close: () => {
+        begin();
       },
     };
   });

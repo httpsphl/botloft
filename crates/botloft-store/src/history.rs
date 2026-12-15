@@ -7,7 +7,7 @@
 
 use std::ops::AddAssign;
 
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, Params, params};
 
 use crate::{Result, Store};
 
@@ -41,7 +41,7 @@ const OLD_ITEMS: &str = "INSERT INTO temp.pruned (id) SELECT c.id FROM chat_item
      ORDER BY c.rowid LIMIT ?2";
 
 /// What points at those items goes first; an answer keeps its message.
-const ITEMS: &[&str] = &[
+pub(crate) const ITEMS: &[&str] = &[
     "UPDATE messages SET question_id = NULL WHERE question_id IN \
      (SELECT id FROM questions WHERE chat_item_id IN (SELECT id FROM temp.pruned))",
     "DELETE FROM questions WHERE chat_item_id IN (SELECT id FROM temp.pruned)",
@@ -61,7 +61,7 @@ const OLD_MESSAGES: &str = "INSERT INTO temp.pruned (id) SELECT m.id FROM messag
        AND NOT EXISTS (SELECT 1 FROM reactions x WHERE x.sent_in = m.id) \
      ORDER BY m.rowid LIMIT ?2";
 
-const MESSAGES: &[&str] = &[
+pub(crate) const MESSAGES: &[&str] = &[
     "UPDATE routine_runs SET message_id = NULL WHERE message_id IN (SELECT id FROM temp.pruned)",
     // The rows only: the files stay in the bot's folder.
     "DELETE FROM attachments WHERE message_id IN (SELECT id FROM temp.pruned)",
@@ -80,8 +80,14 @@ impl Store {
         let batch = i64::try_from(batch).unwrap_or(i64::MAX);
         let tx = self.conn.unchecked_transaction()?;
         tx.execute_batch("CREATE TEMP TABLE IF NOT EXISTS pruned (id TEXT PRIMARY KEY)")?;
-        let chat_items = take(&tx, OLD_ITEMS, ITEMS, "chat_items", before, batch)?;
-        let messages = take(&tx, OLD_MESSAGES, MESSAGES, "messages", before, batch)?;
+        let chat_items = take(&tx, OLD_ITEMS, ITEMS, "chat_items", params![before, batch])?;
+        let messages = take(
+            &tx,
+            OLD_MESSAGES,
+            MESSAGES,
+            "messages",
+            params![before, batch],
+        )?;
         let routine_runs = tx.execute(OLD_RUNS, params![before, batch])?;
         tx.execute_batch("DELETE FROM temp.pruned")?;
         tx.commit()?;
@@ -93,18 +99,18 @@ impl Store {
     }
 }
 
-/// Picks rows with `pick`, lets go of them with `before_delete`, then
-/// deletes them from `table`.
-fn take(
+/// Picks rows into `temp.pruned` with `pick` and its `pick_params`, lets
+/// go of them with `before_delete`, then deletes them from `table`.
+/// Deleting a conversation (spec 40.3) takes its rows the same way.
+pub(crate) fn take(
     conn: &Connection,
     pick: &str,
     before_delete: &[&str],
     table: &str,
-    before: i64,
-    batch: i64,
+    pick_params: impl Params,
 ) -> Result<usize> {
     conn.execute_batch("DELETE FROM temp.pruned")?;
-    conn.execute(pick, params![before, batch])?;
+    conn.execute(pick, pick_params)?;
     for statement in before_delete {
         conn.execute(statement, [])?;
     }

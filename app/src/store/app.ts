@@ -3,6 +3,7 @@
 // are not here: each open chat keeps its own page (spec 15.1).
 
 import { createStore, type StoreApi } from "zustand/vanilla";
+import type { Page as SettingsPage } from "../features/account/settingsIndex";
 import { legacyFolds } from "../features/crews/collapsed";
 import { legacyCrewOrder } from "../features/crews/crewOrder";
 import type { BotloftApi, ConnectionState, ServerEvent } from "../lib/api";
@@ -36,14 +37,15 @@ import {
   openConversationOf,
   rememberConversation,
   withConversation,
+  withoutConversation,
 } from "./conversations";
 import { type HeldPosts, withFeed, withoutBotsNews, withPost } from "./posts";
 import { withQuestion } from "./questions";
 import { loadMarked, loadSeen, loadSeenSince, seenActions, seenKey, withReply } from "./seen";
 import { withTracker } from "./trackers";
 
-/** Parts of Settings the rest of the app opens them on. */
-export type SettingsPart = "tools" | "skills" | "keys" | "usage";
+/** A part of Settings the rest of the app opens them on (the search's "Go to" any of them). */
+export type SettingsPart = SettingsPage;
 
 /** A panel beside a bot's chat (spec 15.1). */
 export type BotPanel =
@@ -61,6 +63,14 @@ export interface AppState {
   /** True once crews and bots arrived from the current connection. */
   loaded: boolean;
   loadError: string | null;
+  /**
+   * Parts of the first read that failed (method -> raw error text), apart from
+   * the crews and agents, which are `loadError`. Each goes when its read works
+   * (spec 15.1).
+   */
+  missed: Record<string, string>;
+  /** Reads again what failed; set by `syncStore`. Settles when done, never rejects. */
+  reload(): Promise<void>;
   system: SystemStatus | null;
   /** The daemon's part of Settings (spec 11.2); null until read, or from an older daemon. */
   settings: Settings | null;
@@ -133,6 +143,8 @@ export interface AppState {
   foldCrews(ids: CrewId[]): void;
   /** The assistant the app opens on, kept by the daemon (spec 49.1); `mainAssistant` reads it. */
   mainAssistantId: BotId | null;
+  /** Whether this Botloft knows main assistants: it answered `assistants.main` or told a change. */
+  knowsMain: boolean;
   /** Keeps what the daemon answered to `assistants.setMain`. */
   putMainAssistant(botId: BotId | null): void;
   selectedCrewId: CrewId | null;
@@ -259,6 +271,8 @@ export function createAppStore(api: BotloftApi): AppStore {
       connection: api.connection(),
       loaded: false,
       loadError: null,
+      missed: {},
+      reload: () => Promise.resolve(),
       system: null,
       settings: null,
       crews: {},
@@ -298,6 +312,7 @@ export function createAppStore(api: BotloftApi): AppStore {
         api.call("crews.setFolds", { crewIds: ids }).catch(() => {});
       },
       mainAssistantId: null,
+      knowsMain: false,
       putMainAssistant: (botId) => set({ mainAssistantId: botId }),
       selectedCrewId: null,
       selectedBotId: null,
@@ -437,7 +452,7 @@ export function applyEvent(state: AppState, event: ServerEvent): Partial<AppStat
     case "crews.folded":
       return { foldedCrews: event.params.crewIds };
     case "assistants.mainChanged":
-      return { mainAssistantId: event.params.botId };
+      return { mainAssistantId: event.params.botId, knowsMain: true };
     case "bot.changed":
       return withBot(state, event.params);
     case "bot.deleted":
@@ -484,6 +499,8 @@ export function applyEvent(state: AppState, event: ServerEvent): Partial<AppStat
     }
     case "conversation.changed":
       return withConversation(state, event.params);
+    case "conversation.deleted":
+      return withoutConversation(state, event.params);
     case "message.created":
       return withCall(state, event.params);
     case "delivery.changed":

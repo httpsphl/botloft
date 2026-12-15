@@ -2,15 +2,18 @@
 // e-mail link (47.3), then send light copies to the cloud and bring them back.
 
 import { useT } from "../../i18n";
+import { LoadError } from "../../ui/LoadError";
 import { CloudSignedIn } from "./CloudSignedIn";
 import { CloudSignIn } from "./CloudSignIn";
 import { useCloud } from "./useCloud";
 
 export function CloudAccount() {
   const t = useT().account.cloud;
-  const { status, refresh, expired, forgetExpired, failure, forgetFailure } = useCloud();
+  const { status, refresh, error, expired, forgetExpired, failure, forgetFailure } = useCloud();
   if (!status) {
-    return null;
+    return error === null ? null : (
+      <LoadError title={t.loadFailed} error={error} onRetry={refresh} />
+    );
   }
   if (!status.url) {
     return <p className="text-muted text-sm">{t.noCloud}</p>;

@@ -83,6 +83,7 @@ export const server: Messages["server"] = {
       "Los agentes del servidor siguen corriendo. Esta app pasa a mostrar los de esta computadora, y puedes conectarte al servidor otra vez con la misma llave.",
   },
   devices: {
+    loadFailed: "No se pudieron cargar los dispositivos",
     title: "Dispositivos",
     hint: "Computadoras que llegan a estos agentes con una llave propia.",
     none: "Ningún otro dispositivo tiene llave.",

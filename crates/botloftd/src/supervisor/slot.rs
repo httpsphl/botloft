@@ -21,6 +21,8 @@ pub(super) struct Slot {
     /// Its files and process are being made, without the supervisor lock.
     pub launching: bool,
     pub backoff: Backoff,
+    /// The starts that failed in a row, and whether the owner was told.
+    pub trouble: super::trouble::StartTrouble,
     pub restart_at: Option<Instant>,
     /// Start the next process with a new conversation.
     pub fresh_next: bool,
@@ -80,6 +82,7 @@ impl Slot {
             running: None,
             launching: false,
             backoff,
+            trouble: super::trouble::StartTrouble::default(),
             restart_at: None,
             fresh_next: false,
             stop: None,

@@ -18,6 +18,8 @@ const NONE: Cards = {
   requests: null,
   questions: null,
   keys: null,
+  error: null,
+  retry: () => Promise.resolve(),
   drop() {},
   refresh() {},
 };

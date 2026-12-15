@@ -2,8 +2,10 @@
 // shown and kept up to date by what `plugins.share` and `plugins.everyone`
 // answer.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import type { BotId, Plugin, PluginList } from "../../lib/protocol.gen";
+import { noneOn } from "../../lib/rpcErrors";
+import { useRead } from "../../lib/useRead";
 import { useApi } from "../../store/context";
 import { attempt } from "../../ui/toast";
 
@@ -12,7 +14,11 @@ export function usePlugins(
   /** When every plugin could not go to every agent, or come back. */
   allFailed: string,
 ): {
+  /** `null` until read, and while a read that failed left nothing to show. */
   plugins: Plugin[] | null;
+  /** Why the plugins could not be read. */
+  error: unknown | null;
+  retry(): Promise<void>;
   /** Every plugin for every agent on Claude Code. */
   everyone: boolean;
   share(name: string, botIds: BotId[]): Promise<unknown>;
@@ -20,18 +26,11 @@ export function usePlugins(
   forEveryone(name: string | undefined, on: boolean): Promise<unknown>;
 } {
   const api = useApi();
-  const [list, setList] = useState<PluginList | null>(null);
-  useEffect(() => {
-    let alive = true;
-    api.call("plugins.list").then(
-      (listed) => alive && setList(listed),
-      // An older daemon has no plugins: nothing to show.
-      () => alive && setList({ plugins: [], everyone: false }),
-    );
-    return () => {
-      alive = false;
-    };
-  }, [api]);
+  // A Botloft from before plugins has none to show.
+  const read = useRead(() => api.call("plugins.list"), [api], {
+    none: noneOn<PluginList>({ plugins: [], everyone: false }),
+  });
+  const { value: list, set: setList } = read;
   const share = useCallback(
     (name: string, botIds: BotId[]) =>
       attempt(failed, async () => {
@@ -44,17 +43,19 @@ export function usePlugins(
             },
         );
       }),
-    [api, failed],
+    [api, failed, setList],
   );
   const forEveryone = useCallback(
     (name: string | undefined, on: boolean) =>
       attempt(name === undefined ? allFailed : failed, async () => {
         setList(await api.call("plugins.everyone", name === undefined ? { on } : { name, on }));
       }),
-    [api, failed, allFailed],
+    [api, failed, allFailed, setList],
   );
   return {
     plugins: list?.plugins ?? null,
+    error: read.error,
+    retry: read.retry,
     everyone: list?.everyone === true,
     share,
     forEveryone,

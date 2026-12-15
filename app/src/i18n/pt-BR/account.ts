@@ -177,7 +177,9 @@ export const account: Messages["account"] = {
       "Isto apaga a sua conta e todas as cópias guardadas nela, e não dá para desfazer. Enviamos um link para o seu e-mail, e nada é apagado até você apertar o botão de lá.",
     removeAccountSend: "Enviar o link",
     removeAccountSent: "Enviamos um link para o seu e-mail. Abra e aperte o botão para terminar.",
+    loadFailed: "Não foi possível carregar a sua conta",
     auto: {
+      loadFailed: "Não foi possível carregar as cópias sozinhas",
       title: "Cópias sozinhas",
       on: "Ligado: uma cópia sobe quando algo muda, no máximo uma por hora.",
       lastCopy: (when: string) => `Última cópia enviada: ${when}.`,
@@ -245,6 +247,7 @@ export const account: Messages["account"] = {
   },
   drive,
   mobile: {
+    loadFailed: "Não foi possível carregar os celulares",
     title: "Celular",
     intro:
       "Aprove os pedidos dos seus agentes, responda às perguntas deles e converse com eles de qualquer lugar. Os arquivos ficam só neste computador.",

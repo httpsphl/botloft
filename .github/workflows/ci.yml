@@ -67,8 +67,11 @@ jobs:
         include:
           - name: Ubuntu
             os: ubuntu-latest
+          # An Intel Mac for now: GitHub is short of Apple Silicon ones (what
+          # macos-latest gives) and cancels the job after 15 minutes in the
+          # queue. Back to macos-latest once there are enough (spec 16).
           - name: macOS
-            os: macos-latest
+            os: macos-26-intel
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5

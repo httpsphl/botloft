@@ -38,6 +38,7 @@ export const chat: Messages["chat"] = {
   slash: {
     label: "Skills y comandos",
     looking: "Buscando las skills…",
+    failed: "No se pudieron cargar las skills. Borra el / y escríbelo de nuevo.",
     none: (bot) =>
       `${bot} todavía no tiene skills para llamar por su nombre. Dale skills en Configuración > Skills.`,
     noMatch: (query) => `Ninguna skill tiene "${query}" en el nombre.`,

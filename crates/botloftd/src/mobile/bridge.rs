@@ -67,6 +67,12 @@ impl Mobile {
                 self.conversation_changed(daemon, conversation);
                 None
             }
+            // Phones never list archived conversations: they only forget
+            // what they knew of it.
+            Event::ConversationDeleted(gone) => {
+                self.conversation_gone(&gone.conversation_id);
+                None
+            }
             // A new name, color or logo (spec 43.6).
             Event::CrewChanged(crew) => Some(super::chats::mark(daemon, crew)),
             Event::CrewOrder(order) => Some(ToPhone::CrewOrder {

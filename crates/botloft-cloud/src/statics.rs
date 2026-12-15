@@ -10,25 +10,26 @@ use axum::response::{IntoResponse, Response};
 
 /// The file `relative`, from inside `dir` only, under `policy`.
 pub async fn send(dir: Option<&Path>, relative: &str, policy: &'static str) -> Response {
-    let Some(dir) = dir else {
-        return StatusCode::NOT_FOUND.into_response();
-    };
-    let Some(path) = inside(dir, relative) else {
-        return StatusCode::NOT_FOUND.into_response();
-    };
+    found(dir, relative, policy)
+        .await
+        .unwrap_or_else(|| StatusCode::NOT_FOUND.into_response())
+}
+
+/// As `send`, or `None` when the folder has no such file.
+pub async fn found(dir: Option<&Path>, relative: &str, policy: &'static str) -> Option<Response> {
+    let dir = dir?;
+    let path = inside(dir, relative)?;
     // A link inside the folder that leads out of it is not the page.
     let (Ok(real), Ok(root)) = (
         tokio::fs::canonicalize(&path).await,
         tokio::fs::canonicalize(dir).await,
     ) else {
-        return StatusCode::NOT_FOUND.into_response();
+        return None;
     };
     if !real.starts_with(&root) {
-        return StatusCode::NOT_FOUND.into_response();
+        return None;
     }
-    let Ok(bytes) = tokio::fs::read(&real).await else {
-        return StatusCode::NOT_FOUND.into_response();
-    };
+    let bytes = tokio::fs::read(&real).await.ok()?;
     let mut response = bytes.into_response();
     let headers = response.headers_mut();
     let mut put = |name: header::HeaderName, value: &str| {
@@ -50,7 +51,7 @@ pub async fn send(dir: Option<&Path>, relative: &str, policy: &'static str) -> R
     put(header::CONTENT_SECURITY_POLICY, policy);
     put(header::X_CONTENT_TYPE_OPTIONS, "nosniff");
     put(header::REFERRER_POLICY, "no-referrer");
-    response
+    Some(response)
 }
 
 /// `relative` under `dir`, if it holds only plain names: no `..`, no root,

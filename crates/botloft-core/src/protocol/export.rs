@@ -83,6 +83,8 @@ mod search;
 mod session;
 #[path = "export_skills.rs"]
 mod skills;
+#[path = "export_storage.rs"]
+mod storage;
 #[path = "export_trackers.rs"]
 mod trackers;
 #[path = "export_transfer.rs"]
@@ -289,6 +291,7 @@ fn export_bindings() {
     connectors::decls(&mut out);
     logins::decls(&mut out);
     out.decl::<ApprovalItem>();
+    storage::decls(&mut out);
     usage::decls(&mut out);
     versions::decls(&mut out);
     questions::decls(&mut out);
@@ -523,6 +526,7 @@ fn export_bindings() {
     session::methods(&mut out);
     transfer::methods(&mut out);
     conversations::methods(&mut out);
+    storage::methods(&mut out);
     usage::methods(&mut out);
     versions::methods(&mut out);
     cards::methods(&mut out);

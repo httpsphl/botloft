@@ -2,36 +2,32 @@
 // they stand, read when shown and kept current by `mcp.servers` and
 // `bot.mcp`.
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import type { BotMcp, McpOverview } from "../../lib/protocol.gen";
+import { noneOn } from "../../lib/rpcErrors";
+import { type Read, useRead } from "../../lib/useRead";
 import { useApi } from "../../store/context";
 
 const NONE: McpOverview = { servers: [], bots: [] };
 
-/** `null` until the daemon has answered; an older daemon has no tools. */
-export function useConnections(): McpOverview | null {
+/** `value` is `null` until read; a Botloft from before tools has none. */
+export function useConnections(): Read<McpOverview> {
   const api = useApi();
-  const [overview, setOverview] = useState<McpOverview | null>(null);
-  useEffect(() => {
-    let alive = true;
-    const stop = api.subscribe((event) => {
-      if (event.name === "mcp.servers") {
-        setOverview(event.params);
-      } else if (event.name === "bot.mcp") {
-        const bot = event.params;
-        setOverview((current) => (current ? withBot(current, bot) : current));
-      }
-    });
-    api.call("mcp.servers").then(
-      (listed) => alive && setOverview((current) => current ?? listed),
-      () => alive && setOverview((current) => current ?? NONE),
-    );
-    return () => {
-      alive = false;
-      stop();
-    };
-  }, [api]);
-  return overview;
+  const read = useRead(() => api.call("mcp.servers"), [api], { none: noneOn(NONE) });
+  const { set } = read;
+  useEffect(
+    () =>
+      api.subscribe((event) => {
+        if (event.name === "mcp.servers") {
+          set(event.params);
+        } else if (event.name === "bot.mcp") {
+          const bot = event.params;
+          set((current) => (current ? withBot(current, bot) : current));
+        }
+      }),
+    [api, set],
+  );
+  return read;
 }
 
 /** `bot` replaces what the overview says about that bot. */

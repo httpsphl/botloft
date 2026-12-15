@@ -25,4 +25,6 @@ export const gate = {
   bringThem: "Bring them here",
   keepThese: "Keep the ones on this computer",
   restoreFailed: "Could not bring the agents",
+  copiesFailed: "Could not load the copies of your agents",
+  continueWithout: "Continue without bringing them",
 };

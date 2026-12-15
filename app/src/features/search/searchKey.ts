@@ -3,6 +3,7 @@
 
 import { useEffect } from "react";
 import { useApp } from "../../store/context";
+import { modalOpen } from "../../ui/modalStack";
 
 export function useSearchKey(): void {
   const openPage = useApp((state) => state.openPage);
@@ -13,10 +14,15 @@ export function useSearchKey(): void {
       if (!command || event.altKey || event.shiftKey || event.key.toLowerCase() !== "k") {
         return;
       }
+      // Not behind a dialog: the search would take the keyboard from it.
+      if (modalOpen()) {
+        return;
+      }
       event.preventDefault();
       if (open) {
         // Selected, so typing starts a new search.
-        document.querySelector<HTMLInputElement>('input[type="search"]')?.select();
+        // Its own field, not another search box on the screen.
+        document.querySelector<HTMLInputElement>("input[data-chat-search]")?.select();
       } else {
         openPage("search");
       }

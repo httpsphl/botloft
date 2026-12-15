@@ -3,6 +3,7 @@
 
 import { Smartphone } from "lucide-react";
 import { useT } from "../../i18n";
+import { LoadError } from "../../ui/LoadError";
 import { MobileSignedIn } from "./MobileSignedIn";
 import { Section } from "./settingsParts";
 import { useCloud } from "./useCloud";
@@ -10,8 +11,16 @@ import { useMobile } from "./useMobile";
 
 export function MobilePhones() {
   const m = useT().account.mobile;
-  const { status: cloud } = useCloud();
-  const { status, refresh } = useMobile();
+  const c = useT().account.cloud;
+  const { status: cloud, error: cloudError, refresh: readCloud } = useCloud();
+  const { status, error, retry, refresh } = useMobile();
+  if (!cloud && cloudError !== null) {
+    return (
+      <Section title={m.title}>
+        <LoadError title={c.loadFailed} error={cloudError} onRetry={readCloud} />
+      </Section>
+    );
+  }
   // No cloud set up, nothing to connect a phone to.
   if (!cloud?.url) {
     return null;
@@ -25,7 +34,12 @@ export function MobilePhones() {
       {!cloud.signedIn ? (
         <p className="text-muted text-sm">{m.needAccount}</p>
       ) : (
-        status && <MobileSignedIn status={status} refresh={refresh} />
+        <>
+          {status === null && error !== null && (
+            <LoadError title={m.loadFailed} error={error} onRetry={retry} />
+          )}
+          {status && <MobileSignedIn status={status} refresh={refresh} />}
+        </>
       )}
     </Section>
   );

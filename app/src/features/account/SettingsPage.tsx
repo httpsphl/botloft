@@ -2,28 +2,6 @@
 // search on top, the parts on the left in four groups (the app, the agents,
 // safety and data, the account) and the part open on the right.
 
-import {
-  Archive,
-  Bell,
-  Bot,
-  CircleUserRound,
-  DatabaseBackup,
-  Gauge,
-  Info,
-  KeyRound,
-  KeySquare,
-  LockKeyhole,
-  type LucideIcon,
-  Palette,
-  Plug,
-  Puzzle,
-  Server,
-  ShieldCheck,
-  SlidersHorizontal,
-  Smartphone,
-  Sparkles,
-  WandSparkles,
-} from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useT } from "../../i18n";
 import { mainAssistant } from "../../store/assistants";
@@ -49,52 +27,12 @@ import { GeneralSettings } from "./GeneralSettings";
 import { HistorySettings } from "./HistorySettings";
 import { PhoneSettings } from "./PhoneSettings";
 import { ServerSettings } from "./ServerSettings";
+import { SettingsResults } from "./SettingsResults";
+import { StorageSettings } from "./StorageSettings";
+import { settingsGroups, settingsNames } from "./settingsGroups";
 import { type Page, plain, search, settingsIndex } from "./settingsIndex";
+import { settingsTabKeys, settingsTabs } from "./settingsTabs";
 import { UsageSettings } from "./UsageSettings";
-
-type GroupId = "groupApp" | "groupAgents" | "groupSafety" | "groupAccount";
-
-const GROUPS: { id: GroupId; pages: { id: Page; icon: LucideIcon }[] }[] = [
-  {
-    id: "groupApp",
-    pages: [
-      { id: "general", icon: SlidersHorizontal },
-      { id: "appearance", icon: Palette },
-      { id: "alerts", icon: Bell },
-    ],
-  },
-  {
-    id: "groupAgents",
-    pages: [
-      { id: "agents", icon: Bot },
-      { id: "maker", icon: WandSparkles },
-      { id: "tools", icon: Plug },
-      { id: "logins", icon: KeyRound },
-      { id: "skills", icon: Sparkles },
-      { id: "plugins", icon: Puzzle },
-      { id: "keys", icon: KeySquare },
-    ],
-  },
-  {
-    id: "groupSafety",
-    pages: [
-      { id: "permissions", icon: LockKeyhole },
-      { id: "security", icon: ShieldCheck },
-      { id: "usage", icon: Gauge },
-      { id: "backup", icon: DatabaseBackup },
-      { id: "archived", icon: Archive },
-    ],
-  },
-  {
-    id: "groupAccount",
-    pages: [
-      { id: "account", icon: CircleUserRound },
-      { id: "phone", icon: Smartphone },
-      { id: "server", icon: Server },
-      { id: "about", icon: Info },
-    ],
-  },
-];
 
 export function SettingsPage() {
   const t = useT();
@@ -110,40 +48,15 @@ export function SettingsPage() {
   );
   const [query, setQuery] = useState("");
   const id = useId();
-  const names: Record<Page, string> = {
-    general: s.general,
-    appearance: s.appearance,
-    alerts: s.alerts,
-    agents: s.agents,
-    // Once the main assistant builds the crews, it is no part about the Maker (spec 49.9).
-    maker: hasMain ? t.maker.settings.building : t.maker.settings.title,
-    account: s.account,
-    phone: s.phone,
-    server: s.server,
-    usage: s.usage,
-    tools: s.tools,
-    logins: s.logins,
-    skills: s.skills,
-    plugins: s.plugins,
-    keys: s.keys,
-    permissions: s.permissions,
-    backup: s.backup,
-    security: s.security,
-    archived: s.archived,
-    about: s.about,
-  };
+  const names = settingsNames(t, hasMain);
   const entries = useMemo(() => settingsIndex(t), [t]);
   const found = search(entries, query, names);
   const searching = plain(query) !== "";
   // A site login opens a window on the screen where Botloft runs, and a
   // server has none (spec 42.2).
   const onServer = useApp((state) => state.system?.server ?? false);
-  const shown = onServer
-    ? GROUPS.map((group) => ({
-        ...group,
-        pages: group.pages.filter((each) => each.id !== "logins"),
-      }))
-    : GROUPS;
+  const shown = settingsGroups(onServer);
+  const { pages, stop } = settingsTabs(shown, page);
 
   useEffect(() => {
     if (permissionsAt) {
@@ -179,7 +92,12 @@ export function SettingsPage() {
 
         <div className="flex gap-6">
           <nav aria-label={s.pages} className="flex w-48 shrink-0 flex-col gap-0.5 self-start">
-            <div role="tablist" aria-orientation="vertical" className="flex flex-col gap-0.5">
+            <div
+              role="tablist"
+              aria-orientation="vertical"
+              onKeyDown={(event) => settingsTabKeys(event, pages, open)}
+              className="flex flex-col gap-0.5"
+            >
               {shown.map((group) => (
                 <div
                   key={group.id}
@@ -197,6 +115,7 @@ export function SettingsPage() {
                         role="tab"
                         aria-selected={selected}
                         aria-controls={`${id}-panel`}
+                        tabIndex={each === stop ? 0 : -1}
                         onClick={() => open(each)}
                         className={`flex min-h-9 items-center gap-2.5 rounded-xl px-2.5 py-1 text-left font-medium text-sm transition-colors ${
                           selected
@@ -221,7 +140,7 @@ export function SettingsPage() {
             className="flex min-w-0 flex-1 flex-col gap-6"
           >
             {searching ? (
-              <Results found={found} query={query} names={names} open={open} />
+              <SettingsResults found={found} query={query} names={names} open={open} />
             ) : (
               <>
                 <h2 className="font-semibold text-lg">{names[page]}</h2>
@@ -251,6 +170,7 @@ export function SettingsPage() {
                     <BackupSettings goToAccount={() => open("account")} />
                   </>
                 )}
+                {page === "storage" && <StorageSettings goToHistory={() => open("backup")} />}
                 {page === "security" && <PastedKeys />}
                 {page === "archived" && <ArchivedSettings />}
                 {page === "about" && <AboutSettings />}
@@ -260,38 +180,5 @@ export function SettingsPage() {
         </div>
       </div>
     </section>
-  );
-}
-
-function Results({
-  found,
-  query,
-  names,
-  open,
-}: {
-  found: ReturnType<typeof search>;
-  query: string;
-  names: Record<Page, string>;
-  open(page: Page): void;
-}) {
-  const s = useT().settings;
-  if (found.length === 0) {
-    return <p className="text-muted text-sm">{s.searchNone(query.trim())}</p>;
-  }
-  return (
-    <ul aria-label={s.search} className="flex flex-col divide-y divide-line">
-      {found.map((entry) => (
-        <li key={`${entry.page}/${entry.label}`}>
-          <button
-            type="button"
-            onClick={() => open(entry.page)}
-            className="flex w-full flex-col gap-0.5 rounded-lg px-2.5 py-2 text-left hover:bg-sunken"
-          >
-            <span className="font-medium text-sm">{entry.label}</span>
-            <span className="text-muted text-xs">{s.searchIn(names[entry.page])}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
   );
 }

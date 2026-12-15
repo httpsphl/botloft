@@ -1,9 +1,10 @@
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { FakeBotloft } from "../lib/fake";
 import { FakeHost } from "../lib/fakeHost";
 import { crewOpened, renderApp } from "../test/app";
 import { prefs, resetPrefs } from "./prefs";
+import { trayShown } from "./tray";
 
 afterEach(() => {
   cleanup();
@@ -74,6 +75,28 @@ describe("the icon near the clock", () => {
     await act(() => host.requestClose());
     expect(host.closed).toBe(true);
     expect(host.stops).toBe(0);
+  });
+
+  test("taken away while it was still being put up, it does not count as there", async () => {
+    const { fake, scout } = crews();
+    const { host } = renderApp(fake);
+    await crewOpened("Ops");
+    await waitFor(() => expect(trayShown()).toBe(true));
+
+    // The line changes, and the window's content goes before the icon is up.
+    let put = () => {};
+    const putting = vi.spyOn(host, "showTray").mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          put = resolve;
+        }),
+    );
+    act(() => fake.setBotState(scout.id, "busy"));
+    expect(putting).toHaveBeenCalledTimes(1);
+    cleanup();
+    await act(async () => put());
+    // Closing the window now must not hide it behind an icon that is not there.
+    expect(trayShown()).toBe(false);
   });
 });
 

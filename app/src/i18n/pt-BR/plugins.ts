@@ -5,6 +5,7 @@ export const plugins: typeof en = {
   intro:
     "Os plugins ligados no seu próprio Claude Code, instalados nele ou vindos da sua conta do claude.ai. Um plugin junta skills, comandos e ajudantes. Escolha quais agentes usam cada um: o agente recebe uma cópia na pasta dele. Só agentes do Claude Code.",
   none: "Nenhum plugin encontrado. Os plugins que você instala e liga no Claude Code aparecem aqui.",
+  loadFailed: "Não foi possível carregar os plugins",
   source: {
     claude_code: "Claude Code",
     claude_ai: "claude.ai",

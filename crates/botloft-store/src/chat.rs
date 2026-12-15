@@ -288,5 +288,7 @@ impl Store {
     }
 }
 
+mod saved_todos;
+
 #[cfg(test)]
 mod tests;

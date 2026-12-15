@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { draftOf, keepDraft } from "../features/chat/drafts";
 import { FakeBotloft } from "../lib/fake";
 import { activityOf, botsOf, createAppStore, crewList } from "./app";
 import { syncStore } from "./sync";
@@ -147,5 +148,28 @@ describe("app store", () => {
     stop();
     fake.addBot(crew.id, "Scout");
     expect(Object.keys(store.getState().bots)).toHaveLength(0);
+  });
+
+  test("conversation.deleted forgets the open conversation, its seen mark and its draft", async () => {
+    localStorage.clear();
+    const fake = new FakeBotloft();
+    const scout = fake.addBot(fake.addCrew("Ops").id, "Scout");
+    const trip = fake.conversations.add(scout.id, "Trip plans");
+    const { store } = await synced(fake);
+    await store.getState().loadConversations(scout.id);
+    store.getState().openConversation(scout.id, trip.id);
+    store.getState().markSeenIn(scout.id, trip.id);
+    expect(store.getState().seenAt[trip.id]).toBeDefined();
+    keepDraft(trip.id, "half a message");
+
+    await fake.call("conversations.archive", { conversationId: trip.id });
+    await fake.call("conversations.delete", { conversationId: trip.id });
+    const state = store.getState();
+    expect(state.openConversations[scout.id]).toBeUndefined();
+    expect(state.seenAt[trip.id]).toBeUndefined();
+    expect(state.conversations[scout.id]?.map((each) => each.main)).toEqual([true]);
+    expect(localStorage.getItem("botloft.conversations")).not.toContain(trip.id);
+    expect(localStorage.getItem("botloft.seen") ?? "").not.toContain(trip.id);
+    expect(draftOf(trip.id)).toBe("");
   });
 });

@@ -31,4 +31,52 @@ export const conversations = {
   archivedFailed: "Could not read the archived conversations",
   restore: "Restore",
   restoreFailed: "Could not restore the conversation",
+  /** Deleting an archived conversation for good (spec 40.3). */
+  deleteOpen: "Delete…",
+  /** The same, read aloud on a row of the archived list. */
+  deleteOf: (title: string) => `Delete ${title}`,
+  deleteTitle: (title: string) => `Delete ${title} for good?`,
+  deleteBody: (bot: string) =>
+    `Everything said in it goes, with its requests and its questions. The files you sent in it stay in ${bot}'s folder, with its memory and other conversations. This can't be undone.`,
+  delete: "Delete conversation",
+  deleted: "Conversation deleted",
+  /** Saving a conversation as a file (spec 40.9). */
+  exportOpen: "Export…",
+  /** The same, read aloud on a row of the archived list. */
+  exportOf: (title: string) => `Export ${title}`,
+  exporting: "Exporting…",
+  exported: "Conversation saved",
+  exportFailed: "Could not export the conversation",
+  exportFallback: "conversation",
+  /** What the saved file says. */
+  exportYou: "You",
+  exportAsked: (bot: string) => `${bot} asked`,
+  exportNote: (bot: string) => `${bot} left a note`,
+  exportAnswer: "Answer",
+  exportDismissed: "(dismissed)",
+  exportUnanswered: "(not answered)",
+  exportPlan: (bot: string) => `Plan by ${bot}`,
+  exportPlanState: {
+    allowed: "Approved",
+    denied: "Not approved",
+    expired: "Expired",
+    pending: "Waiting",
+  },
+  exportCard: (title: string) => `Card: ${title}`,
+  exportDocument: (title: string) => `Document: ${title}`,
+  exportShared: (bot: string, names: string) => `${bot} shared: ${names}`,
+  exportKey: (bot: string, name: string) => `${bot} asked for the key ${name}`,
+  exportKeyState: { saved: "Saved", dismissed: "Dismissed", open: "Waiting" },
+  exportAttachments: "Attachments",
+  exportReplyTo: "In reply to",
+  exportRoutine: (name: string) => `Routine: ${name}`,
+  exportSomeRoutine: "A routine",
+  exportPeriod: (from: string, to: string, at: string) => `From ${from} to ${to} · exported ${at}`,
+  exportAt: (at: string) => `Exported ${at}`,
+  exportScope: (bot: string) =>
+    `This file has what was said in the conversation, not every step ${bot} took (tools and their output are left out).`,
+  exportKept: "It has what Botloft still keeps of this conversation.",
+  exportEmpty: "Nothing in this conversation yet.",
+  exportChart: (title: string) => `[chart: ${title}]`,
+  exportImage: (name: string) => `[picture: ${name}]`,
 };

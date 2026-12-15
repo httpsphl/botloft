@@ -6,6 +6,7 @@ import { type ReactNode, useEffect } from "react";
 import { useT } from "../i18n";
 import { useApp } from "../store/context";
 import { anyUnread } from "../store/seen";
+import { modalOpen } from "../ui/modalStack";
 import { attentionCount } from "./attention";
 import { prefs, usePref } from "./prefs";
 
@@ -66,7 +67,8 @@ export function SidebarSlot({
 function useSidebarKey(): void {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (!event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) {
+      // Not behind a dialog, which holds the keyboard.
+      if (!event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || modalOpen()) {
         return;
       }
       if (event.key.toLowerCase() === "b") {

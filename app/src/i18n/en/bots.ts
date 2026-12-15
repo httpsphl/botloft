@@ -199,11 +199,13 @@ export const bots = {
     instructions: "Instructions",
     noInstructions: "None yet.",
     always: "Allowed without asking",
+    alwaysFailed: "Could not load what it may do without asking",
     alwaysNone: (bot: string) =>
       `Nothing yet. When ${bot} asks for something, "Always allow" puts it here.`,
     alwaysRemove: (what: string) => `Ask again: ${what}`,
     alwaysRemoveFailed: "Could not remove it",
     crews: "Other crews",
+    crewsFailed: "Could not load the other crews it may reach",
     crewsNone: (bot: string) =>
       `${bot} reaches only its own crew. When it asks for another one, "Always" puts it here.`,
     crewsWhole: (crew: string) => `The whole crew ${crew}`,

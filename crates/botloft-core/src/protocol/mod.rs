@@ -112,6 +112,7 @@ mod search;
 mod session;
 mod settings;
 mod skills;
+mod storage;
 mod todos;
 mod trackers;
 mod transfer;
@@ -179,6 +180,7 @@ pub use search::*;
 pub use session::*;
 pub use settings::*;
 pub use skills::*;
+pub use storage::*;
 pub use todos::*;
 pub use trackers::*;
 pub use transfer::*;
@@ -290,6 +292,8 @@ pub mod method {
     pub const CONVERSATIONS_ARCHIVE: &str = "conversations.archive";
     pub const CONVERSATIONS_UNARCHIVE: &str = "conversations.unarchive";
     pub const CONVERSATIONS_ARCHIVED: &str = "conversations.archived";
+    /// Deletes an archived conversation for good (spec 40.3).
+    pub const CONVERSATIONS_DELETE: &str = "conversations.delete";
     /// The owner read a bot's chat on the computer (spec 28.12).
     pub const CHAT_READ: &str = "chat.read";
     pub const CHAT_SEARCH: &str = "chat.search";
@@ -446,6 +450,8 @@ pub mod method {
     pub const AGENTS_SET_PATH: &str = "agents.setPath";
     pub const USAGE_TOKENS: &str = "usage.tokens";
     pub const USAGE_COSTS: &str = "usage.costs";
+    pub const STORAGE_USAGE: &str = "storage.usage";
+    pub const STORAGE_CLEAN: &str = "storage.clean";
 }
 
 /// Server notification method names.
@@ -464,6 +470,8 @@ pub mod notification {
     pub const BOT_STATE: &str = "bot.state";
     /// A conversation's state, title, context or background changed (spec 40.5).
     pub const CONVERSATION_CHANGED: &str = "conversation.changed";
+    /// An archived conversation was deleted for good (spec 40.3).
+    pub const CONVERSATION_DELETED: &str = "conversation.deleted";
     pub const BOT_CONTEXT: &str = "bot.context";
     pub const BOT_BACKGROUND: &str = "bot.background";
     /// An agent's list of steps changed (spec 45).

@@ -192,11 +192,13 @@ export const bots: Messages["bots"] = {
     instructions: "Instruções",
     noInstructions: "Nenhuma ainda.",
     always: "Permitido sem perguntar",
+    alwaysFailed: "Não foi possível carregar o que ele pode fazer sem perguntar",
     alwaysNone: (bot: string) =>
       `Nada ainda. Quando ${bot} pedir algo, "Permitir sempre" coloca aqui.`,
     alwaysRemove: (what: string) => `Voltar a perguntar: ${what}`,
     alwaysRemoveFailed: "Não foi possível remover",
     crews: "Outras equipes",
+    crewsFailed: "Não foi possível carregar as outras equipes que ele pode alcançar",
     crewsNone: (bot) =>
       `${bot} só alcança a própria equipe. Quando pedir outra, "Sempre" a coloca aqui.`,
     crewsWhole: (crew) => `A equipe ${crew} inteira`,

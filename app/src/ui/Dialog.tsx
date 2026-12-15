@@ -1,9 +1,10 @@
 import { X } from "lucide-react";
-import { type ReactNode, useEffect, useId, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "../i18n";
 import { Button } from "./Button";
 import { exitDialog } from "./dialogExit";
+import { useModal } from "./useModal";
 
 interface DialogProps {
   title: string;
@@ -18,7 +19,8 @@ interface DialogProps {
 const WIDTHS = { md: "max-w-md", lg: "max-w-2xl", xl: "max-w-4xl" } as const;
 
 /**
- * A modal panel. Escape and the close button call `onClose`. It pops in,
+ * A modal panel. Escape and the close button call `onClose`; while it is
+ * open it holds the keyboard (useModal.ts). It pops in,
  * and fades out however its owner closes it (dialogExit.ts). It sits on the
  * page itself, not inside its owner: an old chat row that skips its paint
  * while out of view (offscreen.css), or a pane still sliding in, would hold
@@ -28,20 +30,12 @@ export function Dialog({ title, onClose, children, footer, width = "md" }: Dialo
   const t = useT();
   const titleId = useId();
   const backdrop = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const node = backdrop.current;
     return () => exitDialog(node);
   }, []);
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useModal(backdrop, panel, onClose);
 
   return createPortal(
     <div
@@ -49,10 +43,14 @@ export function Dialog({ title, onClose, children, footer, width = "md" }: Dialo
       className="fixed inset-0 z-40 grid animate-fade place-items-center bg-scrim p-6"
     >
       <div
+        ref={panel}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`flex max-h-full w-full animate-pop flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-lift ${WIDTHS[width]}`}
+        // Takes the keyboard when nothing inside asks for it, so a screen
+        // reader reads the title first.
+        tabIndex={-1}
+        className={`flex max-h-full w-full animate-pop flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-lift outline-none ${WIDTHS[width]}`}
       >
         {/* No line under the title: the space sets it apart, as in a sheet. */}
         <header className="flex h-14 shrink-0 items-center justify-between pr-3 pl-6">

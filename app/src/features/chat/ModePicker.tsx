@@ -38,6 +38,7 @@ export function ModePicker({ bot, onLater }: { bot: Bot; onLater(text: string): 
   const pop = usePresence(open);
   const [confirming, setConfirming] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(open, root, close);
 
@@ -91,6 +92,9 @@ export function ModePicker({ bot, onLater }: { bot: Bot; onLater(text: string): 
             onSelect={() => {
               setOpen(false);
               if (!bypass) {
+                // The item goes with the list: the question returns the
+                // keyboard to the button instead, as a menu does.
+                button.current?.focus();
                 setConfirming(true);
               }
             }}
@@ -103,6 +107,7 @@ export function ModePicker({ bot, onLater }: { bot: Bot; onLater(text: string): 
         </div>
       )}
       <button
+        ref={button}
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}

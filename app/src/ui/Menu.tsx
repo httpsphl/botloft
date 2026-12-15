@@ -127,7 +127,15 @@ export function Menu({
           onKeyDown={menuKeys}
           className={`absolute top-full right-0 mt-1 min-w-60 origin-top-right ${POPOVER}`}
         >
-          <MenuItems items={items} onPick={() => setOpen(false)} />
+          <MenuItems
+            items={items}
+            onPick={() => {
+              setOpen(false);
+              // The chosen item goes with the list: the keyboard goes back to
+              // the button, where a dialog the item opens returns it.
+              root.current?.querySelector<HTMLElement>('[aria-haspopup="menu"]')?.focus();
+            }}
+          />
         </div>
       )}
     </div>

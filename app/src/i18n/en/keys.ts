@@ -32,6 +32,7 @@ export const keys = {
   },
   details: {
     title: "Keys",
+    loadFailed: "Could not load the keys",
     none: (bot: string) =>
       `No keys yet. When ${bot} needs a token or a password for another service, keep it here instead of pasting it in the chat.`,
     howItWorks: "How it works",

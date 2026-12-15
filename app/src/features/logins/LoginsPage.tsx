@@ -9,6 +9,7 @@ import { fromNow } from "../../lib/format";
 import type { SiteLogin } from "../../lib/protocol.gen";
 import { useApi } from "../../store/context";
 import { Button } from "../../ui/Button";
+import { LoadError } from "../../ui/LoadError";
 import { attempt } from "../../ui/toast";
 import { LoginDialog } from "./LoginDialog";
 import { SiteTile } from "./SiteTile";
@@ -20,7 +21,7 @@ const CARD =
 export function LoginsPage() {
   const t = useT().logins;
   const api = useApi();
-  const { list, closed } = useLogins();
+  const { list, closed, error, retry } = useLogins();
   const [address, setAddress] = useState("");
   const [opened, setOpened] = useState<string | null>(null);
   const open = (event: React.FormEvent) => {
@@ -79,6 +80,9 @@ export function LoginsPage() {
         </p>
       )}
 
+      {list === null && error !== null && (
+        <LoadError title={t.loadFailed} error={error} onRetry={retry} />
+      )}
       {list !== null &&
         (list.logins.length === 0 ? (
           <p className="text-muted text-sm">{t.none}</p>

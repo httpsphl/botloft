@@ -3,6 +3,7 @@ import type { Messages } from "../en";
 export const links: Messages["links"] = {
   title: "Conexiones",
   intro: "Quién habla con quién, y desde cuándo. Arrastra de un equipo a otro para conectarlos.",
+  loadFailed: "No se pudieron cargar las conexiones",
   map: "Mapa de los equipos y sus conexiones",
   agents: (count: number) => (count === 1 ? "1 agente" : `${count} agentes`),
   agentsOnly: (count: number) => (count === 1 ? "1 agente" : `${count} agentes`),

@@ -20,6 +20,7 @@ mod slot;
 mod spawn;
 mod start;
 mod summary;
+mod trouble;
 mod turns;
 
 use std::collections::{HashMap, HashSet};
@@ -334,6 +335,7 @@ impl Supervisor {
         let mut inner = self.lock();
         let slot = slot_entry(&mut inner.slots, bot, conversation, &self.settings);
         slot.backoff.reset();
+        slot.trouble.clear();
         // A sleeping bot the owner restarts wakes up (spec 7.7).
         slot.wake_asked = true;
         match &slot.running {

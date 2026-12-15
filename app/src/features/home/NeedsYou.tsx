@@ -38,6 +38,7 @@ export function NeedsYou({
   dead,
   signedOut,
   failures,
+  partial = false,
   onAnswered,
 }: {
   requests: ApprovalCard[];
@@ -47,6 +48,8 @@ export function NeedsYou({
   signedOut: Bot[];
   /** Routines whose last run failed since their agent was last opened. */
   failures: Routine[];
+  /** The requests could not be read: an empty list is no "nothing waits". */
+  partial?: boolean;
   onAnswered(approvalId: string): void;
 }) {
   const t = useT().home;
@@ -68,7 +71,7 @@ export function NeedsYou({
 
   const lines = dead.length + signedOut.length + failures.length;
   if (entries.length === 0 && lines === 0) {
-    return <EmptyState framed title={t.empty.title} body={t.empty.body} />;
+    return partial ? null : <EmptyState framed title={t.empty.title} body={t.empty.body} />;
   }
   const shown = all ? entries : entries.slice(0, FIRST);
   return (

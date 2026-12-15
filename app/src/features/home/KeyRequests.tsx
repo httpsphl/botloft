@@ -6,35 +6,51 @@ import { MonitorUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useT } from "../../i18n";
 import type { CloudKeyRequest } from "../../lib/protocol.gen";
+import { isFromTheAccount, noneOn } from "../../lib/rpcErrors";
+import { useRead } from "../../lib/useRead";
 import { useApi } from "../../store/context";
 import { Button } from "../../ui/Button";
+import { LoadError } from "../../ui/LoadError";
 import { attempt } from "../../ui/toast";
 import { spaced } from "../account/KeyAsk";
+import { usePendingCards } from "./pending";
 
 export function KeyRequests() {
+  const t = useT().home.keyRequest;
   const api = useApi();
-  const [requests, setRequests] = useState<CloudKeyRequest[]>([]);
+  // Signed out, no cloud or no internet: nothing to show. The event brings
+  // any request in once the account answers again.
+  const read = useRead<CloudKeyRequest[]>(
+    () => api.call("cloud.key_requests").then((listed) => listed.requests),
+    [],
+    { none: noneOn([], isFromTheAccount) },
+  );
+  const { value, set } = read;
+  const requests = value ?? [];
+  // While what waits cannot be read either, its notice is the one shown.
+  const cards = usePendingCards();
+  const cardsFailed = cards.requests === null && cards.error !== null;
 
-  useEffect(() => {
-    let live = true;
-    api
-      .call("cloud.key_requests")
-      .then((listed) => {
-        if (live) setRequests(listed.requests);
-      })
-      // Signed out, or no cloud: nothing to show.
-      .catch(() => null);
-    const off = api.subscribe((event) => {
-      if (event.name === "cloud.key_requests") {
-        setRequests(event.params.requests);
-      }
-    });
-    return () => {
-      live = false;
-      off();
-    };
-  }, [api]);
+  useEffect(
+    () =>
+      api.subscribe((event) => {
+        if (event.name === "cloud.key_requests") {
+          set(event.params.requests);
+        }
+      }),
+    [api, set],
+  );
 
+  if (value === null && read.error !== null) {
+    if (cardsFailed) {
+      return null;
+    }
+    return (
+      <div className="mb-6">
+        <LoadError title={t.loadFailed} error={read.error} onRetry={read.retry} />
+      </div>
+    );
+  }
   if (requests.length === 0) {
     return null;
   }
@@ -44,7 +60,7 @@ export function KeyRequests() {
         <KeyRequestEntry
           key={request.id}
           request={request}
-          onDone={() => setRequests((now) => now.filter((each) => each.id !== request.id))}
+          onDone={() => set((now) => (now ?? []).filter((each) => each.id !== request.id))}
         />
       ))}
     </ul>

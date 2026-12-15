@@ -13,6 +13,8 @@ export const home = {
       .filter(Boolean)
       .join(" · ") || "All quiet",
   needsYou: "Needs you",
+  /** The read of what waits failed (spec 15.3). */
+  needsYouFailed: "Could not load what waits for you",
   working: "Working now",
   replies: "New replies",
   crews: "Crews",
@@ -28,6 +30,7 @@ export const home = {
     busiest: "Worked the most",
   },
   keyRequest: {
+    loadFailed: "Could not load the requests from your other computers",
     title: (device: string) => `${device} wants to bring your agents`,
     body: "It asks for the key of your copies. Approve only if it was you and its screen shows this code:",
     approve: "Approve",

@@ -12,6 +12,7 @@ import { useApp } from "../../store/context";
 import { openQuestions } from "../../store/questions";
 import { unseenFailures } from "../../store/seen";
 import { Button } from "../../ui/Button";
+import { LoadError } from "../../ui/LoadError";
 import { AssistantCard } from "../assistants/AssistantsView";
 import { MainHome } from "../assistants/MainHome";
 import { CARDS } from "../crews/CrewBots";
@@ -30,7 +31,8 @@ import { Today } from "./Today";
 export function HomeView() {
   const t = useT();
   const words = t.home;
-  const { requests, keys, drop } = usePendingCards();
+  const { requests, keys, drop, error, retry } = usePendingCards();
+  const failed = requests === null && error !== null;
   // Oldest first, like the requests they sit with.
   const questions = [...useApp(openQuestions)].reverse();
   const dead = useApp(useShallow(actionableDead));
@@ -69,14 +71,21 @@ export function HomeView() {
               {words.needsYou}
             </h2>
             <KeyRequests />
-            {requests && (
+            {failed && (
+              <div className="mb-6">
+                <LoadError title={words.needsYouFailed} error={error} onRetry={retry} />
+              </div>
+            )}
+            {/* With the cards unread, what the store knows still shows. */}
+            {(requests || failed) && (
               <NeedsYou
-                requests={requests}
+                requests={requests ?? []}
                 questions={questions}
                 keys={keys ?? []}
                 dead={dead}
                 signedOut={out}
                 failures={failures}
+                partial={failed}
                 onAnswered={drop}
               />
             )}

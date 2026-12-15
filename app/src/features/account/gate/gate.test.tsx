@@ -40,6 +40,23 @@ async function atTheGate(agents: boolean) {
   return { fake, host, gate };
 }
 
+/**
+ * At the gate with the main assistant Botloft makes at its first start; the
+ * owner already `talked` to it or not, with a crew too or not.
+ */
+async function atTheGateWithMain({ talked, crew }: { talked: boolean; crew: boolean }) {
+  const fake = new FakeBotloft();
+  if (crew) fake.addCrew("Ops");
+  const juno = await fake.call("bots.create", { name: "Juno", role: "", instructions: "" });
+  await fake.call("assistants.setMain", { botId: juno.id });
+  if (talked) await fake.call("messages.send", { botId: juno.id, body: "Hello" });
+  signOutFakeCloud(fake);
+  const host = new FakeHost();
+  renderApp(fake, host);
+  const gate = await screen.findByRole("region", { name: "Sign in to Botloft" });
+  return { fake, host, gate };
+}
+
 async function withGoogle(fake: FakeBotloft, gate: HTMLElement) {
   fireEvent.click(within(gate).getByRole("button", { name: "Continue with Google" }));
   await within(gate).findByText(/Finish signing in on Google's page/);
@@ -59,6 +76,41 @@ describe("the agents come back after signing in", () => {
       path: expect.stringContaining("cloud-download"),
     });
     expect(calls(fake, "backup.confirm")).toHaveLength(1);
+  });
+
+  test("the main assistant Botloft made, still unused, does not count as agents", async () => {
+    const { fake, host, gate } = await atTheGateWithMain({ talked: false, crew: false });
+    const newest = addFakeCloudCopy(fake);
+    await withGoogle(fake, gate);
+    expect(await screen.findByText("Bringing your agents…")).toBeDefined();
+    expect(
+      screen.queryByRole("region", { name: "Your account has agents from another computer" }),
+    ).toBeNull();
+    await waitFor(() => expect(host.installs).toContain("restart"));
+    expect(calls(fake, "cloud.download").at(-1)?.params).toEqual({ id: newest.id });
+    expect(calls(fake, "backup.confirm")).toHaveLength(1);
+  });
+
+  test("a main assistant the owner already talked to counts: the owner chooses", async () => {
+    const { fake, host, gate } = await atTheGateWithMain({ talked: true, crew: false });
+    addFakeCloudCopy(fake);
+    await withGoogle(fake, gate);
+    expect(
+      await screen.findByRole("region", { name: "Your account has agents from another computer" }),
+    ).toBeDefined();
+    expect(calls(fake, "backup.stage")).toHaveLength(0);
+    expect(host.installs).not.toContain("restart");
+  });
+
+  test("with a crew beside the unused main assistant, the owner chooses", async () => {
+    const { fake, host, gate } = await atTheGateWithMain({ talked: false, crew: true });
+    addFakeCloudCopy(fake);
+    await withGoogle(fake, gate);
+    expect(
+      await screen.findByRole("region", { name: "Your account has agents from another computer" }),
+    ).toBeDefined();
+    expect(calls(fake, "backup.stage")).toHaveLength(0);
+    expect(host.installs).not.toContain("restart");
   });
 
   test("a Google sign-in without the Drive asks for a recovery code", async () => {

@@ -62,6 +62,8 @@ export function useTray(): void {
         }
       });
     };
+    // An icon still being put up when it is taken away is not there.
+    let alive = true;
     let last = "";
     const draw = (state: AppState) => {
       const crews = activeCrews(state);
@@ -92,7 +94,9 @@ export function useTray(): void {
         })
         .then(
           () => {
-            shown = true;
+            if (alive) {
+              shown = true;
+            }
           },
           () => {},
         );
@@ -100,6 +104,7 @@ export function useTray(): void {
     draw(store.getState());
     const unsubscribe = store.subscribe(draw);
     return () => {
+      alive = false;
       unsubscribe();
       shown = false;
       host.hideTray().catch(() => {});

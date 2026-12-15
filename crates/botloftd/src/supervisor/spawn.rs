@@ -9,10 +9,10 @@ use botloft_core::protocol::{BotState, Crew};
 use botloft_store::BotRecord;
 use tokio::sync::mpsc;
 use tokio::time::Instant;
-use tracing::debug;
+use tracing::{debug, warn};
 
 use super::slot::StopIntent;
-use super::{Inner, STABLE_AFTER, Supervisor};
+use super::{Inner, STABLE_AFTER, Supervisor, trouble};
 use crate::agent::{self, AttachInput, LaunchFiles, LaunchPlan};
 use crate::chat::{LIVE_TEXT_EVERY, StreamReader};
 use crate::platform;
@@ -56,6 +56,9 @@ impl Supervisor {
         // Closing the job kills anything the bot left behind.
         drop(running);
         debug!(bot = %bot, generation, ?code, ran_ms = ran.as_millis() as u64, "bot exited");
+        // One that keeps ending as soon as it starts is told to the owner.
+        let early = ran < self.settings.fresh_start_if_dies_within;
+        let told = slot.trouble.after_exit(slot.stop.is_some(), early, code);
 
         match slot.stop.take() {
             Some(StopIntent::Restart { fresh }) => {
@@ -67,7 +70,7 @@ impl Supervisor {
                 self.set_state(bot, slot, state);
             }
             None => {
-                if resumed && ran < self.settings.fresh_start_if_dies_within {
+                if resumed && early {
                     slot.fresh_next = true;
                 }
                 if ran >= STABLE_AFTER {
@@ -78,6 +81,10 @@ impl Supervisor {
             }
         }
         drop(inner);
+        if let Some(notice) = told {
+            warn!(bot = %bot, ?code, "the bot's process ends right after it starts");
+            trouble::tell(daemon, &seat, notice);
+        }
         courier::requeue_unread(daemon, bot, generation);
         context::process_ended(daemon, &seat);
         crate::background::process_ended(daemon, &seat);

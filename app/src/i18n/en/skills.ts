@@ -7,7 +7,7 @@ export const skills = {
   intro:
     "The skills of your own Claude Code, from your skills folder and your claude.ai account. Choose which agents use each one: an agent gets a copy in its folder. Only agents on Claude Code can.",
   none: "No skills found. A skill is a folder with a SKILL.md in .claude\\skills, in your user folder.",
-  failed: "Could not read your skills.",
+  failed: "Could not load your skills",
   source: {
     personal: "Yours",
     claude_ai: "claude.ai",

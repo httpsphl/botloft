@@ -1,6 +1,6 @@
-//! `conversations.*` (spec 40.5): the owner lists, opens, names and
-//! archives the conversations of an agent, and the app hears of each one
-//! as `conversation.changed`.
+//! `conversations.*` (spec 40.5): the owner lists, opens, names,
+//! archives and deletes the conversations of an agent, and the app hears
+//! of each one as `conversation.changed` (or `conversation.deleted`).
 
 use botloft_core::ids::ConversationId;
 use botloft_core::protocol::{
@@ -10,8 +10,10 @@ use botloft_core::protocol::{
 use botloft_core::validate;
 use botloft_store::{BotRecord, ConversationRecord, Store};
 
+mod delete;
 mod view;
 
+pub use self::delete::delete;
 pub use self::view::follow;
 pub(crate) use self::view::{changed, view};
 use super::bots::{active, find};
@@ -139,8 +141,8 @@ pub fn unarchive(daemon: &Daemon, params: ConversationIdParams) -> ApiResult<Con
     Ok(shown)
 }
 
-/// A conversation that is not the main one, which is never renamed or
-/// archived.
+/// A conversation that is not the main one, which is never renamed,
+/// archived or deleted.
 fn other(store: &Store, id: &ConversationId, done: &str) -> ApiResult<ConversationRecord> {
     let record = store
         .conversation(id)?

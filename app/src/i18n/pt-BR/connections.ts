@@ -5,7 +5,7 @@ export const connections: Messages["connections"] = {
   title: "Ferramentas conectadas",
   intro:
     "Ferramentas suas que os agentes podem usar além das que o Botloft já dá, como um leitor de LinkedIn ou um sistema da sua empresa. Cada agente recebe só as que você liga para ele, e ainda pergunta antes de usá-las.",
-  loadFailed: "Não deu para ler as ferramentas conectadas",
+  loadFailed: "Não foi possível carregar as ferramentas conectadas",
   none: "Nenhuma ferramenta conectada ainda.",
   add: "Conectar uma ferramenta…",
   usedBy: (names) => `Usada por ${names}`,
@@ -93,6 +93,7 @@ export const connections: Messages["connections"] = {
   claudeAi: {
     looking: "Procurando as ferramentas da sua conta do claude.ai…",
     none: "Nenhuma ferramenta encontrada. Elas aparecem quando o Claude Code usa a sua conta do claude.ai e você conectou alguma lá.",
+    loadFailed: "Não foi possível carregar as ferramentas da sua conta do claude.ai",
     refresh: "Procurar de novo",
     toggle: (tool, bot) => `${bot} pode usar ${tool}`,
     manage: "Gerenciar no claude.ai",

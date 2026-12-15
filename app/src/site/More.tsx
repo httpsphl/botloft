@@ -5,7 +5,7 @@ import { EyeOff, KeyRound, LockKeyhole, type LucideIcon, ShieldCheck } from "luc
 import { BOTLOFT_COLOR } from "../features/bots/mascotMood";
 import type { SiteMessages } from "../i18n/en/site";
 import { GetButtons, Languages } from "./Controls";
-import { pathOf, REPO_URL, type SiteLocale, type SitePage } from "./locales";
+import { pathOf, REPO_URL, type SiteLocale, type SiteView } from "./locales";
 import { CROWNED, Mascot, type MascotProps } from "./Mascot";
 import { SectionHead } from "./Sections";
 import { DOWNLOADS } from "./systems";
@@ -143,7 +143,7 @@ export function Footer({
 }: {
   locale: SiteLocale;
   t: SiteMessages;
-  page: SitePage;
+  page: SiteView;
 }) {
   const links = [
     { href: REPO_URL, label: t.nav.github },

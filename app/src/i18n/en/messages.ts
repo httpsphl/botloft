@@ -31,6 +31,7 @@ export const messages = {
     retryFailed: "Could not retry the delivery",
   },
   failed: {
+    bodiesFailed: "Could not load the messages",
     button: (count: number) => `${count} not delivered`,
     title: "Messages not delivered",
     retryAll: "Retry all",

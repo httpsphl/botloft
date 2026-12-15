@@ -1,8 +1,10 @@
 //! The list of steps an agent keeps while it works (spec 45): Claude Code's
 //! task list, read from the calls that change it. Only the copy at the end
-//! of a turn that changed it is saved, in the turn's item: Claude Code keeps
-//! the list with its session, so a daemon that starts again learns it anew
-//! from the next calls. Each conversation of an agent has its own.
+//! of a turn that changed it is saved, in the turn's item, with the session
+//! it belongs to: Claude Code keeps the list with its session, so a daemon
+//! that starts again takes the last copy back for a conversation that still
+//! resumes that session (spec 45.3). Each conversation of an agent has its
+//! own.
 
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard};
@@ -11,7 +13,7 @@ use botloft_core::ids::{BotId, ConversationId};
 use botloft_core::protocol::{BotTodosChanged, TodoItem};
 use botloft_core::todos::{apply, changes_todos};
 use serde_json::Value;
-use tracing::debug;
+use tracing::{debug, warn};
 
 use crate::seat::Seat;
 use crate::state::{Daemon, Event};
@@ -100,8 +102,33 @@ pub(crate) fn turn_ended(daemon: &Daemon, seat: &Seat) -> Option<Vec<TodoItem>> 
     let mut conversations = daemon.todos.lock();
     let list = conversations.get_mut(&seat.conversation)?;
     list.calls.clear();
-    let changed = std::mem::take(&mut list.changed);
-    (changed && !list.todos.is_empty()).then(|| list.todos.clone())
+    // A list the turn emptied is kept empty, so an older copy is not
+    // taken back after a restart.
+    std::mem::take(&mut list.changed).then(|| list.todos.clone())
+}
+
+/// Takes back, as the daemon starts and before any agent does, the list
+/// each conversation had at the end of its last turn that changed it, when
+/// the conversation still resumes that session (spec 45.3).
+pub fn restore(daemon: &Daemon) {
+    let saved = daemon.store().saved_todos();
+    let saved = match saved {
+        Ok(saved) => saved,
+        Err(err) => {
+            warn!("could not read the saved lists of steps: {err}");
+            return;
+        }
+    };
+    let mut conversations = daemon.todos.lock();
+    for (conversation, todos) in saved {
+        conversations.insert(
+            conversation,
+            List {
+                todos,
+                ..List::default()
+            },
+        );
+    }
 }
 
 /// The conversation went on in a new session (a fresh start, or one

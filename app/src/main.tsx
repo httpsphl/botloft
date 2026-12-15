@@ -1,7 +1,5 @@
-import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import packageJson from "../package.json";
-import { App } from "./App";
 import type { Connect } from "./features/onboarding/link";
 import { currentLocale } from "./i18n";
 import { connect, rpcUrl } from "./lib/client";
@@ -9,6 +7,7 @@ import type { Host } from "./lib/host";
 import { tauriHost } from "./lib/tauriHost";
 import { watchInput } from "./shell/inputModality";
 import { prefs } from "./shell/prefs";
+import { failedToStart, Root } from "./shell/root";
 import { markHidden, watchVisibility } from "./shell/visibility";
 import { currentZoom } from "./shell/zoom";
 import "./index.css";
@@ -55,24 +54,22 @@ if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("reel
 } else if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("flame")) {
   import("./dev/FlameBench").then(({ FlameBench }) => createRoot(root).render(<FlameBench />));
 } else {
-  props().then(({ host, connect: open }) => {
-    // Before the first paint, so the window never flashes at the small size
-    // nor moves when the owner asked for less motion.
-    host.setZoom(currentZoom()).catch(() => {});
-    if (prefs.lessMotion.get()) {
-      document.documentElement.dataset.motion = "less";
-    }
-    watchVisibility();
-    watchInput();
-    // Opened at sign-in, the window stays hidden until the owner opens it.
-    host.launchedAtSignIn().then(
-      (hidden) => hidden && !document.hasFocus() && markHidden(true),
-      () => {},
-    );
-    createRoot(root).render(
-      <StrictMode>
-        <App host={host} connect={open} />
-      </StrictMode>,
-    );
-  });
+  props()
+    .then(({ host, connect: open }) => {
+      // Before the first paint, so the window never flashes at the small size
+      // nor moves when the owner asked for less motion.
+      host.setZoom(currentZoom()).catch(() => {});
+      if (prefs.lessMotion.get()) {
+        document.documentElement.dataset.motion = "less";
+      }
+      watchVisibility();
+      watchInput();
+      // Opened at sign-in, the window stays hidden until the owner opens it.
+      host.launchedAtSignIn().then(
+        (hidden) => hidden && !document.hasFocus() && markHidden(true),
+        () => {},
+      );
+      createRoot(root).render(<Root host={host} connect={open} />);
+    })
+    .catch((error: unknown) => failedToStart(root, error));
 }

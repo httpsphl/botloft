@@ -9,6 +9,7 @@ import { fileSize, when } from "../../lib/format";
 import { useApi } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Callout } from "../../ui/Callout";
+import { LoadError } from "../../ui/LoadError";
 import { backupError } from "./backupError";
 import { ProgressBar } from "./ProgressBar";
 import { useAutoBackup } from "./useAutoBackup";
@@ -20,7 +21,7 @@ export function CloudSync({ onSent }: { onSent(): void }) {
   const t = useT().account.cloud;
   const a = t.auto;
   const api = useApi();
-  const { status } = useAutoBackup();
+  const { value: status, error: readError, retry } = useAutoBackup();
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>(null);
   const progress = useCloudProgress("upload", busy);
@@ -45,6 +46,9 @@ export function CloudSync({ onSent }: { onSent(): void }) {
         {a.on}
       </p>
       <p className="text-ink-soft text-sm leading-relaxed">{t.uploadIntro}</p>
+      {status === null && readError !== null && (
+        <LoadError title={a.loadFailed} error={readError} onRetry={retry} />
+      )}
       {status && (
         <p className="text-ink-soft text-sm">
           {status.lastOkAt !== undefined ? a.lastCopy(when(status.lastOkAt)) : a.noneYet}

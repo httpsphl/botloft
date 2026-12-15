@@ -14,6 +14,7 @@ import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { Callout } from "../../ui/Callout";
 import { EmptyState } from "../../ui/EmptyState";
+import { LoadError } from "../../ui/LoadError";
 import { SidePanel } from "../../ui/SidePanel";
 import { BotAvatar } from "../bots/BotAvatar";
 import { ComputerFooter } from "../terminal/ComputerDock";
@@ -51,7 +52,7 @@ export function BrowserPanel({
   const t = useT().browser;
   const state = useApp((app) => app.browsers[bot.id]) ?? null;
   const status = state?.status ?? "closed";
-  const { frame, action, watched } = useBrowserView(bot, true);
+  const { frame, action, watched, error, retry } = useBrowserView(bot, true);
   const [expanded, setExpanded] = useState(false);
   const caption = useCaption(bot, action);
   const live = status === "open" && frame !== null;
@@ -125,6 +126,11 @@ export function BrowserPanel({
         style={{ padding: PAD }}
       >
         {windowed && <WindowBar bot={bot} />}
+        {error !== null && !watched && (
+          <div className="mb-3">
+            <LoadError title={t.loadFailed} error={error} onRetry={retry} />
+          </div>
+        )}
         {status === "failed" ? (
           <Callout tone="danger" title={t.failedTitle}>
             {t.failedBody(SYSTEM)}

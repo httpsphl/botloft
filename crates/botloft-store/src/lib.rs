@@ -7,6 +7,7 @@
 mod agent_keys;
 mod allow_rules;
 mod approvals;
+mod before_update;
 mod bot_chrome;
 mod bot_connectors;
 mod bot_plugins;
@@ -27,6 +28,7 @@ mod delete;
 mod deliveries;
 mod desktop_grants;
 mod devices;
+mod error;
 mod fingerprint;
 mod git_events;
 mod history;
@@ -50,6 +52,7 @@ mod search;
 mod settings;
 mod signals;
 mod site_logins;
+mod space;
 mod tasks;
 mod today;
 mod trackers;
@@ -64,6 +67,7 @@ use rusqlite::types::Type;
 use rusqlite::{Connection, Row, ffi};
 
 pub use approvals::ApprovalRecord;
+pub use before_update::CopiesBefore;
 pub use bots::BotRecord;
 pub use conversations::ConversationRecord;
 pub use copier::Copier;
@@ -71,6 +75,7 @@ pub use costs::TurnCost;
 pub use crew_access::{AccessKinds, CrewAccessRecord};
 pub use crew_logos::LogoPictures;
 pub use deliveries::DeliveryOutcome;
+pub use error::{Result, StoreError};
 pub use history::Pruned;
 pub use key_scan::{Pasted, pasted_id};
 pub use messages::MessageFilter;
@@ -78,20 +83,12 @@ pub use migrate::LATEST_VERSION;
 pub use posts::NewsFeedRecord;
 pub use questions::{Answered, QuestionRecord};
 pub use search::{Found, SearchFilter, fts_query};
+pub use space::{Compacted, DbFiles, compact_needs};
 pub use tasks::TaskFilter;
 pub use trackers::TrackerRecord;
 
-#[derive(Debug, thiserror::Error)]
-pub enum StoreError {
-    #[error("database error: {0}")]
-    Sqlite(#[from] rusqlite::Error),
-    #[error("a row with the same {0} already exists")]
-    Duplicate(&'static str),
-    #[error("database schema version {found} is newer than this build supports ({supported})")]
-    TooNew { found: u32, supported: u32 },
-}
-
-pub type Result<T, E = StoreError> = std::result::Result<T, E>;
+/// How long a connection waits for a lock before it answers busy.
+const BUSY_WAIT: Duration = Duration::from_millis(5000);
 
 pub struct Store {
     conn: Connection,
@@ -111,7 +108,7 @@ impl Store {
             path,
             rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
         )?;
-        conn.busy_timeout(Duration::from_millis(5000))?;
+        conn.busy_timeout(BUSY_WAIT)?;
         let found: u32 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
         if found > LATEST_VERSION {
             return Err(StoreError::TooNew {
@@ -127,7 +124,17 @@ impl Store {
         Self::init(Connection::open_in_memory()?)
     }
 
-    fn init(mut conn: Connection) -> Result<Self> {
+    fn init(conn: Connection) -> Result<Self> {
+        Self::init_with(conn, None, migrate::MIGRATIONS)
+    }
+
+    /// With `copies`, a database that holds data is copied there before
+    /// `migrations` change its schema (`before_update`).
+    fn init_with(
+        mut conn: Connection,
+        copies: Option<&CopiesBefore<'_>>,
+        migrations: &[(u32, &str)],
+    ) -> Result<Self> {
         conn.pragma_update(None, "journal_mode", "WAL")?;
         // In WAL mode NORMAL still never corrupts the database; a power cut
         // can lose the last commits, but no commit waits for the disk.
@@ -136,9 +143,13 @@ impl Store {
         conn.pragma_update(None, "temp_store", "MEMORY")?;
         conn.pragma_update(None, "cache_size", -16_000)?;
         conn.pragma_update(None, "journal_size_limit", 64 << 20)?;
-        conn.busy_timeout(Duration::from_millis(5000))?;
+        conn.busy_timeout(BUSY_WAIT)?;
         conn.set_prepared_statement_cache_capacity(128);
-        migrate::run(&mut conn)?;
+        let copy = match copies {
+            Some(copies) => before_update::copy_first(&conn, copies, migrations)?,
+            None => None,
+        };
+        migrate::apply(&mut conn, migrations).map_err(|err| err.with_copy(copy))?;
         // Statistics for the planner, bounded so opening stays fast.
         conn.execute_batch("PRAGMA optimize = 0x10002")?;
         Ok(Self { conn })

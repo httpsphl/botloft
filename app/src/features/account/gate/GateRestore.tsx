@@ -1,6 +1,7 @@
-// The agents come back (spec 47.7): on a computer with no agents yet, the
-// account's newest copy sealed with its key comes back by itself; on one
-// with agents, the owner chooses. Restoring restarts Botloft, which then
+// The agents come back (spec 47.7): on a computer with no agents yet (the
+// main assistant Botloft made, still unused, does not count), the account's
+// newest copy sealed with its key comes back by itself; on one with agents,
+// the owner chooses. Restoring restarts Botloft, which then
 // opens on the agents.
 
 import { LoaderCircle } from "lucide-react";
@@ -8,11 +9,13 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "../../../i18n";
 import { when } from "../../../lib/format";
 import type { CloudCopy, CloudStatus } from "../../../lib/protocol.gen";
+import { isSignedOut, isUnknownMethod } from "../../../lib/rpcErrors";
 import { crewList } from "../../../store/app";
-import { assistantList } from "../../../store/assistants";
+import { assistantList, onlyUntouchedMain } from "../../../store/assistants";
 import { useApi, useApp, useHost } from "../../../store/context";
 import { Button } from "../../../ui/Button";
 import { Callout } from "../../../ui/Callout";
+import { LoadError } from "../../../ui/LoadError";
 import { backupError } from "../backupError";
 
 export function GateRestore({ status, onDone }: { status: CloudStatus; onDone(): void }) {
@@ -20,13 +23,30 @@ export function GateRestore({ status, onDone }: { status: CloudStatus; onDone():
   const reasons = useT().account.backup.reasons;
   const api = useApi();
   const host = useHost();
-  const hasAgents = useApp(
-    (state) => crewList(state).length > 0 || assistantList(state).length > 0,
-  );
+  // The main assistant Botloft made by itself, unused, is no agent of the owner's yet.
+  const hasAgents = useApp((state) => {
+    const any = crewList(state).length > 0 || assistantList(state).length > 0;
+    return any && !onlyUntouchedMain(state);
+  });
   const [offer, setOffer] = useState<CloudCopy | null>(null);
   const [bringing, setBringing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // Why the look at the copies failed; the owner can try again or go on.
+  const [lookError, setLookError] = useState<unknown>(null);
   const looked = useRef(false);
+  // The owner went on, or the step closed: a look still out must not bring
+  // a copy back behind their back.
+  const left = useRef(false);
+  useEffect(() => {
+    left.current = false;
+    return () => {
+      left.current = true;
+    };
+  }, []);
+  const leave = () => {
+    left.current = true;
+    onDone();
+  };
 
   const bring = async (copy: CloudCopy) => {
     setBringing(true);
@@ -42,17 +62,14 @@ export function GateRestore({ status, onDone }: { status: CloudStatus; onDone():
     }
   };
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: looks once, as the step opens
-  useEffect(() => {
-    if (looked.current) return;
-    looked.current = true;
-    if (status.key !== "ready") {
-      onDone();
-      return;
-    }
-    api
-      .call("cloud.copies")
-      .then(({ copies }) => {
+  // The failure stays on screen while a new look runs (its button busy).
+  const look = () =>
+    api.call("cloud.copies").then(
+      ({ copies }) => {
+        if (left.current) {
+          return;
+        }
+        setLookError(null);
         // Sealed with the key, and from another computer: one this computer
         // sent holds what is already here.
         const newest = copies.find((copy) => copy.keyId !== undefined && !copy.fromHere);
@@ -63,8 +80,30 @@ export function GateRestore({ status, onDone }: { status: CloudStatus; onDone():
         } else {
           void bring(newest);
         }
-      })
-      .catch(() => onDone());
+      },
+      // No cloud to ask, or no account: nothing to bring. Anything else is
+      // a failure the owner chooses what to do about.
+      (failure: unknown) => {
+        if (left.current) {
+          return;
+        }
+        if (isUnknownMethod(failure) || isSignedOut(failure)) {
+          onDone();
+        } else {
+          setLookError(failure);
+        }
+      },
+    );
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: looks once, as the step opens
+  useEffect(() => {
+    if (looked.current) return;
+    looked.current = true;
+    if (status.key !== "ready") {
+      onDone();
+      return;
+    }
+    void look();
   }, []);
 
   if (bringing) {
@@ -100,10 +139,21 @@ export function GateRestore({ status, onDone }: { status: CloudStatus; onDone():
           </div>
         </>
       )}
-      {!offer && (
+      {!offer && lookError === null && (
         <p id="gate-title" role="status" className="text-muted text-sm">
           {g.looking}
         </p>
+      )}
+      {!offer && lookError !== null && (
+        <>
+          <span id="gate-title" className="sr-only">
+            {g.looking}
+          </span>
+          <LoadError title={g.copiesFailed} error={lookError} onRetry={look} />
+          <Button className="self-end" onClick={leave}>
+            {g.continueWithout}
+          </Button>
+        </>
       )}
       {problem && (
         <>

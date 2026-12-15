@@ -7,6 +7,8 @@ export const common = {
   resize: "Resize panel",
   details: "Details",
   tryAgain: "Try again",
+  /** Something the owner confirmed did not go through. */
+  failed: "That did not work",
   errors: {
     closed: "the connection was closed",
     notConnected: "not connected to Botloft",

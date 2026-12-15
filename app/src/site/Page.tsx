@@ -16,7 +16,7 @@ import {
   pathOf,
   REPO_URL,
   type SiteLocale,
-  type SitePage,
+  type SiteView,
 } from "./locales";
 import { CROWNED, Mascot, type MascotProps } from "./Mascot";
 import { Closing, Engines, Faq, Footer, Privacy } from "./More";
@@ -64,7 +64,7 @@ export function Header({
 }: {
   locale: SiteLocale;
   t: SiteMessages;
-  page: SitePage;
+  page: SiteView;
 }) {
   const home = pathOf(locale);
   const at = page === "home" ? "" : home;

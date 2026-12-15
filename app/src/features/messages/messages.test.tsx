@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
+import { RpcErrorCode } from "../../lib/protocol.gen";
+import { RpcError } from "../../lib/rpc";
 import { crewOpened, openTab, renderApp } from "../../test/app";
 import tokens from "../../tokens.css?raw";
 
@@ -128,6 +130,23 @@ describe("messages", () => {
     );
     expect(screen.queryByRole("button", { name: /not delivered/ })).toBeNull();
     expect(host.attention).toBe(false);
+  });
+
+  test("when the text of the messages cannot be read, the dialog says so and Try again reads it", async () => {
+    const { fake, lead, writer } = crew();
+    const { delivery } = fake.conversation.say({ from: lead.id, to: writer.id, body: "lost note" });
+    fake.conversation.deliver(delivery.id, "dead", "the agent's inbox did not answer");
+    fake.failNext("messages.list", new RpcError(RpcErrorCode.internalError, "disk full"));
+    renderApp(fake);
+    fireEvent.click(await screen.findByRole("button", { name: "1 not delivered" }));
+    const dialog = screen.getByRole("dialog", { name: "Messages not delivered" });
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert.textContent).toContain("Could not load the messages");
+    // The retry works without the text.
+    expect(within(dialog).getByRole("button", { name: "Retry all" })).toBeDefined();
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(await within(dialog).findByText("lost note")).toBeDefined();
+    expect(within(dialog).queryByRole("alert")).toBeNull();
   });
 
   test("the title bar says it in red until the list is seen, then keeps a quiet count", async () => {

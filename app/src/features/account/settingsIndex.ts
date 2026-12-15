@@ -20,6 +20,7 @@ export type Page =
   | "security"
   | "usage"
   | "backup"
+  | "storage"
   | "archived"
   | "account"
   | "phone"
@@ -106,6 +107,14 @@ export function settingsIndex(t: ReturnType<typeof useT>): Entry[] {
       t.account.backup.importTitle,
       s.copiesTitle,
       t.account.cloud.auto.title,
+    ),
+    ...entry(
+      "storage",
+      t.storage.partsTitle,
+      t.storage.browsers.clear,
+      t.storage.database.tidy,
+      t.storage.byAgent,
+      t.storage.leftovers.title,
     ),
     ...entry("archived", s.archived),
     ...entry(

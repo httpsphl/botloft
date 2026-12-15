@@ -98,6 +98,13 @@ impl Mobile {
         talk.live_sent.remove(phone);
     }
 
+    /// A conversation was deleted (spec 40.3): what was kept of it goes.
+    pub(crate) fn conversation_gone(&self, conversation: &ConversationId) {
+        let mut talk = Talk::lock(&self.talk);
+        talk.live.remove(conversation);
+        talk.todos_sent.remove(conversation);
+    }
+
     pub(crate) fn leave_all(&self) {
         let mut talk = Talk::lock(&self.talk);
         talk.watching.clear();

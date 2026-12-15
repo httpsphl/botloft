@@ -13,6 +13,7 @@ import {
   type SiteLocale,
   type SitePage,
 } from "./locales";
+import { MissingPage } from "./MissingPage";
 import { Page } from "./Page";
 import { PrivacyPage } from "./PrivacyPage";
 
@@ -84,6 +85,25 @@ export function headOf(locale: SiteLocale, page: SitePage = "home"): string {
     tag("meta", { name: "twitter:card", content: "summary_large_image" }),
   ];
   return lines.join("\n    ");
+}
+
+/**
+ * The page an unknown address gets (spec 39.5): `404.html` in the folder of
+ * its language, which the account server sends with status 404. It has no
+ * address of its own, so search engines are told to leave it out.
+ */
+export function renderMissing(locale: SiteLocale): Rendered {
+  const folder = pathOf(locale).replace(/^\//, "");
+  const head = [
+    `<title>${escapeHtml(messagesOf(locale).missing.meta)}</title>`,
+    tag("meta", { name: "robots", content: "noindex" }),
+  ].join("\n    ");
+  return {
+    lang: locale,
+    file: `${folder}404.html`,
+    head,
+    body: renderToStaticMarkup(<MissingPage locale={locale} />),
+  };
 }
 
 export function render(locale: SiteLocale, page: SitePage = "home"): Rendered {

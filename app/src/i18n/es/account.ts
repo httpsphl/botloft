@@ -178,7 +178,9 @@ export const account: Messages["account"] = {
       "Esto borra tu cuenta y todas las copias guardadas en ella, y no se puede deshacer. Enviamos un enlace a tu correo, y no se borra nada hasta que pulses el botón de allí.",
     removeAccountSend: "Enviar el enlace",
     removeAccountSent: "Enviamos un enlace a tu correo. Ábrelo y pulsa el botón para terminar.",
+    loadFailed: "No se pudo cargar tu cuenta",
     auto: {
+      loadFailed: "No se pudieron cargar las copias solas",
       title: "Copias solas",
       on: "Activado: sube una copia cuando algo cambia, como mucho una por hora.",
       lastCopy: (when: string) => `Última copia enviada: ${when}.`,
@@ -248,6 +250,7 @@ export const account: Messages["account"] = {
   },
   drive,
   mobile: {
+    loadFailed: "No se pudieron cargar los móviles",
     title: "Móvil",
     intro:
       "Aprueba las solicitudes de tus agentes, responde a sus preguntas y habla con ellos desde cualquier lugar. Los archivos se quedan solo en este ordenador.",

@@ -3,6 +3,7 @@
 export const links = {
   title: "Connections",
   intro: "Who talks to whom, and since when. Drag from one crew to another to link them.",
+  loadFailed: "Could not load the connections",
   map: "Map of the crews and their links",
   agents: (count: number) => (count === 1 ? "1 agent" : `${count} agents`),
   /** On a line drawn by agents' own links only. */

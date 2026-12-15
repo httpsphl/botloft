@@ -10,7 +10,7 @@ import { useDesktopGrants } from "./useDesktopGrants";
 
 export function AppOptions({ bot, app }: { bot: Bot; app: string }) {
   const words = useT().desktop.panel;
-  const grants = useDesktopGrants(bot.id);
+  const grants = useDesktopGrants(bot.id).value;
   const named = app.toLowerCase();
   const grant =
     grants?.find((grant) => grant.scope === "app" && grant.appName?.toLowerCase() === named) ??

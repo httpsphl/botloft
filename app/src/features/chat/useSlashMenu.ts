@@ -3,16 +3,20 @@
 // can run, and the arrows, Enter and Tab pick one. Esc closes it until the
 // text changes. Only agents on Claude Code have it.
 
-import { type KeyboardEvent, useEffect, useId, useState } from "react";
+import { type KeyboardEvent, useId, useState } from "react";
 import type { Bot, SlashCommand } from "../../lib/protocol.gen";
+import { noneOn } from "../../lib/rpcErrors";
+import { useRead } from "../../lib/useRead";
 import { useApi } from "../../store/context";
 import { matching, slashQuery } from "./slash";
 
 export interface SlashMenuState {
   open: boolean;
   query: string;
-  /** Null while they are read. */
+  /** Null while they are read, and when they could not be. */
   commands: SlashCommand[] | null;
+  /** The commands could not be read; the next opening reads again. */
+  failed: boolean;
   matches: SlashCommand[];
   active: number;
   listId: string;
@@ -23,29 +27,23 @@ export interface SlashMenuState {
 export function useSlashMenu(bot: Bot, text: string, setText: (text: string) => void) {
   const api = useApi();
   const listId = useId();
-  const [commands, setCommands] = useState<SlashCommand[] | null>(null);
   /** The highlighted row, for the query it was chosen on. */
   const [pick, setPick] = useState({ query: "", index: 0 });
   const [closedAt, setClosedAt] = useState<string | null>(null);
   const query = bot.agent === "claude" ? slashQuery(text) : null;
   const open = query !== null && closedAt !== text;
 
-  // Read each time it opens: skills may have been given since.
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    let alive = true;
-    setCommands(null);
-    api.call("bots.commands", { botId: bot.id }).then(
-      (listed) => alive && setCommands(listed.commands),
-      // An older daemon has no menu: nothing to list.
-      () => alive && setCommands([]),
-    );
-    return () => {
-      alive = false;
-    };
-  }, [open, api, bot.id]);
+  // Read each time it opens: skills may have been given since. A Botloft
+  // from before the menu has nothing to list.
+  const read = useRead(
+    () =>
+      open
+        ? api.call("bots.commands", { botId: bot.id }).then((listed) => listed.commands)
+        : Promise.resolve(null),
+    [open, api, bot.id],
+    { none: noneOn<SlashCommand[] | null>([]) },
+  );
+  const commands = read.value;
 
   const matches = commands && query !== null ? matching(commands, query) : [];
   const active = pick.query === query ? Math.min(pick.index, Math.max(matches.length - 1, 0)) : 0;
@@ -97,6 +95,7 @@ export function useSlashMenu(bot: Bot, text: string, setText: (text: string) => 
     open,
     query: query ?? "",
     commands,
+    failed: open && commands === null && read.error !== null,
     matches,
     active,
     listId,

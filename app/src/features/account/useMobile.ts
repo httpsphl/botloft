@@ -1,32 +1,30 @@
 // What the Settings screen knows of the phones (spec 28.5): their status,
 // kept current by the daemon's notifications, and the time left on a code.
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { MobileStatus } from "../../lib/protocol.gen";
+import { isSignedOut, noneOn } from "../../lib/rpcErrors";
+import { useRead } from "../../lib/useRead";
 import { useApi } from "../../store/context";
+
+/** No phone, as a Botloft without the phone or an owner outside the account has. */
+const NONE: MobileStatus = { relay: "off", phones: [], powers: false };
 
 export function useMobile() {
   const api = useApi();
-  const [status, setStatus] = useState<MobileStatus | null>(null);
-
-  const refresh = useCallback(async () => {
-    try {
-      setStatus(await api.call("mobile.status"));
-    } catch {
-      // The screen keeps what it had.
-    }
-  }, [api]);
-
-  useEffect(() => {
-    void refresh();
-    return api.subscribe((event) => {
-      if (event.name === "mobile.changed") {
-        setStatus(event.params);
-      }
-    });
-  }, [api, refresh]);
-
-  return { status, refresh };
+  const { value, error, retry, set } = useRead(() => api.call("mobile.status"), [], {
+    none: noneOn(NONE, isSignedOut),
+  });
+  useEffect(
+    () =>
+      api.subscribe((event) => {
+        if (event.name === "mobile.changed") {
+          set(event.params);
+        }
+      }),
+    [api, set],
+  );
+  return { status: value, error, retry, refresh: retry };
 }
 
 /** Seconds left until `expiresAt`, counted down each second; 0 when it is past. */

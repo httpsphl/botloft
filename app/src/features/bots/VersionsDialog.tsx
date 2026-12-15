@@ -7,11 +7,14 @@ import { useEffect, useMemo, useState } from "react";
 import { type Messages, useT } from "../../i18n";
 import { when } from "../../lib/format";
 import type { Bot, TextVersion, VersionKind } from "../../lib/protocol.gen";
+import { noneOn } from "../../lib/rpcErrors";
+import { type Read, useRead } from "../../lib/useRead";
 import { useApi } from "../../store/context";
 import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { Confirm } from "../../ui/Confirm";
 import { Dialog } from "../../ui/Dialog";
+import { LoadError } from "../../ui/LoadError";
 import { attempt } from "../../ui/toast";
 import { EditCounts, EditDiff } from "../chat/EditDiff";
 import { diffLines } from "../chat/lineDiff";
@@ -19,35 +22,29 @@ import { diffLines } from "../chat/lineDiff";
 type Words = Messages["versions"];
 
 /** The bot's versions of `kind`, kept up to date as new ones come. */
-function useVersions(botId: string, kind: VersionKind, words: Words): TextVersion[] | null {
+function useVersions(botId: string, kind: VersionKind): Read<TextVersion[]> {
   const api = useApi();
-  const [versions, setVersions] = useState<TextVersion[] | null>(null);
-  useEffect(() => {
-    let alive = true;
-    attempt(words.failed.load, async () => {
-      const list = await api.call("versions.list", { botId, kind });
-      if (alive) {
-        setVersions(list);
-      }
-    });
-    const off = api.subscribe((event) => {
-      if (
-        event.name === "version.created" &&
-        event.params.botId === botId &&
-        event.params.kind === kind
-      ) {
-        const fresh = event.params;
-        setVersions((list) =>
-          list && !list.some((have) => have.id === fresh.id) ? [fresh, ...list] : list,
-        );
-      }
-    });
-    return () => {
-      alive = false;
-      off();
-    };
-  }, [api, botId, kind, words]);
-  return versions;
+  const read = useRead(() => api.call("versions.list", { botId, kind }), [botId, kind], {
+    none: noneOn<TextVersion[]>([]),
+  });
+  const { set } = read;
+  useEffect(
+    () =>
+      api.subscribe((event) => {
+        if (
+          event.name === "version.created" &&
+          event.params.botId === botId &&
+          event.params.kind === kind
+        ) {
+          const fresh = event.params;
+          set((list) =>
+            list && !list.some((have) => have.id === fresh.id) ? [fresh, ...list] : list,
+          );
+        }
+      }),
+    [api, botId, kind, set],
+  );
+  return read;
 }
 
 function authorOf(version: TextVersion, all: TextVersion[], bot: Bot, words: Words): string {
@@ -138,14 +135,16 @@ export function VersionsDialog({
 }) {
   const words = useT().versions;
   const api = useApi();
-  const versions = useVersions(bot.id, kind, words);
+  const { value: versions, error, retry } = useVersions(bot.id, kind);
   const [restoring, setRestoring] = useState<TextVersion | null>(null);
   return (
     <>
       <Dialog title={words.title[kind](bot.name)} onClose={onClose} width="lg">
         <div className="flex flex-col gap-3">
           <p className="text-muted text-sm">{words.intro[kind](bot.name)}</p>
-          {versions === null ? null : versions.length === 0 ? (
+          {versions === null ? (
+            error !== null && <LoadError title={words.failed.load} error={error} onRetry={retry} />
+          ) : versions.length === 0 ? (
             <p className="rounded-xl bg-bubble px-3 py-2.5 text-ink-soft text-sm">
               {kind === "memory" ? words.empty.memory(bot.name) : words.empty.instructions}
             </p>

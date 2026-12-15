@@ -83,6 +83,7 @@ export const server: Messages["server"] = {
       "Os agentes do servidor continuam rodando. Este app passa a mostrar os deste computador, e dá para conectar ao servidor de novo com a mesma chave.",
   },
   devices: {
+    loadFailed: "Não foi possível carregar os aparelhos",
     title: "Aparelhos",
     hint: "Computadores que chegam a estes agentes com uma chave própria.",
     none: "Nenhum outro aparelho tem chave.",

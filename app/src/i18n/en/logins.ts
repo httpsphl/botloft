@@ -14,6 +14,7 @@ export const logins = {
   signedIn: (site: string) => `Signed in to ${site}. Choose who can use it.`,
   nothing: (site: string) => `No login was found on ${site}. Sign in before you close the window.`,
   none: "No login yet. Sign in to a site to give it to your agents.",
+  loadFailed: "Could not load the logins",
   list: "Your logins",
   signedAt: (when: string) => `Signed in ${when}`,
   agents: (count: number) => (count === 1 ? "1 agent" : `${count} agents`),

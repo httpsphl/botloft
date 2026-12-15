@@ -131,6 +131,25 @@ describe("link to the daemon", () => {
     expect(link.getState().current).toEqual({ step: "refused", reason: "invalid token" });
     expect(fake.closed).toBe(true);
   });
+
+  test("closing lets go of the connection, and a check starts it over", async () => {
+    const { fake, link, connections } = setup();
+    await link.getState().check();
+    link.getState().close();
+    expect(fake.closed).toBe(true);
+    await link.getState().check();
+    expect(link.getState().current.step).toBe("connected");
+    expect(connections).toHaveLength(2);
+  });
+
+  test("closing drops a run under way: it connects nothing afterwards", async () => {
+    const { link, connections } = setup();
+    const run = link.getState().check();
+    link.getState().close();
+    await run;
+    expect(connections).toHaveLength(0);
+    expect(link.getState().current.step).not.toBe("connected");
+  });
 });
 
 describe("link to a server", () => {

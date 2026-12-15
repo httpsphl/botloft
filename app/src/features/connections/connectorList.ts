@@ -2,8 +2,10 @@
 // connectors, read once and again on demand, and the page that connects
 // more. Signed in once on claude.ai, they need no sign-in here.
 
-import { useCallback, useEffect, useState } from "react";
-import type { ConnectorList } from "../../lib/protocol.gen";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { type ConnectorList, RpcErrorCode } from "../../lib/protocol.gen";
+import { hasCode, noneOn } from "../../lib/rpcErrors";
+import { useRead } from "../../lib/useRead";
 import { useApi } from "../../store/context";
 
 export const CONNECTORS_PAGE = "https://claude.ai/customize/connectors";
@@ -24,30 +26,44 @@ function mayHaveChanged(list: ConnectorList): boolean {
  * the owner may just have signed in to a tool on claude.ai. */
 export function useConnectorList({ fresh = false }: { fresh?: boolean } = {}) {
   const api = useApi();
-  const [list, setList] = useState<ConnectorList | null>(null);
-  const [looking, setLooking] = useState(false);
-  const look = useCallback(
-    async (refresh: boolean) => {
-      setLooking(true);
+  /** The next read looks on claude.ai instead of giving the kept list. */
+  const ask = useRef(false);
+  /** Reads under way: a newer one may start before an older one ends. */
+  const [reading, setReading] = useState(0);
+  // A Botloft from before claude.ai's tools has none, and so does one that
+  // cannot find Claude Code (a conflict): no try would change that.
+  const read = useRead(
+    async () => {
+      const refresh = ask.current;
+      ask.current = false;
+      setReading((count) => count + 1);
       try {
-        const found = await api.call("connectors.list", { refresh });
-        setList(found);
-        return found;
-      } catch {
-        setList((current) => current ?? { connectors: [], checkedAt: 0 });
-        return null;
+        return await api.call("connectors.list", { refresh });
       } finally {
-        setLooking(false);
+        setReading((count) => count - 1);
       }
     },
     [api],
+    {
+      none: noneOn<ConnectorList>({ connectors: [], checkedAt: 0 }, (error) =>
+        hasCode(error, RpcErrorCode.conflict),
+      ),
+    },
   );
+  const { value: list, retry } = read;
+  const refresh = useCallback(() => {
+    ask.current = true;
+    return retry();
+  }, [retry]);
+  // Once, on the first list: a look on claude.ai when it may be out of date.
+  const checked = useRef(false);
   useEffect(() => {
-    void look(false).then((kept) => {
-      if (fresh && kept && mayHaveChanged(kept)) {
-        void look(true);
+    if (fresh && list !== null && !checked.current) {
+      checked.current = true;
+      if (mayHaveChanged(list)) {
+        void refresh();
       }
-    });
-  }, [look, fresh]);
-  return { list, looking, refresh: () => look(true) };
+    }
+  }, [fresh, list, refresh]);
+  return { list, looking: reading > 0, error: read.error, retry, refresh };
 }

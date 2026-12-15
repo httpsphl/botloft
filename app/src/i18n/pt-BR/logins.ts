@@ -13,6 +13,7 @@ export const logins: typeof en = {
   signedIn: (site) => `Você entrou em ${site}. Escolha quem pode usar.`,
   nothing: (site) => `Nenhum login foi achado em ${site}. Entre na conta antes de fechar a janela.`,
   none: "Nenhum login ainda. Entre num site para dar o login aos seus agentes.",
+  loadFailed: "Não foi possível carregar os logins",
   list: "Seus logins",
   signedAt: (when) => `Entrou ${when}`,
   agents: (count) => (count === 1 ? "1 agente" : `${count} agentes`),

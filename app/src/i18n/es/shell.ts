@@ -31,6 +31,11 @@ export const shell: Messages["shell"] = {
     reconnecting: "Reconectando…",
   },
   loadFailed: "No se pudieron cargar tus equipos",
+  /** Part of the first read failed; the rest of the app shows (spec 15.1). */
+  missed: {
+    title: "No se pudo cargar una parte de tu Botloft",
+    body: "Lo que ves puede estar incompleto.",
+  },
   recycleFailed: (path: string) => `La carpeta ${path} no fue a la Papelera y sigue allí`,
   botsCantStart: "Los agentes no pueden iniciar",
   signIn: {
@@ -44,5 +49,17 @@ export const shell: Messages["shell"] = {
       `Termina entre ${from} y ${by}. Vuelve a iniciarla antes, o los agentes se detienen hasta que alguien lo haga.`,
     endsNow:
       "Puede terminar en cualquier momento. Vuelve a iniciarla, o los agentes se detienen hasta que alguien lo haga.",
+  },
+  crash: {
+    title: "Botloft no pudo mostrar esta ventana",
+    body: "Esto no interrumpe lo que están haciendo tus agentes.",
+    reload: "Recargar",
+    screen: "No se pudo mostrar esta pantalla",
+    screenBody: "El resto de Botloft sigue funcionando. Reintenta o recarga la ventana.",
+    areaBody:
+      "Esto no interrumpe lo que están haciendo tus agentes. Reintenta o recarga la ventana.",
+    panel: "No se pudo mostrar este panel",
+    closePanel: "Cerrar panel",
+    message: "No se pudo mostrar este mensaje.",
   },
 };

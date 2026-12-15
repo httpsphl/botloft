@@ -61,6 +61,20 @@ describe("permission modes", () => {
     expect(modeCalls(fake).at(-1)?.params).toMatchObject({ mode: "bypass_permissions" });
   });
 
+  test("the keyboard goes back to the picker once the question about bypassing closes", async () => {
+    await openScout();
+    fireEvent.click(picker());
+    const menu = screen.getByRole("menu", { name: "Mode" });
+    const bypass = within(menu).getByRole("menuitemradio", { name: /Bypass permissions/ });
+    bypass.focus();
+    fireEvent.click(bypass);
+    const dialog = screen.getByRole("dialog", { name: "Let Scout do anything without asking?" });
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await act(() => Promise.resolve());
+    expect(screen.queryByRole("dialog", { name: /without asking/ })).toBeNull();
+    expect(document.activeElement).toBe(picker());
+  });
+
   test("a busy agent changes mode when it finishes what it is doing", async () => {
     const { fake, scout } = await openScout();
     act(() => fake.setBotState(scout.id, "busy"));

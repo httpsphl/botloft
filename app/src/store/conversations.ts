@@ -4,10 +4,12 @@
 // restarts of the app.
 
 import type { StoreApi } from "zustand/vanilla";
+import { keepDraft } from "../features/chat/drafts";
 import type { BotloftApi } from "../lib/api";
 import { mainConversationOf } from "../lib/conversations";
-import type { BotId, Conversation, ConversationId } from "../lib/protocol.gen";
+import type { BotId, Conversation, ConversationDeleted, ConversationId } from "../lib/protocol.gen";
 import type { AppState } from "./app";
+import { saveSeen } from "./seen";
 
 const OPEN_KEY = "botloft.conversations";
 
@@ -61,6 +63,46 @@ export function withConversation(state: AppState, conversation: Conversation): P
   const others = known.filter((each) => each.id !== conversation.id);
   const list = conversation.archivedAt === null ? ordered([...others, conversation]) : others;
   return { conversations: { ...state.conversations, [conversation.botId]: list } };
+}
+
+/** `record` without `key`, the same object when it had none. */
+function without<T>(record: Record<string, T>, key: string): Record<string, T> {
+  if (!(key in record)) {
+    return record;
+  }
+  const { [key]: _gone, ...rest } = record;
+  return rest;
+}
+
+/**
+ * A conversation deleted for good (spec 40.3): out of its agent's list, and
+ * the app forgets its unread mark, that the agent's chat was on it and what
+ * the owner had started writing in it.
+ */
+export function withoutConversation(state: AppState, gone: ConversationDeleted): Partial<AppState> {
+  const { botId, conversationId } = gone;
+  const known = state.conversations[botId];
+  const seenAt = without(state.seenAt, conversationId);
+  if (seenAt !== state.seenAt) {
+    saveSeen(seenAt);
+  }
+  keepDraft(conversationId, "");
+  let openConversations = state.openConversations;
+  if (openConversations[botId] === conversationId) {
+    openConversations = without(openConversations, botId);
+    saveOpen(openConversations);
+  }
+  return {
+    ...(known && {
+      conversations: {
+        ...state.conversations,
+        [botId]: known.filter((each) => each.id !== conversationId),
+      },
+    }),
+    replyAt: without(state.replyAt, conversationId),
+    seenAt,
+    openConversations,
+  };
 }
 
 /** The conversation open in the agent's chat: the one the owner left, while it is on the list. */
