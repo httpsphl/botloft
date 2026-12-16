@@ -7,8 +7,6 @@ export const browser = {
   loadFailed: "Could not load what the browser shows",
   heading: "Browser",
   panel: (bot: string) => `${bot}'s browser`,
-  show: "Show browser",
-  hide: "Hide browser",
   browsing: (bot: string) => `${bot} is using the browser`,
   showInPanel: "Watch in browser",
   close: "Close",

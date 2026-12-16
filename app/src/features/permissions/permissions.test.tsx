@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, describe, expect, test } from "vitest";
 import { setLocaleChoice } from "../../i18n";
 import { FakeBotloft } from "../../lib/fake";
-import { crewOpened, openBot, renderApp } from "../../test/app";
+import { crewOpened, openBot, openPanel, renderApp } from "../../test/app";
 
 afterEach(() => {
   act(() => setLocaleChoice("en"));
@@ -135,7 +135,7 @@ describe("the Permissions page", () => {
     await crewOpened("Ops");
     openBot("Scout");
     await screen.findByRole("list", { name: "Messages" });
-    fireEvent.click(screen.getByRole("button", { name: /^Show details/ }));
+    openPanel("Details");
     const about = screen.getByRole("complementary", { name: "About Scout" });
     expect(await within(about).findByText("example.com")).toBeDefined();
     fireEvent.click(within(about).getByRole("button", { name: "Every agent's permissions" }));

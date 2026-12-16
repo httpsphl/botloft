@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
-import { crewOpened, openBot, renderApp } from "../../test/app";
+import { crewOpened, openBot, openPanel, renderApp } from "../../test/app";
 
 afterEach(cleanup);
 
@@ -16,7 +16,8 @@ async function scoutDetails(seed?: (fake: FakeBotloft, scout: string) => void) {
   renderApp(fake);
   await crewOpened("Ops");
   openBot("Scout");
-  fireEvent.click(await screen.findByRole("button", { name: "Show details" }));
+  await screen.findByRole("region", { name: "Chat with Scout" });
+  openPanel("Details");
   const details = await screen.findByRole("complementary", { name: "About Scout" });
   return { fake, scout, details };
 }

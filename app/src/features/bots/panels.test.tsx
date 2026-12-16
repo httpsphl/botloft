@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
-import { crewOpened, openBot, renderApp, sidebar } from "../../test/app";
+import { closePanel, crewOpened, openBot, openPanel, renderApp, sidebar } from "../../test/app";
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -35,13 +35,13 @@ describe("the panel beside an agent's chat", () => {
   test("comes back with the agent, each agent with its own", async () => {
     const { fake, scout } = crew();
     await started(fake);
-    fireEvent.click(button(/^Show browser/));
+    openPanel("Browser");
     await waitFor(() => expect(fake.browser.watching).toBe(scout.id));
 
     await open("Writer");
     expect(panel("Scout's browser")).toBeNull();
     expect(panel("Writer's browser")).toBeNull();
-    fireEvent.click(button(/^Show files/));
+    openPanel("Files");
     expect(panel("Files from Writer")).not.toBeNull();
 
     await open("Scout");
@@ -55,7 +55,7 @@ describe("the panel beside an agent's chat", () => {
     await open("Writer");
     expect(panel("Files from Writer")).not.toBeNull();
     // Another one opened now slides, from the width of the one it replaces.
-    fireEvent.click(button(/^Show details/));
+    openPanel("Details");
     expect(panel("About Writer")?.className).toContain("panel-opening");
   });
 
@@ -67,14 +67,12 @@ describe("the panel beside an agent's chat", () => {
       fake.browser.open(scout.id, "https://example.com/", "Example");
     });
     await waitFor(() => expect(panel("Scout's browser")).not.toBeNull());
-    fireEvent.click(button(/^Hide browser/));
+    closePanel();
 
     await open("Writer");
     await open("Scout");
     expect(panel("Scout's browser")).toBeNull();
-    expect(button(/^Show browser/).getAttribute("aria-label")).toBe(
-      "Show browser: Scout is using the browser",
-    );
+    expect(button(/^Using the browser/).getAttribute("title")).toBe("Scout is using the browser");
   });
 
   test("one that opened by itself comes back too, and the crew's page in between changes nothing", async () => {
@@ -95,7 +93,7 @@ describe("the panel beside an agent's chat", () => {
   test("what the agent did while the owner was away stays behind its button, beside the panel that came back", async () => {
     const { fake, scout } = crew();
     await started(fake);
-    fireEvent.click(button(/^Show files/));
+    openPanel("Files");
     await open("Writer");
     act(() => {
       fake.browser.open(scout.id, "https://example.com/", "Example");
@@ -104,9 +102,7 @@ describe("the panel beside an agent's chat", () => {
     await open("Scout");
     expect(panel("Files from Scout")).not.toBeNull();
     expect(panel("Scout's browser")).toBeNull();
-    expect(button(/^Show browser/).getAttribute("aria-label")).toBe(
-      "Show browser: Scout is using the browser",
-    );
+    expect(button(/^Using the browser/).getAttribute("title")).toBe("Scout is using the browser");
     // What it starts from now on takes the place of that panel, as always.
     act(() => {
       fake.screens.draft(scout.id, "C:\\Work\\site\\home.html", "<h1>Home");
@@ -151,7 +147,7 @@ describe("the overview beside an agent by default (spec 33.2)", () => {
       const { fake } = crew();
       await started(fake);
       expect(panel("Overview of Scout")).toBeNull();
-      fireEvent.click(button(/^Show overview/));
+      openPanel("Overview");
       expect(await screen.findByRole("complementary", { name: "Overview of Scout" })).toBeDefined();
     });
   });
@@ -161,7 +157,7 @@ describe("an agent's details (spec 15.1)", () => {
   test("say who it is, edit it, and lead to what Settings keeps for it", async () => {
     const { fake } = crew();
     await started(fake);
-    fireEvent.click(button(/^Show details/));
+    openPanel("Details");
     const details = await screen.findByRole("complementary", { name: "About Scout" });
     expect(within(details).getByText("Finds sources")).toBeDefined();
     expect(within(details).getByText("@scout")).toBeDefined();

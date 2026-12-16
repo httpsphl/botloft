@@ -7,7 +7,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
 import { RpcError } from "../../lib/rpc";
 import { ClientErrorCode } from "../../lib/rpcTypes";
-import { crewOpened, openBot, renderApp } from "../../test/app";
+import { crewOpened, openBot, openPanel, renderApp } from "../../test/app";
 import { broken, unknownMethod } from "../../test/loads";
 
 afterEach(cleanup);
@@ -24,7 +24,6 @@ async function openScout() {
   return { fake, scout };
 }
 
-const toggle = () => screen.getByRole("button", { name: /Show browser|Hide browser/ });
 const panel = () => screen.getByRole("complementary", { name: "Scout's browser" });
 const watches = (fake: FakeBotloft) =>
   fake.calls.filter((call) => call.method === "browser.watch").length;
@@ -33,7 +32,7 @@ describe("the browser panel when the watch fails", () => {
   test("says so, and Try again watches again", async () => {
     const { fake, scout } = await openScout();
     fake.failNext("browser.watch", broken());
-    fireEvent.click(toggle());
+    openPanel("Browser");
     const alert = await within(panel()).findByRole("alert");
     expect(alert.textContent).toContain("Could not load what the browser shows");
     expect(alert.querySelector("details")?.textContent).toContain("disk full");
@@ -48,7 +47,7 @@ describe("the browser panel when the watch fails", () => {
   test("a Botloft without a browser watch keeps the quiet panel", async () => {
     const { fake } = await openScout();
     fake.failNext("browser.watch", unknownMethod("browser.watch"));
-    fireEvent.click(toggle());
+    openPanel("Browser");
     expect(await within(panel()).findByText("Scout hasn't opened the browser yet")).toBeDefined();
     expect(within(panel()).queryByRole("alert")).toBeNull();
   });
@@ -56,7 +55,7 @@ describe("the browser panel when the watch fails", () => {
   test("a watch the lost connection cut is not a failure: it starts again when it opens", async () => {
     const { fake, scout } = await openScout();
     fake.failNext("browser.watch", new RpcError(ClientErrorCode.connectionLost, "lost"));
-    fireEvent.click(toggle());
+    openPanel("Browser");
     await waitFor(() => expect(watches(fake)).toBe(1));
     expect(within(panel()).queryByRole("alert")).toBeNull();
 
@@ -69,7 +68,7 @@ describe("the browser panel when the watch fails", () => {
   test("the page as it is once the connection is back, not as it was before it went", async () => {
     const { fake, scout } = await openScout();
     fake.browser.open(scout.id, "https://example.com/signin", "Sign in");
-    fireEvent.click(toggle());
+    openPanel("Browser");
     await waitFor(() => expect(fake.browser.watching).toBe(scout.id));
     act(() => {
       fake.browser.frame(scout.id, "OLD");

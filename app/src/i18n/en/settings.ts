@@ -83,7 +83,7 @@ export const settings = {
   enterSendsOff: "Enter starts a new line, and Ctrl+Enter sends.",
   followBot: "Open the browser and screens when an agent starts using them",
   followBotOn: "The panel opens beside the chat, so you see what the agent does.",
-  followBotOff: "The panel's button gets a dot, and you open it when you want.",
+  followBotOff: "A notice shows under the agent's name, and you open the panel when you want.",
   approvalWait: "How long a request for permission waits for you",
   approvalWaitHint:
     "With no answer by then, the agent's request is denied and it goes on without it.",

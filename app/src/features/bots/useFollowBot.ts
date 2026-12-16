@@ -4,13 +4,13 @@
 // the design area (spec 22.5), and the bot starting to use the owner's
 // desktop after a pause (a desktop tool starting in the chat, or the daemon
 // saying it used a window) opens the desktop panel (spec 24.9), whatever
-// panel was open. Each opens once per
-// start; closing it leaves the button's dot. When the browser goes to rest
-// (spec 21.2) its panel closes, and it opens again once the bot wakes it.
-// The browser in the owner's hands is never taken away. The owner can turn this off in Settings
-// (`prefs.followBot`): then only the buttons' dots say so. Coming back to a
-// bot is opening it again: the panel the owner left is the one open (the
-// store keeps it), and what opens by itself here takes its place.
+// panel was open. Each opens once per start; closing it leaves the notice
+// under the bot's name. When the browser goes to rest (spec 21.2) its
+// panel closes, and it opens again once the bot wakes it. The browser in
+// the owner's hands is never taken away. The owner can turn this off in
+// Settings (`prefs.followBot`): then only that notice says so. Coming
+// back to a bot is opening it again: the panel the owner left is the one
+// open (the store keeps it), and what opens by itself here takes its place.
 
 import { useEffect, useRef } from "react";
 import type { Bot } from "../../lib/protocol.gen";

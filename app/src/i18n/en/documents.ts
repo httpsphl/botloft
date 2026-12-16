@@ -60,8 +60,6 @@ export const documents = {
   /** The last line of a saved page. */
   madeBy: (bot: string, date: string) => `Made by ${bot} in Botloft · ${date}`,
   /** The documents of an agent, to find one again (spec 48.5). */
-  show: "Show documents",
-  hide: "Hide documents",
   heading: "Documents",
   all: "All documents",
   empty: (bot: string) => `${bot} has not shown you any document yet`,

@@ -5,9 +5,7 @@ import type { Messages } from "../en";
 export const files: Messages["files"] = {
   heading: "Arquivos",
   panel: (bot) => `Arquivos de ${bot}`,
-  show: "Mostrar arquivos",
   showInPanel: "Ver em arquivos",
-  hide: "Ocultar arquivos",
   close: "Fechar",
   refresh: "Atualizar",
   fresh: (count) => (count === 1 ? "1 arquivo novo" : `${count} arquivos novos`),

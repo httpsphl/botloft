@@ -4,7 +4,7 @@ import { FakeBotloft } from "../../lib/fake";
 import { tokens } from "../../lib/format";
 import type { ContextUsage, OverviewChanges } from "../../lib/protocol.gen";
 import { RpcError } from "../../lib/rpc";
-import { crewOpened, openBot, renderApp } from "../../test/app";
+import { crewOpened, openBot, openPanel, renderApp } from "../../test/app";
 
 afterEach(cleanup);
 
@@ -43,7 +43,7 @@ async function openOverview(
   const { host } = renderApp(fake);
   await crewOpened("Ops");
   openBot("Scout");
-  fireEvent.click(await screen.findByRole("button", { name: "Show overview" }));
+  openPanel("Overview");
   const panel = await screen.findByRole("complementary", { name: "Overview of Scout" });
   return { fake, scout, panel, host };
 }
@@ -284,7 +284,7 @@ describe("changes that could not be read", () => {
     renderApp(fake);
     await crewOpened("Ops");
     openBot("Scout");
-    fireEvent.click(await screen.findByRole("button", { name: "Show overview" }));
+    openPanel("Overview");
     const panel = await screen.findByRole("complementary", { name: "Overview of Scout" });
     expect(
       await within(panel).findByText(

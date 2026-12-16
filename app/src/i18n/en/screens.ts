@@ -4,8 +4,6 @@
 export const screens = {
   heading: "Screens",
   panel: (bot: string) => `${bot}'s screens`,
-  show: "Show screens",
-  hide: "Hide screens",
   drawing: (bot: string) => `${bot} is drawing a screen`,
   showInPanel: "Show in screens",
   close: "Close",

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
-import { crewOpened, openBot, renderApp } from "../../test/app";
+import { closePanel, crewOpened, openBot, openPanel, renderApp } from "../../test/app";
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -23,7 +23,6 @@ async function openScout(fake: FakeBotloft) {
   return rendered;
 }
 
-const toggle = () => screen.getByRole("button", { name: /Show screens|Hide screens/ });
 const panel = () => screen.getByRole("complementary", { name: "Scout's screens" });
 const frames = (within_: HTMLElement) =>
   [...within_.querySelectorAll("iframe")].map((frame) => frame.getAttribute("src"));
@@ -32,7 +31,7 @@ describe("design area", () => {
   test("says when the agent has made no screens", async () => {
     const { fake } = crew();
     await openScout(fake);
-    fireEvent.click(toggle());
+    openPanel("Screens");
     expect(await within(panel()).findByText("Scout hasn't made any screens yet")).toBeDefined();
   });
 
@@ -41,7 +40,7 @@ describe("design area", () => {
     const home = fake.screens.add(scout.id, "home.html", "<h1>Home</h1>", { at: fake.now - 1000 });
     fake.screens.add(scout.id, "app.html", "<h1>App</h1>", { device: "mobile" });
     const { host } = await openScout(fake);
-    fireEvent.click(toggle());
+    openPanel("Screens");
     const board = await within(panel()).findByRole("list", { name: "Screens" });
     const artboards = within(board).getAllByRole("listitem");
     expect(artboards).toHaveLength(2);
@@ -106,7 +105,7 @@ describe("design area", () => {
   test("a screen being written takes the place of another panel, once", async () => {
     const { fake, scout } = crew();
     await openScout(fake);
-    fireEvent.click(screen.getByRole("button", { name: "Show files" }));
+    openPanel("Files");
     act(() => {
       fake.screens.draft(scout.id, "C:\\Work\\a.html", "<p>");
     });
@@ -114,12 +113,12 @@ describe("design area", () => {
     expect(screen.queryByRole("complementary", { name: "Files from Scout" })).toBeNull();
 
     // Closed, it stays closed while that screen is written; the button marks it.
-    fireEvent.click(toggle());
+    closePanel();
     act(() => {
       fake.screens.draft(scout.id, "C:\\Work\\a.html", "<p>More");
     });
     await waitFor(() =>
-      expect(toggle().getAttribute("aria-label")).toBe("Show screens: Scout is drawing a screen"),
+      expect(screen.getByRole("button", { name: "Drawing a screen" })).toBeDefined(),
     );
     expect(screen.queryByRole("complementary", { name: "Scout's screens" })).toBeNull();
   });
@@ -128,7 +127,7 @@ describe("design area", () => {
     const { fake, scout } = crew();
     fake.browser.open(scout.id, "https://example.com/", "Example");
     await openScout(fake);
-    fireEvent.click(screen.getByRole("button", { name: /^Show browser/ }));
+    openPanel("Browser");
     await waitFor(() => expect(fake.browser.watching).toBe(scout.id));
     act(() => {
       fake.browser.frame(scout.id, "AAAA");
@@ -139,7 +138,7 @@ describe("design area", () => {
       fake.screens.draft(scout.id, "C:\\Work\\a.html", "<p>");
     });
     await waitFor(() =>
-      expect(toggle().getAttribute("aria-label")).toBe("Show screens: Scout is drawing a screen"),
+      expect(screen.getByRole("button", { name: "Drawing a screen" })).toBeDefined(),
     );
     expect(screen.getByRole("complementary", { name: "Scout's browser" })).toBeDefined();
   });

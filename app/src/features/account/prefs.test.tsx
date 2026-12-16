@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
 import { prefs, resetPrefs } from "../../shell/prefs";
-import { crewOpened, openBot, renderApp } from "../../test/app";
+import { crewOpened, openBot, panelsButton, renderApp } from "../../test/app";
 
 afterEach(() => {
   cleanup();
@@ -58,9 +58,12 @@ describe("the app's own choices", () => {
       fake.screens.draft(bot.id, "C:\\Work\\home.html", "<h1>Home");
     });
     expect(screen.queryByRole("complementary", { name: "Scout's browser" })).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "Show browser: Scout is using the browser" }),
-    ).toBeDefined();
+    // One written notice at most: a screen being drawn comes before the browser.
+    expect(screen.getByRole("button", { name: "Drawing a screen" })).toBeDefined();
+    fireEvent.click(panelsButton());
+    expect(screen.getByRole("menuitemradio", { name: /^Browser\b/ })).toBeDefined();
+    expect(screen.getByRole("menuitemradio", { name: /^Screens\b/ })).toBeDefined();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     expect(screen.queryByRole("complementary", { name: /screens/i })).toBeNull();
   });
 

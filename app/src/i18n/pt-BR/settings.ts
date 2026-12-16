@@ -83,7 +83,7 @@ export const settings: Messages["settings"] = {
   enterSendsOff: "Enter começa uma nova linha, e Ctrl+Enter envia.",
   followBot: "Abrir o navegador e as telas quando um agente começar a usar",
   followBotOn: "O painel abre ao lado da conversa, para você ver o que o agente faz.",
-  followBotOff: "O botão do painel ganha um ponto, e você abre quando quiser.",
+  followBotOff: "Um aviso aparece embaixo do nome do agente, e você abre o painel quando quiser.",
   approvalWait: "Quanto tempo um pedido de permissão espera por você",
   approvalWaitHint: "Sem resposta nesse tempo, o pedido do agente é negado e ele segue sem isso.",
   waitFor: (minutes: number) =>

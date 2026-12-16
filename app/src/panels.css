@@ -23,8 +23,8 @@
   animation: panel-open var(--dur-drawer) var(--ease-drawer) both;
 }
 
-/* One panel replacing another (the dock, or a header button while one is
-   open): it does not slide in again, its content fades up in place. The
+/* One panel replacing another (the dock, or the header's list of panels
+   while one is open): it does not slide in again, its content fades up in place. The
    dock at its foot stays still. */
 @keyframes panel-swap {
   from {
