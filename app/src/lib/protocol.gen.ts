@@ -4597,6 +4597,11 @@ fromBotId: BotId | null,
  */
 note: string | null, };
 
+/**
+ * What made a routine run (spec 20.3).
+ */
+export type RunAsker = "schedule" | "owner" | "signal" | "wait";
+
 export type RoutineRun = { id: RoutineRunId, routineId: RoutineId, 
 /**
  * The time it was for; the moment of the click for "run now".
@@ -4622,7 +4627,11 @@ nothingNew: boolean,
 /**
  * For a wait (spec 20.14): whether it happened or ran out.
  */
-waited: WaitEnd | null, };
+waited: WaitEnd | null, 
+/**
+ * What made it run; `null` for one saved before this was kept.
+ */
+askedBy: RunAsker | null, };
 
 export type Routine = { id: RoutineId, botId: BotId, name: string, 
 /**
@@ -4662,6 +4671,16 @@ export type RoutinesSetEnabledParams = { routineId: RoutineId, enabled: boolean,
 export type RoutineIdParams = { routineId: RoutineId, };
 
 export type RoutinesRunsParams = { routineId: RoutineId, before?: RoutineRunId, limit?: number, };
+
+/**
+ * For `routines.runAgain` and `routines.findRun`.
+ */
+export type RoutineRunIdParams = { runId: RoutineRunId, };
+
+/**
+ * Where a run's message is in its bot's chat.
+ */
+export type RunPlace = { botId: BotId, conversationId: ConversationId, itemId: ChatItemId, };
 
 export type TrackerKind = "watch" | "goal";
 
@@ -5306,6 +5325,8 @@ export interface RpcMethods {
   "routines.runNow": { params: RoutineIdParams; result: RoutineRun };
   "routines.archive": { params: RoutineIdParams; result: Routine };
   "routines.runs": { params: RoutinesRunsParams; result: Array<RoutineRun> };
+  "routines.runAgain": { params: RoutineRunIdParams; result: RoutineRun };
+  "routines.findRun": { params: RoutineRunIdParams; result: RunPlace };
   "trackers.list": { params: TrackersListParams; result: Array<Tracker> };
   "trackers.setState": { params: TrackersSetStateParams; result: Tracker };
   "trackers.seen": { params: TrackerIdParams; result: Tracker };

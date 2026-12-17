@@ -74,6 +74,7 @@ describe("notifications", () => {
       skippedCount: 0,
       nothingNew,
       waited: null,
+      askedBy: null,
       messageId: null,
       createdAt: Date.now(),
       finishedAt: Date.now(),

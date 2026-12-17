@@ -142,6 +142,7 @@ mod tests {
             signal: None,
             nothing_new: false,
             waited: None,
+            asked_by: None,
         };
         fx.store.insert_run(&run).expect("run");
         (routine.id, run.id)

@@ -159,6 +159,7 @@ fn fill(fx: &Fixture) -> Owned {
         signal: None,
         nothing_new: false,
         waited: None,
+        asked_by: None,
     };
     fx.store.fire_run(&run, &fired, &delivery).expect("run");
 

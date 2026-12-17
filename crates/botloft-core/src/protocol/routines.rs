@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::RunAsker;
 use crate::ids::{BotId, MessageId, RoutineId, RoutineRunId};
 
 /// When a routine runs (spec 20.2), kept as structure rather than cron text
@@ -165,6 +166,9 @@ pub struct RoutineRun {
     /// For a wait (spec 20.14): whether it happened or ran out.
     #[serde(default)]
     pub waited: Option<WaitEnd>,
+    /// What made it run; `null` for one saved before this was kept.
+    #[serde(default)]
+    pub asked_by: Option<RunAsker>,
 }
 
 /// A signal a bot sent (spec 20.13).

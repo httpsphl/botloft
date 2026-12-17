@@ -2,7 +2,7 @@
 //! the routines of its crew that wait for that signal run.
 
 use botloft_core::ids::BotId;
-use botloft_core::protocol::{Routine, RoutineRun, RunSignal, SkipReason};
+use botloft_core::protocol::{Routine, RoutineRun, RunAsker, RunSignal, SkipReason};
 use tracing::{debug, warn};
 
 use super::fire::{self, Trigger};
@@ -60,6 +60,7 @@ pub fn send(
         let run = if last.is_some_and(|at| now - at < SIGNAL_SPACING_MS) {
             let mut run = fire::skipped(&routine, now, SkipReason::TooSoon, 1, now);
             run.signal = Some(signal.clone());
+            run.asked_by = Some(RunAsker::Signal);
             fire::record(daemon, &store, run.clone());
             run
         } else {

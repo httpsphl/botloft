@@ -1,7 +1,9 @@
 //! Tests for routines and their runs.
 
 use botloft_core::ids::{MessageId, RoutineRunId};
-use botloft_core::protocol::{Missed, Overlap, RoutineRun, RunStatus, SkipReason};
+use botloft_core::protocol::{
+    ChatBody, Missed, Overlap, RoutineRun, RunAsker, RunSignal, RunStatus, SkipReason, WaitEnd,
+};
 
 use super::*;
 use crate::tests::Fixture;
@@ -40,6 +42,7 @@ fn run(routine: &Routine, status: RunStatus, message: Option<MessageId>) -> Rout
         signal: None,
         nothing_new: false,
         waited: None,
+        asked_by: None,
     }
 }
 
@@ -209,4 +212,75 @@ fn the_last_failed_run_of_a_bot_is_found_with_its_routine() {
         fx.store.last_failed_run(&fx.bots[1].id).expect("read"),
         None
     );
+}
+
+#[test]
+fn a_run_keeps_who_asked_and_leads_to_its_message() {
+    let fx = Fixture::new();
+    let routine = routine(&fx, 100);
+    fx.store.insert_routine(&routine).expect("insert");
+    let send = |body: &str| {
+        let (mut message, delivery) = crate::tests::message_to(&fx.crew.id, &fx.bots[0].id, body);
+        message.routine_id = Some(routine.id.clone());
+        let mut fired = run(&routine, RunStatus::Queued, Some(message.id.clone()));
+        fired.asked_by = Some(RunAsker::Owner);
+        let item = fx.store.fire_run(&fired, &message, &delivery);
+        (fired, item.expect("fire"))
+    };
+    // Two in the same millisecond: each leads to its own.
+    let (_, _) = send("the first");
+    let (second, item) = send("the second");
+    let read = fx.store.routine_run(&second.id).expect("read");
+    assert_eq!(read.as_ref(), Some(&second));
+    let place = fx
+        .store
+        .run_place(&second.id)
+        .expect("place")
+        .expect("there");
+    assert_eq!(
+        (place.item_id, place.conversation_id, place.bot_id),
+        (item.id.clone(), item.conversation_id, item.bot_id)
+    );
+    assert!(matches!(item.body, ChatBody::Inbound(_)));
+
+    fx.store
+        .conn
+        .execute("DELETE FROM chat_items WHERE id = ?1", [item.id.as_str()])
+        .expect("delete");
+    assert_eq!(fx.store.run_place(&second.id).expect("place"), None);
+    let skipped = run(&routine, RunStatus::Skipped, None);
+    fx.store.insert_run(&skipped).expect("skip");
+    assert_eq!(fx.store.run_place(&skipped.id).expect("place"), None);
+    let nobody = RoutineRunId::generate();
+    assert_eq!(fx.store.routine_run(&nobody).expect("read"), None);
+}
+
+/// Runs saved before 64 say who asked only when they already did.
+#[test]
+fn old_runs_learn_who_asked_from_what_they_kept() {
+    let fx = Fixture::new();
+    let routine = routine(&fx, 100);
+    fx.store.insert_routine(&routine).expect("insert");
+    let plain = run(&routine, RunStatus::Done, None);
+    let mut signal = run(&routine, RunStatus::Done, None);
+    signal.signal = Some(RunSignal {
+        name: "ready".into(),
+        from_bot_id: None,
+        note: None,
+    });
+    let mut wait = run(&routine, RunStatus::Done, None);
+    wait.waited = Some(WaitEnd::Happened);
+    for each in [&plain, &signal, &wait] {
+        fx.store.insert_run(each).expect("run");
+    }
+    fx.store
+        .conn
+        .execute_batch("ALTER TABLE routine_runs DROP COLUMN asked_by; PRAGMA user_version = 63;")
+        .expect("as before 64");
+    let mut store = fx.store;
+    crate::migrate::run(&mut store.conn).expect("migrate");
+    let asked = |id| store.routine_run(id).expect("read").expect("run").asked_by;
+    assert_eq!(asked(&plain.id), None);
+    assert_eq!(asked(&signal.id), Some(RunAsker::Signal));
+    assert_eq!(asked(&wait.id), Some(RunAsker::Wait));
 }

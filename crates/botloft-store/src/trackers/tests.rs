@@ -86,6 +86,7 @@ fn a_tracker_is_read_back_by_its_id_its_routine_and_a_run_of_it() {
         signal: None,
         nothing_new: false,
         waited: None,
+        asked_by: None,
     };
     fx.store.insert_run(&run).expect("run");
     assert_eq!(read(fx.store.tracker_of_run(&run.id)), Some(made));

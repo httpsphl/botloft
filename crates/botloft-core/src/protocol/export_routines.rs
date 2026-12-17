@@ -14,6 +14,7 @@ pub(super) fn decls(out: &mut Out) {
     out.decl::<RunStatus>();
     out.decl::<SkipReason>();
     out.decl::<RunSignal>();
+    out.decl::<RunAsker>();
     out.decl::<RoutineRun>();
     out.decl::<Routine>();
     out.decl::<RoutinesListParams>();
@@ -22,6 +23,8 @@ pub(super) fn decls(out: &mut Out) {
     out.decl::<RoutinesSetEnabledParams>();
     out.decl::<RoutineIdParams>();
     out.decl::<RoutinesRunsParams>();
+    out.decl::<RoutineRunIdParams>();
+    out.decl::<RunPlace>();
 }
 
 pub(super) fn methods(out: &mut Out) {
@@ -62,6 +65,9 @@ pub(super) fn methods(out: &mut Out) {
         &out.name::<RoutinesRunsParams>(),
         &out.name::<Vec<RoutineRun>>(),
     );
+    let run_id = out.name::<RoutineRunIdParams>();
+    out.method(method::ROUTINES_RUN_AGAIN, &run_id, &run);
+    out.method(method::ROUTINES_FIND_RUN, &run_id, &out.name::<RunPlace>());
 }
 
 pub(super) fn notifications(out: &mut Out) {
