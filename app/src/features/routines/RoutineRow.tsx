@@ -1,17 +1,7 @@
 // One routine in a list (spec 20.9): on or off, its name, when it runs,
 // the next time and how the last run went, with Run now and a menu.
 
-import {
-  CircleAlert,
-  CircleCheck,
-  Ellipsis,
-  History,
-  LoaderCircle,
-  Pencil,
-  Play,
-  SkipForward,
-  Trash2,
-} from "lucide-react";
+import { Ellipsis, History, Pencil, Play, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { type Messages, useT } from "../../i18n";
 import type { Bot, Routine, RoutineRun } from "../../lib/protocol.gen";
@@ -25,6 +15,7 @@ import { BotAvatar } from "../bots/BotAvatar";
 import { describeSchedule, nextText } from "./describe";
 import { RoutineDialog } from "./RoutineDialog";
 import { RoutineRuns } from "./RoutineRuns";
+import { runLook } from "./runLook";
 
 export function RoutineRow({
   routine,
@@ -95,7 +86,12 @@ export function RoutineRow({
           </span>
         </p>
         {routine.lastRun && (
-          <LastRun run={routine.lastRun} streak={routine.failStreak} words={r.last} />
+          <LastRun
+            run={routine.lastRun}
+            streak={routine.failStreak}
+            words={r.last}
+            onOpen={() => setOpen("runs")}
+          />
         )}
       </div>
       {!wait && (
@@ -128,73 +124,35 @@ export function RoutineRow({
   );
 }
 
+/** How the last run went; a click opens the list of runs. */
 function LastRun({
   run,
   streak,
   words,
+  onOpen,
 }: {
   run: RoutineRun;
   /** Failures in a row (spec 20.3); from two, the next try waits longer. */
   streak: number;
   words: Messages["routines"]["last"];
+  onOpen(): void;
 }) {
-  const line = "mt-1 flex items-center gap-1.5 text-xs";
+  const open = useT().routines.runs.open;
   // Who sent the signal it ran for (spec 20.13), while that bot is around.
   const sender = useApp((state) =>
     run.signal?.fromBotId ? (state.bots[run.signal.fromBotId]?.name ?? null) : null,
   );
-  const from = sender && <span className="text-muted">· {words.signalFrom(sender)}</span>;
-  switch (run.status) {
-    case "queued":
-      return (
-        <p className={`${line} text-work`}>
-          <LoaderCircle aria-hidden size={12} className="animate-spin" />
-          {words.queued}
-          {from}
-        </p>
-      );
-    case "done":
-      // The bot found nothing new and said so (spec 20.5): quiet, not a success to read.
-      if (run.nothingNew) {
-        return (
-          <p className={`${line} text-muted`}>
-            <CircleCheck aria-hidden size={12} />
-            {words.nothingNew}
-            {from}
-          </p>
-        );
-      }
-      return (
-        <p className={`${line} text-ok`}>
-          <CircleCheck aria-hidden size={12} />
-          {words.done}
-          {from}
-        </p>
-      );
-    case "failed":
-      return (
-        <p className={`${line} text-danger`}>
-          <CircleAlert aria-hidden size={12} />
-          {streak >= 2 ? words.failedRow(streak) : words.failed}
-          {from}
-        </p>
-      );
-    case "skipped": {
-      const text =
-        run.reason === "missed"
-          ? words.missed(run.skippedCount)
-          : run.reason === "bot_paused"
-            ? words.bot_paused
-            : run.reason === "too_soon"
-              ? words.too_soon
-              : words.overlap;
-      return (
-        <p className={`${line} text-muted`}>
-          <SkipForward aria-hidden size={12} />
-          {text}
-          {from}
-        </p>
-      );
-    }
-  }
+  const look = runLook(run, words);
+  return (
+    <button
+      type="button"
+      title={open}
+      onClick={onOpen}
+      className={`mt-1 flex max-w-full items-center gap-1.5 rounded text-left text-xs underline-offset-2 hover:underline ${look.tone}`}
+    >
+      <look.icon aria-hidden size={12} className={`shrink-0 ${look.spins ? "animate-spin" : ""}`} />
+      {run.status === "failed" && streak >= 2 ? words.failedRow(streak) : look.text}
+      {sender && <span className="text-muted">· {words.signalFrom(sender)}</span>}
+    </button>
+  );
 }

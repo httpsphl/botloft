@@ -47,6 +47,22 @@ export const routines: Messages["routines"] = {
       count === 1
         ? "Omitida: la computadora estaba apagada"
         : `${count} veces omitida: la computadora estaba apagada`,
+    again: "Ejecutar de nuevo",
+    openChat: "Abrir la conversación",
+    openFailed: "No se pudo abrir la conversación",
+    chatGone: "Esa parte de la conversación ya no existe.",
+    note: (text: string) => `«${text}»`,
+    asked: {
+      schedule: "A su hora",
+      late: (at: string) => `Con retraso (${at}): la computadora estaba apagada`,
+      owner: "Lo pediste tú",
+      ownerSignal: (bot: string | null) =>
+        bot ? `Lo pediste tú, con el aviso de ${bot}` : "Lo pediste tú, con el aviso que tenía",
+      signal: (bot: string | null) =>
+        bot ? `Aviso de ${bot}` : "Aviso de un agente que ya no existe",
+      happened: "Pasó lo que esperaba",
+      timedOut: "Se acabó el tiempo de espera",
+    },
   },
   last: {
     queued: "Ejecutándose ahora",

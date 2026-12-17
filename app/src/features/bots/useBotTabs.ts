@@ -8,8 +8,10 @@
 // one (spec 49.4), so what it checks is never out of sight. Routines is
 // last, on every page.
 
+import { useEffect } from "react";
 import { useT } from "../../i18n";
 import type { BotId } from "../../lib/protocol.gen";
+import { useApp } from "../../store/context";
 import type { Tab } from "../../ui/Tabs";
 import { useBuilding } from "../assistants/useBuildTab";
 import { useIsMain } from "../assistants/useMain";
@@ -48,4 +50,17 @@ export function useBotTabs(botId: BotId, chosen: Pane): { tabs: Tab<Pane>[]; pan
   // The chat on the conversation for building crews is that tab.
   const pane = gone ? "chat" : chosen === "chat" && building ? "build" : chosen;
   return { tabs, pane };
+}
+
+/**
+ * Opening the chat at one of its items (`openAt`), from another tab of the
+ * same page, goes to the chat: a run of a routine from Routines.
+ */
+export function useChatWhenOpenedAt(botId: BotId, setPane: (pane: Pane) => void): void {
+  const focus = useApp((state) => state.focus);
+  useEffect(() => {
+    if (focus?.botId === botId) {
+      setPane("chat");
+    }
+  }, [focus, botId, setPane]);
 }
