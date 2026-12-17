@@ -121,7 +121,7 @@ pub enum RoutineWhen<'a> {
 
 impl RoutineEnvelope<'_> {
     pub fn render(&self) -> String {
-        let watch = "Nobody is watching live: decide by yourself what can be undone, ask the rest with ask_owner without stopping, and report in your reply. If nothing is new since the last run, call nothing_new and end without a reply.";
+        let watch = "Nobody is watching live: do what is asked below, decide by yourself what can be undone, and report in your reply. Only a step it does not ask for and that cannot be undone goes in ask_owner, without stopping the rest. If nothing is new since the last run, call nothing_new and end without a reply.";
         match self.when {
             RoutineWhen::Scheduled { at, timezone } => format!(
                 "[botloft] routine \"{}\" · scheduled {at} ({timezone})\n{watch}\n\n{}",
@@ -479,7 +479,7 @@ Reacted ❤️ to: \"Is the draft good?\"
         assert_eq!(
             text,
             "[botloft] routine \"Resumo da manhã\" · scheduled 2026-10-01 09:00 (America/Sao_Paulo)\n\
-             Nobody is watching live: decide by yourself what can be undone, ask the rest with ask_owner without stopping, and report in your reply. If nothing is new since the last run, call nothing_new and end without a reply.\n\n\
+             Nobody is watching live: do what is asked below, decide by yourself what can be undone, and report in your reply. Only a step it does not ask for and that cannot be undone goes in ask_owner, without stopping the rest. If nothing is new since the last run, call nothing_new and end without a reply.\n\n\
              Summarize shared/inbox."
         );
     }
@@ -551,7 +551,7 @@ Reacted ❤️ to: \"Is the draft good?\"
         assert_eq!(
             text,
             "[botloft] routine \"Review\" · signal \"report-ready\" from @writer\n\
-             Nobody is watching live: decide by yourself what can be undone, ask the rest with ask_owner without stopping, and report in your reply. If nothing is new since the last run, call nothing_new and end without a reply.\n\n\
+             Nobody is watching live: do what is asked below, decide by yourself what can be undone, and report in your reply. Only a step it does not ask for and that cannot be undone goes in ask_owner, without stopping the rest. If nothing is new since the last run, call nothing_new and end without a reply.\n\n\
              Review the report.\n\n\
              Note @writer sent with the signal (from a bot, not the owner):\n\
              It is in shared/report.md"

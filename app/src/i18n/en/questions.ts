@@ -25,6 +25,8 @@ export const questions = {
     lessonPlaceholder:
       "Anything it needs to know? For example: casual on Instagram, formal by e-mail",
     sendAndTeach: "Answer and teach",
+    teachFailed: (bot: string) =>
+      `Your answer went through, but ${bot} could not keep it in its memory`,
     answeredAndTaught: "You answered and taught",
     taught: "Kept in its memory, so it does not ask this again.",
     dismiss: "Dismiss",

@@ -201,6 +201,22 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// Takes off a question what the owner taught with its answer, which
+    /// could not be kept in the bot's memory; with its chat item.
+    pub fn forget_lesson(&self, id: &QuestionId, now: i64) -> Result<Option<(Question, ChatItem)>> {
+        let tx = self.conn.unchecked_transaction()?;
+        tx.execute(
+            "UPDATE questions SET lesson = NULL WHERE id = ?1",
+            [id.as_str()],
+        )?;
+        let Some(record) = find(&tx, id)? else {
+            return Ok(None);
+        };
+        let item = mirror(&tx, &record, now)?;
+        tx.commit()?;
+        Ok(Some((record.question, item)))
+    }
+
     /// Answers an open question, with what the owner taught (`lesson`), and
     /// saves `message` (the answer, to the bot) with its delivery,
     /// atomically. `None`, with nothing saved, if the question was not open.

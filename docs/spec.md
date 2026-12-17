@@ -1648,7 +1648,7 @@ A message tem `kind: routine` e `from_kind: system`, com um envelope em inglês 
 
 ```
 [botloft] routine "Resumo da manhã" · scheduled 2026-10-01 09:00 (America/Sao_Paulo)
-Nobody is watching live: decide by yourself what can be undone, ask the rest with ask_owner without stopping, and report in your reply. If nothing is new since the last run, call nothing_new and end without a reply.
+Nobody is watching live: do what is asked below, decide by yourself what can be undone, and report in your reply. Only a step it does not ask for and that cannot be undone goes in ask_owner, without stopping the rest. If nothing is new since the last run, call nothing_new and end without a reply.
 
 <pedido do dono>
 ```
@@ -2098,22 +2098,22 @@ Um bot que precisa de uma decisão ou de uma informação do dono pergunta com a
 - `options`: de 2 a 5 respostas prontas, cada uma até 100 caracteres, sem repetir. O dono pode escolher uma ou escrever outra coisa. O bot as manda sempre que consegue adivinhar as respostas prováveis, e cada uma diz o que acontece se for escolhida ("Mandar agora: a cliente recebe hoje").
 - `recommended`: a opção que o bot escolheria, igual a uma de `options`.
 - `meanwhile`: uma frase, até 150 caracteres, com o que o bot faz até a resposta chegar ou como as coisas ficam. Obrigatório no schema, para o bot pensar nisso antes de perguntar; uma chamada sem ele é aceita.
-- **Saída:** `question_id` e o lembrete de que a resposta chega depois, como mensagem que começa com `Answer to your question`, e de que o bot não deve esperar nem adivinhar a resposta: segue com o que não depende dela ou termina o turno.
+- **Saída:** `question_id` e o lembrete de seguir agora com tudo que não depende da pergunta, sem dar o passo perguntado, e de que a resposta chega depois, como mensagem que começa com `Answer to your question`.
 - **Limite:** até 5 perguntas abertas por bot. A sexta volta como erro ao bot, que decide sozinho o que pode ser desfeito, segue com o resto e pergunta de novo quando uma resposta chegar. Campo inválido também volta como erro, sem pergunta.
 - Vale em qualquer modo de permissão, também em `bypass_permissions`: perguntar não faz nada no computador.
 - A chamada aparece no chat como o item `tool` de sempre; o app não mostra essa linha, porque o cartão da pergunta (23.4) já diz tudo.
 
 **Regras do bot** (5.1, seção "Deciding and asking", em todo bot). Até 2026-12 as regras só diziam quando perguntar, e nenhuma dizia o que decidir sozinho: os bots perguntavam de gosto e de detalhe, escreviam a pergunta no meio da resposta e paravam. Agora:
 
-- **Está decidido** o que o dono pediu com todas as letras (o bot não pede para confirmar), o que ele já ensinou (23.11) e o que vem numa task de um bot da mesma crew: os passos que ela diz valem, também publicar ou mandar algo. Sem isso, um redator perguntou de novo ao dono o que o chefe já repassava como pedido dele. Gastar, ou apagar o que não tem cópia, ainda precisa da palavra do dono. Uma task de outra crew (10.4) não conta como decidida.
+- **Está decidido** o que o dono pediu com todas as letras (o bot não pede para confirmar), o que ele já ensinou (23.11) e o que vem numa task de um bot da mesma crew: os passos que ela diz valem, também publicar ou mandar algo. Sem isso, um redator perguntou de novo ao dono o que o chefe já repassava como pedido dele. Gastar, apagar o que não tem cópia ou agir nas contas do dono (o Chrome dele, um site em que ele entrou para o bot, uma ferramenta ligada à conta dele) ainda precisa da palavra dele. Uma task de outra crew (10.4) não conta como decidida.
 - **O bot decide sozinho** o que dá para descobrir ou desfazer: gosto, formato, nome, ordem. Faz e conta a escolha numa linha.
 - **Pergunta antes** de um passo que o dono não pediu e que não dá para desfazer: apagar ou sobrescrever o que não tem cópia, gastar, publicar ou falar com pessoas de fora. E pergunta o que só o dono sabe.
 - **A pergunta não para o trabalho:** o bot faz tudo que não depende dela, deixa pronto o que depende e termina; uma task acaba com `complete_task`, dizendo o que ficou esperando.
 - **Como escrever:** uma decisão por pergunta, o que decidir primeiro, em até três frases curtas, sem código, caminho ou nome que só o bot conhece; as escolhas vão em `options`, nunca na resposta, onde não dá para clicar.
-- A parte "Ask the owner first" dos papéis da Agência (26.5) continua valendo no que proíbe; o que ali é gosto ou detalhe de algo que dá para refazer é escolha do bot.
+- A parte "Ask the owner first" dos papéis da Agência (26.5) continua valendo: o que o bot nunca faz, o que é do dono e os passos que ela manda perguntar antes, a não ser que já estejam decididos. Só o gosto (tom, estilo, tamanho, alcance de algo que dá para refazer) é escolha do bot.
 - Nada disso dispensa uma aprovação (10.1) nem um limite do Botloft. Nunca peça senha, código ou dado de cartão: no navegador, isso é `browser_ask_owner` (21.10).
 
-A resposta no chat também ficou mais curta nas regras: até 400 letras, sem contar um texto que o dono pediu, com o resultado primeiro, sem narrar os passos nem terminar oferecendo mais. O que não cabe vai em `show_document` (48). Medido com os mesmos pedidos (19), a resposta mediana do Opus caiu de 793 para 333 letras.
+A resposta no chat também ficou mais curta nas regras: até 400 letras, sem contar um texto que o dono pediu, com o resultado primeiro, sem narrar os passos nem terminar oferecendo mais. O que não cabe vai em `show_document` (48). Medido com os mesmos pedidos (19), a resposta mediana do Opus em seis pedidos caiu de 793 para 334 letras.
 
 ### 23.3 Estados
 
@@ -2194,16 +2194,18 @@ Reply to your note qst_01J9Z...: "<as primeiras 300 letras do recado>"
 
 Ao responder, o dono pode dizer que não quer ouvir aquela pergunta de novo, e contar o que o bot precisa saber para decidir sozinho.
 
-- **No cartão** (só em pergunta, não em recado): a marca "Não me perguntar isso de novo". Marcada, abre uma linha opcional, "Algo que precise saber?", de até 500 caracteres. Clicar numa opção ou em **Responder e ensinar** manda a resposta e o ensino juntos. Fechado, o cartão diz "Você respondeu e ensinou", com o que foi ensinado.
+- **No cartão** (só em pergunta, não em recado): a marca "Não me perguntar isso de novo". Marcada, abre uma linha opcional, "Algo que precise saber?", de até 500 caracteres. Clicar numa opção ou em **Responder e ensinar** manda a resposta e o ensino juntos; com a marca feita, **Descartar** some, porque descartar não ensina nada. Fechado, o cartão diz "Você respondeu e ensinou", com o que foi ensinado.
 - **No protocolo:** `lesson` em `questions.answer`. Ausente, o dono não ensinou nada; vazio, a própria resposta é o ensino ("resolva igual da próxima vez"). Passa a uma linha só. `Question.lesson` guarda o que foi ensinado.
-- **Na memória.** Antes de fechar a pergunta, o daemon acrescenta uma linha no fim do `CLAUDE.md` do bot, no formato das notas (8.12), com origem `owner`:
+- **Na memória.** Com a resposta gravada, e antes de entregá-la ao bot, o daemon acrescenta uma linha no fim do `CLAUDE.md` do bot, no formato das notas (8.12), com origem `owner`:
 
 ```
 - 2026-12-17 (owner) You asked "<a pergunta>" and they answered "<a resposta>". Next time, settle it without asking, knowing this: <o ensino>
 ```
 
-  A pergunta e a resposta entram com até 200 letras. A linha entra no histórico da memória (8.10) como mudança do dono, com Desfazer, depois de guardar o texto que estava lá. O daemon só escreve se o `CLAUDE.md` for um arquivo comum (o bot escreve nessa pasta e poderia ter posto um atalho no lugar). Se não der para gravar, a pergunta continua aberta e o dono vê o erro.
-- **Na conversa,** a resposta ao bot (23.4) termina com um parágrafo que diz que o dono não precisa ser perguntado de novo, o ensino e que o Botloft já guardou na memória. Assim vale na hora, e nas conversas novas pela memória.
+  Com o ensino vazio, a linha termina em `Next time, settle it the same way without asking.`
+
+  A pergunta e a resposta entram com até 200 letras. A linha entra no histórico da memória (8.10) como mudança do dono, com Desfazer, depois de guardar o texto que estava lá. O daemon só escreve se o `CLAUDE.md` for um arquivo comum (o bot escreve nessa pasta e poderia ter posto um atalho no lugar). Se não der para gravar, a resposta vale do mesmo jeito, a pergunta perde o `lesson`, o bot não ouve que algo foi guardado e o app avisa o dono.
+- **Na conversa,** a resposta ao bot (23.4) termina com um parágrafo que diz que o dono não precisa ser perguntado de novo, o ensino (ou, vazio, que é para resolver do mesmo jeito) e que o Botloft já guardou na memória. Assim vale na hora, e nas conversas novas pela memória.
 - **Limites:** é uma nota que o bot segue, não uma permissão: aprovações (10.1), limites e o que o Botloft proíbe continuam iguais. O dono vê, muda e apaga a nota como qualquer outra da memória.
 
 ## 24. Desktop

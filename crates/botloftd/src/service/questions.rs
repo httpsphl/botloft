@@ -175,20 +175,15 @@ pub fn list(daemon: &Daemon, params: QuestionsListParams) -> ApiResult<Vec<Quest
 }
 
 /// The owner answers: the question closes and the answer goes to the bot
-/// as the owner's message. What they teach with it goes to the bot's memory
-/// first: without it there, the bot would ask again.
+/// as the owner's message, and what they teach with it to the bot's memory.
 pub fn answer(daemon: &Daemon, params: QuestionsAnswerParams) -> ApiResult<Question> {
     let body = validate::message("answer", &params.answer)?;
     let lesson = params.lesson.as_deref().map(lessons::checked).transpose()?;
-    if let Some(lesson) = &lesson {
-        let question = open(&daemon.store(), &params.question_id)?;
-        if question.kind == QuestionKind::Note {
-            return Err(ApiError::validation("a note asks nothing to teach"));
-        }
-        lessons::keep(daemon, &question, &body, lesson)?;
-    }
     let store = daemon.store();
     let question = open(&store, &params.question_id)?;
+    if lesson.is_some() && question.kind == QuestionKind::Note {
+        return Err(ApiError::validation("a note asks nothing to teach"));
+    }
     let (crew, bot) = bots::active(&store, &question.bot_id)?;
     let message = Message {
         id: MessageId::generate(),
@@ -211,11 +206,15 @@ pub fn answer(daemon: &Daemon, params: QuestionsAnswerParams) -> ApiResult<Quest
         &message.to_bot_id,
     );
     let delivery = messages::pending_delivery(&message, to);
-    let answered = store
+    let mut answered = store
         .answer_question(&question.id, &message, &delivery, lesson.as_deref())?
         .ok_or_else(|| already_closed(&question.id))?;
     let reactions = reactions::sent_with(&store, &message)?;
     drop(store);
+    // Only now: this is the answer that counts, and the bot has not heard yet.
+    if lesson.is_some() {
+        lessons::keep(daemon, &mut answered);
+    }
     items::changed(daemon, answered.question_item);
     messages::announce(daemon, None, &message, delivery, answered.answer_item);
     reactions::announce_sent(daemon, reactions);

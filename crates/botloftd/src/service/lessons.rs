@@ -7,7 +7,9 @@ use std::path::Path;
 
 use botloft_core::chat::one_line;
 use botloft_core::protocol::{QUESTION_LESSON_MAX_CHARS, Question};
+use botloft_store::Answered;
 use jiff::tz::TimeZone;
+use tracing::warn;
 
 use super::{ApiError, ApiResult};
 use crate::imports::group;
@@ -28,20 +30,35 @@ pub(super) fn checked(lesson: &str) -> ApiResult<String> {
     Ok(one_line(lesson, QUESTION_LESSON_MAX_CHARS))
 }
 
-/// Writes the note at the end of the bot's memory, as a change by the owner
-/// in its history (spec 8.10), which they can undo.
-pub(super) fn keep(
-    daemon: &Daemon,
-    question: &Question,
-    answer: &str,
-    lesson: &str,
-) -> ApiResult<()> {
+/// Writes the lesson of an answered question at the end of the bot's memory,
+/// as a change by the owner in its history (spec 8.10), which they can undo.
+/// When it cannot be written, the question forgets it: the answer stands, and
+/// neither the bot nor the app says it was kept.
+pub(super) fn keep(daemon: &Daemon, answered: &mut Answered) {
+    let Err(err) = write(daemon, &answered.question) else {
+        return;
+    };
+    let id = &answered.question.id;
+    warn!(question = %id, "could not write what the owner taught: {err}");
+    match daemon.store().forget_lesson(id, daemon.clock.now_ms()) {
+        Ok(Some((question, item))) => {
+            answered.question = question;
+            answered.question_item = item;
+        }
+        Ok(None) => {}
+        Err(err) => warn!("could not take the lesson off the question: {err}"),
+    }
+}
+
+fn write(daemon: &Daemon, question: &Question) -> io::Result<()> {
     let bot = &question.bot_id;
     let path = versions::memory_path(daemon, bot)
-        .ok_or_else(|| ApiError::Conflict(format!("bot {bot} is archived")))?;
+        .ok_or_else(|| io::Error::other("the bot is archived"))?;
     let today = group::day(daemon.clock.now_ms(), &TimeZone::system());
+    let answer = question.answer.as_deref().unwrap_or_default();
+    let lesson = question.lesson.as_deref().unwrap_or_default();
     versions::before_the_owner(daemon, bot);
-    append(&path, &note(&today, &question.text, answer, lesson)).map_err(ApiError::Workspace)?;
+    append(&path, &note(&today, &question.text, answer, lesson))?;
     versions::the_owner_wrote(daemon, bot);
     Ok(())
 }

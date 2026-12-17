@@ -31,9 +31,15 @@ describe("the choices written in a reply", () => {
     expect(
       replyChoices("1. Fiz a arte\n2. Fiz o texto\n\nQuer que eu publique, ou prefere revisar?"),
     ).toEqual([]);
-    expect(replyChoices("1. Fiz a arte\n2. Fiz o texto\n\nQual é o e-mail da cliente?")).toEqual(
-      [],
-    );
+    for (const question of [
+      "Qual é o e-mail da cliente?",
+      "Qual é o e-mail destes clientes?",
+      "Which email do you want me to send it to?",
+      "Is everything done?",
+      "¿Cuál es el correo de la clienta?",
+    ]) {
+      expect(replyChoices(`1. Fiz a arte\n2. Fiz o texto\n\n${question}`)).toEqual([]);
+    }
     // Steps, then an unrelated offer.
     expect(replyChoices("1. Open the page\n2. Click Save\n\nAll good?")).toEqual([]);
     expect(replyChoices("What I did:\n1. Read it\n2. Wrote it")).toEqual([]);
@@ -70,6 +76,11 @@ test("two ways inside the question itself", () => {
   // Nothing marked, or marks that are not the two ways.
   expect(replyChoices("Do I publish it or wait?")).toEqual([]);
   expect(replyChoices("Is **Marcos** in **Ops**, or somewhere else?")).toEqual([]);
+  expect(replyChoices("Is **Marcos** in **Ops** or **Sales**?")).toEqual([]);
+  // "o" is "the" in Portuguese, "or" in Spanish.
+  expect(replyChoices("Devo mandar o **post** e o **banner** agora ou depois?")).toEqual([]);
+  expect(replyChoices("¿Lo trato de **usted** o de **tú**?")).toEqual(["usted", "tú"]);
+  expect(replyChoices("Uso **azul**, **verde** ou **cinza**?")).toEqual(["azul", "verde", "cinza"]);
 });
 
 test("a question that a yes or a no answers", () => {
@@ -77,6 +88,18 @@ test("a question that a yes or a no answers", () => {
   expect(asksYesOrNo("Está pronto. **Posso publicar?**")).toBe(true);
   expect(asksYesOrNo("Listo. ¿Quieres que lo publique?")).toBe(true);
   expect(asksYesOrNo("Quer que eu publique, ou prefere revisar?")).toBe(false);
+  expect(asksYesOrNo("Posso publicar o post agora?")).toBe(true);
+  expect(asksYesOrNo("Devo enviar o e-mail para o cliente?")).toBe(true);
+  expect(asksYesOrNo("¿Quieres publicarlo hoy o mañana?")).toBe(false);
+  expect(asksYesOrNo("Should I tell the crew?")).toBe(true);
+  expect(asksYesOrNo("Quer que eu avise quando terminar?")).toBe(true);
+  expect(asksYesOrNo("Quer que eu veja qual é mais barato?")).toBe(true);
+  // It asks for words, politely.
+  expect(asksYesOrNo("Quer me dizer o nome da cliente?")).toBe(false);
+  expect(asksYesOrNo("Quieres decirme el nombre?")).toBe(false);
+  expect(asksYesOrNo("Can you tell me the client's e-mail?")).toBe(false);
+  expect(asksYesOrNo("Posso saber o nome da cliente?")).toBe(false);
+  expect(asksYesOrNo("¿Puedo saber el nombre?")).toBe(false);
   expect(asksYesOrNo("Qual é a data?")).toBe(false);
   expect(asksYesOrNo("Se quiser, posso publicar.")).toBe(false);
 });

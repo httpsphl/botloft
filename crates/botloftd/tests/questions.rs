@@ -255,6 +255,24 @@ async fn the_owner_teaches_with_the_answer_and_it_stays_in_the_memory() {
     assert!(answered.get("lesson").is_none(), "{answered}");
     assert_eq!(std::fs::read_to_string(&memory).expect("memory"), taught);
 
+    // A memory that cannot be written: the answer goes, and nobody says it
+    // was kept.
+    std::fs::remove_file(&memory).expect("remove");
+    std::fs::create_dir(&memory).expect("a folder in its place");
+    let asked = mcp
+        .tool("ask_owner", json!({ "question": "Which day?" }))
+        .await
+        .expect("asked");
+    let lost =
+        json!({ "questionId": asked["question_id"], "answer": "Friday", "lesson": "always" });
+    let answered = app.call("questions.answer", lost).await.expect("answered");
+    assert_eq!(answered["status"], "answered");
+    assert!(answered.get("lesson").is_none(), "{answered}");
+    let last = text_of(process.wait_lines(4).await.last().expect("sent"));
+    assert!(last.ends_with("\n\nFriday"), "{last}");
+    std::fs::remove_dir(&memory).expect("remove");
+    std::fs::write(&memory, &taught).expect("back");
+
     // An answered question teaches nothing more.
     let mut late = plain;
     late["lesson"] = json!("too late");

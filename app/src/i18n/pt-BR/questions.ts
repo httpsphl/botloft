@@ -21,6 +21,8 @@ export const questions: Messages["questions"] = {
     lessonPlaceholder:
       "Algo que precise saber? Por exemplo: informal no Instagram, formal por e-mail",
     sendAndTeach: "Responder e ensinar",
+    teachFailed: (bot: string) =>
+      `A resposta foi enviada, mas não deu para guardar na memória de ${bot}`,
     answeredAndTaught: "Você respondeu e ensinou",
     taught: "Guardado na memória, para não perguntar isso de novo.",
     dismiss: "Descartar",

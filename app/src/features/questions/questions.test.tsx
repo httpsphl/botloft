@@ -78,6 +78,8 @@ describe("questions to the owner", () => {
     fireEvent.click(within(card).getByLabelText("Don't ask me this again"));
     fireEvent.change(lesson() as HTMLElement, { target: { value: " formal on LinkedIn " } });
     expect(within(card).getByRole("button", { name: "Answer and teach" })).toBeDefined();
+    // Dismissing would throw the lesson away.
+    expect(within(card).queryByRole("button", { name: "Dismiss" })).toBeNull();
     // Picking an option sends the lesson with it.
     fireEvent.click(first as HTMLElement);
     await within(chat).findByText("You answered and taught");

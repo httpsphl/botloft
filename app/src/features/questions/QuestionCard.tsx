@@ -22,7 +22,7 @@ import type { Question } from "../../lib/protocol.gen";
 import { useApi } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { NoteArea, SectionCard, SettledLine } from "../../ui/ChatCard";
-import { attempt } from "../../ui/toast";
+import { attempt, notifyError } from "../../ui/toast";
 import { Markdown } from "../chat/Markdown";
 import { QuestionOptions } from "./QuestionOptions";
 import { TeachNext } from "./TeachNext";
@@ -62,13 +62,16 @@ function OpenQuestion({
 
   const answer = async (value: string) => {
     setBusy(true);
-    const sent = await attempt(q.answerFailed, () =>
-      api.call("questions.answer", {
+    const sent = await attempt(q.answerFailed, async () => {
+      const closed = await api.call("questions.answer", {
         questionId: question.id,
         answer: value,
         ...(lesson === null ? {} : { lesson: lesson.trim() }),
-      }),
-    );
+      });
+      if (lesson !== null && closed.lesson === undefined) {
+        notifyError(q.teachFailed(bot));
+      }
+    });
     setBusy(false);
     if (sent) {
       setText("");
@@ -126,22 +129,25 @@ function OpenQuestion({
             <Button type="submit" variant="primary" icon={Reply} disabled={busy || !text.trim()}>
               {note ? q.reply : lesson === null ? q.send : q.sendAndTeach}
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              icon={note ? Check : X}
-              disabled={busy}
-              title={
-                note
-                  ? q.seenHint(bot)
-                  : question.meanwhile
-                    ? q.dismissHintWaiting(bot)
-                    : q.dismissHint(bot)
-              }
-              onClick={dismiss}
-            >
-              {note ? q.seen : q.dismiss}
-            </Button>
+            {/* Dismissing teaches nothing: not with the tick on. */}
+            {lesson === null && (
+              <Button
+                type="button"
+                variant="ghost"
+                icon={note ? Check : X}
+                disabled={busy}
+                title={
+                  note
+                    ? q.seenHint(bot)
+                    : question.meanwhile
+                      ? q.dismissHintWaiting(bot)
+                      : q.dismissHint(bot)
+                }
+                onClick={dismiss}
+              >
+                {note ? q.seen : q.dismiss}
+              </Button>
+            )}
           </div>
         </form>
       }
