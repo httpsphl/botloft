@@ -35,7 +35,7 @@
     "allow-save-file-as",
     "allow-open-url",
     "allow-open-at-sign-in",
-    "allow-launched-at-sign-in",
+    "allow-opened-as",
     "allow-download-save",
     "allow-download-temp",
     "allow-download-write",

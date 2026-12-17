@@ -29,8 +29,17 @@ export function AccountGate({
   const { status } = cloud;
 
   // Opened with Windows and waiting near the clock: the owner must see this.
+  // Opened again by itself behind another window, they saw it already.
   useEffect(() => {
-    host.window.show().catch(() => {});
+    host
+      .openedAs()
+      .catch(() => "front" as const)
+      .then((opened) => {
+        if (opened !== "hidden" && opened !== "behind") {
+          return host.window.show();
+        }
+      })
+      .catch(() => {});
   }, [host]);
 
   if (!status) {

@@ -123,7 +123,7 @@ describe("opening at sign-in", () => {
   test("leaves the window hidden near the clock, unless the owner wants it", async () => {
     const { fake } = crews();
     const host = new FakeHost();
-    host.atSignIn = true;
+    host.openedWindow = "signIn";
     host.hidden = true;
     renderApp(fake, host);
     await crewOpened("Ops");
@@ -133,15 +133,27 @@ describe("opening at sign-in", () => {
 
     prefs.openAtSignIn.set(true);
     const again = new FakeHost();
-    again.atSignIn = true;
+    again.openedWindow = "signIn";
     again.hidden = true;
     renderApp(crews().fake, again);
     await waitFor(() => expect(again.hidden).toBe(false));
   });
 
+  test("leaves a window that opened again hidden, even if the owner wants one at sign-in", async () => {
+    prefs.openAtSignIn.set(true);
+    const { fake } = crews();
+    const host = new FakeHost();
+    host.openedWindow = "hidden";
+    host.hidden = true;
+    renderApp(fake, host);
+    await crewOpened("Ops");
+    await waitFor(() => expect(host.tray).not.toBeNull());
+    expect(host.hidden).toBe(true);
+  });
+
   test("shows the window when Botloft cannot start", async () => {
     const host = new FakeHost();
-    host.atSignIn = true;
+    host.openedWindow = "signIn";
     host.hidden = true;
     host.status = { state: "stopped", port: 45710, home: "C:\\data" };
     host.afterInstall = new Error("no way");

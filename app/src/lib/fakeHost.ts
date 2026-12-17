@@ -2,7 +2,7 @@
 
 import { FakeTransfers } from "./fakeTransfers";
 import { FakeTunnel } from "./fakeTunnel";
-import type { AppUpdate, DaemonStatus, Host, TrayActions, TrayView } from "./host";
+import type { AppUpdate, DaemonStatus, Host, OpenedAs, TrayActions, TrayView } from "./host";
 import { PROTOCOL_VERSION } from "./protocol.gen";
 
 /** A current daemon on the default port. */
@@ -48,7 +48,7 @@ export class FakeHost implements Host {
   front = true;
   /** Whether Windows opens the app at sign-in, as the app last set it. */
   openAtSignIn: boolean | null = null;
-  atSignIn = false;
+  openedWindow: OpenedAs = "front";
   readonly notices: { title: string; body: string; sound: boolean }[] = [];
   /** The icon near the clock, while shown, and what its menu does. */
   tray: { view: TrayView; actions: TrayActions } | null = null;
@@ -114,8 +114,8 @@ export class FakeHost implements Host {
     return Promise.resolve();
   }
 
-  launchedAtSignIn(): Promise<boolean> {
-    return Promise.resolve(this.atSignIn);
+  openedAs(): Promise<OpenedAs> {
+    return Promise.resolve(this.openedWindow);
   }
 
   notify(notice: { title: string; body: string; sound: boolean }): Promise<void> {

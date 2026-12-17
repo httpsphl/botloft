@@ -3,6 +3,8 @@
 
 mod claude;
 mod daemon;
+#[cfg(windows)]
+mod lost_page;
 mod open;
 mod save;
 mod sign_in;
@@ -128,10 +130,10 @@ async fn open_at_sign_in(on: bool) -> Result<(), String> {
     blocking(move || sign_in::set(on)).await
 }
 
-/// Whether Windows opened this app at sign-in, with its window hidden.
+/// How this app opened its window, so the page leaves it as it is.
 #[tauri::command]
-fn launched_at_sign_in() -> bool {
-    sign_in::launched_at_sign_in()
+fn opened_as() -> &'static str {
+    window::opened_as()
 }
 
 /// Whether `url` is a plain web link, safe to hand to the default browser.
@@ -159,6 +161,15 @@ async fn open_url(url: String) -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
+    #[cfg_attr(not(windows), allow(unused_mut))]
+    let mut context = tauri::generate_context!();
+    #[cfg(windows)]
+    let builder = {
+        if let Some(was) = lost_page::reopened_as() {
+            was.prepare(context.config_mut());
+        }
+        builder.manage(lost_page::LostPage::default())
+    };
     // Opening Botloft again brings the running one forward. Not in a dev
     // build, which runs beside the installed app.
     #[cfg(not(debug_assertions))]
@@ -177,9 +188,9 @@ pub fn run() {
         // The app's own SSH tunnel to Botloft on a server (spec 42.6).
         .manage(tunnel::Tunnels::default())
         .setup(|app| {
-            if !sign_in::launched_at_sign_in() {
-                window::bring_forward(app.handle());
-            }
+            #[cfg(windows)]
+            lost_page::watch(app.handle());
+            window::open(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -196,7 +207,7 @@ pub fn run() {
             save_file_as,
             open_url,
             open_at_sign_in,
-            launched_at_sign_in,
+            opened_as,
             transfer::download_save,
             transfer::download_temp,
             transfer::download_write,
@@ -206,12 +217,14 @@ pub fn run() {
             tunnel::tunnel_open,
             tunnel::tunnel_close
         ])
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while running the Botloft app")
         .run(|app, event| {
             // `ssh` ends with the app, and the tunnel's files go.
             if let tauri::RunEvent::Exit = event {
                 tunnel::close_at_exit(app);
+                #[cfg(windows)]
+                lost_page::at_exit(app);
             }
         });
 }

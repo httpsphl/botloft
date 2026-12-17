@@ -64,9 +64,10 @@ if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("reel
       }
       watchVisibility();
       watchInput();
-      // Opened at sign-in, the window stays hidden until the owner opens it.
-      host.launchedAtSignIn().then(
-        (hidden) => hidden && !document.hasFocus() && markHidden(true),
+      // Opened hidden, the window stays so until the owner opens it.
+      host.openedAs().then(
+        (opened) =>
+          (opened === "signIn" || opened === "hidden") && !document.hasFocus() && markHidden(true),
         () => {},
       );
       createRoot(root).render(<Root host={host} connect={open} />);
