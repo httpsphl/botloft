@@ -1,10 +1,20 @@
-// A question a bot asked the owner (spec 23.6): the question, ready answers
-// as buttons and a field for any other answer. A note it left them (23.10)
-// asks nothing: a field to reply, if they want, and Seen. The same card is
-// in the bot's chat, the inbox and the home. Once closed it shrinks to one
-// line.
+// A question a bot asked the owner (spec 23.6): the question, what the bot
+// does meanwhile, ready answers as buttons and a field for any other answer,
+// with a way to teach it not to ask again (23.11). A note it left them
+// (23.10) asks nothing: a field to reply, if they want, and Seen. The same
+// card is in the bot's chat, the inbox and the home. Once closed it shrinks
+// to one line.
 
-import { Check, Eye, MessageCircleQuestion, Reply, StickyNote, X } from "lucide-react";
+import {
+  Check,
+  Eye,
+  GraduationCap,
+  Hourglass,
+  MessageCircleQuestion,
+  Reply,
+  StickyNote,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 import { useT } from "../../i18n";
 import { when } from "../../lib/format";
@@ -14,6 +24,8 @@ import { Button } from "../../ui/Button";
 import { NoteArea, SectionCard, SettledLine } from "../../ui/ChatCard";
 import { attempt } from "../../ui/toast";
 import { Markdown } from "../chat/Markdown";
+import { QuestionOptions } from "./QuestionOptions";
+import { TeachNext } from "./TeachNext";
 
 /** `title` replaces "<bot> asks" at the card's head where the bot's name is already above it. */
 export function QuestionCard({
@@ -44,13 +56,18 @@ function OpenQuestion({
   const q = t.questions.card;
   const api = useApi();
   const [text, setText] = useState("");
+  const [lesson, setLesson] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const note = question.kind === "note";
 
   const answer = async (value: string) => {
     setBusy(true);
     const sent = await attempt(q.answerFailed, () =>
-      api.call("questions.answer", { questionId: question.id, answer: value }),
+      api.call("questions.answer", {
+        questionId: question.id,
+        answer: value,
+        ...(lesson === null ? {} : { lesson: lesson.trim() }),
+      }),
     );
     setBusy(false);
     if (sent) {
@@ -88,18 +105,39 @@ function OpenQuestion({
             value={text}
             onChange={setText}
             onEnter={answerText}
-            placeholder={note ? q.replyPlaceholder : q.placeholder}
+            placeholder={
+              note
+                ? q.replyPlaceholder
+                : question.options.length > 0
+                  ? q.otherPlaceholder
+                  : q.placeholder
+            }
           />
+          {!note && (
+            <TeachNext
+              bot={bot}
+              lesson={lesson}
+              disabled={busy}
+              onChange={setLesson}
+              onEnter={answerText}
+            />
+          )}
           <div className="mt-2.5 flex flex-wrap gap-2">
             <Button type="submit" variant="primary" icon={Reply} disabled={busy || !text.trim()}>
-              {note ? q.reply : q.send}
+              {note ? q.reply : lesson === null ? q.send : q.sendAndTeach}
             </Button>
             <Button
               type="button"
               variant="ghost"
               icon={note ? Check : X}
               disabled={busy}
-              title={note ? q.seenHint(bot) : q.dismissHint(bot)}
+              title={
+                note
+                  ? q.seenHint(bot)
+                  : question.meanwhile
+                    ? q.dismissHintWaiting(bot)
+                    : q.dismissHint(bot)
+              }
               onClick={dismiss}
             >
               {note ? q.seen : q.dismiss}
@@ -110,17 +148,35 @@ function OpenQuestion({
     >
       <div className="flex flex-col gap-3 px-4 py-3" data-selectable>
         <Markdown text={question.text} />
+        <Meanwhile question={question} />
         {question.options.length > 0 && (
-          <fieldset aria-label={q.pick} className="flex flex-wrap gap-2">
-            {question.options.map((option) => (
-              <Button key={option} disabled={busy} onClick={() => answer(option)}>
-                {option}
-              </Button>
-            ))}
-          </fieldset>
+          <QuestionOptions
+            label={q.pick}
+            options={question.options}
+            recommended={question.recommended}
+            by={bot}
+            disabled={busy}
+            onPick={(option) => void answer(option)}
+          />
         )}
       </div>
     </SectionCard>
+  );
+}
+
+/** How things stay until the owner answers, in the bot's words. */
+function Meanwhile({ question }: { question: Question }) {
+  const q = useT().questions.card;
+  if (!question.meanwhile) {
+    return null;
+  }
+  return (
+    <p className="flex items-start gap-2 text-muted text-sm">
+      <Hourglass aria-hidden size={14} className="mt-[3px] shrink-0" />
+      <span>
+        <span className="font-medium">{q.meanwhile}</span> {question.meanwhile}
+      </span>
+    </p>
   );
 }
 
@@ -129,7 +185,16 @@ function Closed({ question }: { question: Question }) {
   const q = useT().questions.card;
   const answered = question.status === "answered";
   const note = question.kind === "note";
-  const said = note ? (answered ? q.replied : q.wasSeen) : answered ? q.answered : q.dismissed;
+  const taught = question.lesson !== undefined;
+  const said = note
+    ? answered
+      ? q.replied
+      : q.wasSeen
+    : answered
+      ? taught
+        ? q.answeredAndTaught
+        : q.answered
+      : q.dismissed;
   return (
     <SettledLine
       icon={answered ? Check : note ? Eye : X}
@@ -152,6 +217,15 @@ function Closed({ question }: { question: Question }) {
           {answered && question.answer && (
             <p className="whitespace-pre-wrap border-line border-t pt-2 text-ink-soft">
               {question.answer}
+            </p>
+          )}
+          {taught && (
+            <p className="flex items-start gap-2 text-muted">
+              <GraduationCap aria-hidden size={15} className="mt-[3px] shrink-0" />
+              <span>
+                {q.taught}
+                {question.lesson && <span className="block text-ink-soft">{question.lesson}</span>}
+              </span>
             </p>
           )}
         </>

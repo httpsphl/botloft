@@ -17,8 +17,13 @@ export class FakeQuestions {
   constructor(private readonly fake: FakeBotloft) {}
 
   /** The bot asks the owner something; the app hears of it. */
-  ask(botId: BotId, text: string, options: string[] = []): Question {
-    return this.keep(botId, "question", text, options);
+  ask(
+    botId: BotId,
+    text: string,
+    options: string[] = [],
+    hints: Pick<Question, "recommended" | "meanwhile"> = {},
+  ): Question {
+    return this.keep(botId, "question", text, options, hints);
   }
 
   /** The bot leaves the owner a note; the app hears of it. */
@@ -36,7 +41,13 @@ export class FakeQuestions {
     }
   }
 
-  private keep(botId: BotId, kind: QuestionKind, text: string, options: string[]): Question {
+  private keep(
+    botId: BotId,
+    kind: QuestionKind,
+    text: string,
+    options: string[],
+    hints: Pick<Question, "recommended" | "meanwhile"> = {},
+  ): Question {
     const bot = this.fake.bot(botId);
     const question: Question = {
       id: this.fake.id("qst"),
@@ -45,6 +56,7 @@ export class FakeQuestions {
       kind,
       text,
       options,
+      ...hints,
       status: "open",
       answer: null,
       createdAt: this.fake.now,
@@ -91,13 +103,17 @@ export class FakeQuestions {
           })
           .reverse();
       },
-      "questions.answer": ({ questionId, answer }) => {
+      "questions.answer": ({ questionId, answer, lesson }) => {
         const body = answer.trim();
         if (!body) {
           throw invalid("answer must not be empty");
         }
         const entry = this.open(questionId);
-        const question = this.close(entry, { status: "answered", answer: body });
+        const question = this.close(entry, {
+          status: "answered",
+          answer: body,
+          ...(lesson === undefined ? {} : { lesson: lesson.trim() }),
+        });
         this.fake.conversation.record({
           id: this.fake.id("msg"),
           crewId: question.crewId,

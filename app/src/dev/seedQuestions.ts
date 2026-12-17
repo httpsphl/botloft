@@ -19,7 +19,15 @@ export function seedQuestions(fake: FakeBotloft, crew: { scout: BotId; analyst: 
   fake.questions.ask(
     crew.scout,
     "Should next week's summary cover only papers, or blog posts too?",
-    ["Only papers", "Papers and blog posts", "Skip next week"],
+    [
+      "Only papers: shorter, every claim has a source",
+      "Papers and blog posts: longer, with opinions from people in the field",
+      "Skip next week",
+    ],
+    {
+      recommended: "Papers and blog posts: longer, with opinions from people in the field",
+      meanwhile: "I keep collecting both; the summary only closes on Friday.",
+    },
   );
   fake.now = now - 5 * 60 * 1000;
   fake.chat.tool(crew.analyst, "mcp__botloft__tell_owner", { status: "done" });

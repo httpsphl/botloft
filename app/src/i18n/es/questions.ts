@@ -9,10 +9,25 @@ export const questions: Messages["questions"] = {
     pick: "Elige una respuesta",
     answerLabel: (bot: string) => `Tu respuesta para ${bot}`,
     placeholder: "Escribe tu respuesta",
+    otherPlaceholder: "O escribe otra respuesta",
     send: "Responder",
+    meanwhile: "Mientras tanto:",
+    recommended: "recomendada",
+    recommendedBy: (bot: string) => `${bot} elegiría esta`,
+    teach: "No preguntarme esto otra vez",
+    teachHint: (bot: string) =>
+      `Después, responde: ${bot} lo guarda todo en su memoria y, la próxima vez, decide sin preguntar.`,
+    lessonLabel: (bot: string) => `Lo que ${bot} necesita saber para decidir sin preguntar`,
+    lessonPlaceholder:
+      "¿Algo que necesite saber? Por ejemplo: informal en Instagram, formal por correo",
+    sendAndTeach: "Responder y enseñar",
+    answeredAndTaught: "Respondiste y enseñaste",
+    taught: "Guardado en su memoria, para no preguntar esto otra vez.",
     dismiss: "Descartar",
     dismissHint: (bot: string) =>
       `Cierra la pregunta sin avisar a ${bot}. Para que lo sepa, responde.`,
+    dismissHintWaiting: (bot: string) =>
+      `Cierra la pregunta sin avisar a ${bot}. El paso de la pregunta queda sin hacer; para que siga, responde.`,
     answered: "Respondiste",
     dismissed: "Descartada sin respuesta",
     answerFailed: "No se pudo enviar la respuesta",

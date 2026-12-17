@@ -174,9 +174,10 @@ function seed(fake: FakeBotloft): void {
   const sources = fake.conversations.add(scout.id, "Sources for the Q4 report");
   fake.chat.reply(
     scout.id,
-    "I found four solid sources; the list is in shared/q4-sources.md.",
+    "I found four solid sources; the list is in shared/q4-sources.md.\n\n1. **Write the summary** from these four\n2. Look for two more sources first\n\nWhich one do you prefer?",
     sources.id,
   );
+  fake.chat.turn(scout.id, null, undefined, null, sources.id);
   const ops = fake.addCrew("Ops");
   const deploy = fake.addBot(ops.id, "Deploy", "Ships the site on Fridays");
   const watcher = fake.addBot(ops.id, "Watcher", "Keeps an eye on the error log");
