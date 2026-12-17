@@ -59,7 +59,7 @@ function Line({ bot, time }: { bot: Bot; time: "since" | "reply" }) {
         <BotAvatar
           color={bot.color}
           botId={bot.id}
-          size={32}
+          size={40}
           mood={moodOf(bot, crew?.paused)}
           still
         />

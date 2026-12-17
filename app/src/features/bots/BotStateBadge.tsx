@@ -71,6 +71,11 @@ export function BotStateBadge({
 }: {
   bot: Pick<Bot, "state" | "paused">;
   crewPaused?: boolean;
+  /**
+   * For a line in a list: small, its words gray like the rest of the line,
+   * with color only on the sign of what waits or is held, and all of it red
+   * when something is wrong.
+   */
   compact?: boolean;
   /** Says a sleeping bot sleeps, where the lists leave it quiet. */
   sleep?: boolean;
@@ -87,17 +92,19 @@ export function BotStateBadge({
     setEntering(Icon !== null);
   }
   if (!Icon) return null;
+  const tone = TONES[view.tone].text;
+  const gray = compact && view.tone !== "danger";
   return (
     <span
       title={view.hint}
-      className={`inline-flex shrink-0 items-center gap-1 font-medium transition-colors duration-300 ${compact ? "text-xs" : "text-sm"} ${TONES[view.tone].text} ${entering ? "animate-fade" : ""}`}
+      className={`inline-flex shrink-0 items-center gap-1 font-medium transition-colors duration-300 ${compact ? "text-xs" : "text-sm"} ${gray ? "text-muted" : tone} ${entering ? "animate-fade" : ""}`}
     >
       <Icon
         aria-hidden
         size={compact ? 12 : 14}
-        className={
+        className={`${gray && view.tone === "warn" ? tone : ""} ${
           view.spin ? "animate-spin" : bot.state === "needs_approval" ? "animate-wave" : ""
-        }
+        }`}
       />
       {view.label}
     </span>

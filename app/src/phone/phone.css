@@ -87,8 +87,8 @@
    phone does not flash white while the page opens. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) body {
-    background: #141414;
-    color: #eeeeea;
+    background: #1f1f1f;
+    color: #f3f3f3;
   }
 }
 

@@ -5,6 +5,7 @@
 
 import { ChevronLeft } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { ownBalloon } from "../features/bots/ownBalloon";
 import { useT } from "../i18n";
 import { AgentButton } from "./AgentSheet";
 import { ChatItem, PendingItem } from "./ChatItems";
@@ -93,7 +94,7 @@ export function ChatView({
   const quoting =
     replyTo && convo.items.some((item) => item.id === replyTo.itemId) ? replyTo : null;
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3" style={ownBalloon(line?.color)}>
       <header className="sticky top-0 z-10 -mx-4 flex flex-col gap-2 bg-panel px-4 py-2">
         <div className="flex items-center gap-2">
           {/* An arrow, so the name keeps its room beside Stop and the

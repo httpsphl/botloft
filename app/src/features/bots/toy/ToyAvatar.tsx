@@ -1,6 +1,6 @@
 // The mascot as a soft toy in 3D (a prototype in `?lab`): one of a few
-// shapes, the Botloft flame among them, in plush fur or glossy plastic,
-// maybe with a hat, glasses or headphones. `bot-avatars` (MIT, Jakub
+// shapes, the Botloft flame among them, in full color with a clean edge
+// (the Maker's sparkle in velvet), maybe with a hat, glasses or headphones. `bot-avatars` (MIT, Jakub
 // Antalik) draws it and moves its rig; toyClock.ts decides when it moves,
 // so only a working mascot moves on and on and the rest hold still at no
 // cost between moments. The moods map onto its three states (toyLook.ts);

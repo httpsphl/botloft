@@ -21,7 +21,7 @@ export function Starters({ bot }: { bot: Bot }) {
               <button
                 type="button"
                 onClick={() => setOpen(id)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-bubble px-3 text-sm transition-[background-color,transform] duration-150 hover:bg-line active:scale-[0.97]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-bubble px-3 text-sm transition-[background-color,transform] duration-150 hover:bg-sunken active:scale-[0.97]"
               >
                 <Icon aria-hidden size={14} strokeWidth={1.8} className="text-ink-soft" />
                 {words.items[id].title}

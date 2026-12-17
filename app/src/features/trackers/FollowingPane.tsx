@@ -65,7 +65,7 @@ export function FollowingPane({ bot, onChat }: { bot: Bot; onChat(): void }) {
                       onClick={() =>
                         setStarting(index === words.examples.length - 1 ? "goal" : "watch")
                       }
-                      className="inline-flex min-h-8 items-center rounded-full bg-bubble px-3 py-1 text-left text-sm transition-[background-color,transform] duration-150 hover:bg-line active:scale-[0.97]"
+                      className="inline-flex min-h-8 items-center rounded-full bg-bubble px-3 py-1 text-left text-sm transition-[background-color,transform] duration-150 hover:bg-sunken active:scale-[0.97]"
                     >
                       {example}
                     </button>

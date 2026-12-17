@@ -1,5 +1,6 @@
-// A message to the bot, in its chat: the owner's on the right in a dark
-// balloon, another bot's or Botloft's on the left under its name (spec 15.3).
+// A message to the bot, in its chat: the owner's on the right in a balloon
+// of the bot's color (ownBalloon.ts), another bot's or Botloft's on the left
+// under its name (spec 15.3).
 
 import { AlarmClock, ChevronRight, ListTodo, Reply } from "lucide-react";
 import { memo, useState } from "react";

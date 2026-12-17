@@ -73,12 +73,20 @@ describe("a bot's mascot", () => {
     expect(container.querySelector("svg .avatar-fire")).toBeNull();
   });
 
-  test("a mascot that is no bot's is the flame as a toy, smooth when it is small", () => {
-    render(<BotAvatar color={BOTLOFT_COLOR} mood="awake" size={20} />);
-    expect(lastConfig()?.typeKey).toBe("botloft-flame-smooth");
+  test("a mascot that is no bot's is the flame as a toy, crisp at every size", () => {
+    for (const size of [18, 56]) {
+      render(<BotAvatar color={BOTLOFT_COLOR} mood="awake" size={size} />);
+      expect(lastConfig()?.typeKey).toBe("botloft-flame-crisp");
+      cleanup();
+    }
+  });
+
+  test("the white sparkle keeps its velvet, as in the app's icon", () => {
+    render(<BotAvatar color={MAKER_COLOR} mood="awake" size={40} />);
+    expect(lastConfig()?.typeKey).toMatch(/-velvet$/);
     cleanup();
-    render(<BotAvatar color={BOTLOFT_COLOR} mood="awake" size={56} />);
-    expect(lastConfig()?.typeKey).toBe("botloft-flame-velvet");
+    render(<BrandMark size={56} />);
+    expect(lastConfig()?.typeKey).toMatch(/-velvet$/);
   });
 
   test("shows what its bot does in a badge by its head, from 24 px", () => {

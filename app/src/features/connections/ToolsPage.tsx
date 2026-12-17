@@ -24,7 +24,7 @@ import { useConnections } from "./useConnections";
 type Tab = "yours" | "discover";
 
 const CARD =
-  "card-lift flex w-full min-w-0 gap-3 rounded-2xl bg-bubble p-4 text-left transition-colors hover:bg-line/60";
+  "card-lift flex w-full min-w-0 gap-3 rounded-2xl bg-bubble p-4 text-left transition-colors hover:bg-sunken";
 
 export function ToolsPage() {
   const t = useT().connections;

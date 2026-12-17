@@ -27,6 +27,7 @@ import { BotPane } from "./BotPane";
 import { Notices } from "./BotPanels";
 import { BotSidePanel } from "./BotSidePanel";
 import { stateView } from "./BotStateBadge";
+import { ownBalloon } from "./ownBalloon";
 import { type Pane, useBotTabs } from "./useBotTabs";
 import { useFollowBot } from "./useFollowBot";
 import { usePanel } from "./usePanel";
@@ -212,7 +213,11 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
   const view = stateView(bot, crew.paused, t);
 
   return (
-    <section aria-label={bot.name} className="flex min-h-0 flex-1 flex-col">
+    <section
+      aria-label={bot.name}
+      className="flex min-h-0 flex-1 flex-col"
+      style={ownBalloon(bot.color)}
+    >
       <BotHeader bot={bot} crew={crew} panels={panels} />
       <Notices bot={bot} crew={crew} view={view} />
       <Tabs<Pane> label={bot.name} tabs={tabs} value={pane} onChange={choose} />

@@ -182,4 +182,15 @@
     text-decoration: underline;
     text-underline-offset: 2px;
   }
+
+  /* The owner's balloon is in the agent's color (ownBalloon.ts), where the
+     system's blue selection or the orange focus ring could vanish. */
+  .chat-own::selection,
+  .chat-own ::selection {
+    background: var(--bubble-own-select, color-mix(in srgb, currentColor 32%, transparent));
+  }
+
+  .chat-own :focus-visible {
+    outline-color: currentColor;
+  }
 }

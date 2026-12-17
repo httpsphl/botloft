@@ -31,7 +31,7 @@ export function Shortcuts() {
                 type="button"
                 aria-label={words.run(routine.name, bot?.name ?? "")}
                 onClick={() => void run(routine, bot)}
-                className="flex h-9 max-w-xs items-center gap-2 rounded-full bg-bubble px-3.5 text-sm transition-colors hover:bg-line/60"
+                className="flex h-9 max-w-xs items-center gap-2 rounded-full bg-bubble px-3.5 text-sm transition-colors hover:bg-sunken"
               >
                 <Play aria-hidden size={13} className="shrink-0 text-accent" />
                 <span className="truncate font-medium">{routine.name}</span>

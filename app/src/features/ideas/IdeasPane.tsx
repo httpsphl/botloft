@@ -16,7 +16,7 @@ export function IdeaButton({ idea, onOpen }: { idea: Idea; onOpen(id: IdeaId): v
     <button
       type="button"
       onClick={() => onOpen(idea.id)}
-      className="flex h-full w-full items-start gap-3 rounded-2xl bg-bubble px-4 py-3 text-left transition-[background-color,transform] duration-150 hover:bg-line active:scale-[0.99]"
+      className="flex h-full w-full items-start gap-3 rounded-2xl bg-bubble px-4 py-3 text-left transition-[background-color,transform] duration-150 hover:bg-sunken active:scale-[0.99]"
     >
       <Icon aria-hidden size={18} strokeWidth={1.8} className="mt-0.5 shrink-0 text-ink-soft" />
       <span className="flex min-w-0 flex-col gap-0.5">

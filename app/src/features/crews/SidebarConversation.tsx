@@ -49,7 +49,7 @@ export const Conversation = memo(function Conversation({ bot, crew }: { bot: Bot
         }}
         className={`${row} gap-3 px-2.5 py-2 ${selected || menuAt ? "bg-sunken" : ""}`}
       >
-        <ListAvatar bot={bot} crewPaused={crew.paused} size={36} />
+        <ListAvatar bot={bot} crewPaused={crew.paused} size={42} />
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
             <span className="flex min-w-0 flex-1 items-center gap-1">

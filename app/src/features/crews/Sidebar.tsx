@@ -187,7 +187,7 @@ function CrewEntry({
             event.preventDefault();
             setMenuAt(menuPoint(event));
           }}
-          className={`${row} h-10 gap-4 pr-8 pl-3.5 font-semibold text-sm ${selected || menuAt ? "bg-sunken" : ""}`}
+          className={`${row} h-10 gap-4.75 pr-8 pl-4.25 font-semibold text-sm ${selected || menuAt ? "bg-sunken" : ""}`}
         >
           <CrewMark crew={crew} size={28} />
           <span className="min-w-0 flex-1 truncate">{crew.name}</span>
@@ -213,7 +213,7 @@ function CrewEntry({
           aria-label={collapsed ? words.expand(crew.name) : words.collapse(crew.name)}
           title={collapsed ? words.expand(crew.name) : words.collapse(crew.name)}
           onClick={() => setCollapsed(crew.id, !collapsed)}
-          className="absolute right-1 z-10 grid size-7 place-items-center rounded-lg text-quiet hover:bg-line hover:text-ink"
+          className="absolute right-1 z-10 grid size-7 place-items-center rounded-lg text-quiet hover:bg-hover hover:text-ink"
         >
           <ChevronDown
             aria-hidden

@@ -55,6 +55,26 @@ describe.each([
     }
   });
 
+  // The color on a screen is in the mascots (spec 15.3): a surface or a
+  // plain word with a tint would compete with them.
+  test("the grays have no tint", () => {
+    const grays = ["canvas", "panel", "sunken", "bubble", "plate", "hover", "line", "line-strong"];
+    for (const gray of [...grays, "field-line", "ink", "ink-soft", "muted", "idle-state"]) {
+      expect(theme[gray], gray).toMatch(/^#([0-9a-f]{2})\1\1$/);
+    }
+  });
+
+  test("the block a mascot stands on shows on its card", () => {
+    expect(contrast(theme.plate as string, theme.bubble as string)).toBeGreaterThan(1.1);
+  });
+
+  test("the mouse shows on a chosen row and on a mascot's block", () => {
+    for (const under of ["sunken", "plate"]) {
+      const ratio = contrast(theme.hover as string, theme[under] as string);
+      expect(ratio, `hover on ${under}`).toBeGreaterThan(1.1);
+    }
+  });
+
   test("the owner's balloon reads", () => {
     const ratio = contrast(theme["bubble-own-ink"] as string, theme["bubble-own"] as string);
     expect(ratio).toBeGreaterThanOrEqual(4.5);

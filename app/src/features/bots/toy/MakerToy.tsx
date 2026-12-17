@@ -4,7 +4,7 @@
 
 import type { Mood } from "../BotAvatar";
 import type { Face } from "../mascotLook";
-import { MAKER_LIGHT, MAKER_OUTLINE, MAKER_TOY_COLOR } from "./makerLook";
+import { MAKER_FINISH, MAKER_LIGHT, MAKER_OUTLINE, MAKER_TOY_COLOR } from "./makerLook";
 import { ToyAvatar } from "./ToyAvatar";
 
 export function MakerToy({
@@ -28,6 +28,7 @@ export function MakerToy({
       shape="flame"
       outline={MAKER_OUTLINE}
       light={MAKER_LIGHT}
+      finish={MAKER_FINISH}
       color={MAKER_TOY_COLOR}
       size={size}
       mood={mood}

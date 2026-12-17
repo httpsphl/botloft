@@ -92,7 +92,7 @@ export function AgencyCard({
           disabled={busy}
           aria-label={`${addLabel}: ${text.name}`}
           onClick={onAdd}
-          className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-sunken px-3 font-medium text-ink text-sm transition-[background-color,transform] duration-150 hover:bg-line active:scale-[0.97] disabled:opacity-45"
+          className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-sunken px-3 font-medium text-ink text-sm transition-[background-color,transform] duration-150 hover:bg-hover active:scale-[0.97] disabled:opacity-45"
         >
           <Plus aria-hidden size={14} />
           {t.catalog.addShort}
