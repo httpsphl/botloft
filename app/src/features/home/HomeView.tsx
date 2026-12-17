@@ -2,7 +2,7 @@
 // every crew on top, answered right here; who works and who replied; what
 // the crews did today; then the crews and the assistants (spec 46.5).
 
-import { Hand, Plus } from "lucide-react";
+import { CheckCheck, Hand, Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
@@ -40,6 +40,7 @@ export function HomeView() {
   const failures = useApp(useShallow(unseenFailures));
   const working = useWorking();
   const unread = useUnread();
+  const markRead = useApp((state) => state.markRead);
   const crews = orderedCrews(useApp(useShallow(crewList)), useCrewOrder());
   const assistants = useApp(useShallow(assistantList));
   const [creating, setCreating] = useState(false);
@@ -96,7 +97,20 @@ export function HomeView() {
             </Part>
           )}
           {unread.length > 0 && (
-            <Part id="home-replies" title={words.replies}>
+            <Part
+              id="home-replies"
+              title={words.replies}
+              action={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={CheckCheck}
+                  onClick={() => markRead(unread.map((bot) => bot.id))}
+                >
+                  {words.allRead}
+                </Button>
+              }
+            >
               <BotLines bots={unread} time="reply" />
             </Part>
           )}
@@ -126,13 +140,26 @@ export function HomeView() {
   );
 }
 
-/** A part of the home under its title. */
-function Part({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+/** A part of the home under its title, with what can be done to all of it. */
+function Part({
+  id,
+  title,
+  action,
+  children,
+}: {
+  id: string;
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section aria-labelledby={id}>
-      <h2 id={id} className="mb-3 font-semibold text-base">
-        {title}
-      </h2>
+      <div className="mb-3 flex min-h-7 items-center justify-between gap-3">
+        <h2 id={id} className="font-semibold text-base">
+          {title}
+        </h2>
+        {action}
+      </div>
       {children}
     </section>
   );

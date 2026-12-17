@@ -17,6 +17,8 @@ export const home = {
   needsYouFailed: "Could not load what waits for you",
   working: "Working now",
   replies: "New replies",
+  allRead: "Mark all as read",
+  markRead: (bot: string) => `Mark ${bot}'s reply as read`,
   crews: "Crews",
   /** What the crews did since midnight, counted by Botloft (spec 15.1). */
   today: {

@@ -14,6 +14,7 @@ import { openConversationOf } from "./conversations";
 const SEEN_KEY = "botloft.seen";
 const SINCE_KEY = "botloft.seenSince";
 const MARKED_KEY = "botloft.unread";
+const KEPT_KEY = "botloft.failuresKept";
 
 export function loadSeen(): Record<BotId, number> {
   try {
@@ -51,9 +52,14 @@ export function loadSeenSince(): number {
 }
 
 /** The bots the owner marked unread, remembered across restarts. */
-export function loadMarked(): Record<BotId, true> {
+export const loadMarked = (): Record<BotId, true> => loadIds(MARKED_KEY);
+
+/** The bots whose failed routines stay though their replies were marked read. */
+export const loadKeptFailures = (): Record<BotId, true> => loadIds(KEPT_KEY);
+
+function loadIds(key: string): Record<BotId, true> {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(MARKED_KEY) ?? "[]");
+    const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
     return Array.isArray(parsed)
       ? Object.fromEntries(parsed.filter((id) => typeof id === "string").map((id) => [id, true]))
       : {};
@@ -62,13 +68,15 @@ export function loadMarked(): Record<BotId, true> {
   }
 }
 
-function saveMarked(marked: Record<BotId, true>): void {
+function saveIds(key: string, ids: Record<BotId, true>): void {
   try {
-    localStorage.setItem(MARKED_KEY, JSON.stringify(Object.keys(marked)));
+    localStorage.setItem(key, JSON.stringify(Object.keys(ids)));
   } catch {
     // Storage may be off; the marks last until the app closes.
   }
 }
+
+const saveMarked = (marked: Record<BotId, true>) => saveIds(MARKED_KEY, marked);
 
 /** `replyAt` with a reply of `botId` at `at`, if it is newer. */
 export function withReply(
@@ -79,12 +87,12 @@ export function withReply(
   return at !== null && at > (replyAt[botId] ?? 0) ? { ...replyAt, [botId]: at } : replyAt;
 }
 
-/** The store's `markSeen` and `markUnread`. */
+/** The store's `markSeen`, `markRead` and `markUnread`. */
 export function seenActions(
   get: StoreApi<AppState>["getState"],
   set: StoreApi<AppState>["setState"],
   api: BotloftApi,
-): Pick<AppState, "markSeen" | "markSeenIn" | "markUnread"> {
+): Pick<AppState, "markSeen" | "markSeenIn" | "markRead" | "markUnread"> {
   return {
     markSeenIn: (botId, conversationId) => {
       if (conversationId === mainConversationOf(botId)) {
@@ -117,7 +125,39 @@ export function seenActions(
       if (wasMarked) {
         saveMarked(marked);
       }
-      set(wasMarked ? { seenAt: next, markedUnread: marked } : { seenAt: next });
+      // What failed there was seen with the rest of the chat.
+      const { [botId]: wasKept, ...keptFailures } = get().keptFailures;
+      if (wasKept) {
+        saveIds(KEPT_KEY, keptFailures);
+      }
+      set({
+        seenAt: next,
+        ...(wasMarked && { markedUnread: marked }),
+        ...(wasKept && { keptFailures }),
+      });
+    },
+    markRead: (botIds) => {
+      // Without opening the chats: a routine that failed there still waits
+      // for the owner (spec 20.9).
+      const failed = unseenFailures(get()).filter(({ botId }) => botIds.includes(botId));
+      for (const botId of botIds) {
+        if (mainUnread(get(), botId)) {
+          get().markSeen(botId);
+        }
+        for (const conversation of get().conversations[botId] ?? []) {
+          if (!conversation.main && otherUnread(get(), conversation)) {
+            get().markSeenIn(botId, conversation.id);
+          }
+        }
+      }
+      if (failed.length > 0) {
+        const keptFailures: Record<BotId, true> = { ...get().keptFailures };
+        for (const { botId } of failed) {
+          keptFailures[botId] = true;
+        }
+        saveIds(KEPT_KEY, keptFailures);
+        set({ keptFailures });
+      }
     },
     markUnread: (botId) => {
       const { bots, markedUnread, selectedBotId, selectCrew } = get();
@@ -204,8 +244,9 @@ export function unseenFailures(state: AppState): Routine[] {
     return (
       last?.status === "failed" &&
       routine.botId !== state.selectedBotId &&
-      (last.finishedAt ?? 0) >
-        Math.max(state.seenAt[routine.botId] ?? 0, state.bots[routine.botId]?.readThrough ?? 0)
+      (state.keptFailures[routine.botId] ||
+        (last.finishedAt ?? 0) >
+          Math.max(state.seenAt[routine.botId] ?? 0, state.bots[routine.botId]?.readThrough ?? 0))
     );
   });
 }

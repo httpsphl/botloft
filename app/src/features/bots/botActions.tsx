@@ -67,7 +67,7 @@ export function useBotActions(
   const putBot = useApp((state) => state.putBot);
   const putCrew = useApp((state) => state.putCrew);
   const unread = useApp((state) => isUnread(state, bot.id));
-  const markSeen = useApp((state) => state.markSeen);
+  const markRead = useApp((state) => state.markRead);
   const markUnread = useApp((state) => state.markUnread);
   const tellsDone = useWantsDone(bot.id);
   const chief = isChief(bot, crew);
@@ -142,7 +142,7 @@ export function useBotActions(
         ]
       : []),
     unread
-      ? { label: words.markRead, icon: MailOpen, onSelect: () => markSeen(bot.id) }
+      ? { label: words.markRead, icon: MailOpen, onSelect: () => markRead([bot.id]) }
       : { label: words.markUnread, icon: Mail, onSelect: () => markUnread(bot.id) },
     // Over the switch for all in Settings > Notifications (spec 15.1).
     tellsDone
