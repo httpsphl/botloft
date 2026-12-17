@@ -52,7 +52,7 @@ function Mine({
         </p>
       )}
       {text !== "" && (
-        <p className="whitespace-pre-wrap break-words rounded-bubble bg-bubble-own px-4 py-2.5 text-base text-bubble-own-ink">
+        <p className="chat-own whitespace-pre-wrap break-words rounded-bubble bg-bubble-own px-4 py-2.5 text-base text-bubble-own-ink">
           {text}
         </p>
       )}

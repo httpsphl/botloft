@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { useT } from "../../i18n";
 import { day } from "../../lib/format";
 import type { CrewId } from "../../lib/protocol.gen";
-import { isSolo } from "../../store/assistants";
+import { isSolo, placeName } from "../../store/assistants";
 import { Button } from "../../ui/Button";
 import { SearchField } from "../../ui/SearchField";
 import { Select } from "../../ui/Select";
@@ -39,7 +39,10 @@ export function LibraryList({ entries, onOpen }: { entries: Entry[]; onOpen(entr
   }, [entries]);
   // A place or a kind that emptied out shows everything again.
   const place = places.some(([id]) => id === from) ? from : ANYWHERE;
-  const found = useMemo(() => matching(entries, query, place || null), [entries, query, place]);
+  const found = useMemo(
+    () => matching(entries, query, place || null, (crew) => placeName(t, crew)),
+    [entries, query, place, t],
+  );
   const groups = groupsIn(found);
   const group = groups.some((each) => each.group === only) ? only : null;
   const kept = group === null ? found : found.filter((entry) => entry.group === group);

@@ -4,6 +4,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../lib/fake";
+import { BOT_SHAPES } from "../lib/mascot";
 import { crewOpened, openBot, rail, renderApp } from "../test/app";
 
 afterEach(cleanup);
@@ -60,6 +61,28 @@ describe("the Create menu", () => {
     const [call] = fake.calls.filter((each) => each.method === "bots.create");
     expect(call?.params).toMatchObject({ name: "Ana" });
     expect(call?.params).not.toHaveProperty("crewId");
+  });
+
+  test("the shape suggested follows the crew picked, until the owner picks one", async () => {
+    const { fake, ops, kitchen } = world();
+    for (const shape of BOT_SHAPES) {
+      // Each crew has every shape but one, and not the same one.
+      if (shape !== "cat") fake.addBot(ops.id, `O ${shape}`).shape = shape;
+      if (shape !== "circle") fake.addBot(kitchen.id, `K ${shape}`).shape = shape;
+    }
+    renderApp(fake);
+    await crewOpened("Ops");
+    choose("New agent");
+    const dialog = await screen.findByRole("dialog", { name: "New agent" });
+    const pressed = (name: string) =>
+      within(dialog).getByRole("button", { name }).getAttribute("aria-pressed");
+    const crew = within(dialog).getByLabelText("Crew");
+    expect(pressed("Cat")).toBe("true");
+    fireEvent.change(crew, { target: { value: kitchen.id } });
+    expect(pressed("Circle")).toBe("true");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Hexagon" }));
+    fireEvent.change(crew, { target: { value: ops.id } });
+    expect(pressed("Hexagon")).toBe("true");
   });
 
   test("makes a routine, the agent on screen first", async () => {

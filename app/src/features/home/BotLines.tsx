@@ -54,7 +54,7 @@ function Line({ bot, time }: { bot: Bot; time: "since" | "reply" }) {
       <button
         type="button"
         onClick={() => selectBot(bot.id)}
-        className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm transition-colors hover:bg-line/60"
+        className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm transition-colors hover:bg-sunken"
       >
         <BotAvatar
           color={bot.color}

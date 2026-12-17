@@ -8,8 +8,10 @@ use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 use std::path::{Path, PathBuf};
 
-use botloft_core::protocol::{Crew, LIBRARY_DOCUMENTS_MAX, Library, LibraryFile, MAKER_CREW};
-use botloft_store::BotRecord;
+use botloft_core::protocol::{
+    ChatItem, Crew, LIBRARY_DOCUMENTS_MAX, Library, LibraryFile, MAKER_CREW,
+};
+use botloft_store::{BotRecord, Store};
 
 use super::scan::{Found, key, keys, media_type, millis, walk};
 use super::{Places, WORKSPACE_SKIP, describe, file_name, places};
@@ -28,14 +30,11 @@ type Files = HashMap<String, LibraryFile>;
 
 /// `library.list`.
 pub fn library(daemon: &Daemon) -> ApiResult<Library> {
-    let (crews, bots, mut documents) = {
+    let (crews, bots) = {
         let store = daemon.store();
-        (
-            store.crews(false)?,
-            store.bots(None, false)?,
-            store.all_documents(LIBRARY_DOCUMENTS_MAX)?,
-        )
+        (store.crews(false)?, store.bots(None, false)?)
     };
+    let mut documents = documents(daemon)?;
     documents.sort_by_key(|item| std::cmp::Reverse(item.updated_at));
     let mut found = Files::new();
     for crew in &crews {
@@ -56,6 +55,17 @@ pub fn library(daemon: &Daemon) -> ApiResult<Library> {
     Ok(Library {
         documents,
         files: newest_of_each(files),
+    })
+}
+
+/// The documents of every agent. On a connection of its own: with few of them
+/// it reads every chat, and the whole daemon would wait for it; on the store
+/// itself only in memory (the tests).
+fn documents(daemon: &Daemon) -> ApiResult<Vec<ChatItem>> {
+    let file = daemon.store().file();
+    Ok(match file {
+        Some(db) => Store::open_read_only(&db)?.all_documents(LIBRARY_DOCUMENTS_MAX)?,
+        None => daemon.store().all_documents(LIBRARY_DOCUMENTS_MAX)?,
     })
 }
 
@@ -243,10 +253,16 @@ mod tests {
     #[test]
     fn memory_rules_and_hidden_files_are_kept_out() {
         let root = Path::new("/crews/ops/scout");
-        for path in ["CLAUDE.md", ".claude/rules/a.md", "attachments/x.png"] {
+        for path in [
+            "CLAUDE.md",
+            "AGENTS.md",
+            "memory/clients.md",
+            ".claude/rules/a.md",
+            "attachments/x.png",
+        ] {
             assert!(kept(root, &root.join(path)), "{path}");
         }
-        for path in ["report.md", "notes/CLAUDE.md"] {
+        for path in ["report.md", "notes/CLAUDE.md", "site/memory/x.md"] {
             assert!(!kept(root, &root.join(path)), "{path}");
         }
         assert!(!kept(root, Path::new("/crews/ops/scout-2/CLAUDE.md")));

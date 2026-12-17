@@ -77,7 +77,7 @@ function Upcoming({ bot, routine }: Owned) {
       <button
         type="button"
         onClick={() => setEditing(true)}
-        className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-line/60"
+        className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-sunken"
       >
         <BotAvatar
           color={bot.color}

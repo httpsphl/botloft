@@ -88,8 +88,15 @@ export function entriesOf(
 /**
  * The entries of the crew (or the assistant's hidden one) whose name,
  * summary, folder, agent or crew has every word; `null` is everywhere.
+ * `placeOf` is what the row calls the crew. A file nobody is known to have
+ * made is not found by the agent the app reads it through.
  */
-export function matching(entries: Entry[], words: string, crewId: CrewId | null): Entry[] {
+export function matching(
+  entries: Entry[],
+  words: string,
+  crewId: CrewId | null,
+  placeOf: (crew: Crew) => string = (crew) => crew.name,
+): Entry[] {
   const wanted = plain(words).split(/\s+/).filter(Boolean);
   return entries.filter((entry) => {
     if (crewId !== null && entry.crew.id !== crewId) {
@@ -99,7 +106,8 @@ export function matching(entries: Entry[], words: string, crewId: CrewId | null)
       return true;
     }
     const about = entry.kind === "document" ? entry.doc.summary : entry.file.folder;
-    const text = plain(`${entry.title} ${about} ${entry.bot.name} ${entry.crew.name}`);
+    const maker = entry.own ? `${entry.bot.name} ${placeOf(entry.crew)}` : entry.crew.name;
+    const text = plain(`${entry.title} ${about} ${maker}`);
     return wanted.every((word) => text.includes(word));
   });
 }

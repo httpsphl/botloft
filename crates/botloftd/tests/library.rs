@@ -64,7 +64,14 @@ async fn every_crews_files_come_once_with_whose_they_are() {
     put(&workspace(&scout).join("notes.md"), "notes");
     put(&workspace(&scout).join("CLAUDE.md"), "memory");
     put(&workspace(&editor).join("cover.png"), "png");
-    for path in [work.join("draft.md"), workspace(&writer).join("CLAUDE.md")] {
+    // What an agent keeps by topic, and the rules another engine reads.
+    put(&workspace(&writer).join("memory/clients.md"), "memory");
+    put(&workspace(&writer).join("AGENTS.md"), "rules");
+    for path in [
+        work.join("draft.md"),
+        workspace(&writer).join("CLAUDE.md"),
+        workspace(&writer).join("memory/clients.md"),
+    ] {
         let input = json!({ "file_path": path, "content": "x" });
         let id = format!("toolu_{}", path.display());
         process.emit(stream::tool_use(&id, "Write", input)).await;
@@ -85,7 +92,9 @@ async fn every_crews_files_come_once_with_whose_they_are() {
     let cover = file(&library, "cover.png").expect("cover");
     assert_eq!(cover["crewId"], blog["id"]);
     // An agent's memory is not something it made, even when it wrote it.
-    assert!(file(&library, "CLAUDE.md").is_none());
+    for name in ["CLAUDE.md", "clients.md", "AGENTS.md"] {
+        assert!(file(&library, name).is_none(), "{name}");
+    }
 
     // Whoever the library names can read the file.
     for entry in library["files"].as_array().expect("files") {

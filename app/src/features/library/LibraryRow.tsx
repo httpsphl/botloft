@@ -70,7 +70,7 @@ function DocumentParts({ entry: { card, doc, at } }: { entry: DocumentEntry }) {
           {waiting && <Badge tone="warn">{t.awaiting}</Badge>}
         </span>
         <span className="flex min-w-0 items-center gap-1.5 text-muted text-xs">
-          <span className={`shrink-0 font-medium ${TONES[kind.tone].text}`}>
+          <span className={`shrink-0 font-medium ${TONES[kind.tone].word}`}>
             {t.kinds[doc.kind]}
           </span>
           <span aria-hidden>·</span>

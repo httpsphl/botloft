@@ -50,7 +50,12 @@ describe("what the library lists", () => {
     const entries = entriesOf(library, bots, crews);
     expect(titles(matching(entries, "pao", null))).toEqual(["Pão.png"]);
     expect(titles(matching(entries, "WINTER menu", null))).toEqual(["Menu"]);
-    expect(titles(matching(entries, "cook menu", null))).toEqual(["Menu", "Pão.png"]);
+    expect(titles(matching(entries, "cook menu", null))).toEqual(["Menu"]);
+    // In the crew's folder, and nobody is known to have made it.
+    expect(titles(matching(entries, "cozinha menu", null))).toEqual(["Menu", "Pão.png"]);
+    // By what the row calls the crew.
+    const placeOf = () => "Assistant";
+    expect(titles(matching(entries, "assistant", null, placeOf))).toEqual(["Menu", "sales.csv"]);
     expect(matching(entries, "cook sales", null)).toEqual([]);
     expect(titles(matching(entries, "  ", ops.id))).toEqual(["sales.csv"]);
   });

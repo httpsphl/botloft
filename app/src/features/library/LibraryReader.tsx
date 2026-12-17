@@ -69,7 +69,7 @@ function DocumentReader({
         </Button>
         <span className="min-w-0 flex-1" />
         <Icon aria-hidden size={15} className={TONES[kind.tone].text} />
-        <span className={`mr-2 font-medium text-xs ${TONES[kind.tone].text}`}>{name}</span>
+        <span className={`mr-2 font-medium text-xs ${TONES[kind.tone].word}`}>{name}</span>
         <Button
           size="sm"
           icon={MessageCircle}

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
 import { crewList } from "../../store/app";
+import { isSolo } from "../../store/assistants";
 import { useApp } from "../../store/context";
 import { Select } from "../../ui/Select";
 import { AgencyGrid } from "./AgencyGrid";
@@ -17,16 +18,19 @@ export function AgencyPage() {
   const t = useT();
   const words = t.places.agency;
   const crews = useApp(useShallow(crewList));
-  // The crew the owner was in, or the first.
-  const before = useApp((state) => state.selectedCrewId);
-  const [into, setInto] = useState<string>(
-    () => crews.find((crew) => crew.id === before)?.id ?? crews[0]?.id ?? ALONE,
+  // The crew the owner was in, no crew from the assistants, or the first.
+  const before = useApp((state) => state.cameFrom);
+  const alone = useApp(
+    (state) => state.cameFrom === "assistants" || isSolo(state.crews[state.cameFrom ?? ""]),
+  );
+  const [into, setInto] = useState<string>(() =>
+    alone ? ALONE : (crews.find((crew) => crew.id === before)?.id ?? crews[0]?.id ?? ALONE),
   );
   const crew = crews.find((each) => each.id === into) ?? null;
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto flex max-w-5xl flex-col gap-4 px-6 py-6">
-        <header className="flex flex-wrap items-end gap-x-6 gap-y-3">
+        <header className="flex flex-wrap items-start gap-x-6 gap-y-3">
           <div className="min-w-64 flex-1">
             <h1 className="font-semibold text-xl">{t.catalog.title}</h1>
             <p className="text-muted text-sm">{words.lead}</p>

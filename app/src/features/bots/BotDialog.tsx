@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useMemo, useState } from "react";
 import { useT } from "../../i18n";
 import { errorText } from "../../lib/api";
 import { leastUsedShape } from "../../lib/mascot";
@@ -66,9 +66,15 @@ export function BotDialog(props: Props) {
       .map((bot) => bot.shape)
       .join(" "),
   );
-  const [shape, setShape] = useState<BotShape>(
-    () => editing?.shape ?? leastUsedShape("new", taken.split(" ").filter(Boolean) as BotShape[]),
+  // The one the owner picked; until then it follows the crew, as it was when
+  // the crew was picked: one joining meanwhile does not change it.
+  const [picked, setPicked] = useState<BotShape | undefined>(editing?.shape);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on purpose, as above.
+  const suggested = useMemo(
+    () => leastUsedShape("new", taken.split(" ").filter(Boolean) as BotShape[]),
+    [crewId],
   );
+  const shape = picked ?? suggested;
   // The chief a new chief takes over from, who stays in the crew.
   const before = useApp((state) =>
     chief && crew?.leadBotId ? state.bots[crew.leadBotId]?.name : undefined,
@@ -178,6 +184,25 @@ export function BotDialog(props: Props) {
             <BotAvatar color={color ?? UNSET_COLOR} size={72} mood="awake" maker />
           </div>
         )}
+        {/* The agent as it will look, over the colors and what it wears. */}
+        {!maker && (
+          <AgentLookField
+            color={color}
+            onColor={setColor}
+            editing={Boolean(editing)}
+            botId={editing?.id}
+            shape={shape}
+            onShape={setPicked}
+            crew={crew}
+            wear={wear}
+            onWear={setWear}
+            alone={assistant || isSolo(crew)}
+            newChief={chief}
+            spark={main}
+          />
+        )}
+        {/* By the name, which takes the focus: in a low window that is the
+            part on screen, and the crew has to be seen. */}
         {props.crews && props.crews.length > 0 && (
           <SelectField
             label={t.places.create.crew}
@@ -187,23 +212,6 @@ export function BotDialog(props: Props) {
               ...props.crews.map((each) => ({ value: each.id, label: each.name })),
               { value: "", label: t.places.create.alone },
             ]}
-          />
-        )}
-        {/* The agent as it will look, over the colors and what it wears. */}
-        {!maker && (
-          <AgentLookField
-            color={color}
-            onColor={setColor}
-            editing={Boolean(editing)}
-            botId={editing?.id}
-            shape={shape}
-            onShape={setShape}
-            crew={crew}
-            wear={wear}
-            onWear={setWear}
-            alone={assistant || isSolo(crew)}
-            newChief={chief}
-            spark={main}
           />
         )}
         {!maker && (

@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
-import { openTab, rail, renderApp } from "../../test/app";
+import { crewOpened, openBot, openTab, rail, renderApp } from "../../test/app";
 
 afterEach(cleanup);
 
@@ -33,6 +33,27 @@ describe("the agency on the rail", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add to crew: Designer" }));
     await waitFor(() => expect(adds(fake)).toHaveLength(2));
     expect(adds(fake)).toMatchObject([{ crewId: ops.id }, { crewId: kitchen.id }]);
+  });
+
+  test("starts at the crew the owner was in, or at none from an assistant", async () => {
+    const fake = new FakeBotloft();
+    fake.addCrew("Ops");
+    const kitchen = fake.addCrew("Kitchen");
+    await fake.call("bots.create", { name: "Nina", role: "", instructions: "" });
+    renderApp(fake);
+    await crewOpened("Kitchen");
+    const into = () => screen.getByRole("button", { name: /^Add to/, expanded: false });
+    fireEvent.click(within(rail()).getByRole("button", { name: "Agent agency" }));
+    await screen.findByRole("heading", { level: 1, name: "Agent agency" });
+    expect(into().textContent).toContain(kitchen.name);
+    // Another place of the rail in between changes nothing.
+    fireEvent.click(within(rail()).getByRole("button", { name: "Library" }));
+    fireEvent.click(within(rail()).getByRole("button", { name: "Agent agency" }));
+    expect(into().textContent).toContain(kitchen.name);
+
+    openBot("Nina");
+    fireEvent.click(within(rail()).getByRole("button", { name: "Agent agency" }));
+    await waitFor(() => expect(into().textContent).toContain("My assistants, with no crew"));
   });
 
   test("before the first crew, a role becomes an assistant", async () => {
