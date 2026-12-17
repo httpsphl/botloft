@@ -17,6 +17,20 @@ describe("the choices written in a reply", () => {
     ]);
   });
 
+  test("a question right above the list can name the thing", () => {
+    expect(replyChoices("Which tone do you want for the posts?\n\n1. Formal\n2. Informal")).toEqual(
+      ["Formal", "Informal"],
+    );
+    expect(replyChoices("O que faço com os logs?\n1. Apagar\n2. Guardar")).toEqual([
+      "Apagar",
+      "Guardar",
+    ]);
+    // Below it, the same question may be about something else.
+    expect(replyChoices("1. node\n2. pnpm\n\nQual versão do Python você usa?")).toEqual([]);
+    // What was done is never an answer.
+    expect(replyChoices("1. Fiz a arte\n2. Escrevi o texto\n\nQual você prefere?")).toEqual([]);
+  });
+
   test("however the agent marks them", () => {
     const both = ["Keep them", "Delete them"];
     expect(replyChoices("- A) Keep them\n- B) Delete them\n\nA ou B?")).toEqual(both);

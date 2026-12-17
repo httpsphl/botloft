@@ -3,11 +3,12 @@
 
 use std::fs;
 use std::io::{self, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use botloft_core::chat::one_line;
-use botloft_core::protocol::{QUESTION_LESSON_MAX_CHARS, Question};
-use botloft_store::Answered;
+use botloft_core::ids::BotId;
+use botloft_core::protocol::QUESTION_LESSON_MAX_CHARS;
+use botloft_store::{Answered, Store};
 use jiff::tz::TimeZone;
 use tracing::warn;
 
@@ -30,17 +31,34 @@ pub(super) fn checked(lesson: &str) -> ApiResult<String> {
     Ok(one_line(lesson, QUESTION_LESSON_MAX_CHARS))
 }
 
-/// Writes the lesson of an answered question at the end of the bot's memory,
-/// as a change by the owner in its history (spec 8.10), which they can undo.
+/// The memory of `bot` ready for a note of the owner's: its history has what
+/// was there (spec 8.10).
+pub(super) fn memory(daemon: &Daemon, bot: &BotId) -> Option<PathBuf> {
+    let path = versions::memory_path(daemon, bot)?;
+    versions::before_the_owner(daemon, bot);
+    Some(path)
+}
+
+/// Writes the lesson of an answered question at the end of the bot's memory.
 /// When it cannot be written, the question forgets it: the answer stands, and
 /// neither the bot nor the app says it was kept.
-pub(super) fn keep(daemon: &Daemon, answered: &mut Answered) {
-    let Err(err) = write(daemon, &answered.question) else {
+pub(super) fn keep(store: &Store, memory: Option<&Path>, answered: &mut Answered) {
+    let question = &answered.question;
+    let now = question.answered_at.unwrap_or_default();
+    let line = note(
+        &group::day(now, &TimeZone::system()),
+        &question.text,
+        question.answer.as_deref().unwrap_or_default(),
+        question.lesson.as_deref().unwrap_or_default(),
+    );
+    let written = memory
+        .ok_or_else(|| io::Error::other("the bot is archived"))
+        .and_then(|path| append(path, &line));
+    let Err(err) = written else {
         return;
     };
-    let id = &answered.question.id;
-    warn!(question = %id, "could not write what the owner taught: {err}");
-    match daemon.store().forget_lesson(id, daemon.clock.now_ms()) {
+    warn!(question = %question.id, "could not write what the owner taught: {err}");
+    match store.forget_lesson(&question.id, now) {
         Ok(Some((question, item))) => {
             answered.question = question;
             answered.question_item = item;
@@ -48,19 +66,6 @@ pub(super) fn keep(daemon: &Daemon, answered: &mut Answered) {
         Ok(None) => {}
         Err(err) => warn!("could not take the lesson off the question: {err}"),
     }
-}
-
-fn write(daemon: &Daemon, question: &Question) -> io::Result<()> {
-    let bot = &question.bot_id;
-    let path = versions::memory_path(daemon, bot)
-        .ok_or_else(|| io::Error::other("the bot is archived"))?;
-    let today = group::day(daemon.clock.now_ms(), &TimeZone::system());
-    let answer = question.answer.as_deref().unwrap_or_default();
-    let lesson = question.lesson.as_deref().unwrap_or_default();
-    versions::before_the_owner(daemon, bot);
-    append(&path, &note(&today, &question.text, answer, lesson))?;
-    versions::the_owner_wrote(daemon, bot);
-    Ok(())
 }
 
 /// In the format of the memory's notes (spec 8.12): one line, the date and

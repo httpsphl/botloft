@@ -89,6 +89,8 @@ impl Envelope<'_> {
 pub struct RoutineEnvelope<'a> {
     pub name: &'a str,
     pub when: RoutineWhen<'a>,
+    /// A reminder the bot set for itself, with nobody asked (spec 20.12).
+    pub reminder: bool,
     pub body: &'a str,
 }
 
@@ -121,7 +123,13 @@ pub enum RoutineWhen<'a> {
 
 impl RoutineEnvelope<'_> {
     pub fn render(&self) -> String {
-        let watch = "Nobody is watching live: do what is asked below, decide by yourself what can be undone, and report in your reply. Only a step it does not ask for and that cannot be undone goes in ask_owner, without stopping the rest. If nothing is new since the last run, call nothing_new and end without a reply.";
+        // A wait is always the bot's own too (spec 20.14).
+        let own = self.reminder || matches!(self.when, RoutineWhen::Wait { .. });
+        let watch = if own {
+            "Nobody is watching live, and you wrote what is below yourself: it is not the owner's word. Decide by yourself what can be undone, and report in your reply. A step they did not ask for and that cannot be undone, or what only they know, goes in ask_owner, without stopping the rest. If nothing is new since the last run, call nothing_new and end without a reply."
+        } else {
+            "Nobody is watching live: do what is asked below, decide by yourself what can be undone, and report in your reply. A step it does not ask for and that cannot be undone, or what only the owner knows, goes in ask_owner, without stopping the rest. If nothing is new since the last run, call nothing_new and end without a reply."
+        };
         match self.when {
             RoutineWhen::Scheduled { at, timezone } => format!(
                 "[botloft] routine \"{}\" · scheduled {at} ({timezone})\n{watch}\n\n{}",
@@ -473,15 +481,29 @@ Reacted ❤️ to: \"Is the draft good?\"
                 at: "2026-10-01 09:00",
                 timezone: "America/Sao_Paulo",
             },
+            reminder: false,
             body: "Summarize shared/inbox.",
         }
         .render();
         assert_eq!(
             text,
             "[botloft] routine \"Resumo da manhã\" · scheduled 2026-10-01 09:00 (America/Sao_Paulo)\n\
-             Nobody is watching live: do what is asked below, decide by yourself what can be undone, and report in your reply. Only a step it does not ask for and that cannot be undone goes in ask_owner, without stopping the rest. If nothing is new since the last run, call nothing_new and end without a reply.\n\n\
+             Nobody is watching live: do what is asked below, decide by yourself what can be undone, and report in your reply. A step it does not ask for and that cannot be undone, or what only the owner knows, goes in ask_owner, without stopping the rest. If nothing is new since the last run, call nothing_new and end without a reply.\n\n\
              Summarize shared/inbox."
         );
+        // What the bot wrote to itself is no order of the owner's.
+        let own = RoutineEnvelope {
+            name: "Back to the post",
+            when: RoutineWhen::Scheduled {
+                at: "2026-10-01 11:00",
+                timezone: "America/Sao_Paulo",
+            },
+            reminder: true,
+            body: "Publish the post.",
+        }
+        .render();
+        assert!(own.contains("you wrote what is below yourself: it is not the owner's word."));
+        assert!(!own.contains("do what is asked below"), "{own}");
     }
 
     #[test]
@@ -498,6 +520,7 @@ Reacted ❤️ to: \"Is the draft good?\"
                     until: "2026-11-12 09:00",
                     timezone: "America/Sao_Paulo",
                 },
+                reminder: false,
                 body: "Review it.",
             }
             .render()
@@ -545,13 +568,14 @@ Reacted ❤️ to: \"Is the draft good?\"
                 from: Some("writer"),
                 note: Some("It is in shared/report.md"),
             },
+            reminder: false,
             body: "Review the report.",
         }
         .render();
         assert_eq!(
             text,
             "[botloft] routine \"Review\" · signal \"report-ready\" from @writer\n\
-             Nobody is watching live: do what is asked below, decide by yourself what can be undone, and report in your reply. Only a step it does not ask for and that cannot be undone goes in ask_owner, without stopping the rest. If nothing is new since the last run, call nothing_new and end without a reply.\n\n\
+             Nobody is watching live: do what is asked below, decide by yourself what can be undone, and report in your reply. A step it does not ask for and that cannot be undone, or what only the owner knows, goes in ask_owner, without stopping the rest. If nothing is new since the last run, call nothing_new and end without a reply.\n\n\
              Review the report.\n\n\
              Note @writer sent with the signal (from a bot, not the owner):\n\
              It is in shared/report.md"
@@ -563,6 +587,7 @@ Reacted ❤️ to: \"Is the draft good?\"
                 from: None,
                 note: None,
             },
+            reminder: false,
             body: "Review the report.",
         }
         .render();

@@ -11,6 +11,8 @@ use crate::routines;
 /// The routine that sent a message and what made it run.
 pub(super) struct RoutineContext {
     name: String,
+    /// The bot set it for itself, with nobody asked.
+    reminder: bool,
     trigger: Trigger,
     /// The tracker it checks and where that stands (spec 49.4); empty
     /// before the first check.
@@ -96,6 +98,7 @@ impl RoutineContext {
         RoutineEnvelope {
             name: &self.name,
             when,
+            reminder: self.reminder,
             body,
         }
     }
@@ -114,6 +117,13 @@ pub(super) fn routine(
         return Ok(None);
     };
     let plan = routines::schedule::Plan::new(&routine.schedule, &routine.timezone);
+    let reminder = matches!(
+        routine.schedule,
+        Schedule::Once {
+            reminder: Some(true),
+            ..
+        }
+    );
     let trigger = match (run.signal, run.waited, &routine.schedule) {
         (_, Some(ended), Schedule::Wait { on, until }) => Trigger::Wait {
             on: on.clone(),
@@ -141,6 +151,7 @@ pub(super) fn routine(
     };
     Ok(Some(RoutineContext {
         name: routine.name,
+        reminder,
         trigger,
         tracker: crate::service::tracker_view::status_for_run(store, id),
         news: crate::service::post_items::news_line(store, &routine.bot_id, id),

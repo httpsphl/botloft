@@ -17,6 +17,7 @@ use super::{ApiError, ApiResult, bots, lessons, messages, reactions};
 use crate::chat::items;
 use crate::seat::Seat;
 use crate::state::{Daemon, Event};
+use crate::versions;
 
 const HOUR_MS: i64 = 60 * 60_000;
 
@@ -179,11 +180,14 @@ pub fn list(daemon: &Daemon, params: QuestionsListParams) -> ApiResult<Vec<Quest
 pub fn answer(daemon: &Daemon, params: QuestionsAnswerParams) -> ApiResult<Question> {
     let body = validate::message("answer", &params.answer)?;
     let lesson = params.lesson.as_deref().map(lessons::checked).transpose()?;
-    let store = daemon.store();
-    let question = open(&store, &params.question_id)?;
+    let question = open(&daemon.store(), &params.question_id)?;
     if lesson.is_some() && question.kind == QuestionKind::Note {
         return Err(ApiError::validation("a note asks nothing to teach"));
     }
+    let memory = lesson
+        .as_ref()
+        .and_then(|_| lessons::memory(daemon, &question.bot_id));
+    let store = daemon.store();
     let (crew, bot) = bots::active(&store, &question.bot_id)?;
     let message = Message {
         id: MessageId::generate(),
@@ -209,11 +213,15 @@ pub fn answer(daemon: &Daemon, params: QuestionsAnswerParams) -> ApiResult<Quest
     let mut answered = store
         .answer_question(&question.id, &message, &delivery, lesson.as_deref())?
         .ok_or_else(|| already_closed(&question.id))?;
+    // Only now, for the answer that counts; and before the store is let go,
+    // since the answer tells the bot that its memory has it.
+    if lesson.is_some() {
+        lessons::keep(&store, memory.as_deref(), &mut answered);
+    }
     let reactions = reactions::sent_with(&store, &message)?;
     drop(store);
-    // Only now: this is the answer that counts, and the bot has not heard yet.
-    if lesson.is_some() {
-        lessons::keep(daemon, &mut answered);
+    if answered.question.lesson.is_some() {
+        versions::the_owner_wrote(daemon, &answered.question.bot_id);
     }
     items::changed(daemon, answered.question_item);
     messages::announce(daemon, None, &message, delivery, answered.answer_item);
