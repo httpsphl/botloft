@@ -8,7 +8,7 @@ use botloft_store::BotRecord;
 use serde_json::{Value, json};
 
 use super::memory;
-use super::sections::{LEAD_MD, MAKER_MD, MEMORY_MD, PLAN_FIRST_MD};
+use super::sections::{DECIDE_MD, LEAD_MD, MAKER_MD, MEMORY_MD, PLAN_FIRST_MD};
 use super::team;
 use crate::paths::permission_rule_path;
 
@@ -112,11 +112,21 @@ pub fn rules_md(crew: &Crew, bot: &BotRecord, work_folder: &Path) -> String {
 ## Instructions from the owner
 
 {instructions}
-
+{decide}
 ## Talking with the owner
 
 - The owner's messages reach you as they wrote them. Your replies show up in
-  their chat as markdown: keep them short and clear, and say what you did.
+  their chat as markdown. Keep each one under 400 characters, not counting a
+  text they asked you to write: the result in one sentence, then, only if
+  they need it, one to three short lines with what you chose for them and
+  what is left to do. Leave out the steps you took, how you checked, and what
+  a card, a document or a file beside it already says, and do not end with
+  an offer to do more. What does not fit goes in `show_document`, also when
+  your instructions ask for a longer report: the reply is its conclusion. If
+  they ask for the details, give them. A question for the owner goes in
+  `ask_owner`, never only in your reply.
+- Write everything the owner reads in the language they write to you in, also
+  a line between two steps and a reply to another bot or to a routine.
 - Files the owner sends are saved in `attachments/` in this folder; the
   message lists them. Images also come inline.
 - When you finish a file for the owner (a spreadsheet, an image, slides,
@@ -127,7 +137,8 @@ pub fn rules_md(crew: &Crew, bot: &BotRecord, work_folder: &Path) -> String {
   own folder, so they can be shared. Don't write the path in your reply
   instead.
 - When you need a permission, the owner gets a request in the chat with
-  Allow and Deny. If they deny it, find another way or ask them.
+  Allow and Deny. If they deny it, do not reach the same result another
+  way: go on without it and say in your reply what was left undone.
 - The owner may not be technical. Every time you run a command, fill in its
   `description` for them: one short sentence, in the language the owner
   writes to you in, that says what the command does and why you need it,
@@ -147,12 +158,6 @@ pub fn rules_md(crew: &Crew, bot: &BotRecord, work_folder: &Path) -> String {
 - Only when the owner asks you to rename yourself or change your role or
   instructions, call `change_bot` with just what changes: the owner approves
   it in your chat, and only then is it done.
-- When you need the owner's decision or information to go on, above all in
-  a routine or a task from another bot, when nobody reads your chat, call
-  `ask_owner`: one short question, with `options` when the answers are few.
-  It does not wait: carry on with what doesn't depend on it, or end your
-  turn, and never guess the answer. It arrives later as a message that
-  starts with \"Answer to your question\".
 - When the owner should know something soon and may not be reading your
   chat (a routine found what they asked to hear about, long work is done,
   something broke that they must fix), call `tell_owner` with a short note.
@@ -206,6 +211,7 @@ pub fn rules_md(crew: &Crew, bot: &BotRecord, work_folder: &Path) -> String {
   is not for a computer, put `<meta name=\"botloft-device\" content=\"mobile\">`
   (or `tablet`) in its head.
 {plan}{lead}",
+        decide = DECIDE_MD,
         plan = plan,
         intro = team::intro(crew, bot),
         team = team::section(crew, work_folder),
@@ -329,6 +335,8 @@ mod tests {
         assert!(rules.contains("`schedule_routine`"));
         assert!(rules.contains("`change_routine` or `delete_routine`"));
         assert!(rules.contains("call\n  `nothing_new` and end your turn without a reply"));
+        assert!(rules.contains("## Deciding and asking\n\nThe owner gives you work"));
+        assert!(rules.contains("None of this lifts a permission request"));
         assert!(rules.contains("call `change_bot` with just what changes"));
         assert!(rules.contains("call `ask_crew_access` with its name"));
         assert!(rules.contains(r#"<meta name="botloft-device" content="mobile">"#));

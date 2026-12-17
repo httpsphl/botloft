@@ -168,7 +168,7 @@ fn fill(fx: &Fixture) -> Owned {
     let (mut answer, delivery) = message_to(&fx.crew.id, scout, "Acme");
     answer.question_id = Some(question.id.clone());
     fx.store
-        .answer_question(&question.id, &answer, &delivery)
+        .answer_question(&question.id, &answer, &delivery, None)
         .expect("answer")
         .expect("open");
     Owned {

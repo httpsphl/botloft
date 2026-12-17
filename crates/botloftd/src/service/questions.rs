@@ -5,26 +5,29 @@
 use botloft_core::ids::{BotId, ChatItemId, MessageId, QuestionId};
 use botloft_core::protocol::{
     ChatBody, ChatItem, Message, MessageKind, NOTES_PER_HOUR, OPEN_QUESTIONS_MAX,
-    QUESTION_MAX_CHARS, QUESTION_OPTION_MAX_CHARS, QUESTION_OPTIONS_MAX, QUESTION_OPTIONS_MIN,
-    Question, QuestionIdParams, QuestionItem, QuestionKind, QuestionStatus, QuestionsAnswerParams,
-    QuestionsListParams, SenderKind,
+    QUESTION_MAX_CHARS, QUESTION_MEANWHILE_MAX_CHARS, QUESTION_OPTION_MAX_CHARS,
+    QUESTION_OPTIONS_MAX, QUESTION_OPTIONS_MIN, Question, QuestionIdParams, QuestionItem,
+    QuestionKind, QuestionStatus, QuestionsAnswerParams, QuestionsListParams, SenderKind,
 };
 use botloft_core::validate;
 use botloft_store::Store;
 use tracing::warn;
 
-use super::{ApiError, ApiResult, bots, messages, reactions};
+use super::{ApiError, ApiResult, bots, lessons, messages, reactions};
 use crate::chat::items;
 use crate::seat::Seat;
 use crate::state::{Daemon, Event};
 
 const HOUR_MS: i64 = 60 * 60_000;
 
-/// What a bot asks, or tells: the text and the ready answers, if any.
+/// What a bot asks, or tells: the text and, for a question, the ready
+/// answers, the one it would pick and what it does meanwhile.
 pub struct Ask {
     pub kind: QuestionKind,
     pub text: String,
     pub options: Vec<String>,
+    pub recommended: Option<String>,
+    pub meanwhile: Option<String>,
 }
 
 /// Checks and keeps a bot's question or note, and shows it in its chat and
@@ -39,9 +42,13 @@ pub fn ask(daemon: &Daemon, bot: &Seat, ask: Ask) -> ApiResult<Question> {
             "question must be at most {QUESTION_MAX_CHARS} characters"
         )));
     }
-    let options = match ask.kind {
-        QuestionKind::Question => options(ask.options)?,
-        QuestionKind::Note => Vec::new(),
+    let (options, pick, meanwhile) = match ask.kind {
+        QuestionKind::Question => {
+            let options = options(ask.options)?;
+            let pick = recommended(ask.recommended, &options)?;
+            (options, pick, meanwhile(ask.meanwhile)?)
+        }
+        QuestionKind::Note => (Vec::new(), None, None),
     };
     let store = daemon.store();
     let (crew, record) = bots::active(&store, bot)?;
@@ -50,7 +57,8 @@ pub fn ask(daemon: &Daemon, bot: &Seat, ask: Ask) -> ApiResult<Question> {
         QuestionKind::Question if store.open_questions(bot)? >= OPEN_QUESTIONS_MAX => {
             return Err(ApiError::Conflict(format!(
                 "you already have {OPEN_QUESTIONS_MAX} questions the owner has not answered; \
-                 wait for an answer before asking another"
+                 decide by yourself what can be undone, go on with the rest, and ask again after \
+                 an answer arrives"
             )));
         }
         QuestionKind::Note if store.notes_since(bot, now - HOUR_MS)? >= NOTES_PER_HOUR => {
@@ -68,8 +76,11 @@ pub fn ask(daemon: &Daemon, bot: &Seat, ask: Ask) -> ApiResult<Question> {
         kind: ask.kind,
         text: text.to_owned(),
         options,
+        recommended: pick,
+        meanwhile,
         status: QuestionStatus::Open,
         answer: None,
+        lesson: None,
         created_at: now,
         answered_at: None,
     };
@@ -123,15 +134,59 @@ fn options(options: Vec<String>) -> ApiResult<Vec<String>> {
     Ok(kept)
 }
 
+/// The option the bot would pick, spelled as in `options`.
+fn recommended(pick: Option<String>, options: &[String]) -> ApiResult<Option<String>> {
+    let Some(pick) = pick.map(|pick| pick.trim().to_owned()) else {
+        return Ok(None);
+    };
+    if pick.is_empty() {
+        return Ok(None);
+    }
+    match options
+        .iter()
+        .find(|option| option.to_lowercase() == pick.to_lowercase())
+    {
+        Some(option) => Ok(Some(option.clone())),
+        None => Err(ApiError::validation(
+            "recommended must be one of options, written the same way",
+        )),
+    }
+}
+
+/// One line on what the bot does until the owner answers.
+fn meanwhile(line: Option<String>) -> ApiResult<Option<String>> {
+    let Some(line) = line.map(|line| line.trim().to_owned()) else {
+        return Ok(None);
+    };
+    if line.is_empty() {
+        return Ok(None);
+    }
+    if line.chars().count() > QUESTION_MEANWHILE_MAX_CHARS || line.chars().any(char::is_control) {
+        return Err(ApiError::validation(format!(
+            "meanwhile must be one line of at most {QUESTION_MEANWHILE_MAX_CHARS} characters"
+        )));
+    }
+    Ok(Some(line))
+}
+
 pub fn list(daemon: &Daemon, params: QuestionsListParams) -> ApiResult<Vec<Question>> {
     let status = params.status.unwrap_or(QuestionStatus::Open);
     Ok(daemon.store().questions(status)?)
 }
 
 /// The owner answers: the question closes and the answer goes to the bot
-/// as the owner's message.
+/// as the owner's message. What they teach with it goes to the bot's memory
+/// first: without it there, the bot would ask again.
 pub fn answer(daemon: &Daemon, params: QuestionsAnswerParams) -> ApiResult<Question> {
     let body = validate::message("answer", &params.answer)?;
+    let lesson = params.lesson.as_deref().map(lessons::checked).transpose()?;
+    if let Some(lesson) = &lesson {
+        let question = open(&daemon.store(), &params.question_id)?;
+        if question.kind == QuestionKind::Note {
+            return Err(ApiError::validation("a note asks nothing to teach"));
+        }
+        lessons::keep(daemon, &question, &body, lesson)?;
+    }
     let store = daemon.store();
     let question = open(&store, &params.question_id)?;
     let (crew, bot) = bots::active(&store, &question.bot_id)?;
@@ -157,7 +212,7 @@ pub fn answer(daemon: &Daemon, params: QuestionsAnswerParams) -> ApiResult<Quest
     );
     let delivery = messages::pending_delivery(&message, to);
     let answered = store
-        .answer_question(&question.id, &message, &delivery)?
+        .answer_question(&question.id, &message, &delivery, lesson.as_deref())?
         .ok_or_else(|| already_closed(&question.id))?;
     let reactions = reactions::sent_with(&store, &message)?;
     drop(store);

@@ -18,8 +18,11 @@ use crate::state::Daemon;
 /// Tools the bot uses without asking: its crew tools (spec 7.4).
 const ALLOWED_TOOLS: &str = "mcp__botloft";
 /// Claude Code's own schedulers: they die with the process and Botloft never
-/// sees them. Work at set times is a routine (spec 7.4, 20).
-const DISALLOWED_TOOLS: &str = "CronCreate,CronDelete,CronList,ScheduleWakeup,RemoteTrigger";
+/// sees them. Work at set times is a routine (spec 7.4, 20). And its own
+/// question to the person at the terminal, which nobody here can answer: a
+/// question to the owner is `ask_owner` (spec 23.2).
+const DISALLOWED_TOOLS: &str =
+    "CronCreate,CronDelete,CronList,ScheduleWakeup,RemoteTrigger,AskUserQuestion";
 /// Makes Claude Code load `CLAUDE.md` from `--add-dir` folders (spec 5).
 const ADDITIONAL_MEMORY: &str = "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD";
 /// Gives every model Claude Code's task list (`TaskCreate`, `TaskUpdate`):

@@ -58,6 +58,7 @@ impl Mobile {
                 let params = QuestionsAnswerParams {
                     question_id: question_id.clone(),
                     answer,
+                    lesson: None,
                 };
                 let done = blocking(daemon, move |daemon| {
                     questions::answer(daemon, params).is_ok()

@@ -13,7 +13,7 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 use crate::{Result, Store, parse_column};
 
 const COLUMNS: &str = "q.id, q.crew_id, q.bot_id, q.text, q.options, q.status, q.answer, q.created_at, \
-     q.answered_at, q.chat_item_id, q.kind";
+     q.answered_at, q.chat_item_id, q.kind, q.recommended, q.meanwhile, q.lesson";
 
 /// A question and the chat item that shows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,8 +43,11 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<QuestionRecord> {
             kind: parse_column(row, 10)?,
             text: row.get(3)?,
             options,
+            recommended: row.get(11)?,
+            meanwhile: row.get(12)?,
             status: parse_column(row, 5)?,
             answer: row.get(6)?,
+            lesson: row.get(13)?,
             created_at: row.get(7)?,
             answered_at: row.get(8)?,
         },
@@ -100,8 +103,8 @@ impl Store {
         Self::insert_chat_item_in(&tx, item)?;
         tx.execute(
             "INSERT INTO questions (id, crew_id, bot_id, chat_item_id, text, options, status, \
-             answer, created_at, answered_at, kind) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+             answer, created_at, answered_at, kind, recommended, meanwhile) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
             params![
                 question.id.as_str(),
                 question.crew_id.as_str(),
@@ -114,6 +117,8 @@ impl Store {
                 question.created_at,
                 question.answered_at,
                 question.kind.as_str(),
+                question.recommended,
+                question.meanwhile,
             ],
         )?;
         tx.commit()?;
@@ -196,17 +201,22 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
-    /// Answers an open question and saves `message` (the answer, to the
-    /// bot) with its delivery, atomically. `None`, with nothing saved, if
-    /// the question was not open.
+    /// Answers an open question, with what the owner taught (`lesson`), and
+    /// saves `message` (the answer, to the bot) with its delivery,
+    /// atomically. `None`, with nothing saved, if the question was not open.
     pub fn answer_question(
         &self,
         id: &QuestionId,
         message: &Message,
         delivery: &Delivery,
+        lesson: Option<&str>,
     ) -> Result<Option<Answered>> {
         let now = message.created_at;
         let tx = self.conn.unchecked_transaction()?;
+        tx.execute(
+            "UPDATE questions SET lesson = ?2 WHERE id = ?1 AND status = 'open'",
+            params![id.as_str(), lesson],
+        )?;
         let Some(record) = settle(&tx, id, QuestionStatus::Answered, Some(&message.body), now)?
         else {
             return Ok(None);

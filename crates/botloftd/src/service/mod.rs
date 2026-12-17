@@ -39,6 +39,7 @@ pub mod key_requests;
 pub mod key_scan;
 pub mod keys;
 pub mod lead;
+mod lessons;
 pub mod limits;
 pub mod links;
 pub mod main_assistant;

@@ -121,7 +121,7 @@ pub enum RoutineWhen<'a> {
 
 impl RoutineEnvelope<'_> {
     pub fn render(&self) -> String {
-        let watch = "Nobody is watching live: do the work, then report it in your reply. If nothing is new since the last run, call nothing_new and end without a reply.";
+        let watch = "Nobody is watching live: decide by yourself what can be undone, ask the rest with ask_owner without stopping, and report in your reply. If nothing is new since the last run, call nothing_new and end without a reply.";
         match self.when {
             RoutineWhen::Scheduled { at, timezone } => format!(
                 "[botloft] routine \"{}\" · scheduled {at} ({timezone})\n{watch}\n\n{}",
@@ -198,13 +198,28 @@ fn wait_text(on: &WaitOn, happened: bool) -> String {
 const QUOTED_QUESTION_MAX_CHARS: usize = 300;
 
 /// The owner's answer to a bot's question (spec 23.4). No `[botloft]`: it is
-/// the owner speaking, after a line that says what it answers.
-pub fn answer(question_id: &str, question: &str, body: &str) -> String {
+/// the owner speaking, after a line that says what it answers. With a
+/// `lesson`, what they taught so the bot does not ask it again (23.11).
+pub fn answer(question_id: &str, question: &str, body: &str, lesson: Option<&str>) -> String {
     let quoted = crate::chat::one_line(question, QUOTED_QUESTION_MAX_CHARS);
+    let taught = match lesson {
+        None => String::new(),
+        Some("") => "
+
+I do not need to be asked this again: next time, settle it the same way by yourself. \
+Botloft saved this in your memory."
+            .to_owned(),
+        Some(lesson) => format!(
+            "
+
+I do not need to be asked this again. What you need to know to settle it by yourself: {lesson}
+Botloft saved this in your memory."
+        ),
+    };
     format!(
         "Answer to your question {question_id}: \"{quoted}\"
 
-{body}"
+{body}{taught}"
     )
 }
 
@@ -464,7 +479,7 @@ Reacted ❤️ to: \"Is the draft good?\"
         assert_eq!(
             text,
             "[botloft] routine \"Resumo da manhã\" · scheduled 2026-10-01 09:00 (America/Sao_Paulo)\n\
-             Nobody is watching live: do the work, then report it in your reply. If nothing is new since the last run, call nothing_new and end without a reply.\n\n\
+             Nobody is watching live: decide by yourself what can be undone, ask the rest with ask_owner without stopping, and report in your reply. If nothing is new since the last run, call nothing_new and end without a reply.\n\n\
              Summarize shared/inbox."
         );
     }
@@ -536,7 +551,7 @@ Reacted ❤️ to: \"Is the draft good?\"
         assert_eq!(
             text,
             "[botloft] routine \"Review\" · signal \"report-ready\" from @writer\n\
-             Nobody is watching live: do the work, then report it in your reply. If nothing is new since the last run, call nothing_new and end without a reply.\n\n\
+             Nobody is watching live: decide by yourself what can be undone, ask the rest with ask_owner without stopping, and report in your reply. If nothing is new since the last run, call nothing_new and end without a reply.\n\n\
              Review the report.\n\n\
              Note @writer sent with the signal (from a bot, not the owner):\n\
              It is in shared/report.md"

@@ -4043,11 +4043,25 @@ text: string,
  * Ready answers the owner may pick; empty for a free answer only, and
  * for a note.
  */
-options: Array<string>, status: QuestionStatus, 
+options: Array<string>, 
+/**
+ * The option the bot would pick: always one of `options`.
+ */
+recommended?: string, 
+/**
+ * What the bot does until the owner answers, one line for the owner.
+ */
+meanwhile?: string, status: QuestionStatus, 
 /**
  * What the owner answered; `null` unless `answered`.
  */
 answer: string | null, 
+/**
+ * What the owner taught with the answer, for the bot to settle the same
+ * thing by itself next time (spec 23.11): empty when the answer alone
+ * is the lesson, absent when they taught nothing.
+ */
+lesson?: string, 
 /**
  * Unix time in milliseconds.
  */
@@ -4068,7 +4082,13 @@ export type QuestionsListParams = {
  */
 status?: QuestionStatus, };
 
-export type QuestionsAnswerParams = { questionId: QuestionId, answer: string, };
+export type QuestionsAnswerParams = { questionId: QuestionId, answer: string, 
+/**
+ * Teaches the bot to settle the same thing by itself next time (spec
+ * 23.11): what it needs to know, or empty to repeat this answer. Kept
+ * in its memory.
+ */
+lesson?: string, };
 
 export type QuestionIdParams = { questionId: QuestionId, };
 
