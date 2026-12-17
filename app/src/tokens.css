@@ -1,8 +1,8 @@
-/* The app's tokens (spec 15.3): colors for both themes, fonts, the text
+/* The app's tokens (spec 15.3): colors for every theme, fonts, the text
    sizes and the balloon's corners. The computer's page (index.css) and the
    phone's (phone/phone.css) both start from these. */
 
-/* Colors are tokens so the light and dark themes swap in one place
+/* Colors are tokens so the light, dark and black themes swap in one place
    (spec 15.3). The grays have no tint: the color on a screen is in the
    mascots. State colors always go with an icon and a label. */
 :root {
@@ -29,7 +29,7 @@
   --danger: #bd3529;
   --idle-state: #616161;
   /* The check marks of a message the bot has read: a lighter blue than
-     --work, still 3:1 or more on canvas, panel and sunken in both themes. */
+     --work, still 3:1 or more on canvas, panel and sunken in every theme. */
   --read: #1787c9;
   /* A bot named in what bots write ("@writer"): a light blue that still
      reads at 4.5:1, since it colors words. */
@@ -53,9 +53,9 @@
   --lift: rgb(0 0 0 / 0.12);
   /* Behind a dialog. */
   --scrim: rgb(0 0 0 / 0.5);
-  /* Windows' close button on hover, the same in both themes. */
+  /* Windows' close button on hover, the same in every theme. */
   --close: #c42b1c;
-  /* The bot's terminal (terminal.css): dark in both themes. Words read at
+  /* The bot's terminal (terminal.css): dark in every theme. Words read at
      4.5:1 or more on --terminal. */
   --terminal: #131416;
   --terminal-ink: #e8e8e2;
@@ -110,6 +110,26 @@
   --part-skills: #ffc857;
   --part-agents: #3dd9c1;
   --part-other: #b07a54;
+}
+
+/* The darkest theme: the dark one with its grays near black, so every rule
+   written for the dark theme holds here too. A shadow does not show on
+   black: the lines do its work, a little lighter for it. */
+[data-theme="dark"][data-shade="black"] {
+  --canvas: #000000;
+  --panel: #0a0a0a;
+  --sunken: #1e1e1e;
+  --line: #262626;
+  --line-strong: #3d3d3d;
+  --field-line: #6a6a6a;
+  --ink: #f0f0f0;
+  --ink-soft: #c8c8c8;
+  --muted: #929292;
+  --idle-state: #929292;
+  --bubble: #171717;
+  --bubble-own-ink: #0a0a0a;
+  --plate: #232323;
+  --hover: #2e2e2e;
 }
 
 @theme inline {

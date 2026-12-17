@@ -98,7 +98,7 @@ export const settings: Messages["settings"] = {
     `La ventana queda quieta, como cuando los efectos de animación de ${system} están desactivados.`,
   appearance: "Apariencia",
   theme: "Tema",
-  themes: { system: "Sistema", light: "Claro", dark: "Oscuro" },
+  themes: { system: "Sistema", light: "Claro", dark: "Oscuro", black: "Negro" },
   size: "Tamaño",
   sizeHint: "Ctrl+= y Ctrl+- también cambian el tamaño, y Ctrl+0 vuelve al predeterminado.",
   language: "Idioma",

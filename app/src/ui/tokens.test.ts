@@ -1,5 +1,5 @@
 // The color tokens (spec 15.3): every color words are written in reads at
-// 4.5:1 or more (WCAG AA) on every background, in both themes.
+// 4.5:1 or more (WCAG AA) on every background, in every theme.
 
 import { describe, expect, test } from "vitest";
 import css from "../tokens.css?raw";
@@ -42,12 +42,25 @@ const TEXT = [
   "mention",
 ];
 
-describe.each([
-  ["light", ":root"],
-  ["dark", '[data-theme="dark"]'],
-])("the %s theme", (_name, selector) => {
-  const theme = tokens(selector);
+const DARK = '[data-theme="dark"]';
+/** The black theme is the dark one with some of its colors changed. */
+const BLACK = `${DARK}[data-shade="black"]`;
 
+test("the black theme is darker than the dark one, and changes only its grays", () => {
+  const [dark, black] = [tokens(DARK), tokens(BLACK)];
+  for (const under of ["canvas", "panel", "sunken", "bubble", "plate", "hover"]) {
+    expect(luminance(black[under] as string), under).toBeLessThan(luminance(dark[under] as string));
+  }
+  for (const name of Object.keys(black)) {
+    expect(dark[name], name).toMatch(/^#([0-9a-f]{2})\1\1$/);
+  }
+});
+
+describe.each([
+  ["light", tokens(":root")],
+  ["dark", tokens(DARK)],
+  ["black", { ...tokens(DARK), ...tokens(BLACK) }],
+])("the %s theme", (_name, theme) => {
   test.each(TEXT)("%s reads on every background", (text) => {
     for (const background of BACKGROUNDS) {
       const ratio = contrast(theme[text] as string, theme[background] as string);

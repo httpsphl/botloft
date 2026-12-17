@@ -97,7 +97,7 @@ export const settings: Messages["settings"] = {
     `A janela fica parada, como quando os efeitos de animação do ${system} estão desligados.`,
   appearance: "Aparência",
   theme: "Tema",
-  themes: { system: "Sistema", light: "Claro", dark: "Escuro" },
+  themes: { system: "Sistema", light: "Claro", dark: "Escuro", black: "Preto" },
   size: "Tamanho",
   sizeHint: "Ctrl+= e Ctrl+- também mudam o tamanho, e Ctrl+0 volta ao padrão.",
   language: "Idioma",

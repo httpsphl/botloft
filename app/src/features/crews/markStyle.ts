@@ -15,7 +15,7 @@ export type MarkedCrew = Pick<Crew, "id" | "name" | "color" | "logoBackground" |
   logo: Pick<CrewLogo, "tone" | "updatedAt"> | null;
 };
 
-/** The light and dark backgrounds of a logo, the same in both themes. */
+/** The light and dark backgrounds of a logo, the same in every theme. */
 export const LIGHT_TILE = "#FFFFFF";
 export const DARK_TILE = "#18181B";
 

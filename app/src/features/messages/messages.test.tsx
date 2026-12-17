@@ -253,12 +253,16 @@ function contrast(one: string, other: string): number {
 
 describe("the read color", () => {
   test.each([
-    ["light", ":root"],
-    ["dark", `[data-theme="dark"]`],
+    ["light", theme(":root")],
+    ["dark", theme(`[data-theme="dark"]`)],
+    // The dark one with some of its colors changed.
+    [
+      "black",
+      { ...theme(`[data-theme="dark"]`), ...theme(`[data-theme="dark"][data-shade="black"]`) },
+    ],
   ])(
     "in the %s theme the marks stand out from every surface, in a blue of their own",
-    (_, selector) => {
-      const colors = theme(selector);
+    (_, colors) => {
       const read = colors.read ?? "";
       expect(read).toMatch(/^#[0-9a-f]{6}$/);
       // What an icon needs (3:1), on the chat, a card and a sunken row.
