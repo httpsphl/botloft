@@ -41,4 +41,21 @@ impl Store {
         let rows = stmt.query_map(params![bot.as_str(), limit], from_row)?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
+
+    /// The documents of every bot that is not archived, nor in an archived
+    /// crew, newest first, at most `limit` (spec 51). It walks the items
+    /// from the newest and stops at `limit`: an index by bot would read all
+    /// of them.
+    pub fn all_documents(&self, limit: u32) -> Result<Vec<ChatItem>> {
+        let mut stmt = self.conn.prepare_cached(&format!(
+            "SELECT {COLUMNS} FROM chat_items NOT INDEXED \
+             WHERE kind = 'card' \
+               AND json_extract(data, '$.document') IS NOT NULL \
+               AND bot_id IN (SELECT bots.id FROM bots JOIN crews ON crews.id = bots.crew_id \
+                              WHERE bots.archived_at IS NULL AND crews.archived_at IS NULL) \
+             ORDER BY rowid DESC LIMIT ?1"
+        ))?;
+        let rows = stmt.query_map([limit], from_row)?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
 }

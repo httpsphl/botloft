@@ -3452,6 +3452,36 @@ lines: EditLines,
 busiest: BusyBot | null, };
 
 /**
+ * A file in the library, with whose it is.
+ */
+export type LibraryFile = { crewId: CrewId, 
+/**
+ * The agent that made it, or, when nobody is known to have, one of the
+ * crew through which `files.read` reaches it.
+ */
+botId: BotId, 
+/**
+ * `bot_id` made it: its own calls wrote it, or it is in its own folder.
+ * False for a file that only showed up in the crew's work folder.
+ */
+own: boolean, file: BotFile, };
+
+/**
+ * `library.list`: what the agents of every active crew made, and the
+ * assistants, newest first.
+ */
+export type Library = { 
+/**
+ * The documents the agents showed (spec 48), at most
+ * [`LIBRARY_DOCUMENTS_MAX`], by when each last changed.
+ */
+documents: Array<ChatItem>, 
+/**
+ * The files (spec 8.5), each once, by when each last changed.
+ */
+files: Array<LibraryFile>, };
+
+/**
  * A key of an agent, without its value (spec 32.2).
  */
 export type AgentKey = { name: string, 
@@ -5255,6 +5285,7 @@ export interface RpcMethods {
   "devices.revoke": { params: DeviceIdParams; result: DeviceList };
   "cards.list": { params: undefined; result: Cards };
   "activity.today": { params: ActivityTodayParams; result: DayActivity };
+  "library.list": { params: undefined; result: Library };
   "keys.list": { params: KeysListParams; result: Array<AgentKey> };
   "keys.set": { params: KeysSetParams; result: Array<AgentKey> };
   "keys.delete": { params: KeysDeleteParams; result: Array<AgentKey> };
