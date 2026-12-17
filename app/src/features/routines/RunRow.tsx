@@ -23,7 +23,7 @@ export function RunRow({
   run: RoutineRun;
   /** The last one: if it did not go well, running it again is said in words. */
   latest: boolean;
-  /** One is running and another would only be skipped. */
+  /** One was just asked for, or another would only be skipped. */
   busy: boolean;
   /** Missing for an agent's wait: what it waited for is over. */
   onAgain?: (() => void) | undefined;

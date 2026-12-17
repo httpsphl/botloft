@@ -2,11 +2,12 @@
 // again and opening its part of the chat, from there and from the home.
 
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { t } from "../../i18n";
 import { RpcError } from "../../lib/api";
 import { FakeBotloft } from "../../lib/fake";
 import { type Routine, type RoutineRun, RpcErrorCode } from "../../lib/protocol.gen";
+import type { Method } from "../../lib/rpcTypes";
 import { crewOpened, openBot, rail, renderApp } from "../../test/app";
 import { askedText } from "./RunRow";
 
@@ -146,6 +147,56 @@ describe("a routine's runs", () => {
     expect(within(dialog).queryByRole("button", { name: "Run again" })).toBeNull();
   });
 
+  test("a run that ends while the list is being read is not shown as running", async () => {
+    const { fake, routine } = setup();
+    const run = ran(fake, routine, { status: "queued", finishedAt: null });
+    const call = fake.call.bind(fake);
+    let answer = () => {};
+    vi.spyOn(fake, "call").mockImplementation((async (method: Method, params: never) => {
+      const result = await call(method, params);
+      if (method === "routines.runs") {
+        await new Promise<void>((resolve) => {
+          answer = resolve;
+        });
+      }
+      return result;
+    }) as typeof fake.call);
+    renderApp(fake);
+    await crewOpened("Ops");
+    fireEvent.click(screen.getByRole("button", { name: "Routines" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Running now" }));
+    const dialog = screen.getByRole("dialog");
+    await act(async () => {
+      fake.emit({ name: "routine.run", params: { ...run, status: "done" } });
+    });
+    expect(within(dialog).queryByRole("listitem")).toBeNull();
+    await act(async () => answer());
+    expect(rowsOf(dialog).map((row) => row.querySelector("span")?.textContent)).toEqual([
+      "Went fine",
+    ]);
+  });
+
+  test("two quick clicks ask for one run", async () => {
+    const { fake, routine } = setup();
+    routine.overlap = "queue";
+    ran(fake, routine, { status: "failed" });
+    renderApp(fake);
+    const dialog = await openRuns("Last run failed");
+    const again = within(rowsOf(dialog)[0] as HTMLElement).getByText("Run again");
+    fireEvent.click(again);
+    fireEvent.click(again);
+    await waitFor(() => expect(rowsOf(dialog)).toHaveLength(2));
+    expect(ranAgain(fake)).toHaveLength(1);
+    // With one running, another waits its turn; with two, it would be skipped.
+    const others = () =>
+      within(dialog).getAllByRole("button", { name: "Run again" }) as HTMLButtonElement[];
+    await waitFor(() => expect(others().every((button) => !button.disabled)).toBe(true));
+    fireEvent.click(others()[0] as HTMLElement);
+    await waitFor(() => expect(rowsOf(dialog)).toHaveLength(3));
+    await waitFor(() => expect(others().every((button) => button.disabled)).toBe(true));
+    expect(ranAgain(fake)).toHaveLength(2);
+  });
+
   test("a part of the chat that was deleted says so and leaves the list open", async () => {
     const { fake, routine } = setup();
     ran(fake, routine, { messageId: "msg_gone" });
@@ -171,9 +222,10 @@ describe("a routine's runs", () => {
 });
 
 describe("a routine that failed, on the home", () => {
-  async function failedLine() {
+  async function failedLine(prepare?: (fake: FakeBotloft, routine: Routine) => void) {
     const { fake, routine } = setup();
     const run = ran(fake, routine, { status: "failed" });
+    prepare?.(fake, routine);
     renderApp(fake);
     await crewOpened("Ops");
     fireEvent.click(within(rail()).getByRole("button", { name: "Home" }));
@@ -183,14 +235,42 @@ describe("a routine that failed, on the home", () => {
 
   test("runs again from there and leaves", async () => {
     const { fake, run, line } = await failedLine();
-    fireEvent.click(within(line).getByRole("button", { name: "Run again" }));
+    const again = within(line).getByRole("button", { name: "Run again" });
+    fireEvent.click(again);
+    fireEvent.click(again);
     await waitFor(() => expect(line.isConnected).toBe(false));
-    expect(ranAgain(fake)[0]?.params).toEqual({ runId: run.id });
+    expect(ranAgain(fake).map((call) => call.params)).toEqual([{ runId: run.id }]);
   });
 
-  test("opens the agent when that part of the chat is gone", async () => {
-    const { line } = await failedLine();
+  test("an agent's wait that failed is only opened", async () => {
+    const { line } = await failedLine((_, routine) => {
+      const on = { what: "file" as const, path: "report.pdf" };
+      routine.schedule = { kind: "wait", on, until: Date.now() + HOUR };
+    });
+    expect(within(line).getByRole("button", { name: "Open" })).toBeTruthy();
+    expect(within(line).queryByRole("button", { name: "Run again" })).toBeNull();
+  });
+
+  test("opens the chat where it failed", async () => {
+    const { fake, line } = await failedLine((fake, routine) => {
+      fake.routines.handlers()["routines.runNow"]({ routineId: routine.id });
+      const run = fake.routines.runs.at(-1) as RoutineRun;
+      routine.lastRun = { ...run, status: "failed", finishedAt: fake.now };
+    });
     fireEvent.click(within(line).getByRole("button", { name: "Open" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Scout" })).toBeTruthy();
+    const item = fake.chat.items.find(({ body }) => body.kind === "inbound");
+    const read = fake.calls.filter((call) => call.method === "chat.history").at(-1);
+    expect(item).toBeTruthy();
+    expect(read?.params).toMatchObject({ until: item?.id });
+  });
+
+  test("opens the agent, and says why, when that part of the chat is gone", async () => {
+    const { line } = await failedLine((fake, routine) => {
+      ran(fake, routine, { status: "failed", messageId: "msg_gone" });
+    });
+    fireEvent.click(within(line).getByRole("button", { name: "Open" }));
+    expect(await screen.findByText("That part of the chat no longer exists.")).toBeTruthy();
     expect(await screen.findByRole("heading", { level: 1, name: "Scout" })).toBeTruthy();
   });
 });

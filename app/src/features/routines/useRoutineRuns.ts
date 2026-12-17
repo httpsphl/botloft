@@ -2,7 +2,7 @@
 // every change after that: one that starts goes on top, one that ends
 // changes in place.
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { RoutineId, RoutineRun } from "../../lib/protocol.gen";
 import { type Read, useRead } from "../../lib/useRead";
 import { useApi } from "../../store/context";
@@ -12,12 +12,20 @@ const LIMIT = 30;
 
 export function useRoutineRuns(routineId: RoutineId): Read<RoutineRun[]> {
   const api = useApi();
-  const read = useRead(() => api.call("routines.runs", { routineId, limit: LIMIT }), [routineId]);
+  // What changed while a read was on its way: its answer may be from before.
+  const early = useRef<RoutineRun[]>([]);
+  const read = useRead(async () => {
+    const since: RoutineRun[] = [];
+    early.current = since;
+    const runs = await api.call("routines.runs", { routineId, limit: LIMIT });
+    return since.splice(0).reduce((list, run) => put(list, run), runs);
+  }, [routineId]);
   const { set } = read;
   useEffect(
     () =>
       api.subscribe((event) => {
         if (event.name === "routine.run" && event.params.routineId === routineId) {
+          early.current.push(event.params);
           set((runs) => runs && put(runs, event.params));
         }
       }),

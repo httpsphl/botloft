@@ -153,7 +153,7 @@ function FailedRoutine({ routine, text }: { routine: Routine; text: string }) {
   return (
     <Line icon={<AlarmClock aria-hidden size={15} className="text-danger" />} text={text}>
       {run && routine.schedule.kind !== "wait" && (
-        <Button size="sm" onClick={() => actions.again(run)}>
+        <Button size="sm" disabled={actions.asking} onClick={() => void actions.again(run)}>
           {t.routines.runs.again}
         </Button>
       )}

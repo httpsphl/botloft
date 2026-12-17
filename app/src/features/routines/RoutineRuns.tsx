@@ -20,7 +20,9 @@ export function RoutineRuns({ routine, onClose }: { routine: Routine; onClose():
       onClose();
     }
   };
-  const running = runs?.some((run) => run.status === "queued") ?? false;
+  // As the daemon counts them (spec 20.3): one at a time, or one more waiting.
+  const going = runs?.filter((run) => run.status === "queued").length ?? 0;
+  const full = going >= (routine.overlap === "skip" ? 1 : 2);
   const canRunAgain = routine.schedule.kind !== "wait";
 
   return (
@@ -39,8 +41,8 @@ export function RoutineRuns({ routine, onClose }: { routine: Routine; onClose():
               key={run.id}
               run={run}
               latest={index === 0}
-              busy={running && routine.overlap === "skip"}
-              onAgain={canRunAgain ? () => actions.again(run) : undefined}
+              busy={actions.asking || full}
+              onAgain={canRunAgain ? () => void actions.again(run) : undefined}
               onOpen={() => void open(run)}
             />
           ))}
