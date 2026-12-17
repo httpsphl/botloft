@@ -24,6 +24,7 @@ import { home } from "./home";
 import { ideas } from "./ideas";
 import { instructions } from "./instructions";
 import { keys } from "./keys";
+import { library } from "./library";
 import { links } from "./links";
 import { logins } from "./logins";
 import { maker } from "./maker";
@@ -40,6 +41,7 @@ import { phonePowers } from "./phonePowers";
 import { phoneRoutines } from "./phoneRoutines";
 import { phoneSearch } from "./phoneSearch";
 import { phoneTurn } from "./phoneTurn";
+import { places } from "./places";
 import { plugins } from "./plugins";
 import { questions } from "./questions";
 import { routines } from "./routines";
@@ -73,6 +75,7 @@ export const ptBR: Messages = {
   chat,
   connections,
   conversations,
+  library,
   links,
   logins,
   maker,
@@ -101,6 +104,7 @@ export const ptBR: Messages = {
   phoneSearch,
   phoneMain,
   phoneTurn,
+  places,
   plugins,
   questions,
   routines,

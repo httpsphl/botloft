@@ -33,6 +33,10 @@
 @import "./paused.css";
 @import "./offscreen.css";
 
+/* A window too short for the rail's icons at their full size: the smallest
+   one at the default zoom, or a bigger one zoomed in (spec 15.1). */
+@custom-variant short (@media (max-height: 500px));
+
 @layer base {
   html,
   body,

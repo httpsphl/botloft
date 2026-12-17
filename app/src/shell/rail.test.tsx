@@ -24,8 +24,13 @@ describe("the rail", () => {
 
     fireEvent.click(place("Routines"));
     expect(place("Routines").getAttribute("aria-current")).toBe("page");
+    for (const name of ["Library", "Connections", "Agent agency", "Tools"]) {
+      fireEvent.click(place(name));
+      expect(place(name).getAttribute("aria-current")).toBe("page");
+      expect(await screen.findByRole("heading", { level: 1, name })).toBeDefined();
+    }
     fireEvent.click(place("Search"));
-    expect(await screen.findByRole("searchbox")).toBeDefined();
+    expect(await screen.findByRole("searchbox", { name: "Search the chats" })).toBeDefined();
     fireEvent.click(place("Home"));
     expect(place("Home").getAttribute("aria-current")).toBe("page");
     expect(place("Search").getAttribute("aria-current")).toBeNull();

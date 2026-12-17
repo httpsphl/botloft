@@ -69,11 +69,14 @@ export function FileCard({
   botId,
   file,
   fresh,
+  entry,
   onOpen,
 }: {
   botId: string;
   file: BotFile;
   fresh: boolean;
+  /** Its id in the library, to find it again (spec 51). */
+  entry?: string;
   onOpen(path: string): void;
 }) {
   const t = useT().files;
@@ -82,6 +85,7 @@ export function FileCard({
     <li className="min-w-0">
       <button
         type="button"
+        data-entry={entry}
         onClick={() => onOpen(file.path)}
         title={file.path}
         className="group flex w-full min-w-0 flex-col gap-1.5 rounded-xl p-1 text-left transition-colors hover:bg-bubble"

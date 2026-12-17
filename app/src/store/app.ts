@@ -193,10 +193,20 @@ export interface AppState {
 export type AppStore = StoreApi<AppState>;
 
 /**
- * The search (spec 8.8), every routine (spec 20.9), the links between crews
- * (spec 10.4), Settings (spec 15.1) or the assistants (spec 46.5).
+ * The search (spec 8.8), the library (spec 51), every routine (spec 20.9),
+ * the links between crews (spec 10.4), the agency (spec 26.5), the agents'
+ * tools, Settings (spec 15.1) or the assistants (spec 46.5).
  */
-export type Page = "search" | "routines" | "links" | "settings" | "assistants" | null;
+export type Page =
+  | "search"
+  | "library"
+  | "routines"
+  | "links"
+  | "agency"
+  | "tools"
+  | "settings"
+  | "assistants"
+  | null;
 
 /** A tab of the Permissions page in Settings (spec 15.1). */
 export type PermissionsTab = "desktop" | "sites" | "rules" | "crews" | "chrome";
