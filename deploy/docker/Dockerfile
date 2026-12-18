@@ -51,6 +51,8 @@ RUN HOME=/tmp/claude-install bash -c 'curl -fsSL https://claude.ai/install.sh | 
     && claude --version
 COPY --from=daemon --chmod=0755 /botloftd /usr/local/bin/botloftd
 COPY --chmod=0755 deploy/docker/entrypoint.sh /usr/local/bin/botloft-entrypoint
+# Botloft's license and the licenses of what it includes (spec 15.5).
+COPY LICENSE THIRD-PARTY-NOTICES.md /usr/share/doc/botloft/
 # `docker exec botloft botloftd pair` finds the data; an update comes as a
 # new image, not from inside (42.11).
 ENV BOTLOFT_HOME=/data/home \

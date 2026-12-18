@@ -1,15 +1,20 @@
-// Settings, "About": the versions, for when something needs reporting,
-// and a way to look for a new Botloft now instead of waiting for the
-// title bar (spec 15.5).
+// Settings, "About": the versions, for when something needs reporting, a
+// way to look for a new Botloft now instead of waiting for the title bar,
+// and Botloft's license with the licenses of what it includes (spec 15.5).
 
-import { RefreshCw } from "lucide-react";
+import { FileText, RefreshCw, Scale } from "lucide-react";
 import { useState } from "react";
 import { useT } from "../../i18n";
 import type { AppUpdate } from "../../lib/host";
 import { useApp, useHost } from "../../store/context";
 import { Button } from "../../ui/Button";
+import { attempt } from "../../ui/toast";
 import { UpdateDialog } from "../updates/UpdateButton";
 import { Section } from "./settingsParts";
+
+/** In the public repository; the installer carries the same two files. */
+export const LICENSE_URL = "https://github.com/httpsphl/botloft/blob/main/LICENSE";
+export const NOTICES_URL = "https://github.com/httpsphl/botloft/blob/main/THIRD-PARTY-NOTICES.md";
 
 type Check =
   | { stage: "idle" }
@@ -65,6 +70,23 @@ export function AboutSettings() {
       {open && check.stage === "found" && (
         <UpdateDialog update={check.update} onClose={() => setOpen(false)} />
       )}
+      <p className="text-muted text-sm">{s.licenseNote}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="ghost"
+          icon={Scale}
+          onClick={() => attempt(s.openFailed, () => host.openUrl(LICENSE_URL))}
+        >
+          {s.license}
+        </Button>
+        <Button
+          variant="ghost"
+          icon={FileText}
+          onClick={() => attempt(s.openFailed, () => host.openUrl(NOTICES_URL))}
+        >
+          {s.thirdParty}
+        </Button>
+      </div>
     </Section>
   );
 }
