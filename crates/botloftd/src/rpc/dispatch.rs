@@ -9,11 +9,11 @@ use super::jsonrpc::{RpcError, empty_params};
 use crate::approvals;
 use crate::service::{
     self, ApiError, ApiResult, agents, archive, attachments, autobackup, backup, bots, catalog,
-    chat, cloud, cloud_key, cloud_profile, conversations, crew_access, crew_logo, crew_order,
-    crews, delete, deliveries, desktop, drive, files, home, keys, lead, links, main_assistant,
-    mascot, mcp, mcp_claude, messages, mobile, models, modes, moves, permissions, posts, questions,
-    reactions, routine_runs, routines, rules, screens, settings, storage, tasks, trackers, usage,
-    versions,
+    chat, cloud, cloud_key, cloud_profile, cloud_support, conversations, crew_access, crew_logo,
+    crew_order, crews, delete, deliveries, desktop, drive, files, home, keys, lead, links,
+    main_assistant, mascot, mcp, mcp_claude, messages, mobile, models, modes, moves, permissions,
+    posts, questions, reactions, routine_runs, routines, rules, screens, settings, storage, tasks,
+    trackers, usage, versions,
 };
 use crate::state::Daemon;
 
@@ -162,6 +162,9 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::CLOUD_PHOTO_SET => reply(cloud_profile::set_photo(daemon, parse(params)?)),
         method::CLOUD_PHOTO_CLEAR => reply(cloud_profile::clear_photo(daemon)),
         method::CLOUD_PHOTO => reply(cloud_profile::photo(daemon)),
+        method::CLOUD_SUPPORT => {
+            reply(cloud_support::send(daemon, parse(params)?).map(|()| Value::Null))
+        }
         method::CLOUD_COPIES => reply(cloud::copies(daemon)),
         method::CLOUD_DOWNLOAD => reply(cloud::download(daemon, parse(params)?)),
         method::CLOUD_DELETE => reply(cloud::delete(daemon, parse(params)?).map(|()| Value::Null)),

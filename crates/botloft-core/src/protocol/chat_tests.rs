@@ -17,6 +17,7 @@ fn items_carry_their_kind() {
         output: None,
         file: None,
         lines: None,
+        wait_ms: None,
     });
     let mut json = serde_json::to_value(&tool).expect("serialize");
     assert_eq!(json["kind"], "tool");

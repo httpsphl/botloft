@@ -193,6 +193,7 @@ const ASIDE: &[&str] = &[
     method::CLOUD_PROFILE_SET,
     method::CLOUD_PHOTO_SET,
     method::CLOUD_PHOTO_CLEAR,
+    method::CLOUD_SUPPORT,
     method::CLOUD_COPIES,
     method::CLOUD_DOWNLOAD,
     method::CLOUD_DELETE,

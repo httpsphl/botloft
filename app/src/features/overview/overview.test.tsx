@@ -153,8 +153,8 @@ describe("what runs in the background (spec 33.4)", () => {
     const { fake, scout, panel } = await openOverview(split(24_200));
     const seenAt = new Date(2026, 10, 2, 14, 32).getTime();
     fake.setBackground(scout.id, [
-      { taskId: "b1", kind: "command", description: "Serve the site preview", seenAt },
-      { taskId: "a1", kind: "agent", description: "", seenAt },
+      { taskId: "b1", kind: "command", description: "Serve the site preview", seenAt, until: null },
+      { taskId: "a1", kind: "agent", description: "", seenAt, until: null },
     ]);
     const list = await within(panel).findByRole("list", { name: "Running in the background" });
     const rows = within(list).getAllByRole("listitem");

@@ -545,7 +545,13 @@ description: string,
 /**
  * When the daemon first saw it running, in Unix milliseconds.
  */
-seenAt: number, };
+seenAt: number, 
+/**
+ * When it is due to end, in Unix milliseconds, for a command that
+ * only waits (a `sleep`): the app counts down to it (spec 7.11).
+ * `null` when nobody can tell.
+ */
+until: number | null, };
 
 /**
  * Params of the `bot.background` notification: the whole live list.
@@ -1595,7 +1601,14 @@ file: string | null,
  * counted from its whole input; absent for other tools, when the input
  * has no texts to count and for older items (spec 8.2).
  */
-lines: EditLines | null, };
+lines: EditLines | null, 
+/**
+ * How long the call holds the turn, in milliseconds, when it is a
+ * command that only waits (a `sleep`): the chat says so and counts
+ * down (spec 7.11). Absent for any other call, for a wait sent to the
+ * background and for older items.
+ */
+waitMs: number | null, };
 
 /**
  * How many lines an edit adds and removes (spec 8.2).
@@ -2699,6 +2712,25 @@ export type CloudProfile = { name?: string,
  * Unix time in milliseconds of the picture; absent without one.
  */
 photoAt?: number, };
+
+/**
+ * What the owner sends to support.
+ */
+export type SupportKind = "problem" | "message";
+
+/**
+ * `cloud.support`: relayed by e-mail through the account's server. Neither
+ * field is ever logged.
+ */
+export type CloudSupportParams = { kind: SupportKind, 
+/**
+ * The owner's note or message; up to 4 000 characters.
+ */
+text: string, 
+/**
+ * What the screen showed under "what goes along"; up to 12 000.
+ */
+details: string, };
 
 /**
  * A copy the account keeps.
@@ -5308,6 +5340,7 @@ export interface RpcMethods {
   "cloud.photo_set": { params: CloudPhotoParams; result: null };
   "cloud.photo_clear": { params: undefined; result: null };
   "cloud.photo": { params: undefined; result: CloudPhoto };
+  "cloud.support": { params: CloudSupportParams; result: null };
   "cloud.copies": { params: undefined; result: CloudCopies };
   "cloud.download": { params: CloudCopyParams; result: CloudDownloaded };
   "cloud.delete": { params: CloudCopyParams; result: null };

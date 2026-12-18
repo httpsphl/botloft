@@ -74,6 +74,7 @@ pub async fn ask(
     let sent = state
         .mailer
         .send(Mail {
+            reply_to: None,
             to: email,
             subject: letter.subject,
             body: letter.text,

@@ -9,6 +9,7 @@ import { fakeAutoBackupOn, fakeAutoBackupSent } from "./fakeAutoBackup";
 import { keyRequestHandlers } from "./fakeCloudKey";
 import { fakeProfile, forgetFakeProfile, profileHandlers } from "./fakeCloudProfile";
 import { forgetFakePhones } from "./fakeMobile";
+import { supportHandlers } from "./fakeSupport";
 import { type CloudCopy, type CloudStatus, RpcErrorCode } from "./protocol.gen";
 import { RpcError } from "./rpc";
 
@@ -172,45 +173,37 @@ export function expireFakeCloudLink(fake: FakeBotloft): void {
 export function cloudHandlers(fake: FakeBotloft): Pick<Handlers, CloudMethods> {
   const state = stateOf(fake);
   const used = () => state.copies.reduce((sum, copy) => sum + copy.size, 0);
+  // What `cloud.status_quick` knows; `cloud.status` adds the rest.
+  const quick = (): CloudStatus => {
+    const status: CloudStatus = {
+      url: URL,
+      signedIn: state.signedIn,
+      pending: state.pending !== null || state.google,
+      google: true,
+    };
+    if (state.signedIn && state.email) {
+      status.email = state.email;
+      if (state.driveAccount) status.driveAccount = state.driveAccount;
+      const profile = fakeProfile(fake);
+      if (profile.name) status.name = profile.name;
+      if (profile.photoAt !== null) status.photoAt = profile.photoAt;
+    }
+    return status;
+  };
   return {
     "cloud.status": () => {
-      const status: CloudStatus = {
-        url: URL,
-        signedIn: state.signedIn,
-        pending: state.pending !== null || state.google,
-        google: true,
-      };
+      const status = quick();
       if (state.signedIn && state.email) {
-        status.email = state.email;
         status.used = used();
         status.quota = QUOTA;
         status.key = state.key;
         status.recovery = state.recovery;
         status.withGoogle = state.withGoogle;
         if (state.keyInDrive !== null) status.keyInDrive = state.keyInDrive;
-        if (state.driveAccount) status.driveAccount = state.driveAccount;
-        const profile = fakeProfile(fake);
-        if (profile.name) status.name = profile.name;
-        if (profile.photoAt !== null) status.photoAt = profile.photoAt;
       }
       return status;
     },
-    "cloud.status_quick": () => {
-      const status: CloudStatus = {
-        url: URL,
-        signedIn: state.signedIn,
-        pending: state.pending !== null || state.google,
-        google: true,
-      };
-      if (state.signedIn && state.email) {
-        status.email = state.email;
-        if (state.driveAccount) status.driveAccount = state.driveAccount;
-        const profile = fakeProfile(fake);
-        if (profile.name) status.name = profile.name;
-        if (profile.photoAt !== null) status.photoAt = profile.photoAt;
-      }
-      return status;
-    },
+    "cloud.status_quick": quick,
     "cloud.signin": ({ email }) => {
       if (!email.includes("@")) throw refused("bad_email", "that is not an e-mail address");
       state.pending = email.trim().toLowerCase();
@@ -291,6 +284,7 @@ export function cloudHandlers(fake: FakeBotloft): Pick<Handlers, CloudMethods> {
     },
     ...keyRequestHandlers(fake),
     ...profileHandlers(fake),
+    ...supportHandlers(fake, () => signedIn(state)),
     "cloud.delete_account": () => {
       signedIn(state);
       return null;

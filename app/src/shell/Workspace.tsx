@@ -3,6 +3,7 @@
 
 import { LoaderCircle, TriangleAlert } from "lucide-react";
 import { type ReactNode, useRef } from "react";
+import { DevBreak } from "../dev/DevBreak";
 import { AccountGate } from "../features/account/gate/AccountGate";
 import { useAccountGate } from "../features/account/gate/useAccountGate";
 import { SettingsPage } from "../features/account/SettingsPage";
@@ -190,7 +191,10 @@ export function Workspace() {
           )}
         </TitleBar>
         {/* What breaks below the bar leaves the bar, the store and the tray (spec 15.3). */}
-        <ErrorBoundary fallback={areaFallback}>{main}</ErrorBoundary>
+        <ErrorBoundary layer="area" fallback={areaFallback}>
+          {import.meta.env.DEV && <DevBreak layer="area" />}
+          {main}
+        </ErrorBoundary>
       </div>
     </PendingProvider>
   );
@@ -245,7 +249,10 @@ function Selection() {
   return (
     <div key={key} className={`${last.current.motion} flex min-h-0 flex-1 flex-col`}>
       {/* The rail and the list stay; another place starts it over. */}
-      <ErrorBoundary fallback={screenFallback}>{view}</ErrorBoundary>
+      <ErrorBoundary layer="screen" fallback={screenFallback}>
+        {import.meta.env.DEV && <DevBreak layer="screen" />}
+        {view}
+      </ErrorBoundary>
     </div>
   );
 }

@@ -4,12 +4,13 @@
 
 import { CircleAlert } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
+import { DevBreak } from "../../dev/DevBreak";
 import { useT } from "../../i18n";
 import { Button } from "../../ui/Button";
-import { crashText } from "../../ui/crash";
-import { Details } from "../../ui/Details";
+import { CrashDetails } from "../../ui/CrashDetails";
 import { ErrorBoundary } from "../../ui/ErrorBoundary";
 import { useTakeFocus } from "../../ui/takeFocus";
+import { ReportButton } from "../support/ReportButton";
 
 interface Props {
   /** The panel on screen; another one starts over. */
@@ -24,9 +25,11 @@ interface Props {
 export function PanelGuard({ children, ...props }: Props & { children: ReactNode }) {
   return (
     <ErrorBoundary
+      layer="panel"
       resetKey={props.shown ?? ""}
       fallback={({ error }) => <PanelCrashed error={error} {...props} />}
     >
+      {import.meta.env.DEV && props.shown && !props.closed && <DevBreak layer="panel" />}
       {children}
     </ErrorBoundary>
   );
@@ -51,13 +54,14 @@ function PanelCrashed({ error, closed, onClose, onGone }: Props & { error: unkno
       <div ref={block} role="alert" className="my-auto flex flex-col items-center text-center">
         <CircleAlert aria-hidden size={20} className="text-danger" />
         <p className="mt-2 font-semibold text-sm">{t.shell.crash.panel}</p>
-        <div className="mt-3">
+        <div className="mt-3 flex flex-wrap justify-center gap-1.5">
           <Button size="sm" onClick={onClose}>
             {t.shell.crash.closePanel}
           </Button>
+          <ReportButton size="sm" />
         </div>
         <div className="self-stretch text-left [&_summary]:text-center">
-          <Details>{crashText(error)}</Details>
+          <CrashDetails error={error} />
         </div>
       </div>
     </aside>

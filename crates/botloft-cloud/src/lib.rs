@@ -43,6 +43,7 @@ mod session;
 mod site;
 mod statics;
 mod store;
+mod support;
 mod tokens;
 mod upload;
 
@@ -59,3 +60,4 @@ pub use mailer::{Mail, Mailer, Outbox, SmtpMailer};
 pub use push::{Pusher, new_key};
 pub use site::Site;
 pub use store::CopyStore;
+pub use support::Support;

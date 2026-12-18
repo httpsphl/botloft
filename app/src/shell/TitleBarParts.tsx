@@ -14,7 +14,11 @@ import { hideOnCrash } from "./ScreenCrashed";
 
 /** A piece of the title bar: when it breaks, only it goes missing. */
 export function Piece({ children }: { children: ReactNode }) {
-  return <ErrorBoundary fallback={hideOnCrash}>{children}</ErrorBoundary>;
+  return (
+    <ErrorBoundary layer="piece" fallback={hideOnCrash}>
+      {children}
+    </ErrorBoundary>
+  );
 }
 
 export function Breadcrumb() {

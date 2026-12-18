@@ -144,6 +144,7 @@ export class FakeChat {
       output: null,
       file: null,
       lines: null,
+      waitMs: null,
       ...changes,
     });
   }

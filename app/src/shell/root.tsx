@@ -5,6 +5,7 @@
 import { StrictMode } from "react";
 import { createRoot, type Root as ReactRoot } from "react-dom/client";
 import { App } from "../App";
+import { DevBreak } from "../dev/DevBreak";
 import type { Connect } from "../features/onboarding/link";
 import type { Host } from "../lib/host";
 import { tauriHost } from "../lib/tauriHost";
@@ -17,8 +18,12 @@ export function Root({ host, connect }: { host: Host; connect: Connect }) {
   return (
     <StrictMode>
       <ErrorBoundary
-        fallback={({ error, retry }) => <CrashScreen error={error} host={host} retry={retry} />}
+        layer="window"
+        fallback={({ error, retry }) => (
+          <CrashScreen error={error} host={host} retry={retry} connect={connect} />
+        )}
       >
+        {import.meta.env.DEV && <DevBreak layer="window" />}
         <App host={host} connect={connect} />
       </ErrorBoundary>
     </StrictMode>
@@ -27,7 +32,7 @@ export function Root({ host, connect }: { host: Host; connect: Connect }) {
 
 /** Nothing was drawn yet: the same screen, in place of a blank window, with only Reload. */
 export function failedToStart(container: HTMLElement, error: unknown): ReactRoot {
-  reportCrash(error, "");
+  reportCrash(error, "", "window");
   let host: Host | undefined;
   try {
     host = "__TAURI_INTERNALS__" in window ? tauriHost() : undefined;

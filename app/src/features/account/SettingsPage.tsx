@@ -29,6 +29,7 @@ import { PhoneSettings } from "./PhoneSettings";
 import { ServerSettings } from "./ServerSettings";
 import { SettingsResults } from "./SettingsResults";
 import { StorageSettings } from "./StorageSettings";
+import { SupportSettings } from "./SupportSettings";
 import { settingsGroups, settingsNames } from "./settingsGroups";
 import { type Page, plain, search, settingsIndex } from "./settingsIndex";
 import { settingsTabKeys, settingsTabs } from "./settingsTabs";
@@ -152,6 +153,7 @@ export function SettingsPage() {
                 {page === "account" && <AccountSettings />}
                 {page === "phone" && <PhoneSettings />}
                 {page === "server" && <ServerSettings />}
+                {page === "support" && <SupportSettings />}
                 {page === "tools" && <ToolsPage />}
                 {page === "logins" && <LoginsPage />}
                 {page === "skills" && <SkillsPage />}

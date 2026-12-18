@@ -8,6 +8,7 @@ import type { AppState } from "../../store/app";
 import { botsOf, crewList } from "../../store/app";
 import { soloCrews } from "../../store/assistants";
 import { isUnread } from "../../store/seen";
+import { standbyOf } from "../bots/standby";
 
 export const STATE_FILTERS = ["all", "needs", "working", "unread"] as const;
 export type StateFilter = (typeof STATE_FILTERS)[number];
@@ -45,7 +46,8 @@ export function matchesFilter(filter: StateFilter, bot: Bot, unread: boolean): b
     case "needs":
       return bot.state === "needs_approval" || bot.state === "auth_error";
     case "working":
-      return bot.state === "busy" || bot.state === "launching";
+      // One that waits a few seconds is in the middle of its work (spec 7.11).
+      return bot.state === "busy" || bot.state === "launching" || standbyOf(bot)?.until != null;
     case "unread":
       return unread;
     default:

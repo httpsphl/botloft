@@ -61,6 +61,7 @@ pub async fn ask(
         .mailer
         .send(Mail {
             to: who.email,
+            reply_to: None,
             subject: letter.subject,
             body: letter.text,
             html: letter.html,

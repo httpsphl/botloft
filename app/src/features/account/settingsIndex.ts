@@ -25,6 +25,7 @@ export type Page =
   | "account"
   | "phone"
   | "server"
+  | "support"
   | "about";
 
 export interface Entry {
@@ -133,6 +134,14 @@ export function settingsIndex(t: ReturnType<typeof useT>): Entry[] {
       t.server.devices.title,
       t.server.limits.title,
       t.server.limits.agents,
+    ),
+    ...entry(
+      "support",
+      s.support,
+      t.support.settings.title,
+      t.support.box.noteMessage,
+      t.support.box.includeDetails,
+      ...s.supportWords,
     ),
     ...entry("about", s.about, s.checkUpdates),
   ];

@@ -43,6 +43,10 @@ pub struct Config {
     /// Signing in with Google (spec 47.3). Without it, only the e-mail link.
     #[serde(default)]
     pub google: Option<crate::google::Google>,
+    /// Who answers the reports and messages of the app (spec 52.6). Without
+    /// it, `POST /v1/support` answers `no_support`.
+    #[serde(default)]
+    pub support: Option<crate::support::Support>,
     #[serde(default)]
     pub storage: Storage,
     /// Where the copies go when `storage = "bucket"`.
@@ -203,6 +207,9 @@ impl Config {
         if let Some(google) = &config.google {
             google.check()?;
         }
+        if let Some(support) = &config.support {
+            support.check()?;
+        }
         if let Some(push) = &config.push
             && !push.subject.starts_with("mailto:")
             && !push.subject.starts_with("https://")
@@ -240,6 +247,7 @@ impl Config {
             site: None,
             push: None,
             google: None,
+            support: None,
             storage: Storage::Disk,
             bucket: None,
             smtp: Smtp {

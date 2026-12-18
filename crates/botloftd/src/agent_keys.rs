@@ -243,6 +243,7 @@ mod tests {
             output: Some("wa-1234567890".into()),
             file: None,
             lines: None,
+            wait_ms: None,
         });
         redact_with(&pairs, &mut tool);
         let text = serde_json::to_string(&tool).expect("json");

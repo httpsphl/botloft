@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
+import { fakeSupportSent } from "../../lib/fakeSupport";
 import { crewOpened, openBot, openPanel, panelsButton, renderApp } from "../../test/app";
 import { expectCrash } from "../../test/crashes";
 
@@ -70,5 +71,30 @@ describe("a panel beside the chat that breaks while drawn", () => {
     expect(crashed()).toBeNull();
     // Leaves the draft as it was.
     fireEvent.change(field, { target: { value: "" } });
+  });
+
+  test("sends a report from a dialog, and the panel stays as it was", async () => {
+    expectCrash();
+    const fake = new FakeBotloft();
+    const ops = fake.addCrew("Ops");
+    fake.setBotState(fake.addBot(ops.id, "Scout").id, "idle");
+    renderApp(fake);
+    await crewOpened("Ops");
+    openBot("Scout");
+    await screen.findByRole("region", { name: "Chat with Scout" });
+    openPanel("Details");
+    const panel = crashed() as HTMLElement;
+    expect(within(panel).getByText(/Technical text, in English/)).toBeDefined();
+    fireEvent.click(within(panel).getByRole("button", { name: "Send report" }));
+    const dialog = await screen.findByRole("dialog", { name: "Report this problem" });
+    expect(within(dialog).getByText("What goes along").closest("details")?.textContent).toContain(
+      "the details broke",
+    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "Send" }));
+    expect(await within(dialog).findByText(/Sent\. If there is an answer/)).toBeDefined();
+    expect(fakeSupportSent(fake)).toMatchObject([{ kind: "problem" }]);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(crashed()).not.toBeNull();
   });
 });

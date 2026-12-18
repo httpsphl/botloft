@@ -52,7 +52,9 @@ import { settings } from "./settings";
 import { setup } from "./setup";
 import { shell } from "./shell";
 import { skills } from "./skills";
+import { standby } from "./standby";
 import { storage } from "./storage";
+import { support } from "./support";
 import { terminal } from "./terminal";
 import { todos } from "./todos";
 import { tools } from "./tools";
@@ -114,7 +116,9 @@ export const ptBR: Messages = {
   settings,
   setup,
   skills,
+  standby,
   storage,
+  support,
   terminal,
   todos,
   tools,

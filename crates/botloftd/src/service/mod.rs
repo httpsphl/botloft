@@ -16,6 +16,7 @@ pub(crate) mod chief_summary;
 pub mod cloud;
 pub mod cloud_key;
 pub mod cloud_profile;
+pub mod cloud_support;
 pub mod conversations;
 pub mod costs;
 pub mod crew_access;

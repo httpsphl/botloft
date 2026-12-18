@@ -57,12 +57,14 @@ export function seedContext(
       kind: "command",
       description: "Serve the site preview on port 4321",
       seenAt: now - 12 * 60_000,
+      until: null,
     },
     {
       taskId: "a5c2e8f41",
       kind: "agent",
       description: "Check every link in the draft",
       seenAt: now - 3 * 60_000,
+      until: null,
     },
   ]);
 

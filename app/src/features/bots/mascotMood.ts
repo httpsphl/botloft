@@ -1,12 +1,13 @@
 // What every mascot shares, the toy (spec 44) and the flame (spec 15.3):
 // the moods a bot's state gives it, and Botloft's and the Maker's colors.
 
-import type { Bot } from "../../lib/protocol.gen";
 import { MOMENT_MS } from "./mascotMoments";
+import { standbyOf, type Waits } from "./standby";
 
 /**
  * `idle` is a bot with nothing to do: it sleeps, as a `sleeping` (paused
- * or stopped) one does. `awake` is a mascot that is no bot's.
+ * or stopped) one does. `awake` is a mascot that is no bot's, and a bot
+ * that waits for something it left running (spec 7.11): up, looking around.
  */
 export type Mood = "awake" | "idle" | "working" | "waiting" | "tired" | "sleeping";
 
@@ -17,7 +18,7 @@ export const BOTLOFT_COLOR = "#FF7A59";
 export const MAKER_COLOR = "#FFFFFF";
 
 /** How the mascot of `bot` moves, from what the bot is doing. */
-export function moodOf(bot: Pick<Bot, "state" | "paused">, crewPaused = false): Mood {
+export function moodOf(bot: Waits, crewPaused = false): Mood {
   if (
     bot.paused ||
     crewPaused ||
@@ -36,7 +37,8 @@ export function moodOf(bot: Pick<Bot, "state" | "paused">, crewPaused = false): 
     case "rate_limited":
       return "tired";
     default:
-      return "idle";
+      // It did not finish: no cheer, and no sleep while it waits.
+      return standbyOf(bot, crewPaused) ? "awake" : "idle";
   }
 }
 

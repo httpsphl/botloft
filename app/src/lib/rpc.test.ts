@@ -226,6 +226,16 @@ describe("RpcConnection", () => {
     await expect(listed).resolves.toMatchObject({ checkedAt: 1 });
   });
 
+  test("a message to support waits longer than the service waits for the server", async () => {
+    const { connection, socket, accept } = setup({ requestTimeoutMs: 30_000 });
+    connection.start();
+    accept();
+    const sent = connection.request("cloud.support", { kind: "message", text: "hi", details: "" });
+    vi.advanceTimersByTime(45_000);
+    socket().reply(socket().last().id, null);
+    await expect(sent).resolves.toBeNull();
+  });
+
   test("sealing or opening a backup waits minutes, not the usual time", async () => {
     const { connection, socket, accept } = setup({ requestTimeoutMs: 1000 });
     connection.start();

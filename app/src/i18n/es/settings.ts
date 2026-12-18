@@ -117,6 +117,8 @@ export const settings: Messages["settings"] = {
   restoreArchivedOne: (name: string) => `Restaurar ${name}`,
   restoreFailed: (name: string) => `No se pudo restaurar ${name}`,
   about: "Acerca de",
+  support: "Soporte",
+  supportWords: ["ayuda", "contacto", "informar de un problema", "error", "duda", "sugerencia"],
   backup: "Historial y copias",
   storage: "Espacio en disco",
   tools: "Herramientas",
