@@ -10,6 +10,10 @@ use crate::ids::{BotId, CrewId, QuestionId};
 pub const QUESTION_MAX_CHARS: usize = 2_000;
 /// Longest ready answer, in characters.
 pub const QUESTION_OPTION_MAX_CHARS: usize = 100;
+/// Longest line on what the bot does until the owner answers, in characters.
+pub const QUESTION_MEANWHILE_MAX_CHARS: usize = 150;
+/// Longest lesson the owner may teach with an answer, in characters.
+pub const QUESTION_LESSON_MAX_CHARS: usize = 500;
 /// Fewest and most ready answers a question may offer.
 pub const QUESTION_OPTIONS_MIN: usize = 2;
 pub const QUESTION_OPTIONS_MAX: usize = 5;
@@ -60,9 +64,23 @@ pub struct Question {
     /// Ready answers the owner may pick; empty for a free answer only, and
     /// for a note.
     pub options: Vec<String>,
+    /// The option the bot would pick: always one of `options`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub recommended: Option<String>,
+    /// What the bot does until the owner answers, one line for the owner.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub meanwhile: Option<String>,
     pub status: QuestionStatus,
     /// What the owner answered; `null` unless `answered`.
     pub answer: Option<String>,
+    /// What the owner taught with the answer, for the bot to settle the same
+    /// thing by itself next time (spec 23.11): empty when the answer alone
+    /// is the lesson, absent when they taught nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub lesson: Option<String>,
     /// Unix time in milliseconds.
     pub created_at: i64,
     /// Unix time in milliseconds the owner answered or dismissed it.
@@ -86,6 +104,12 @@ pub struct QuestionsListParams {
 pub struct QuestionsAnswerParams {
     pub question_id: QuestionId,
     pub answer: String,
+    /// Teaches the bot to settle the same thing by itself next time (spec
+    /// 23.11): what it needs to know, or empty to repeat this answer. Kept
+    /// in its memory.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub lesson: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

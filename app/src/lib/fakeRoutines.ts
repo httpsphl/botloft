@@ -12,6 +12,8 @@ import type {
   Routine,
   RoutineId,
   RoutineRun,
+  RoutineRunId,
+  RunAsker,
   RunSignal,
   Schedule,
 } from "./protocol.gen";
@@ -87,7 +89,21 @@ export class FakeRoutines {
           enabled && routine.schedule.kind !== "signal" ? this.fake.now + HOUR : null;
         return this.changed(routine);
       },
-      "routines.runNow": ({ routineId }) => this.run(this.routine(routineId), null),
+      "routines.runNow": ({ routineId }) => this.run(this.routine(routineId), "owner", null),
+      "routines.runAgain": ({ runId }) => {
+        const { routineId, signal } = this.ran(runId);
+        return this.run(this.routine(routineId), "owner", signal);
+      },
+      "routines.findRun": ({ runId }) => {
+        const { messageId } = this.ran(runId);
+        const item = this.fake.chat.items.find(
+          ({ body }) => body.kind === "inbound" && body.message.id === messageId,
+        );
+        if (!item) {
+          throw notFound(`routine run ${runId} has no message in a chat`);
+        }
+        return { botId: item.botId, conversationId: item.conversationId, itemId: item.id };
+      },
       "routines.archive": ({ routineId }) => {
         const routine = this.routine(routineId, false);
         if (routine.archivedAt === null) {
@@ -120,10 +136,10 @@ export class FakeRoutines {
           routine.schedule.name === signal.name &&
           this.fake.bots.get(routine.botId)?.crewId === crew,
       )
-      .map((routine) => this.run(routine, signal));
+      .map((routine) => this.run(routine, "signal", signal));
   }
 
-  private run(routine: Routine, signal: RunSignal | null): RoutineRun {
+  private run(routine: Routine, askedBy: RunAsker, signal: RunSignal | null): RoutineRun {
     const { message } = this.fake.conversation.say({
       to: routine.botId,
       body: routine.prompt,
@@ -139,6 +155,7 @@ export class FakeRoutines {
       skippedCount: 0,
       nothingNew: false,
       waited: null,
+      askedBy,
       messageId: message.id,
       createdAt: this.fake.now,
       finishedAt: null,
@@ -175,6 +192,14 @@ export class FakeRoutines {
       routine.updatedAt = this.fake.now;
       this.changed(routine);
     }
+  }
+
+  private ran(id: RoutineRunId): RoutineRun {
+    const run = this.runs.find((each) => each.id === id);
+    if (!run) {
+      throw notFound(`routine run ${id}`);
+    }
+    return run;
   }
 
   private routine(id: RoutineId, active = true): Routine {

@@ -120,6 +120,10 @@ export const chat: Messages["chat"] = {
     replyingTo: (who) => `Respondendo a ${who}`,
     cancel: "Cancelar a resposta",
     jump: "Mostrar a mensagem respondida",
+    choices: "Responder com um clique",
+    choiceFailed: "Não foi possível enviar a resposta",
+    yes: "Sim",
+    no: "Não",
   },
   react: {
     action: "Reagir",

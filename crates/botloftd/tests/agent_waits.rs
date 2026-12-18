@@ -144,6 +144,7 @@ async fn a_file_wait_wakes_the_bot_once_when_the_file_appears() {
     let done = runs(&mut app, &wait["id"]).await;
     assert_eq!(done.len(), 1);
     assert_eq!(done[0]["waited"], "happened");
+    assert_eq!(done[0]["askedBy"], "wait");
 
     let lines = process.wait_lines(1).await;
     let text = text_of(&lines[0]);
@@ -227,6 +228,7 @@ async fn a_program_ends_and_a_page_runs_out() {
     assert_eq!(fake.reads.load(Ordering::SeqCst), 2);
     let late = runs(&mut app, &page["routine_id"]).await;
     assert_eq!(late[0]["waited"], "timed_out");
+    assert_eq!(late[0]["askedBy"], "wait");
     let lines = process.wait_lines(2).await;
     let text = text_of(&lines[1]);
     assert!(

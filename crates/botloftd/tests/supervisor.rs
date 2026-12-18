@@ -66,7 +66,7 @@ async fn a_new_bot_runs_headless_in_a_new_session_with_a_clean_environment() {
     );
     assert_eq!(
         arg_after(&process, "--disallowedTools").as_deref(),
-        Some("CronCreate,CronDelete,CronList,ScheduleWakeup,RemoteTrigger")
+        Some("CronCreate,CronDelete,CronList,ScheduleWakeup,RemoteTrigger,AskUserQuestion")
     );
     assert!(arg_after(&process, "--mcp-config").is_some_and(|path| path.ends_with("mcp.json")));
     assert!(process.spec.cwd.ends_with("scout"));

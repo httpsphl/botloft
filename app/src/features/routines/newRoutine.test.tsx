@@ -76,6 +76,7 @@ describe("new routines and past runs", () => {
       skippedCount: status === "skipped" ? 2 : 0,
       nothingNew: false,
       waited: null,
+      askedBy: null,
       messageId: null,
       createdAt: at,
       finishedAt: at,

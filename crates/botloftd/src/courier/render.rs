@@ -65,7 +65,8 @@ pub(super) fn render(
             let text = match context.question {
                 Some(question) => match question.kind {
                     QuestionKind::Question => {
-                        envelope::answer(question.id.as_str(), &question.text, &body)
+                        let lesson = question.lesson.as_deref();
+                        envelope::answer(question.id.as_str(), &question.text, &body, lesson)
                     }
                     QuestionKind::Note => {
                         envelope::note_reply(question.id.as_str(), &question.text, &body)

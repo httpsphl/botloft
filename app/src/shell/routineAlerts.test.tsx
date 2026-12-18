@@ -40,6 +40,7 @@ async function failing(streak = 0) {
       skippedCount: 0,
       nothingNew: false,
       waited: null,
+      askedBy: null,
       messageId: null,
       createdAt: fake.now,
       finishedAt: fake.now,

@@ -162,16 +162,21 @@ export class FakeChat {
     error: string | null = null,
     tokens: TokenUsage = TURN_TOKENS,
     costMicros: number | null = null,
+    conversationId = mainConversationOf(botId),
   ): ChatItem {
-    return this.add(botId, {
-      kind: "turn",
-      durationMs: 4200,
-      tokens,
-      costMicros,
-      error,
-      stopped: false,
-      quiet: false,
-    });
+    return this.add(
+      botId,
+      {
+        kind: "turn",
+        durationMs: 4200,
+        tokens,
+        costMicros,
+        error,
+        stopped: false,
+        quiet: false,
+      },
+      conversationId,
+    );
   }
 
   /**

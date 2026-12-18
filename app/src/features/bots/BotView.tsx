@@ -28,7 +28,7 @@ import { Notices } from "./BotPanels";
 import { BotSidePanel } from "./BotSidePanel";
 import { stateView } from "./BotStateBadge";
 import { ownBalloon } from "./ownBalloon";
-import { type Pane, useBotTabs } from "./useBotTabs";
+import { type Pane, useBotTabs, useChatWhenOpenedAt } from "./useBotTabs";
 import { useFollowBot } from "./useFollowBot";
 import { usePanel } from "./usePanel";
 
@@ -44,6 +44,7 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
   const [chosen, setPane] = useState<Pane>("chat");
   const { tabs, pane } = useBotTabs(bot.id, chosen);
   const choose = useChoosePane(bot.id, setPane);
+  useChatWhenOpenedAt(bot.id, setPane);
   const files = useBotFiles(bot, side === "files");
   // What the owner has seen: files newer than this are new to them.
   const [seenAt, setSeenAt] = useState(() => Date.now());

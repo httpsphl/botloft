@@ -45,6 +45,23 @@ export const routines = {
       count === 1
         ? "Skipped: the computer was off"
         : `${count} times skipped: the computer was off`,
+    again: "Run again",
+    openChat: "Open the chat",
+    openFailed: "Could not open the chat",
+    chatGone: "That part of the chat no longer exists.",
+    note: (text: string) => `“${text}”`,
+    /** What made each one run. */
+    asked: {
+      schedule: "At its set time",
+      late: (at: string) => `Late (${at}): the computer was off`,
+      owner: "You asked",
+      ownerSignal: (bot: string | null) =>
+        bot ? `You asked, with the signal from ${bot}` : "You asked, with the signal it had",
+      signal: (bot: string | null) =>
+        bot ? `Signal from ${bot}` : "Signal from an agent that is gone",
+      happened: "What it waited for happened",
+      timedOut: "The wait ran out of time",
+    },
   },
   last: {
     queued: "Running now",

@@ -10,10 +10,30 @@ export const questions = {
     pick: "Pick an answer",
     answerLabel: (bot: string) => `Your answer to ${bot}`,
     placeholder: "Write your answer",
+    /** Under the ready answers. */
+    otherPlaceholder: "Or write another answer",
     send: "Answer",
+    /** Under the question: how things stay until the owner answers. */
+    meanwhile: "Meanwhile:",
+    recommended: "recommended",
+    recommendedBy: (bot: string) => `${bot} would pick this one`,
+    /** Teaching the bot with the answer (spec 23.11). */
+    teach: "Don't ask me this again",
+    teachHint: (bot: string) =>
+      `Then just answer: ${bot} keeps it all in its memory and, next time, decides without asking.`,
+    lessonLabel: (bot: string) => `What ${bot} needs to know to decide without asking`,
+    lessonPlaceholder:
+      "Anything it needs to know? For example: casual on Instagram, formal by e-mail",
+    sendAndTeach: "Answer and teach",
+    teachFailed: (bot: string) =>
+      `Your answer went through, but ${bot} could not keep it in its memory`,
+    answeredAndTaught: "You answered and taught",
+    taught: "Kept in its memory, so it does not ask this again.",
     dismiss: "Dismiss",
     dismissHint: (bot: string) =>
       `Closes the question without telling ${bot}. To let it know, answer instead.`,
+    dismissHintWaiting: (bot: string) =>
+      `Closes the question without telling ${bot}. The step it asked about stays undone; to let it go on, answer.`,
     answered: "You answered",
     dismissed: "Dismissed without an answer",
     answerFailed: "Could not send the answer",

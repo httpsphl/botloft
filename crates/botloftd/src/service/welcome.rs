@@ -109,8 +109,8 @@ fn first_words(name: &str, language: Option<&str>) -> String {
         "You are now the owner's main assistant in Botloft, and this is your first conversation \
          with them. They chose to call you {name}. Greet them in one or two short sentences, as \
          {name}.{language} Then ask one question with ask_owner about what they would like help \
-         with first, with three short options that fit a personal assistant. Start no work \
-         before they answer."
+         with first, with three short options that fit a personal assistant; in meanwhile, say \
+         that you wait for their pick. Start no work before they answer."
     )
 }
 

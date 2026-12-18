@@ -71,6 +71,7 @@ function routines(setUp?: (phone: FakePhone) => void) {
         signal: null,
         nothingNew: false,
         waited: null,
+        askedBy: null,
       },
     }),
     routine("rtn_r", "bot_1", "Report"),

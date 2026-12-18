@@ -3,13 +3,15 @@
 
 use botloft_core::ids::BotId;
 use botloft_core::ids::{MessageId, RoutineId, RoutineRunId};
-use botloft_core::protocol::{ChatItem, Delivery, Message, RoutineRun, RunSignal, RunStatus};
+use botloft_core::protocol::{
+    ChatItem, Delivery, Message, RoutineRun, RunPlace, RunSignal, RunStatus,
+};
 use rusqlite::{OptionalExtension, Row, params};
 
 use crate::messages::optional_column;
 use crate::{Result, Store, parse_column};
 
-pub(crate) const RUN_COLUMNS: &str = "id, routine_id, scheduled_for, status, reason, skipped_count, message_id, created_at, finished_at, signal_name, signal_from, signal_note, nothing_new, waited";
+pub(crate) const RUN_COLUMNS: &str = "id, routine_id, scheduled_for, status, reason, skipped_count, message_id, created_at, finished_at, signal_name, signal_from, signal_note, nothing_new, waited, asked_by";
 
 pub(crate) fn run_from_row(row: &Row<'_>) -> rusqlite::Result<RoutineRun> {
     Ok(RoutineRun {
@@ -32,6 +34,7 @@ pub(crate) fn run_from_row(row: &Row<'_>) -> rusqlite::Result<RoutineRun> {
         },
         nothing_new: row.get(12)?,
         waited: optional_column(row, 13)?,
+        asked_by: optional_column(row, 14)?,
     })
 }
 
@@ -59,7 +62,7 @@ impl Store {
     fn insert_run_in(conn: &rusqlite::Connection, run: &RoutineRun) -> Result<()> {
         conn.execute(
             &format!(
-                "INSERT INTO routine_runs ({RUN_COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)"
+                "INSERT INTO routine_runs ({RUN_COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)"
             ),
             params![
                 run.id.as_str(),
@@ -79,12 +82,12 @@ impl Store {
                 run.signal.as_ref().and_then(|signal| signal.note.as_deref()),
                 run.nothing_new,
                 run.waited.map(|end| end.as_str()),
+                run.asked_by.map(|asker| asker.as_str()),
             ],
         )?;
         Ok(())
     }
 
-    /// How many runs of the routine are still open.
     /// The name of the bot's routine that failed last and when, Unix ms.
     pub fn last_failed_run(&self, bot: &BotId) -> Result<Option<(String, i64)>> {
         let mut statement = self.conn.prepare_cached(
@@ -99,6 +102,7 @@ impl Store {
         })
     }
 
+    /// How many runs of the routine are still open.
     pub fn open_runs(&self, routine: &RoutineId) -> Result<u32> {
         let count: i64 = self.conn.query_row(
             "SELECT COUNT(*) FROM routine_runs WHERE routine_id = ?1 AND status = 'queued'",
@@ -121,6 +125,41 @@ impl Store {
             |row| row.get(0),
         )?;
         Ok(u32::try_from(count).unwrap_or(0))
+    }
+
+    pub fn routine_run(&self, id: &RoutineRunId) -> Result<Option<RoutineRun>> {
+        Ok(self
+            .conn
+            .query_row(
+                &format!("SELECT {RUN_COLUMNS} FROM routine_runs WHERE id = ?1"),
+                [id.as_str()],
+                run_from_row,
+            )
+            .optional()?)
+    }
+
+    /// Where the run's message is in its bot's chat. `None` if it sent none
+    /// (a skip) or its part of the chat is gone.
+    pub fn run_place(&self, id: &RoutineRunId) -> Result<Option<RunPlace>> {
+        Ok(self
+            .conn
+            .query_row(
+                "SELECT c.bot_id, c.conversation_id, c.id FROM routine_runs r \
+                 JOIN messages m ON m.id = r.message_id \
+                 JOIN chat_items c ON c.bot_id = m.to_bot_id AND c.kind = 'inbound' \
+                   AND c.created_at = m.created_at \
+                   AND json_extract(c.data, '$.message.id') = m.id \
+                 WHERE r.id = ?1",
+                [id.as_str()],
+                |row| {
+                    Ok(RunPlace {
+                        bot_id: parse_column(row, 0)?,
+                        conversation_id: parse_column(row, 1)?,
+                        item_id: parse_column(row, 2)?,
+                    })
+                },
+            )
+            .optional()?)
     }
 
     /// The run that sent `message`, if a routine sent it.

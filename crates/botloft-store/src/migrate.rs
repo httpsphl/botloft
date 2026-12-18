@@ -84,6 +84,8 @@ pub(crate) const MIGRATIONS: &[(u32, &str)] = &[
     (61, include_str!("../migrations/0061_moved_rows.sql")),
     (62, include_str!("../migrations/0062_trackers.sql")),
     (63, include_str!("../migrations/0063_posts.sql")),
+    (64, include_str!("../migrations/0064_run_asker.sql")),
+    (65, include_str!("../migrations/0065_question_hints.sql")),
 ];
 
 /// Schema version after every migration has run.
@@ -187,9 +189,14 @@ mod tests {
         let ids: Vec<CrewAccessId> = (0..3).map(|_| CrewAccessId::generate()).collect();
         // The table as it was before links between crews, with a bot's
         // access to a crew, to one bot, and of a bot that is gone. Trackers
-        // (62) and news (63) came later.
+        // (62), news (63), who asked for a run (64) and how a question was
+        // framed (65) came later.
         let old = format!(
-            "DROP TABLE news_feeds; DROP TABLE posts; \
+            "ALTER TABLE questions DROP COLUMN recommended; \
+             ALTER TABLE questions DROP COLUMN meanwhile; \
+             ALTER TABLE questions DROP COLUMN lesson; \
+             ALTER TABLE routine_runs DROP COLUMN asked_by; \
+             DROP TABLE news_feeds; DROP TABLE posts; \
              DROP TABLE tracker_updates; DROP TABLE trackers; DROP TABLE crew_access; {} {}
              PRAGMA foreign_keys = OFF;
              INSERT INTO crew_access
@@ -251,11 +258,16 @@ mod tests {
             .insert_message(&kept, &delivery, None)
             .expect("note");
         // The writer moved to the blog the way it did before 61, when there
-        // were no trackers (62) or news (63) yet.
+        // were no trackers (62), news (63), who asked for a run (64) or how
+        // a question was framed (65) yet.
         let moved = format!(
             "UPDATE bots SET crew_id = '{}' WHERE id = '{writer}'; \
              DROP TABLE news_feeds; DROP TABLE posts; \
-             DROP TABLE tracker_updates; DROP TABLE trackers; PRAGMA user_version = 60;",
+             DROP TABLE tracker_updates; DROP TABLE trackers; \
+             ALTER TABLE questions DROP COLUMN recommended; \
+             ALTER TABLE questions DROP COLUMN meanwhile; \
+             ALTER TABLE questions DROP COLUMN lesson; \
+             ALTER TABLE routine_runs DROP COLUMN asked_by; PRAGMA user_version = 60;",
             blog.id
         );
         fx.store.conn.execute_batch(&moved).expect("old move");

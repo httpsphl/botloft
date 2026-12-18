@@ -41,7 +41,15 @@ import {
 } from "./conversations";
 import { type HeldPosts, withFeed, withoutBotsNews, withPost } from "./posts";
 import { withQuestion } from "./questions";
-import { loadMarked, loadSeen, loadSeenSince, seenActions, seenKey, withReply } from "./seen";
+import {
+  loadKeptFailures,
+  loadMarked,
+  loadSeen,
+  loadSeenSince,
+  seenActions,
+  seenKey,
+  withReply,
+} from "./seen";
 import { withTracker } from "./trackers";
 
 /** A part of Settings the rest of the app opens them on (the search's "Go to" any of them). */
@@ -123,6 +131,8 @@ export interface AppState {
   replyAt: Record<BotId, number>;
   /** Bots the owner marked unread themselves, until they open them again. */
   markedUnread: Record<BotId, true>;
+  /** Bots marked read while a routine of theirs had failed: the failure stays. */
+  keptFailures: Record<BotId, true>;
   /**
    * The panel the owner left beside each bot's chat (null: closed), so it is
    * back when they come back to the bot. Kept until the app closes (spec 15.1).
@@ -178,6 +188,8 @@ export interface AppState {
   markSeen(botId: BotId): void;
   /** The same for one conversation of the bot (spec 40.7). */
   markSeenIn(botId: BotId, conversationId: ConversationId): void;
+  /** Marks every reply of these bots as read, in all their conversations, without opening them. */
+  markRead(botIds: BotId[]): void;
   /** Marks the bot unread until its chat is opened; leaves it if it is open. */
   markUnread(botId: BotId): void;
   /** Applies a record a call returned, before its notification arrives. */
@@ -309,6 +321,7 @@ export function createAppStore(api: BotloftApi): AppStore {
       seenSince: loadSeenSince(),
       replyAt: {},
       markedUnread: loadMarked(),
+      keptFailures: loadKeptFailures(),
       panels: {},
       conversations: {},
       openConversations: loadOpen(),

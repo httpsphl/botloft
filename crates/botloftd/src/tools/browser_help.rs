@@ -43,8 +43,8 @@ pub(super) async fn ask_owner(
         Some(Answer::Denied { note }) => {
             let why = note.map_or_else(String::new, |note| format!(" They said: {note}"));
             Err(format!(
-                "The owner did not do it.{why} Find another way, or ask them in the chat what \
-                 they prefer."
+                "The owner did not do it.{why} Go on without it and say in your reply what was \
+                 left undone; if you need their decision, use ask_owner."
             ))
         }
         Some(Answer::Expired) => Err(

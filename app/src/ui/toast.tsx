@@ -37,9 +37,10 @@ export function dismiss(id: number): void {
   setTimeout(() => remove(id), EXIT_MS);
 }
 
-export function notifyError(what: string, error: unknown): void {
+/** A notice of what failed, with why when there is more to say. */
+export function notifyError(what: string, error?: unknown): void {
   const id = nextId++;
-  const text = `${what}: ${errorText(error)}`;
+  const text = error === undefined ? what : `${what}: ${errorText(error)}`;
   toasts.setState((state) => ({ items: [...state.items.slice(-3), { id, text }] }));
   setTimeout(() => dismiss(id), LIFETIME_MS);
 }

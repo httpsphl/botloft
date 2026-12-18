@@ -30,6 +30,7 @@ import { followTop } from "./follow";
 import { InboundRow } from "./InboundRow";
 import { NoticeRow } from "./NoticeRow";
 import { ReactionsOf, useReactions } from "./Reactions";
+import { askedAt, ReplyChoices } from "./ReplyChoices";
 import { type ReplyTarget, StartReply } from "./Replying";
 import { guardRow, guardRows } from "./RowGuard";
 import { chatRows, rowHas } from "./rows";
@@ -210,6 +211,15 @@ export const ChatView = memo(function ChatView({
     setTimeout(() => row.classList.remove("search-focus"), FOCUS_MS);
   }, [focus, rows]);
 
+  const asked = live || stopped ? null : askedAt(tail);
+  if (asked) {
+    list.push(
+      guardRow(
+        "asked",
+        <ReplyChoices key={asked.item.id} bot={bot} asked={asked} onSent={onSent} />,
+      ),
+    );
+  }
   if (live && !openRun) {
     list.push(guardRow("live", <BotRun items={[]} bot={bot} live={live} />));
   }
