@@ -13,7 +13,7 @@ const COMMANDS: [&str; 22] = [
     "save_file_as",
     "open_url",
     "open_at_sign_in",
-    "launched_at_sign_in",
+    "opened_as",
     "download_save",
     "download_temp",
     "download_write",

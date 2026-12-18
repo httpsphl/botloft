@@ -30,7 +30,10 @@ const CALM: LinkStep["step"][] = ["checking", "installing", "connecting", "conne
 export function useSignInWindow(host: Host, step: LinkStep["step"]): void {
   const [atSignIn, setAtSignIn] = useState(false);
   useEffect(() => {
-    host.launchedAtSignIn().then(setAtSignIn, () => {});
+    host.openedAs().then(
+      (opened) => setAtSignIn(opened === "signIn"),
+      () => {},
+    );
   }, [host]);
   useEffect(() => {
     if (!atSignIn) {

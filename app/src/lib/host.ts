@@ -18,6 +18,13 @@ export type DaemonStatus =
   | { state: "foreign"; port: number };
 
 /** A newer Botloft, ready to download and install (spec 15.5). */
+/**
+ * How the app opened its window: in front, or hidden by Windows at sign-in.
+ * When its page dies the app opens again by itself (spec 15.2), and a window
+ * that was hidden, or behind another program's, must stay so.
+ */
+export type OpenedAs = "front" | "signIn" | "hidden" | "behind";
+
 export interface AppUpdate {
   version: string;
   /** Release notes, if the release has any. */
@@ -96,8 +103,8 @@ export interface Host {
   stopDaemon(): Promise<void>;
   /** Opens the app when the owner signs in to Windows, or stops doing so. */
   setOpenAtSignIn(on: boolean): Promise<void>;
-  /** Whether Windows opened the app at sign-in, with its window hidden. */
-  launchedAtSignIn(): Promise<boolean>;
+  /** How the app opened its window. */
+  openedAs(): Promise<OpenedAs>;
   /** A Windows notification; `sound` plays the Windows notification sound. */
   notify(notice: { title: string; body: string; sound: boolean }): Promise<void>;
   /** Shows the icon near the clock, or updates it. */

@@ -12,7 +12,7 @@ import {
   sendNotification,
 } from "@tauri-apps/plugin-notification";
 import { check, type Update } from "@tauri-apps/plugin-updater";
-import type { AppUpdate, DaemonStatus, Host } from "./host";
+import type { AppUpdate, DaemonStatus, Host, OpenedAs } from "./host";
 import { tauriTransfers } from "./tauriTransfers";
 import { hideTray, rebuildTray, showTray } from "./tauriTray";
 
@@ -115,7 +115,7 @@ export function tauriHost(): Host {
     // A dev build never registers itself: it needs the dev server.
     setOpenAtSignIn: (on) =>
       import.meta.env.DEV ? Promise.resolve() : invoke<void>("open_at_sign_in", { on }),
-    launchedAtSignIn: () => invoke<boolean>("launched_at_sign_in"),
+    openedAs: () => invoke<OpenedAs>("opened_as"),
     notify: async ({ title, body, sound }) => {
       if (!(await isPermissionGranted()) && (await requestPermission()) !== "granted") {
         return;

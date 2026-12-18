@@ -63,6 +63,34 @@ async function withGoogle(fake: FakeBotloft, gate: HTMLElement) {
   act(() => finishFakeGoogle(fake));
 }
 
+describe("the window the gate opens in", () => {
+  const opened = async (as: FakeHost["openedWindow"]) => {
+    const fake = new FakeBotloft();
+    signOutFakeCloud(fake);
+    const host = new FakeHost();
+    host.openedWindow = as;
+    host.hidden = true;
+    renderApp(fake, host);
+    // Hidden from the eye, not from the test.
+    await screen.findByRole("region", { name: "Sign in to Botloft" });
+    return host;
+  };
+
+  test("shows when Windows opened it hidden: the owner must see the gate", async () => {
+    const host = await opened("signIn");
+    await waitFor(() => expect(host.hidden).toBe(false));
+  });
+
+  test.each(["hidden", "behind"] as const)(
+    "stays as it was when it opened again %s",
+    async (as) => {
+      const host = await opened(as);
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(host.hidden).toBe(true);
+    },
+  );
+});
+
 describe("the agents come back after signing in", () => {
   test("on a computer with no agents, the account's newest copy comes back by itself", async () => {
     const { fake, host, gate } = await atTheGate(false);
