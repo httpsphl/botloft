@@ -98,7 +98,7 @@ export const settings = {
     `A still window, as when the ${system} animation effects are off.`,
   appearance: "Appearance",
   theme: "Theme",
-  themes: { system: "System", light: "Light", dark: "Dark" },
+  themes: { system: "System", light: "Light", dark: "Dark", black: "Black" },
   size: "Size",
   sizeHint: "Ctrl+= and Ctrl+- change the size too, and Ctrl+0 goes back to the default.",
   language: "Language",

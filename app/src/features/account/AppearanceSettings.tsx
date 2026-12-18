@@ -18,6 +18,7 @@ export function AppearanceSettings() {
     { value: "system", label: s.themes.system },
     { value: "light", label: s.themes.light },
     { value: "dark", label: s.themes.dark },
+    { value: "black", label: s.themes.black },
   ];
   const sizes = ZOOM_LEVELS.map((level) => ({
     value: level,

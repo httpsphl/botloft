@@ -79,6 +79,7 @@ mod home;
 mod imports;
 mod keys;
 mod lesson;
+mod library;
 mod limits;
 mod logins;
 mod main_assistant;
@@ -147,6 +148,7 @@ pub use home::*;
 pub use imports::*;
 pub use keys::*;
 pub use lesson::*;
+pub use library::*;
 pub use limits::*;
 pub use logins::*;
 pub use main_assistant::*;
@@ -391,6 +393,8 @@ pub mod method {
     pub const FILES_MEDIA: &str = "files.media";
     /// For an app on another computer (spec 42.7).
     pub const FILES_CHUNK: &str = "files.chunk";
+    /// What every agent made (spec 51).
+    pub const LIBRARY_LIST: &str = "library.list";
     pub const DELIVERIES_LIST: &str = "deliveries.list";
     pub const DELIVERIES_RETRY: &str = "deliveries.retry";
     pub const TASKS_LIST: &str = "tasks.list";

@@ -1,7 +1,7 @@
 // A crew as a card on the home (spec 15.1): its faces, what they do, its
 // unread count; a click opens the crew.
 
-import { Pause } from "lucide-react";
+import { Pause, UsersRound } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
 import type { Bot, Crew } from "../../lib/protocol.gen";
@@ -12,8 +12,8 @@ import { CountBadge } from "../../ui/Badge";
 import { BotAvatar, moodOf } from "../bots/BotAvatar";
 import { CrewMark } from "./CrewMark";
 
-/** Faces shown on a card; the rest are counted. */
-const FACES = 6;
+/** Faces shown on a card, as many as fit its block; the rest are counted. */
+const FACES = 4;
 
 /** A crew as a card: its faces, what they do, its unread count; also on the home. */
 export function CrewCard({ crew }: { crew: Crew }) {
@@ -35,42 +35,46 @@ export function CrewCard({ crew }: { crew: Crew }) {
       <button
         type="button"
         onClick={() => selectCrew(crew.id)}
-        className="flex h-full w-full flex-col gap-3 rounded-2xl bg-bubble p-4 text-left card-lift hover:bg-line/60"
+        className="group flex h-full w-full flex-col overflow-hidden rounded-2xl bg-bubble text-left card-lift"
       >
-        <span className="flex w-full items-center gap-2.5">
-          <CrewMark crew={crew} size={32} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate font-semibold">{crew.name}</span>
-            <span className="block text-muted text-xs">{t.crews.view.bots(bots.length)}</span>
-          </span>
-          {unread > 0 && (
-            <CountBadge tone="quiet" count={unread} label={t.crews.sidebar.unreadCount(unread)} />
+        <span
+          aria-hidden
+          className="flex h-24 w-full shrink-0 items-center justify-center gap-2 bg-plate transition-colors group-hover:bg-hover"
+        >
+          {bots.slice(0, FACES).map((bot) => (
+            // Still: a page of crews would otherwise repaint every toy. The
+            // agent gives each its own shape and wear (spec 44.8).
+            <BotAvatar
+              key={bot.id}
+              botId={bot.id}
+              color={bot.color}
+              size={40}
+              mood={moodOf(bot, crew.paused)}
+              still
+            />
+          ))}
+          {bots.length > FACES && (
+            <span className="text-muted text-xs tabular-nums">+{bots.length - FACES}</span>
           )}
+          {bots.length === 0 && <UsersRound size={24} className="text-muted" />}
         </span>
-        {bots.length > 0 && (
-          <span aria-hidden className="flex items-center gap-1">
-            {bots.slice(0, FACES).map((bot) => (
-              // Still: a page of crews would otherwise repaint every toy. The
-              // agent gives each its own shape and wear (spec 44.8).
-              <BotAvatar
-                key={bot.id}
-                botId={bot.id}
-                color={bot.color}
-                size={26}
-                mood={moodOf(bot, crew.paused)}
-                still
-              />
-            ))}
-            {bots.length > FACES && (
-              <span className="ml-1 text-muted text-xs tabular-nums">+{bots.length - FACES}</span>
+        <span className="flex w-full min-w-0 flex-1 flex-col gap-3 p-4">
+          <span className="flex w-full items-center gap-2.5">
+            <CrewMark crew={crew} size={32} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">{crew.name}</span>
+              <span className="block text-muted text-xs">{t.crews.view.bots(bots.length)}</span>
+            </span>
+            {unread > 0 && (
+              <CountBadge tone="quiet" count={unread} label={t.crews.sidebar.unreadCount(unread)} />
             )}
           </span>
-        )}
-        <span
-          className={`flex items-center gap-1.5 text-xs ${waiting > 0 && !crew.paused ? "font-medium text-warn" : "text-muted"}`}
-        >
-          {crew.paused && <Pause aria-hidden size={12} />}
-          {status}
+          <span
+            className={`flex items-center gap-1.5 text-xs ${waiting > 0 && !crew.paused ? "font-medium text-warn" : "text-muted"}`}
+          >
+            {crew.paused && <Pause aria-hidden size={12} />}
+            {status}
+          </span>
         </span>
       </button>
     </li>

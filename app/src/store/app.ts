@@ -152,6 +152,9 @@ export interface AppState {
   selectCrew(crewId: CrewId | null): void;
   selectBot(botId: BotId): void;
   openPage(page: Exclude<Page, null>): void;
+  /** Where the owner was before the pages of the rail: a crew (an assistant's
+   *  hidden one too), the assistants, or neither. */
+  cameFrom: CrewId | "assistants" | null;
   /** Opens Settings on the Permissions page, at a tab and an agent. */
   openPermissions(at: PermissionsAt): void;
   /** Opens Settings on a part, on one agent where the part has a choice. */
@@ -193,10 +196,20 @@ export interface AppState {
 export type AppStore = StoreApi<AppState>;
 
 /**
- * The search (spec 8.8), every routine (spec 20.9), the links between crews
- * (spec 10.4), Settings (spec 15.1) or the assistants (spec 46.5).
+ * The search (spec 8.8), the library (spec 51), every routine (spec 20.9),
+ * the links between crews (spec 10.4), the agency (spec 26.5), the agents'
+ * tools, Settings (spec 15.1) or the assistants (spec 46.5).
  */
-export type Page = "search" | "routines" | "links" | "settings" | "assistants" | null;
+export type Page =
+  | "search"
+  | "library"
+  | "routines"
+  | "links"
+  | "agency"
+  | "tools"
+  | "settings"
+  | "assistants"
+  | null;
 
 /** A tab of the Permissions page in Settings (spec 15.1). */
 export type PermissionsTab = "desktop" | "sites" | "rules" | "crews" | "chrome";
@@ -329,22 +342,22 @@ export function createAppStore(api: BotloftApi): AppStore {
         }
         openBot(botId, { botId, itemId });
       },
+      cameFrom: null,
       openPage: (page) => {
         if (get().page !== page) {
-          set({ page, selectedCrewId: null, selectedBotId: null });
+          set((state) => ({ page, ...leaving(state) }));
         }
       },
       openPermissions: (at) =>
-        set({ page: "settings", selectedCrewId: null, selectedBotId: null, permissionsAt: at }),
+        set((state) => ({ page: "settings", ...leaving(state), permissionsAt: at })),
       clearPermissionsAt: () => set({ permissionsAt: null }),
       openSettingsPart: (part, botId) =>
-        set({
+        set((state) => ({
           page: "settings",
-          selectedCrewId: null,
-          selectedBotId: null,
+          ...leaving(state),
           settingsPart: part,
           settingsBotId: botId ?? null,
-        }),
+        })),
       clearSettingsBotId: () => set({ settingsBotId: null }),
       clearSettingsPart: () => set({ settingsPart: null }),
       ...seenActions(get, set, api),
@@ -362,6 +375,12 @@ export function createAppStore(api: BotloftApi): AppStore {
         set((state) => ({ deliveries: { ...state.deliveries, [delivery.messageId]: delivery } })),
     };
   });
+}
+
+/** What a page closes, and where the owner was. */
+function leaving({ page, selectedCrewId, cameFrom }: AppState) {
+  const from = page === null ? selectedCrewId : page === "assistants" ? page : cameFrom;
+  return { selectedCrewId: null, selectedBotId: null, cameFrom: from };
 }
 
 function withCrew(state: AppState, crew: Crew): Partial<AppState> {

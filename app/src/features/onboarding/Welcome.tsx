@@ -133,7 +133,7 @@ export function Welcome() {
           <button
             type="button"
             onClick={() => selectBot(maker.id)}
-            className="mt-6 flex w-full items-center gap-3 rounded-2xl bg-bubble p-4 text-left transition-[background-color,transform] duration-150 hover:-translate-y-0.5 hover:bg-line/60"
+            className="mt-6 flex w-full items-center gap-3 rounded-2xl bg-bubble p-4 text-left transition-[background-color,transform] duration-150 hover:-translate-y-0.5 hover:bg-sunken"
           >
             <BotAvatar color={maker.color} size={40} mood="awake" maker />
             <span className="flex min-w-0 flex-col gap-0.5">
@@ -155,7 +155,7 @@ export function Welcome() {
                       setIdea(template);
                       setCreating(true);
                     }}
-                    className="flex w-full flex-col gap-0.5 rounded-2xl bg-bubble p-4 text-left transition-[background-color,transform] duration-150 hover:-translate-y-0.5 hover:bg-line/60"
+                    className="flex w-full flex-col gap-0.5 rounded-2xl bg-bubble p-4 text-left transition-[background-color,transform] duration-150 hover:-translate-y-0.5 hover:bg-sunken"
                   >
                     <span className="font-semibold text-sm">{item.name}</span>
                     <span className="line-clamp-2 text-ink-soft text-sm">{item.summary}</span>

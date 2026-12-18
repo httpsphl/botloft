@@ -4,7 +4,7 @@
 import { decodeBytes, encodeBytes } from "./base64";
 import type { FakeBotloft, Handlers } from "./fake";
 import { invalid, notFound } from "./fakeRules";
-import type { BotFile, BotId, FileData } from "./protocol.gen";
+import type { BotFile, BotId, FileData, LibraryFile } from "./protocol.gen";
 
 /** The most bytes in one piece, as the daemon gives them. */
 const CHUNK_BYTES = 1024 * 1024;
@@ -76,12 +76,41 @@ export class FakeFiles {
     return file;
   }
 
+  /** The file is gone from the folder. */
+  remove(botId: BotId, path: string): void {
+    this.files.set(
+      botId,
+      (this.files.get(botId) ?? []).filter((file) => file.path !== path),
+    );
+  }
+
   /** The address a sound or video of the preview really plays from. */
   play(path: string, url: string): void {
     this.media.set(path, url);
   }
 
-  handlers(): Pick<Handlers, "files.list" | "files.read" | "files.media" | "files.chunk"> {
+  /** Every active agent's files, each path once, newest first (spec 51). */
+  private library(): LibraryFile[] {
+    const found = new Map<string, LibraryFile>();
+    for (const [botId, files] of this.files) {
+      const bot = this.fake.bots.get(botId);
+      const crew = this.fake.crews.get(bot?.crewId ?? "");
+      if (!bot || bot.archivedAt !== null || !crew || crew.archivedAt !== null) {
+        continue;
+      }
+      for (const file of files) {
+        if (!this.unlisted.has(file.path) && !found.get(file.path)?.own) {
+          found.set(file.path, { botId, crewId: crew.id, own: file.writtenByBot, file });
+        }
+      }
+    }
+    return [...found.values()].sort((a, b) => b.file.modifiedAt - a.file.modifiedAt);
+  }
+
+  handlers(): Pick<
+    Handlers,
+    "files.list" | "files.read" | "files.media" | "files.chunk" | "library.list"
+  > {
     const known = (botId: BotId, path: string) => {
       const file = (this.files.get(botId) ?? []).find((one) => one.path === path);
       const data = this.contents.get(path);
@@ -91,6 +120,12 @@ export class FakeFiles {
       return { file, data };
     };
     return {
+      "library.list": () => ({
+        documents: this.fake.chat.items
+          .filter(({ body }) => body.kind === "card" && body.document)
+          .sort((a, b) => b.updatedAt - a.updatedAt),
+        files: this.library(),
+      }),
       "files.list": ({ botId }) => {
         this.fake.bot(botId, false);
         return (this.files.get(botId) ?? [])

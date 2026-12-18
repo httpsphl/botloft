@@ -81,6 +81,14 @@ export function MenuItems({ items, onPick }: { items: MenuItem[]; onPick(): void
   ));
 }
 
+/** What a menu's button needs, whatever it looks like. */
+export interface MenuButton {
+  "aria-haspopup": "menu";
+  "aria-expanded": boolean;
+  onClick(): void;
+  onKeyDown(event: KeyboardEvent<HTMLElement>): void;
+}
+
 /** A button that opens a short list of actions. */
 export function Menu({
   label,
@@ -89,6 +97,8 @@ export function Menu({
   text,
   quiet = false,
   raised = false,
+  beside = false,
+  trigger,
 }: {
   label: string;
   icon: LucideIcon;
@@ -99,6 +109,10 @@ export function Menu({
   quiet?: boolean;
   /** The quiet button stands out: what it chooses is on screen (an open panel). */
   raised?: boolean;
+  /** Opens to the right of the button, not under it (the rail). */
+  beside?: boolean;
+  /** Another look for the button, with what makes it the menu's. */
+  trigger?: (button: MenuButton) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const pop = usePresence(open);
@@ -130,30 +144,28 @@ export function Menu({
     rows?.[event.key === "ArrowDown" ? 0 : rows.length - 1]?.focus();
   };
 
+  const button: MenuButton = {
+    "aria-haspopup": "menu",
+    "aria-expanded": open,
+    onClick: () => setOpen(!open),
+    onKeyDown: intoList,
+  };
+
   return (
     <div ref={root} className="relative">
-      {text ? (
+      {trigger ? (
+        trigger(button)
+      ) : text ? (
         <Button
           variant={quiet ? (raised ? "secondary" : "ghost") : "primary"}
           {...(quiet ? { size: "sm" as const, "aria-label": label, title: label } : {})}
           icon={icon}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-          onKeyDown={intoList}
+          {...button}
         >
           {text}
         </Button>
       ) : (
-        <Button
-          variant="ghost"
-          icon={icon}
-          label={label}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-          onKeyDown={intoList}
-        />
+        <Button variant="ghost" icon={icon} label={label} {...button} />
       )}
       {pop.shown && (
         <div
@@ -161,7 +173,11 @@ export function Menu({
           inert={pop.leaving || undefined}
           role="menu"
           onKeyDown={menuKeys}
-          className={`absolute top-full right-0 mt-1 min-w-60 origin-top-right ${POPOVER}`}
+          className={`absolute min-w-60 ${
+            beside
+              ? "top-0 left-full ml-2 origin-top-left"
+              : "top-full right-0 mt-1 origin-top-right"
+          } ${POPOVER}`}
         >
           <MenuItems
             items={items}

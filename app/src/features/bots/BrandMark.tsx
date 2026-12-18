@@ -10,7 +10,13 @@
 // pose, its eyes up and to the side.
 
 import type { Mood } from "./mascotMood";
-import { MAKER_LIGHT, MAKER_OUTLINE, MAKER_SMALL_OUTLINE, MAKER_TOY_COLOR } from "./toy/makerLook";
+import {
+  MAKER_FINISH,
+  MAKER_LIGHT,
+  MAKER_OUTLINE,
+  MAKER_SMALL_OUTLINE,
+  MAKER_TOY_COLOR,
+} from "./toy/makerLook";
 import { ToyAvatar } from "./toy/ToyAvatar";
 
 /** How far the mark leans, in degrees, and where it looks (-1 to 1 across its head). */
@@ -45,6 +51,7 @@ export function BrandMark({
         shape="flame"
         outline={leaning ? MAKER_OUTLINE : MAKER_SMALL_OUTLINE}
         light={MAKER_LIGHT}
+        finish={MAKER_FINISH}
         color={MAKER_TOY_COLOR}
         size={size}
         mood={mood}

@@ -67,7 +67,7 @@ export function AssistantsEntry() {
           aria-current={selected ? "page" : undefined}
           title={words.section.open}
           onClick={() => openPage("assistants")}
-          className={`${row} h-10 gap-4 pr-16 pl-3.5 font-semibold text-sm ${selected ? "bg-sunken" : ""}`}
+          className={`${row} h-10 gap-4.75 pr-16 pl-4.25 font-semibold text-sm ${selected ? "bg-sunken" : ""}`}
         >
           <AssistantsMark size={28} />
           <span className="min-w-0 flex-1 truncate">{words.title}</span>
@@ -86,7 +86,7 @@ export function AssistantsEntry() {
           aria-label={words.new}
           title={words.new}
           onClick={() => setCreating(true)}
-          className="absolute right-8 z-10 grid size-7 place-items-center rounded-lg text-quiet hover:bg-line hover:text-ink"
+          className="absolute right-8 z-10 grid size-7 place-items-center rounded-lg text-quiet hover:bg-hover hover:text-ink"
         >
           <Plus aria-hidden size={14} />
         </button>
@@ -96,7 +96,7 @@ export function AssistantsEntry() {
           aria-label={collapsed ? words.section.expand : words.section.collapse}
           title={collapsed ? words.section.expand : words.section.collapse}
           onClick={() => prefs.assistantsFolded.set(!collapsed)}
-          className="absolute right-1 z-10 grid size-7 place-items-center rounded-lg text-quiet hover:bg-line hover:text-ink"
+          className="absolute right-1 z-10 grid size-7 place-items-center rounded-lg text-quiet hover:bg-hover hover:text-ink"
         >
           <ChevronDown
             aria-hidden

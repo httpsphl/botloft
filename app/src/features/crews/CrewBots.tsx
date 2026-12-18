@@ -67,26 +67,29 @@ export function BotCard({ bot, crew }: { bot: Bot; crew: Crew }) {
       <button
         type="button"
         onClick={() => selectBot(bot.id)}
-        className="flex h-full w-full flex-col gap-3 rounded-2xl bg-bubble p-4 text-left card-lift hover:bg-line/60"
+        className="group flex h-full w-full flex-col overflow-hidden rounded-2xl bg-bubble text-left card-lift"
       >
-        <div className="flex w-full items-center gap-3">
-          <ListAvatar bot={bot} crewPaused={crew.paused} size={44} />
-          <div className="min-w-0 flex-1">
+        {/* The mascot big on a plain block: it is the color of the card. */}
+        <div className="grid h-29 w-full shrink-0 place-items-center bg-plate transition-colors group-hover:bg-hover">
+          <ListAvatar bot={bot} crewPaused={crew.paused} size={88} badge={false} />
+        </div>
+        <div className="flex w-full min-w-0 flex-1 flex-col gap-2.5 px-4 pt-3 pb-4">
+          <div>
             <p className="flex items-center gap-1.5">
-              <span className="break-words font-semibold text-base">{bot.name}</span>
+              <span className="min-w-0 break-words font-semibold text-base">{bot.name}</span>
               {isChief(bot, crew) && <ChiefBadge crew={crew} compact />}
               {main && <MainBadge compact />}
             </p>
             <p className="truncate text-muted text-xs">@{bot.handle}</p>
           </div>
-        </div>
-        <p className="line-clamp-2 min-h-10 text-ink-soft text-sm">
-          {bot.role || t.crews.bots.noRole}
-        </p>
-        {/* At the foot of the card, however long the role above. */}
-        <div className="mt-auto">
-          <BotStateBadge bot={bot} crewPaused={crew.paused} />
-          {!stateView(bot, crew.paused, t).icon && <LastActive bot={bot} />}
+          <p className="line-clamp-2 min-h-10 text-ink-soft text-sm">
+            {bot.role || t.crews.bots.noRole}
+          </p>
+          {/* At the foot of the card, however long the role above. */}
+          <div className="mt-auto">
+            <BotStateBadge bot={bot} crewPaused={crew.paused} />
+            {!stateView(bot, crew.paused, t).icon && <LastActive bot={bot} />}
+          </div>
         </div>
       </button>
     </li>

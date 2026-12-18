@@ -15,7 +15,7 @@ import { ShapePicker } from "./ShapePicker";
 import { WearPicker } from "./WearPicker";
 
 /** The preview before a color is picked: the daemon gives one when it is not. */
-export const UNSET_COLOR = "#8a8a84";
+export const UNSET_COLOR = "#8a8a8a";
 
 export function AgentLookField({
   color,

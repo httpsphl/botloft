@@ -65,7 +65,7 @@ export function DocumentList({ bot, onOpen }: { bot: Bot; onOpen(item: ChatItem)
                 <span className="font-semibold text-ink text-sm leading-snug">{card.title}</span>
                 <span className="line-clamp-2 text-ink-soft text-xs">{doc.summary}</span>
                 <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-muted text-xs">
-                  <span className={`font-medium ${TONES[kind.tone].text}`}>
+                  <span className={`font-medium ${TONES[kind.tone].word}`}>
                     {t.kinds[doc.kind]}
                   </span>
                   <span aria-hidden>·</span>

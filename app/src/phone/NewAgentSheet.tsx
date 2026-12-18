@@ -16,7 +16,7 @@ import type { PhoneApi, PhoneState } from "./phoneApi";
 import { Sheet } from "./shell/Sheet";
 
 /** How a toy shows before its color is picked, as on the computer. */
-const UNSET = "#8a8a84";
+const UNSET = "#8a8a8a";
 
 /** The crews a new agent may join, in the owner's order: not the Maker's, nor an assistant's own. */
 export function joinable(state: PhoneState): PhoneCrew[] {

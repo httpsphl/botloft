@@ -22,15 +22,12 @@ import { useArrive } from "./mascotMoments";
 import { MAKER_COLOR, type Mood } from "./mascotMood";
 import { MakerToy } from "./toy/MakerToy";
 import { ToyAvatar } from "./toy/ToyAvatar";
-import { DEFAULT_FINISH } from "./toy/toyLook";
 import { REACH, useGlance } from "./useGlance";
 
 export { BOTLOFT_COLOR, CHEER_MS, MAKER_COLOR, type Mood, moodOf } from "./mascotMood";
 
 /** The smallest mascot that shows its badge. */
 const BADGE_FROM = 24;
-/** Below this the plush does not show, so the toy is smooth and costs no baking (spec 44.2). */
-const PLUSH_FROM = 24;
 
 export function BotAvatar({
   color: chosen,
@@ -111,7 +108,6 @@ export function BotAvatar({
             givenShape ?? (bot ? shapeOf(bot, crew) : botId ? leastUsedShape(botId, []) : "flame")
           }
           wear={givenWear ?? (bot ? wearOf(bot, crew) : NO_WEAR)}
-          finish={size < PLUSH_FROM ? "smooth" : DEFAULT_FINISH}
           gaze={gaze}
         />
       )}

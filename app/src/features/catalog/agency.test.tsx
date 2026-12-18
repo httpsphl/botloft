@@ -21,6 +21,10 @@ async function openCrewWithChief() {
   return fake;
 }
 
+/** The crew's own button: the rail has the agency too. */
+const crewsAgency = () =>
+  within(screen.getByRole("main")).getByRole("button", { name: "Agent agency" });
+
 const addCalls = (fake: FakeBotloft) =>
   fake.calls.filter((call) => call.method === "catalog.add").map((call) => call.params);
 
@@ -80,7 +84,7 @@ describe("the Agent agency", () => {
 
   test("the crew's button opens the whole agency, with filters and search", async () => {
     await openCrewWithChief();
-    fireEvent.click(screen.getByRole("button", { name: "Agent agency" }));
+    fireEvent.click(crewsAgency());
     const dialog = await screen.findByRole("dialog", { name: "Agent agency" });
     expect(await within(dialog).findAllByRole("listitem")).toHaveLength(134);
 
@@ -111,7 +115,7 @@ describe("the Agent agency", () => {
 
   test("Learn more shows what the agent does and what it is told, and adds it from there", async () => {
     const fake = await openCrewWithChief();
-    fireEvent.click(screen.getByRole("button", { name: "Agent agency" }));
+    fireEvent.click(crewsAgency());
     const dialog = await screen.findByRole("dialog", { name: "Agent agency" });
     fireEvent.click(
       await within(dialog).findByRole("button", { name: "Learn more: Code Reviewer" }),

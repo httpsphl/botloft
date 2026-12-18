@@ -44,7 +44,7 @@ export function SidebarConversations({ bot }: { bot: Bot }) {
   // Open on another conversation, the list shows where the chat is.
   const expanded = shown || openOther;
   return (
-    <div className="pl-12">
+    <div className="pl-13.5">
       <button
         type="button"
         aria-expanded={expanded}

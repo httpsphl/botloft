@@ -73,11 +73,11 @@ describe("the toy mascot", () => {
     expect(draws).toHaveBeenCalledTimes(2);
   });
 
-  test("is velvet unless it is given another finish", () => {
+  test("is crisp unless it is given another finish", () => {
     render(<ToyAvatar color="#5ec8ff" mood="awake" />);
     const config = draws.mock.calls[0]?.[3];
-    expect(config?.shading).toBe("fabric");
-    expect(config?.typeKey).toMatch(/-velvet$/);
+    expect(config?.shading).toBe("crisp");
+    expect(config?.typeKey).toMatch(/-crisp$/);
   });
 
   test("draws again at once with a new look", () => {
