@@ -5426,7 +5426,7 @@ O app escreve a frase de cada `reason` (`offline`, `rate_limited`, `mail_failed`
 
 ### 52.7 Privacidade
 
-- Sai do computador só o que a caixa mostra, quando o dono clica. O servidor vê esse texto de passagem e o entrega por e-mail (pelo Resend, que já manda os e-mails de login) na caixa de quem atende, onde ele fica para a resposta; o servidor não o guarda.
+- Sai do computador só o que a caixa mostra, quando o dono clica. O servidor vê esse texto de passagem e o entrega por e-mail (pelo Resend, que já manda os e-mails de login) na caixa de quem atende (um Gmail, e a política de privacidade diz isso), onde ele fica para a resposta; o servidor não o guarda.
 - A política pública (39.7) diz o que vai (a lista de 52.3 inteira, com o tema, a versão do Claude Code, o tipo da página e a hora), que o texto pode ser lido antes, que o Botloft não inclui conversa, arquivo nem chave mas o texto de um erro pode repetir algo da tela, e que o servidor guarda só a contagem dos envios, por cerca de um dia. O site e o README, que diziam "só para atualizações e o trabalho dos agentes", passaram a citar o que o dono escolhe mandar.
 - Em aberto, para o dono decidir antes de publicar: se a caixa de e-mail de quem atende for de um terceiro, a política deve nomeá-lo em "quem mais participa".
 

@@ -75,7 +75,7 @@ export const sitePolicy: SiteMessages["policy"] = {
         "Hostinger mantiene la máquina en la que funciona el servidor;",
         "Cloudflare lleva el tráfico del sitio y guarda las copias selladas y los archivos del teléfono;",
         "Resend entrega los correos de inicio de sesión y de confirmación, y lleva a nuestro buzón de correo los informes de problema y los mensajes al soporte que nos envías;",
-        "Google, solo si inicias sesión con Google o haces una copia completa en tu Drive;",
+        "Google, si inicias sesión con Google o haces una copia completa en tu Drive, y porque nuestro buzón de correo, donde llegan los informes de problema y los mensajes al soporte, está en Gmail;",
         "GitHub aloja el código, las descargas y las actualizaciones.",
       ],
     },
@@ -84,7 +84,7 @@ export const sitePolicy: SiteMessages["policy"] = {
       body: [
         "Tu cuenta se queda hasta que la borres. Guarda sus 5 copias más nuevas: cada nueva quita la más antigua. Tu Drive guarda las 3 copias completas más nuevas: cada nueva quita la más antigua. Son tuyas y se quedan allí hasta que las borres, aunque borres la cuenta. El proxy delante del servidor guarda la IP de quien visita durante 7 días, para frenar abusos.",
         "Borrar la cuenta, en los Ajustes de Botloft, en Cuenta, envía una confirmación a tu correo. Confirmar borra de una vez la cuenta, sus computadoras y teléfonos y todas las copias. Cerrar sesión en una computadora quita solo el acceso de esa computadora; sus agentes se quedan en ella.",
-        "Un informe de problema o un mensaje al soporte no se guarda en el servidor: va por correo a la bandeja de entrada del equipo de Botloft, donde queda para poder responderte. El servidor guarda solo la cuenta de cuántos se enviaron, sin el texto, durante alrededor de un día.",
+        "Un informe de problema o un mensaje al soporte no se guarda en el servidor: va por correo a la bandeja de entrada del equipo de Botloft, en Gmail, donde queda para poder responderte. El servidor guarda solo la cuenta de cuántos se enviaron, sin el texto, durante alrededor de un día.",
       ],
     },
     site: {

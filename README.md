@@ -200,6 +200,13 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
 - **Documents, not walls of text.** Plans, decisions and reports arrive as a document you read
   beside the chat, with its contents, steps, pictures and options side by side. Pick an option with
   one click, find an agent's documents again later, and save one as a web page or a PDF.
+- **A library of what they made.** The Library, on the left bar, finds every document and file
+  your agents made, opens it in place and leads back to the conversation it came from.
+- **Make things from any screen.** Create, on the left bar, makes an agent, a crew or a routine
+  wherever you are; the Agent agency and your tools are one click away there too.
+- **Mascots that show the work.** Each agent's mascot holds what its task needs: a laptop to write
+  or run things, a lens to search, a book to read, a cursor on your desktop. It rests when there is
+  nothing to do.
 
 </details>
 
@@ -207,7 +214,8 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
 <summary><b>Chat</b></summary>
 
 - **Chat with every agent.** Replies stream in as they are written. Send images and files, or drop
-  them on the chat. Search every chat with Ctrl+K.
+  them on the chat. Ctrl+K searches every chat and takes you to any agent, crew or part of
+  Settings.
 - **Several conversations per agent.** Open a new conversation with an agent on Claude Code for a
   separate subject. Each one keeps its own context, runs at the same time as the others and gets a
   title written by AI. They are listed under the agent in the sidebar, and a reply always goes back
@@ -219,9 +227,13 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
 - **Approve or deny.** When an agent wants to run a command, edit a file or open a website, a card
   asks you first, unless you told that agent it may. Each file edit shows how many lines it added
   and removed, and opens to its diff.
-- **Answer their questions.** An agent that needs your decision asks in its chat and in the
-  Questions box, and goes on with what it can, even in a routine at night. When a reply ends with a
-  question, a 👍 or 👎 on it answers at once.
+- **Fewer questions, easier answers.** Agents settle what they can by themselves and ask only what
+  needs you, in short replies. A question comes with its choices as buttons, the one the agent
+  would pick first, and what it does meanwhile, even in a routine at night. Tick "Don't ask me this
+  again" and the agent keeps your answer in its memory. Choices written in a reply become buttons
+  too, and a 👍 or 👎 answers a yes-or-no question at once.
+- **Waiting, not stuck.** When an agent gives a page a few seconds, the chat says so with a
+  countdown and its mascot stays awake until it goes on.
 - **See what they made.** Sounds, videos and pictures an agent made play and open right in its
   chat. The files panel says what each file is, with thumbnails for pictures.
 - **Cards and notes.** Agents can show a table, a chart, buttons or a short form in the chat, and
@@ -229,7 +241,9 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
 - **Know when it is really done.** "Finished" comes only at the real end of an agent's work, and
   you can turn it on or off per agent. A call an agent makes again and again is marked in its chat.
 - **Keep the chats as long as you want.** For good, a year, 90 or 30 days (Settings > General >
-  History).
+  History). Save a conversation as a Markdown file with Export, and delete an archived one for good.
+- **Catch up at once.** Mark every new reply as read from the home, all together or one agent at a
+  time, without opening each chat.
 
 </details>
 
@@ -295,6 +309,8 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
   to change before the agent starts, without using your plan while it waits.
 - **Quiet when nothing changed.** A run that finds nothing new ends without bothering you, and after
   failures in a row a routine waits longer between tries and tells you when it works again.
+- **Every run on record.** The list of runs says who asked for each one (the schedule, you, a
+  signal or the end of a wait), opens its part of the chat and runs it again.
 
 </details>
 
@@ -306,7 +322,10 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
 - **Past the usage limit.** A turn the plan's limit cut short carries on by itself when the limit
   resets, from where it stopped. With paid extra usage on your Claude account, agents keep working.
 - **No stuck turns.** A turn that shows nothing for half an hour is stopped, and the agent is
-  restarted if that does not work.
+  restarted if that does not work. An agent's list of steps comes back after a restart.
+- **Back by itself.** If another program brings down the page inside Botloft's window (some FPS
+  counters do), the window opens again on its own (Windows).
+- **Room on the disk.** Settings shows what Botloft takes on disk and frees what is safe to free.
 - **They sleep when idle.** Agents that sit idle for a while sleep, so they use no memory, and wake
   with the same conversation when work comes. On a computer with little memory, you can also cap how
   many run at once.
@@ -370,8 +389,9 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
 
 </details>
 
-Botloft speaks English, Portuguese (Brazil) and Spanish, follows your light or dark theme and
-updates itself.
+Botloft speaks English, Portuguese (Brazil) and Spanish, comes in light, dark and black themes (or
+follows your system) and updates itself. When something breaks, an error screen offers Send report,
+and Settings > Support takes a message to us: you read the whole text before it goes.
 
 ## Screenshots
 
@@ -601,7 +621,7 @@ your computer and is not affiliated with or endorsed by Anthropic, Google or Ope
 ## Status
 
 Botloft is young (version 0.x) and moves fast: the latest release is
-[0.26.0](https://github.com/httpsphl/botloft/releases/tag/v0.26.0) (2026-12-09), and the
+[0.27.0](https://github.com/httpsphl/botloft/releases/tag/v0.27.0) (2026-12-18), and the
 [releases page](https://github.com/httpsphl/botloft/releases) says what each version brought. Still
 open: a code-signed installer, and checking the phone page on an iPhone.
 

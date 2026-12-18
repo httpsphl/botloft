@@ -75,7 +75,7 @@ export const sitePolicy: SiteMessages["policy"] = {
         "a Hostinger mantém a máquina em que o servidor roda;",
         "a Cloudflare leva o tráfego do site e guarda as cópias lacradas e os arquivos do celular;",
         "o Resend entrega os e-mails de entrada e de confirmação, e leva até a nossa caixa de e-mail os relatos de problema e as mensagens ao suporte que você nos manda;",
-        "o Google, só se você entra com o Google ou faz um backup completo no seu Drive;",
+        "o Google, se você entra com o Google ou faz um backup completo no seu Drive, e porque a nossa caixa de e-mail, onde chegam os relatos de problema e as mensagens ao suporte, fica no Gmail;",
         "o GitHub hospeda o código, os downloads e as atualizações.",
       ],
     },
@@ -84,7 +84,7 @@ export const sitePolicy: SiteMessages["policy"] = {
       body: [
         "Sua conta fica até você apagá-la. Ela guarda as 5 cópias mais novas: cada nova tira a mais antiga. No seu Drive ficam os 3 backups completos mais novos: cada novo tira o mais antigo. Eles são seus e ficam lá até você apagá-los, mesmo se apagar a conta. O proxy na frente do servidor guarda o IP de quem visita por 7 dias, para frear abuso.",
         "Apagar a conta, nas Configurações do Botloft, em Conta, manda uma confirmação ao seu e-mail. Confirmar apaga de uma vez a conta, os computadores e celulares dela e todas as cópias. Sair da conta num computador tira só o acesso daquele computador; os agentes dele continuam lá.",
-        "Um relato de problema ou uma mensagem ao suporte não fica guardado no servidor: ele segue por e-mail para a caixa de entrada da equipe do Botloft, onde fica para podermos responder. O servidor guarda só a contagem de quantos foram enviados, sem o texto, por cerca de um dia.",
+        "Um relato de problema ou uma mensagem ao suporte não fica guardado no servidor: ele segue por e-mail para a caixa de entrada da equipe do Botloft, no Gmail, onde fica para podermos responder. O servidor guarda só a contagem de quantos foram enviados, sem o texto, por cerca de um dia.",
       ],
     },
     site: {
