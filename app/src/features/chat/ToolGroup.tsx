@@ -4,7 +4,7 @@
 // call, each with its own line. A call made again and again gets a mark
 // beside the line (repeats.ts).
 
-import { ChevronRight, LoaderCircle, Repeat2 } from "lucide-react";
+import { ChevronRight, Hourglass, LoaderCircle, Repeat2 } from "lucide-react";
 import { useState } from "react";
 import { useT } from "../../i18n";
 import type { ChatItem, ToolItem } from "../../lib/protocol.gen";
@@ -14,20 +14,33 @@ import type { Repeat } from "./repeats";
 import { ToolLines } from "./ToolLines";
 import { toolDetail, toolTitle } from "./toolNames";
 import { toolSummary } from "./toolSummary";
+import { WaitLeft, waitOf } from "./waitStep";
 
-/** The call the bot is on, swapped in as the next one starts. */
-function Now({ tool, botId }: { tool: ToolItem; botId: string }) {
+/**
+ * The call the bot is on, swapped in as the next one starts. A command that
+ * only waits says so and counts down, in place of a spinner that could be
+ * anything (spec 7.11).
+ */
+function Now({ tool, botId, at }: { tool: ToolItem; botId: string; at: number }) {
   const t = useT();
   const detail = tool.explanation || toolDetail(tool, t.tools);
   const picture = useReadImage(botId, tool);
+  // Only while it runs: once it is over the bot is thinking of its next step.
+  const wait = tool.status === "running" ? waitOf(tool) : null;
   return (
     <span className="flex min-w-0 animate-rise items-center gap-2">
-      <LoaderCircle
-        aria-label={t.chat.tools.running}
-        size={14}
-        className="shrink-0 animate-spin text-work"
-      />
-      <span className="activity-shine shrink-0 font-medium">{toolTitle(tool.name, t.tools)}</span>
+      {wait === null ? (
+        <LoaderCircle
+          aria-label={t.chat.tools.running}
+          size={14}
+          className="shrink-0 animate-spin text-work"
+        />
+      ) : (
+        <Hourglass aria-label={t.chat.tools.running} size={14} className="shrink-0 text-work" />
+      )}
+      <span className="activity-shine shrink-0 font-medium tabular-nums">
+        {wait === null ? toolTitle(tool.name, t.tools) : <WaitLeft until={at + wait} />}
+      </span>
       {detail && (
         <span
           className={`min-w-0 truncate text-muted text-xs ${tool.explanation ? "" : "font-mono"}`}
@@ -74,7 +87,9 @@ export function ToolGroup({
   const t = useT();
   const [open, setOpen] = useState(false);
   const calls = items.flatMap((item) =>
-    item.body.kind === "tool" ? [{ id: item.id, botId: item.botId, tool: item.body }] : [],
+    item.body.kind === "tool"
+      ? [{ id: item.id, botId: item.botId, tool: item.body, at: item.createdAt }]
+      : [],
   );
   const now = calls.at(-1);
   // One finished call is already a single line, unless it needs its mark.
@@ -91,7 +106,7 @@ export function ToolGroup({
           className="flex min-w-0 max-w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left text-muted text-sm transition-colors hover:bg-sunken hover:text-ink"
         >
           {active ? (
-            <Now key={now.id} tool={now.tool} botId={now.botId} />
+            <Now key={now.id} tool={now.tool} botId={now.botId} at={now.at} />
           ) : (
             <span className="min-w-0 truncate">
               {toolSummary(

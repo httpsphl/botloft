@@ -4,7 +4,7 @@
 //! for all of them.
 
 use botloft_core::chat::{TOOL_OUTPUT_MAX, clip, tool_file, tool_input_max, tool_summary};
-use botloft_core::command::tool_explanation;
+use botloft_core::command::{tool_explanation, wait_ms};
 use botloft_core::edits::edit_lines;
 use botloft_core::ids::BotId;
 use botloft_core::protocol::{ChatBody, ReplyItem, TokenUsage, ToolItem, ToolStatus, TurnItem};
@@ -40,6 +40,22 @@ pub(crate) fn reply(daemon: &Daemon, bot: &Seat, text: &str) {
 
 /// A tool the bot began to use, shown as running.
 pub(crate) fn tool_started(daemon: &Daemon, bot: &Seat, id: &str, name: &str, input: &Value) {
+    started(daemon, bot, id, name, input, None);
+}
+
+/// A tool of Claude Code, the one engine whose tool name says which shell
+/// runs a command: one that only waits says for how long (spec 7.11).
+pub(crate) fn claude_tool_started(
+    daemon: &Daemon,
+    bot: &Seat,
+    id: &str,
+    name: &str,
+    input: &Value,
+) {
+    started(daemon, bot, id, name, input, turn_wait(name, input));
+}
+
+fn started(daemon: &Daemon, bot: &Seat, id: &str, name: &str, input: &Value, wait_ms: Option<u64>) {
     items::add_to(
         daemon,
         bot,
@@ -54,8 +70,30 @@ pub(crate) fn tool_started(daemon: &Daemon, bot: &Seat, id: &str, name: &str, in
             file: tool_file(name, input),
             // Counted before the input is cut (spec 8.2).
             lines: edit_lines(name, input),
+            wait_ms,
         }),
     );
+}
+
+/// How long Claude Code lets a command hold the turn when the call names
+/// no `timeout`, and the most a call may ask for (spec 19).
+const CALL_TIMEOUT_MS: u64 = 120_000;
+const MAX_CALL_TIMEOUT_MS: u64 = 600_000;
+
+/// How long a command that only waits holds the turn (spec 7.11). One sent
+/// to the background returns at once: its wait is the task's
+/// (`background.rs`), not the call's.
+fn turn_wait(name: &str, input: &Value) -> Option<u64> {
+    if input["run_in_background"].as_bool() == Some(true) {
+        return None;
+    }
+    // Claude Code cuts a call short at its `timeout`: a wait that does not
+    // fit in it is not waited to the end.
+    let limit = input["timeout"]
+        .as_u64()
+        .unwrap_or(CALL_TIMEOUT_MS)
+        .min(MAX_CALL_TIMEOUT_MS);
+    wait_ms(name, input).filter(|ms| *ms < limit)
 }
 
 /// The tool `id` finished, with what it printed. Does nothing for a tool the
@@ -186,4 +224,28 @@ pub(crate) fn finish_turn(daemon: &Daemon, bot: &Seat, generation: u64, failed: 
     screens::turn_ended(daemon, bot);
     daemon.crew_access.end_turn(bot);
     daemon.supervisor.turn_ended(bot, generation);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::turn_wait;
+    use serde_json::json;
+
+    #[test]
+    fn a_wait_the_call_would_cut_short_gets_no_countdown() {
+        let wait = |input| turn_wait("Bash", &input);
+        assert_eq!(wait(json!({ "command": "sleep 60" })), Some(60_000));
+        // A call that names no timeout gets two minutes.
+        assert_eq!(wait(json!({ "command": "sleep 120" })), None);
+        assert_eq!(wait(json!({ "command": "sleep 300" })), None);
+        let longer = json!({ "command": "sleep 300", "timeout": 310_000 });
+        assert_eq!(wait(longer), Some(300_000));
+        let shorter = json!({ "command": "sleep 10", "timeout": 5_000 });
+        assert_eq!(wait(shorter), None);
+        // And none runs for more than ten, whatever it asks for.
+        let most = json!({ "command": "sleep 900", "timeout": 900_000 });
+        assert_eq!(wait(most), None);
+        let behind = json!({ "command": "sleep 5", "run_in_background": true });
+        assert_eq!(wait(behind), None);
+    }
 }

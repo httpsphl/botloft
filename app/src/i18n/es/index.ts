@@ -52,6 +52,7 @@ import { settings } from "./settings";
 import { setup } from "./setup";
 import { shell } from "./shell";
 import { skills } from "./skills";
+import { standby } from "./standby";
 import { storage } from "./storage";
 import { terminal } from "./terminal";
 import { todos } from "./todos";
@@ -114,6 +115,7 @@ export const es: Messages = {
   settings,
   setup,
   skills,
+  standby,
   storage,
   terminal,
   todos,

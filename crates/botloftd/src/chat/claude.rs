@@ -33,6 +33,9 @@ pub(crate) fn apply(daemon: &Daemon, bot: &Seat, generation: u64, event: &Value)
                 .agents_running(bot, generation, agents, tasks);
             crate::background::changed(daemon, bot, event);
         }
+        "system" if subtype == Some("task_started") => {
+            crate::background::task_started(daemon, bot, event);
+        }
         "system" if subtype == Some("status") => context::status(daemon, bot, event),
         "system" if subtype == Some("compact_boundary") => context::compacted(daemon, bot, event),
         "control_response" => control::answered(daemon, bot, event),
@@ -118,8 +121,9 @@ fn assistant(daemon: &Daemon, bot: &Seat, generation: u64, event: &Value) {
             Some("tool_use") => {
                 let id = block["id"].as_str().unwrap_or_default();
                 let name = block["name"].as_str().unwrap_or("tool");
-                sink::tool_started(daemon, bot, id, name, &block["input"]);
+                sink::claude_tool_started(daemon, bot, id, name, &block["input"]);
                 crate::todos::started(daemon, bot, id, name, &block["input"]);
+                crate::background::tool_called(daemon, bot, id, name, &block["input"]);
             }
             _ => {}
         }

@@ -157,6 +157,11 @@ pub struct BackgroundTask {
     pub description: String,
     /// When the daemon first saw it running, in Unix milliseconds.
     pub seen_at: i64,
+    /// When it is due to end, in Unix milliseconds, for a command that
+    /// only waits (a `sleep`): the app counts down to it (spec 7.11).
+    /// `null` when nobody can tell.
+    #[serde(default)]
+    pub until: Option<i64>,
 }
 
 /// Params of the `bot.background` notification: the whole live list.

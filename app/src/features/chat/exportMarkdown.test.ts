@@ -79,6 +79,7 @@ describe("a conversation as Markdown", () => {
         output: SECRET,
         file: null,
         lines: null,
+        waitMs: null,
       }),
       item({
         kind: "approval",
@@ -124,6 +125,7 @@ describe("a conversation as Markdown", () => {
       }),
       file: null,
       lines: null,
+      waitMs: null,
     });
     const cut = item({
       kind: "tool",
@@ -136,6 +138,7 @@ describe("a conversation as Markdown", () => {
       output: `{"shown": [{"path": "C:/w/${SECRET}`,
       file: null,
       lines: null,
+      waitMs: null,
     });
     const limit = item({ kind: "notice", level: "warning", code: "usage_limit", text: "" });
     const text = markdown([shared, cut, limit]);

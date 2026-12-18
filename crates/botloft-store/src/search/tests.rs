@@ -97,6 +97,7 @@ fn filters_paging_and_what_is_left_out() {
             output: Some("report".into()),
             file: None,
             lines: None,
+            wait_ms: None,
         }),
         created_at: 0,
         updated_at: 0,

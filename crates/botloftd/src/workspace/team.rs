@@ -59,8 +59,14 @@ const CREW_MD: &str = "
     lists the signals), send that signal; those routines run.
   - `wait_for`: to wait for a file to appear, a program to end or a page to
     show some words. Botloft wakes you once, when it happens or when the time
-    runs out; end your turn meanwhile. Never wait with `sleep` in a command,
-    and do not come back again and again to check.
+    runs out; end your turn meanwhile. Do not come back again and again to
+    check.
+- To give something a few seconds (a page that is still loading), run one
+  command that only sleeps, like `sleep 10`, for at most 20 seconds: by
+  itself, not in the background, and with no other call sent along with it,
+  so the owner can see it is only a wait. Go on in the same turn when it
+  ends. Never sleep for longer than that, and not again and again: to wait
+  for a file, a program or a page, use `wait_for`.
 - Never call `permission_prompt` yourself; Claude Code uses it for approvals.
 - You can only reach bots of your own crew, and those of the crews the owner
   linked you to: `crew_roster` lists them under `other_crews`. Any other
@@ -104,8 +110,14 @@ const ALONE_MD: &str = "
     (`crew_roster` lists the signals), send that signal; those routines run.
   - `wait_for`: to wait for a file to appear, a program to end or a page to
     show some words. Botloft wakes you once, when it happens or when the time
-    runs out; end your turn meanwhile. Never wait with `sleep` in a command,
-    and do not come back again and again to check.
+    runs out; end your turn meanwhile. Do not come back again and again to
+    check.
+- To give something a few seconds (a page that is still loading), run one
+  command that only sleeps, like `sleep 10`, for at most 20 seconds: by
+  itself, not in the background, and with no other call sent along with it,
+  so the owner can see it is only a wait. Go on in the same turn when it
+  ends. Never sleep for longer than that, and not again and again: to wait
+  for a file, a program or a page, use `wait_for`.
 - Never call `permission_prompt` yourself; Claude Code uses it for approvals.
 - You reach the crews the owner linked you to: `crew_roster` lists them
   under `other_crews`. Any other crew is closed to you: only when the owner
