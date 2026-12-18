@@ -61,7 +61,8 @@ describe("a toy mascot nobody would see move", () => {
     expect(draws).toHaveBeenCalledTimes(1);
     expect(draws.mock.calls[0]?.[3].still).toBe(true);
     expect(poses.at(-1)?.w[2]).toBeLessThan(0.1);
-    expect(holds.mock.calls.at(-1)?.[3].prop).toBe("laptop");
+    // Reading, the thing in its hands is a book.
+    expect(holds.mock.calls.at(-1)?.[3].prop).toBe("book");
   });
 
   test("a change nobody saw plays nothing late: it is in its new pose when the window is back", async () => {

@@ -2,9 +2,9 @@
 // task to task, and each task is its own way of sitting, readable from the
 // whole outline at sidebar size: writing, head down, nodding along a line;
 // running, sat back upright, waiting; thinking, leant back and away, looking
-// up; searching, leant in close to one side, then the other; reading, calm
-// along the lines; on the desktop, quick looks and a click. A new task flows
+// up; browsing, reading a page down, scrolling and clicking. A new task flows
 // from the pose it was in, and each gesture ends in a rest of its own length.
+// Searching, reading and the desktop have things of their own (workObjects.ts).
 
 import type { Doing } from "../../mascotLook";
 import { between, chance, count, either, type Steps } from "./dice";
@@ -19,7 +19,9 @@ const AWAKE: Pose = { yaw: 0, roll: 0, x: 0, smile: 0, doze: 0 };
 /** Keeps the laptop out and moves into `pose`, the eyes first, from wherever it was. */
 function* settle(stage: Stage, light: number, pose: Pose, pace = 0.55): Steps {
   stage.hold("laptop");
-  stage.aim({ propPlay: light }, 0.4);
+  // Its own place and light, never where the last thing was (rig.ts). The pace only shapes the
+  // change of light from one task at the laptop to the next: a laptop taken out has it at once.
+  stage.aim({ propX: 0, propY: 0, propTurn: 0, propPlay: light }, 0.4);
   stage.aim({ lookX: pose.lookX ?? 0, lookY: pose.lookY ?? -0.6 });
   yield 0.12;
   stage.aim({ ...AWAKE, ...pose }, pace);
@@ -148,90 +150,44 @@ const run: Act = function* (stage) {
   }
 };
 
-/** Reads lines off the screen; `browsing` reads less, scrolls more and clicks links. */
-const reading = (browsing: boolean): Act =>
-  function* (stage) {
-    const start = { pitch: -5, y: 1, squash: 0.02, yaw: -6, lookX: -2.3, lookY: -0.6, open: 0.92 };
-    yield* settle(stage, 1, start);
-    for (;;) {
-      const lines = browsing ? count(stage, 2, 3) : count(stage, 3, 5);
-      for (let line = 0; line < lines; line++) {
-        const down = line / Math.max(1, lines - 1);
-        const eyesY = mix(-0.3, -2.2, down);
-        // Back to the line's start, then the head runs along it, the eyes in stops.
-        const [from, to] = [between(stage, -7, -4), between(stage, 3, 9)];
-        stage.aim({ lookX: from / 2.6, lookY: eyesY }, 0.6);
-        stage.aim({ yaw: from, pitch: mix(-4, -9, down), y: mix(0.5, 2, down) }, 0.6);
-        yield between(stage, 0.25, 0.45);
-        stage.aim({ yaw: to }, 0.22);
-        const stops = count(stage, 2, 4);
-        for (let stop = 1; stop <= stops; stop++) {
-          stage.aim({ lookX: mix(from, to, stop / stops) / 2.6, lookY: eyesY });
-          yield between(stage, 0.35, 0.75);
-        }
-      }
-      if (chance(stage, browsing ? 0.75 : 0.5)) {
-        // Scrolls: a small nod, the page jumps, the eyes go back up.
-        stage.aim({ pitch: -11, y: 2, lookY: -2.4 }, 0.9);
-        stage.aim({ propPlay: 0.7 }, 3);
-        yield 0.25;
-        stage.aim({ pitch: -4, y: 0.5, lookY: -0.4, propPlay: 1 }, 0.6);
-        yield 0.4;
-      }
-      if (browsing && chance(stage, 0.5)) {
-        // Clicks a link and waits for the page, still.
-        stage.tap(0.5);
-        stage.aim({ propPlay: 0.35, lookX: 0, lookY: -1 }, 2);
-        stage.aim({ yaw: 0 }, 0.5);
-        yield between(stage, 0.9, 1.8);
-        stage.aim({ propPlay: 1 }, 0.8);
-      }
-      yield* linger(stage, { yaw: 2, pitch: -4 }, 0.5, 1.6);
-    }
-  };
-
-/** Leaning in close toward a side of the screen, squinting at it; `far` is how far. */
-const LEANT_IN: Pose = { pitch: -8, y: 2, squash: 0.05, lookY: -1.6, open: 0.74 };
-const peering = (side: number, far = 1): Pose => {
-  const k = far * side;
-  return { ...LEANT_IN, yaw: 27 * k, roll: 5 * k, x: 5.5 * k, lookX: 3.6 * side };
-};
-
-const search: Act = function* (stage) {
-  let side = either(stage);
-  yield* settle(stage, 1, peering(side), 0.6);
+/** Browsing: reads a few lines off the screen, scrolls and clicks a link. */
+const browse: Act = function* (stage) {
+  const start = { pitch: -5, y: 1, squash: 0.02, yaw: -6, lookX: -2.3, lookY: -0.6, open: 0.92 };
+  yield* settle(stage, 1, start);
   for (;;) {
-    // Peers up and down that side.
-    for (let look = count(stage, 1, 4); look > 0; look--) {
-      stage.aim({ lookY: look % 2 ? -2.4 : -0.2, lookX: (2.4 + look * 0.4) * side });
-      yield between(stage, 0.35, 0.9);
+    const lines = count(stage, 2, 3);
+    for (let line = 0; line < lines; line++) {
+      const down = line / Math.max(1, lines - 1);
+      const eyesY = mix(-0.3, -2.2, down);
+      // Back to the line's start, then the head runs along it, the eyes in stops.
+      const [from, to] = [between(stage, -7, -4), between(stage, 3, 9)];
+      stage.aim({ lookX: from / 2.6, lookY: eyesY }, 0.6);
+      stage.aim({ yaw: from, pitch: mix(-4, -9, down), y: mix(0.5, 2, down) }, 0.6);
+      yield between(stage, 0.25, 0.45);
+      stage.aim({ yaw: to }, 0.22);
+      const stops = count(stage, 2, 4);
+      for (let stop = 1; stop <= stops; stop++) {
+        stage.aim({ lookX: mix(from, to, stop / stops) / 2.6, lookY: eyesY });
+        yield between(stage, 0.35, 0.75);
+      }
     }
-    if (chance(stage, 0.3)) {
-      // Closer still, at something small.
-      stage.aim({ y: 3.2, pitch: -11, x: 6.5 * side, squash: 0.06, open: 0.62 }, 0.7);
-      yield between(stage, 0.8, 1.4);
+    if (chance(stage, 0.75)) {
+      // Scrolls: a small nod, the page jumps, the eyes go back up.
+      stage.aim({ pitch: -11, y: 2, lookY: -2.4 }, 0.9);
+      stage.aim({ propPlay: 0.7 }, 3);
+      yield 0.25;
+      stage.aim({ pitch: -4, y: 0.5, lookY: -0.4, propPlay: 1 }, 0.6);
+      yield 0.4;
     }
-    const next = stage.random();
-    if (next < 0.2) {
-      // Sits up a moment, as if what it found might be it.
-      const up = { ...AWAKE, pitch: -2, y: 0.5, squash: 0 };
-      yield* glance(stage, { lookX: 0, lookY: -0.3, open: 1 }, up, 0.6);
-      yield* linger(stage, up, 0.9, 1.6);
-    } else if (next < 0.35) {
-      yield* linger(stage, peering(side), 0.5, 1.1);
-      continue;
-    } else if (next < 0.5) {
-      // Down the middle a while, then to either side.
-      const middle = { ...LEANT_IN, ...AWAKE, lookX: 0 };
-      yield* glance(stage, { lookX: 0, lookY: -2 }, middle, 0.6);
-      yield* linger(stage, middle, 0.8, 1.6);
+    if (chance(stage, 0.5)) {
+      // Clicks a link and waits for the page, still.
+      stage.tap(0.5);
+      stage.aim({ propPlay: 0.35, lookX: 0, lookY: -1 }, 2);
+      stage.aim({ yaw: 0 }, 0.5);
+      yield between(stage, 0.9, 1.8);
+      stage.aim({ propPlay: 1 }, 0.8);
     }
-    side = next < 0.5 ? either(stage) : -side; // Over to another side.
-    const there = peering(side, between(stage, 0.93, 1.12));
-    yield* glance(stage, { lookX: 3.6 * side, lookY: -1.6 }, there, 0.65);
-    // Stays there a good while now and then, so its crossings never beat a rhythm.
-    if (chance(stage, 0.35)) yield* linger(stage, there, 1.2, 3);
-    else yield between(stage, 0.5, 0.8);
+    yield* linger(stage, { yaw: 2, pitch: -4 }, 0.5, 1.6);
   }
 };
 
@@ -267,31 +223,11 @@ const think: Act = function* (stage) {
   }
 };
 
-const control: Act = function* (stage) {
-  yield* settle(stage, 1, { pitch: -5, y: 1, squash: 0.02, lookX: 0, lookY: -1.2, open: 1 }, 0.7);
-  let x = 0;
-  for (;;) {
-    // The cursor goes well away, so the move reads: the eyes jump, the head follows.
-    const way = x > 0.3 ? -1 : x < -0.3 ? 1 : either(stage);
-    x = clamp(x + way * between(stage, 0.8, 1.5), -1, 1);
-    const y = between(stage, -1, 0.4);
-    const head = { yaw: 16 * x, roll: 3 * x, pitch: -5 + 4 * y, x: 1.8 * x };
-    yield* glance(stage, { lookX: 3.6 * x, lookY: -1 + 1.8 * y }, head, 1.3);
-    yield between(stage, 0.25, 0.5);
-    for (let click = chance(stage, 0.2) ? 2 : 1; click > 0; click--) {
-      // The click: a short, sharp nod down and back.
-      stage.tap(0.45);
-      stage.aim({ pitch: head.pitch - 5, propPlay: 0.75 }, 1.8);
-      yield 0.14;
-      stage.aim({ pitch: head.pitch, propPlay: 1 }, 1);
-      yield 0.2;
-    }
-    if (chance(stage, 0.3)) yield* linger(stage, head, 1.4, 2.8);
-    else yield between(stage, 0.4, 1);
-  }
-};
+/**
+ * What is done at the laptop. `ask` only comes with the waiting mood, which has its own pose
+ * and no work (toyMoves.ts): it is here so that every task has a script.
+ */
+type AtLaptop = Exclude<Doing, "search" | "read" | "control">;
+const ACTS: Record<AtLaptop, Act> = { write, run, browse, think, ask: think };
 
-const [read, browse] = [reading(false), reading(true)];
-const ACTS: Record<Doing, Act> = { write, run, read, browse, search, think, ask: think, control };
-
-export const workLaptop = (doing: Doing | null): Act => ACTS[doing ?? "think"];
+export const workLaptop = (doing: AtLaptop | null): Act => ACTS[doing ?? "think"];

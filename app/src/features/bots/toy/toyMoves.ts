@@ -8,7 +8,7 @@ import { asleep, momentOf, type Seen } from "../mascotMoments";
 import type { Mood } from "../mascotMood";
 import { call, cheer, FIDGETS, fallAsleep, HOMES, wake } from "./motion/moments";
 import type { Act, Aim, Stage } from "./motion/stage";
-import { workLaptop } from "./motion/workLaptop";
+import { workObjects } from "./motion/workObjects";
 
 type Still = keyof typeof HOMES;
 
@@ -34,7 +34,7 @@ export function homeOf(mood: Mood | undefined): Aim {
 /** The script it plays on and on while it works; `null` in any other mood. */
 export function workOf(mood: Mood | undefined, doing: Doing | null): Act | null {
   // Where nothing says what the agent does (the phone, the site), it writes.
-  return mood === "working" ? workLaptop(doing ?? "write") : null;
+  return mood === "working" ? workObjects(doing ?? "write") : null;
 }
 
 /** One script after another. */

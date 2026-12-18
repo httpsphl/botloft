@@ -1,6 +1,6 @@
-// The ways a mascot may move, side by side in the motion lab
-// (`?lab&motion`, dev only): today's, as the package moves it, and each new
-// style on our own rig (features/bots/toy/motion).
+// The two ways a mascot moves, side by side in the motion lab
+// (`?lab&motion`, dev only): as the package moves it, and as the app does,
+// on our own rig (features/bots/toy/motion) with a thing for each task.
 
 import { type BotAvatarPose, BotAvatarSim } from "bot-avatars";
 import type { Doing } from "../../features/bots/mascotLook";
@@ -15,11 +15,9 @@ import {
 } from "../../features/bots/toy/motion/moments";
 import { ToyRig } from "../../features/bots/toy/motion/rig";
 import type { Act, Held } from "../../features/bots/toy/motion/stage";
-import { workLaptop } from "../../features/bots/toy/motion/workLaptop";
 import { workObjects } from "../../features/bots/toy/motion/workObjects";
-import { workTasks } from "../../features/bots/toy/motion/workTasks";
 
-export const STYLES = ["today", "laptop", "objects", "tasks"] as const;
+export const STYLES = ["today", "objects"] as const;
 export type Style = (typeof STYLES)[number];
 
 /** What the mascot goes through: a mood it stays in, or a moment once. */
@@ -75,12 +73,6 @@ class Today implements Player {
   }
 }
 
-const WORK: Record<Exclude<Style, "today">, (doing: Doing | null) => Act> = {
-  tasks: workTasks,
-  laptop: workLaptop,
-  objects: workObjects,
-};
-
 /** The mood's small moments one after another, with a rest in between. */
 function idling(acts: Act[], rest: number): Act {
   return function* (stage) {
@@ -95,10 +87,7 @@ function idling(acts: Act[], rest: number): Act {
 class Ours implements Player {
   readonly rig: ToyRig;
 
-  constructor(
-    seed: number,
-    private readonly style: Exclude<Style, "today">,
-  ) {
+  constructor(seed: number) {
     this.rig = new ToyRig(seed);
   }
 
@@ -119,7 +108,7 @@ class Ours implements Player {
     switch (scene) {
       case "working":
         rig.setHome(HOMES.awake);
-        rig.keep(WORK[this.style](doing));
+        rig.keep(workObjects(doing));
         return;
       case "awake":
       case "waiting":
@@ -160,5 +149,5 @@ class Ours implements Player {
 }
 
 export function player(style: Style, seed: number): Player {
-  return style === "today" ? new Today(seed) : new Ours(seed, style);
+  return style === "today" ? new Today(seed) : new Ours(seed);
 }

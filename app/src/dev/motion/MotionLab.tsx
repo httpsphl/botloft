@@ -1,26 +1,25 @@
-// The motion lab (`?lab&motion`, dev only): every way a mascot may work,
-// side by side with today's, large and at the sizes it has in the app, and
-// the other moments before and after. It is a page for the owner to pick
-// from, so its words are in Portuguese; it never ships.
+// The motion lab (`?lab&motion`, dev only): how a mascot works and its other
+// moments, as the package moved it and as the app moves it now, large and at
+// the sizes it has in the app. It is a page for the owner to look at, so its
+// words are in Portuguese; it never ships.
 
 import { type ReactNode, useEffect, useState } from "react";
 import type { Doing } from "../../features/bots/mascotLook";
 import { NO_WEAR, type ToyShape, type Wear } from "../../features/bots/toy/toyLook";
 import { Mascot } from "./Mascot";
-import type { Scene, Style } from "./players";
+import { type Scene, STYLES, type Style } from "./players";
 import { offerSheets } from "./sheet";
 
 offerSheets();
 
 const OPTIONS: { style: Style; name: string; about: string }[] = [
-  { style: "today", name: "Hoje", about: "Pula e gira sem parar, igual para todos." },
-  { style: "laptop", name: "1. Notebook", about: "Sempre no notebook; o jeito muda com a tarefa." },
+  { style: "today", name: "Antes", about: "Pula e gira sem parar, igual para todos." },
   {
     style: "objects",
-    name: "2. Um objeto por tarefa",
-    about: "Notebook, lupa para pesquisar, livro para ler, cursor no desktop.",
+    name: "Agora",
+    about:
+      "Um objeto por tarefa: notebook, lupa para pesquisar, livro para ler, cursor no desktop.",
   },
-  { style: "tasks", name: "3. Só o corpo", about: "Sem objeto: cada tarefa tem um gesto." },
 ];
 
 const TASKS: { doing: Doing; name: string }[] = [
@@ -149,7 +148,7 @@ function Moment({ moment, theme }: { moment: (typeof MOMENTS)[number]; theme: "d
     <section style={card}>
       <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 18 }}>{moment.name}</h3>
       <div style={{ display: "flex", justifyContent: "space-around" }}>
-        {(["today", "laptop"] as const).map((style) => (
+        {STYLES.map((style) => (
           <div key={style} style={{ display: "grid", justifyItems: "center", gap: 12 }}>
             <Mascot
               style={style}
@@ -162,7 +161,7 @@ function Moment({ moment, theme }: { moment: (typeof MOMENTS)[number]; theme: "d
               seed={0.4}
               theme={theme}
             />
-            <span style={soft}>{style === "today" ? "Hoje" : "Novo"}</span>
+            <span style={soft}>{style === "today" ? "Antes" : "Agora"}</span>
           </div>
         ))}
       </div>

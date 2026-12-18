@@ -8,7 +8,7 @@
 
 import type { BotAvatarPose } from "bot-avatars";
 import { type Flight, liftOf, takeOff } from "./flight";
-import { NEAR, PARTS, SPRINGS } from "./parts";
+import { IN_HAND, NEAR, PARTS, SPRINGS } from "./parts";
 import { clamp, mix, randomFrom, Spring } from "./spring";
 import {
   type Act,
@@ -191,7 +191,9 @@ export class ToyRig implements Stage {
   update(dt: number): void {
     const step = Math.min(dt, 0.1) * this.tempo;
     this.direct(step);
-    for (const part of PARTS) this.parts[part].step(step);
+    // A thing on its way out stays as it was: what the script aims by now is the next one's.
+    const leaving = this.held.prop !== null && this.held.prop !== this.wanted;
+    for (const part of PARTS) if (!leaving || !IN_HAND.includes(part)) this.parts[part].step(step);
     this.pointer.x.step(step);
     this.pointer.y.step(step);
     this.pointer.strength.step(step);
@@ -219,6 +221,10 @@ export class ToyRig implements Stage {
     if (held.prop !== this.wanted && out.value < 0.03) {
       held.prop = this.wanted;
       out.jump(0);
+      // The next thing comes out where its script wants it, never where the last one was; with
+      // none to come, its place is back home at once, with nothing left to settle.
+      for (const part of IN_HAND)
+        this.parts[part].jump(this.wanted ? this.parts[part].target : this.home[part]);
     }
     out.target = held.prop !== null && held.prop === this.wanted ? 1 : 0;
     // Put away without a bounce, slow enough to see it close.

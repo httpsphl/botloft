@@ -24,6 +24,9 @@ export const SPRINGS: Record<Part, [speed: number, damping: number]> = {
 
 export const PARTS = Object.keys(SPRINGS) as Part[];
 
+/** The parts that are of the thing in hand: its place, its tilt and its own play. */
+export const IN_HAND: readonly Part[] = ["propX", "propY", "propTurn", "propPlay"];
+
 /** How near its target each part must be to hold still there. */
 export const NEAR: Record<Part, number> = {
   yaw: 1.5,

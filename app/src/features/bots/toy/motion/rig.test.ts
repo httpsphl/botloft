@@ -2,8 +2,9 @@ import { describe, expect, test } from "vitest";
 import type { Doing } from "../../mascotLook";
 import { call, cheer, FIDGETS, fallAsleep, HOMES, poke, wake } from "./moments";
 import { ToyRig } from "./rig";
-import { type Act, FRONT } from "./stage";
+import { type Act, FRONT, type Prop } from "./stage";
 import { workLaptop } from "./workLaptop";
+import { workObjects } from "./workObjects";
 
 const STEP = 1 / 30;
 
@@ -26,6 +27,8 @@ function untilRested(rig: ToyRig, most = 12): number {
 
 const TASKS: Doing[] = ["think", "write", "read", "search", "browse", "run", "control", "ask"];
 const MOMENTS: Record<string, Act> = { wake, cheer, fallAsleep, call, poke };
+/** The tasks that take a thing of their own; the rest are done at the laptop. */
+const THINGS: Partial<Record<Doing, Prop>> = { search: "lens", read: "book", control: "cursor" };
 
 describe("the mascot's rig", () => {
   test("stands in its home, at rest, from the start", () => {
@@ -219,19 +222,20 @@ describe("what a mascot plays", () => {
 
 describe("a mascot at work", () => {
   for (const doing of TASKS) {
-    test(`${doing}: at its laptop, on the ground, facing the owner`, () => {
+    test(`${doing}: its thing in hand, on the ground, facing the owner`, () => {
       const rig = new ToyRig(0.63, FRONT);
-      rig.keep(workLaptop(doing));
+      rig.keep(workObjects(doing));
       run(rig, 1.5);
       let still = 0;
       let frames = 0;
       let last = { ...rig.pose };
       run(rig, 40, () => {
         const { pose } = rig;
-        expect(rig.held.prop).toBe("laptop");
+        expect(rig.held.prop).toBe(THINGS[doing] ?? "laptop");
         expect(pose.y).toBeGreaterThan(-8);
         expect(Math.abs(pose.yaw)).toBeLessThan(0.9);
-        expect(pose.laugh).toBe(0);
+        // Only a line that pleases a reader curves its eyes a little, for a moment.
+        expect(pose.laugh).toBeLessThanOrEqual(doing === "read" ? 0.6 : 0);
         const moved =
           Math.abs(pose.y - last.y) +
           Math.abs(pose.x - last.x) +
@@ -242,9 +246,10 @@ describe("a mascot at work", () => {
         frames += 1;
         last = { ...pose };
       });
-      // It rests between its gestures: never a tremor, never a statue.
+      // It rests between its gestures: never a tremor, never a statue. Reading, the body
+      // holds stiller than that and the eyes do the work (workRead.test.ts).
       expect(still / frames).toBeGreaterThan(0.15);
-      expect(still / frames).toBeLessThan(0.9);
+      expect(still / frames).toBeLessThan(doing === "read" ? 0.99 : 0.9);
     });
   }
 

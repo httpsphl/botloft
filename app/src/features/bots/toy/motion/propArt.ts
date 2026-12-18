@@ -35,8 +35,8 @@ export function drawHeld(
     g,
     held,
     theme === "dark"
-      ? { base: "#3b3b3f", shade: "#55555b", edge: "#7b7b83", glow, eyes }
-      : { base: "#d4d4d8", shade: "#b4b4ba", edge: "#f7f7f8", glow, eyes },
+      ? { base: "#3b3b3f", shade: "#55555b", edge: "#7b7b83", dark: true, glow, eyes }
+      : { base: "#d4d4d8", shade: "#b4b4ba", edge: "#f7f7f8", dark: false, glow, eyes },
   );
   g.restore();
 }

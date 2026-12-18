@@ -72,7 +72,7 @@ export interface Hop {
 }
 
 /** The things a mascot may hold, each drawn over it (propArt.ts). */
-export type Prop = "laptop" | "lens" | "book" | "pencil" | "cursor" | "cup";
+export type Prop = "laptop" | "lens" | "book" | "cursor";
 
 /** The thing it holds now: how far out it is, 0 to 1 and a little over, and its place. */
 export interface Held {
@@ -93,7 +93,11 @@ export interface Stage {
   /** Crouches, jumps and lands. While one is under way another is ignored. */
   hop(hop: Hop): void;
   blink(): void;
-  /** Takes this thing out, or puts away the one it has; one at a time. */
+  /**
+   * Takes this thing out, or puts away the one it has; one at a time. While one is put away the
+   * place of the thing in hand (`propX` and the like) stands still, and the next comes out where
+   * those parts are aimed by then: aim its place in the same step.
+   */
   hold(prop: Prop | null): void;
   /** 0 to 1, the same series for the same mascot. */
   random(): number;

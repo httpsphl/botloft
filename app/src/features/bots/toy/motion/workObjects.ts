@@ -1,7 +1,7 @@
 // Working with a thing in hand. The laptop (workLaptop.ts) is the base: it
 // writes, runs, browses and thinks there, so the thing changes hands less.
-// Three tasks take their own thing: a lens to search, a book to read and a
-// cursor to work the desktop. Each script works in beats and real rests: the
+// Three tasks take their own thing: a lens to search, a book to read
+// (workRead.ts) and a cursor to work the desktop. Each script works in beats and real rests: the
 // eyes go first, the head follows a beat later, the body leans after them and
 // settles last. A new thing comes out under a small gesture (a look down and
 // a dip), so it never pops.
@@ -9,25 +9,23 @@
 import type { Doing } from "../../mascotLook";
 import { between, chance, type Steps } from "./dice";
 import { LENS, TIP } from "./props/objects";
-import { clamp, mix } from "./spring";
+import { FLAG } from "./props/prop";
+import { clamp } from "./spring";
 import type { Act, Aim, Prop, Stage } from "./stage";
 import { workLaptop } from "./workLaptop";
+import { read } from "./workRead";
 
-/** A turn too small to see whose sign says which way `play` runs next (props/objects.ts). */
-const FLAG = 0.4;
-
-/** Takes `prop` out while it looks down and dips, and puts it at `place` before it shows. */
+/** Takes `prop` out at `place` while it looks down and dips. */
 function* begin(stage: Stage, prop: Prop, place: Partial<Aim>): Steps {
   stage.hold(prop);
+  // Its place at once: the old thing leaves where it was and this one comes out here (rig.ts).
+  stage.aim(place, 6);
   stage.aim({ lookX: 0, lookY: -4.5 });
   stage.aim(
     { yaw: 0, roll: 0, x: 0, pitch: -11, y: 3, squash: 0.065, smile: 0, doze: 0, open: 1 },
     1.1,
   );
-  yield 0.22;
-  // The old thing is almost away and the new one not out yet.
-  stage.aim(place, 6);
-  yield 0.25;
+  yield 0.47;
   stage.tap(0.4);
   stage.aim({ pitch: -4, y: 0, squash: 0 }, 0.7);
   yield 0.3;
@@ -126,123 +124,70 @@ const search: Act = function* (stage) {
   }
 };
 
-/** Reading: line by line down one page and the other, then a page turns. */
-const read: Act = function* (stage) {
-  let flip = 1;
-  yield* begin(stage, "book", { propX: 0, propY: 0, propTurn: FLAG, propPlay: 0 });
-  for (;;) {
-    for (const side of [-1, 1]) {
-      const count = 2 + Math.floor(stage.random() * 4);
-      // Each page its own way of sitting: how far it turns, how fast it reads.
-      const turn = between(stage, 2.5, 9);
-      const sweep = between(stage, 2, 5.5);
-      const pace = between(stage, 0.8, 1.25);
-      // Some pages it reads with its eyes alone, the head held over the page.
-      const held = chance(stage, 0.4);
-      if (held) stage.aim({ yaw: side * turn, pitch: -8, roll: side * 2.5, x: side * 2 }, 0.5);
-      for (let line = 0; line < count; line++) {
-        // The eyes go back to the start of the line, the head after them with a small nod.
-        const y = -1.6 - line * 0.4;
-        const from = side < 0 ? -4.2 : 0.8;
-        const to = side < 0 ? -0.8 : 4.2;
-        stage.aim({ lookX: from, lookY: y });
-        yield 0.1;
-        const pitch = -5 - line * 1.1;
-        if (!held) {
-          const head = { yaw: side * turn - sweep, pitch: pitch - 3, roll: side * 2.5 };
-          stage.aim({ ...head, x: side * 2 }, 0.7);
-        }
-        yield between(stage, 0.25, 0.45) * pace;
-        if (!held) stage.aim({ pitch }, 0.6);
-        const steps = 2 + Math.floor(stage.random() * 3);
-        for (let step = 1; step <= steps; step++) {
-          const k = step / steps;
-          stage.aim({ lookX: mix(from, to, k) });
-          yield 0.1;
-          if (!held) stage.aim({ yaw: side * turn + mix(-sweep, sweep, k) }, 0.45);
-          yield between(stage, 0.2, 0.5) * pace;
-        }
-        if (chance(stage, 0.12)) {
-          // Back over a word it missed.
-          stage.aim({ lookX: mix(from, to, 0.5) });
-          yield between(stage, 0.35, 0.6);
-          stage.aim({ lookX: to });
-          yield 0.25;
-        }
-        // Some lines take a moment to sink in, so no two readers keep the same beat.
-        if (chance(stage, 0.3)) yield between(stage, 0.4, 1.3);
-      }
-      stage.tap(0.3);
-      yield between(stage, 0.3, 0.8);
-      const odds = stage.random();
-      if (odds < 0.22) {
-        // Looks up from the page to think, then back down.
-        yield* look(stage, side * between(stage, 1, 2.5), 1.5, 0.6, 0.6);
-        yield 0.5;
-        stage.blink();
-        yield between(stage, 0.8, 1.6);
-      } else if (odds < 0.4) {
-        // Stays on the last line a while, quite still.
-        stage.aim({ pitch: -10, y: 1.5, squash: 0.03 }, 0.5);
-        yield between(stage, 1, 1.8);
-        stage.aim({ y: 0, squash: 0 }, 0.6);
-      }
-    }
-    // The page: the eyes to its corner, then over to the left with it.
-    yield* look(stage, 3.6, -2.2, 1, 0.8);
-    yield 0.35;
-    stage.aim({ propPlay: flip > 0 ? 1 : 0 }, 0.42);
-    yield 0.3;
-    stage.aim({ lookX: 0, lookY: -1.6 });
-    yield 0.2;
-    stage.aim({ lookX: -3.6, lookY: -2.2 });
-    stage.aim({ yaw: -9, roll: -3, x: -2 }, 0.55);
-    yield 0.5;
-    stage.tap(0.55);
-    stage.blink();
-    yield 0.35;
-    flip = -flip;
-    stage.aim({ propTurn: FLAG * flip }, 2);
-    yield between(stage, 0.3, 0.6);
-    if (chance(stage, 0.3)) {
-      // A breath between pages: it sits up and looks out a moment.
-      yield* look(stage, between(stage, -2, 2), 1, 0.5, 0.6);
-      stage.aim({ y: -1.5, squash: -0.02 }, 0.6);
-      yield between(stage, 0.9, 1.5);
-      stage.aim({ y: 0, squash: 0 }, 0.6);
-    }
-  }
-};
-
-/** Where the eyes look to see the cursor's tip when it is moved by `x`. */
+/** Where the eyes look to see the cursor's tip when it is moved by `x`, and by `y`. */
 const toCursor = (x: number): number => clamp((x + TIP.x) / 9, -5, 5);
+const downTo = (y: number): number => clamp(-(y + TIP.y - 4) / 6, -5, 4);
+
+/**
+ * Where the cursor goes: up beside the face only out past its sides, anywhere else only under
+ * it. The arrow points up and to our left and trails to our right, so on our left it has to be
+ * further out to leave the eyes alone, which turn its way to look at it.
+ */
+const DESK = { from: -56, to: 47, left: -48, right: 39, top: -24, under: 12, low: 20 };
+const beside = (x: number): boolean => x <= DESK.left || x >= DESK.right;
+
+/**
+ * Moves the cursor from (x, y) to (nx, ny) round the face, never over it: down first when it is
+ * up beside the face, out first when it is to go up there.
+ */
+function* go(stage: Stage, x: number, y: number, nx: number, ny: number): Steps {
+  const far = Math.abs(nx - x) > 30;
+  const pace = far ? 0.7 : 0.9;
+  const same = beside(x) && beside(nx) && nx * x > 0;
+  if (!same && y < DESK.under) {
+    stage.aim({ propY: Math.max(ny, DESK.under + 2) }, 1.3);
+    yield 0.16;
+    stage.aim({ propX: nx, propY: ny }, pace);
+  } else if (!same && ny < DESK.under) {
+    stage.aim({ propX: nx }, pace);
+    // A far one goes slower: it is out past the face only a little later.
+    yield far ? 0.36 : 0.26;
+    stage.aim({ propY: ny }, pace);
+  } else stage.aim({ propX: nx, propY: ny }, pace);
+}
 
 /** Working the desktop: the eyes go where the cursor will, the head after them, then the cursor, then a press. */
 const control: Act = function* (stage) {
   let flip = 1;
   let x = 6;
-  let y = 12;
+  let y = DESK.under;
   yield* begin(stage, "cursor", { propX: x, propY: y, propTurn: FLAG, propPlay: 0 });
   for (;;) {
-    // Far across, past its own sides; over the body only below the face.
-    let nx = between(stage, -49, 47);
-    for (let tries = 0; tries < 4 && Math.abs(nx - x) < 25; tries++) nx = between(stage, -49, 47);
-    const ny = Math.abs(nx + TIP.x) < 36 ? between(stage, 12, 20) : between(stage, -24, 14);
-    const lx = toCursor(nx);
-    const ly = clamp(-(ny + TIP.y - 4) / 6, -5, 4);
-    yield* look(stage, lx, ly);
+    // Far across: out beside the face, or under it over the body.
+    let nx = between(stage, DESK.from, DESK.to);
+    for (let tries = 0; tries < 4 && Math.abs(nx - x) < 25; tries++)
+      nx = between(stage, DESK.from, DESK.to);
+    // Up beside the face only from under it or from the same side: it never crosses at that height.
+    const up = beside(nx) && (y >= DESK.under || nx * x > 0);
+    const ny = up ? between(stage, DESK.top, 14) : between(stage, DESK.under, DESK.low);
+    let ly = downTo(ny);
+    yield* look(stage, toCursor(nx), ly);
     yield 0.06;
-    stage.aim({ propX: nx, propY: ny }, Math.abs(nx - x) > 30 ? 0.7 : 0.9);
+    yield* go(stage, x, y, nx, ny);
     yield between(stage, 0.45, 0.65);
     x = nx;
     y = ny;
     if (chance(stage, 0.3)) {
-      // Not quite there: a short move on, the eyes first.
-      x = clamp(x + between(stage, 7, 11) * (x > 0 ? -1 : 1), -49, 47);
-      stage.aim({ lookX: toCursor(x) });
+      // Not quite there: a short move on, the eyes first. Along the body under the face, up or
+      // down beside it.
+      const more = between(stage, 7, 11);
+      if (y >= DESK.under) x = clamp(x + more * (x > 0 ? -1 : 1), DESK.from, DESK.to);
+      else y = clamp(y + more * (y > -5 ? -1 : 1), DESK.top, 14);
+      ly = downTo(y);
+      stage.aim({ lookX: toCursor(x), lookY: ly });
       yield 0.1;
-      stage.aim({ propX: x }, 1.1);
-      stage.aim({ yaw: toCursor(x) * 2.6 }, 0.7);
+      stage.aim({ propX: x, propY: y }, 1.1);
+      stage.aim({ yaw: toCursor(x) * 2.6, pitch: ly * 1.6 }, 0.7);
       yield between(stage, 0.3, 0.5);
     }
     if (chance(stage, 0.8)) {
@@ -253,9 +198,13 @@ const control: Act = function* (stage) {
       stage.aim({ propPlay: flip > 0 ? 1 : 0 }, 0.9);
       yield 0.14;
       if (drag) {
-        // Held down, it pulls the thing along before it lets go.
-        x = clamp(x + (x > 0 ? -1 : 1) * between(stage, 14, 22), -49, 47);
-        stage.aim({ propX: x }, 0.5);
+        // Held down, it pulls the thing along before it lets go: across under the face, down
+        // or up beside it.
+        const pull = between(stage, 14, 22);
+        if (y >= DESK.under) x = clamp(x + (x > 0 ? -1 : 1) * pull, DESK.from, DESK.to);
+        else y = clamp(y + (y > -5 ? -1 : 1) * pull, DESK.top, 14);
+        ly = downTo(y);
+        stage.aim({ propX: x, propY: y + 2.5 }, 0.5);
         yield* look(stage, toCursor(x), ly, 1, 0.5);
         yield between(stage, 0.5, 0.7);
       }
@@ -280,8 +229,16 @@ const control: Act = function* (stage) {
   }
 };
 
-const ACTS: Partial<Record<Doing, Act>> = { search, read, control };
-
-/** The script for `doing`: its own thing for search, read and control, the laptop for the rest. */
-export const workObjects = (doing: Doing | null): Act =>
-  ACTS[doing ?? "think"] ?? workLaptop(doing);
+/** The script for `doing`: its own thing to search, read and work the desktop, the laptop for the rest. */
+export function workObjects(doing: Doing | null): Act {
+  switch (doing) {
+    case "search":
+      return search;
+    case "read":
+      return read;
+    case "control":
+      return control;
+    default:
+      return workLaptop(doing);
+  }
+}
