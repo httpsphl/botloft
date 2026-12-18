@@ -14,7 +14,11 @@ pub struct ApiError {
 }
 
 impl ApiError {
-    const fn new(status: StatusCode, reason: &'static str, message: &'static str) -> Self {
+    pub(crate) const fn new(
+        status: StatusCode,
+        reason: &'static str,
+        message: &'static str,
+    ) -> Self {
         Self {
             status,
             reason,

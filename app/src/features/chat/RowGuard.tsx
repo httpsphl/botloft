@@ -21,7 +21,7 @@ const rowCrashed = () => <RowCrashed />;
 /** One row, keyed as the row is. */
 export function guardRow(key: string, row: ReactNode): ReactNode {
   return (
-    <ErrorBoundary key={key} fallback={rowCrashed}>
+    <ErrorBoundary key={key} layer="row" fallback={rowCrashed}>
       {row}
     </ErrorBoundary>
   );

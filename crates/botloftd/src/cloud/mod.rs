@@ -8,6 +8,7 @@ mod client;
 mod client_files;
 mod client_keys;
 mod client_requests;
+mod client_support;
 mod creds;
 mod drive;
 pub(crate) mod drive_access;
@@ -187,7 +188,7 @@ impl CloudError {
 
     /// The server's own `reason`; one this build does not know stays generic.
     pub(crate) fn from_server(reason: &str, message: String) -> Self {
-        const KNOWN: [&str; 23] = [
+        const KNOWN: [&str; 25] = [
             "unauthorized",
             "not_found",
             "bad_email",
@@ -211,6 +212,8 @@ impl CloudError {
             "key_changed",
             "request_expired",
             "queue_full",
+            "no_support",
+            "bad_report",
         ];
         Self {
             reason: KNOWN

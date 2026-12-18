@@ -88,7 +88,7 @@ Em dev, use `$env:BOTLOFT_HOME = "$PWD\.dev\home"` (caminho absoluto) no daemon 
 - Daemon só em `127.0.0.1`.
 - Nunca logar token, corpo de mensagem, anexo ou item do chat (resposta, saída de ferramenta) em nível `info` ou acima. Bots podem lidar com dado pessoal e de saúde.
 - Tokens de bot ficam no banco só como SHA-256.
-- Nada de telemetria.
+- Nada de telemetria. Um relato de problema ou mensagem ao suporte só sai quando o dono clica em enviar, e ele pode ler o texto inteiro antes (spec 52).
 
 ## Definição de pronto
 

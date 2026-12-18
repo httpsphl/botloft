@@ -1,6 +1,9 @@
 // Dev only: `pnpm dev` opened in a plain browser runs the app against the
 // in-memory fake daemon, for UI work without Tauri or botloftd.
 // `?empty` starts with no crews, `?stopped` with the daemon stopped.
+// `?broken=window|area|screen|panel` makes that part of the app break once,
+// to look at its crash screen and send box (DevBreak.tsx); `panel` breaks
+// when an agent's panel is opened.
 // `?live=<port>` talks to a real dev daemon instead; its owner token is read
 // from sessionStorage "botloft.devToken", set by hand, never from the URL.
 

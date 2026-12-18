@@ -9,7 +9,7 @@ export const sitePolicy: SiteMessages["policy"] = {
       "Qué guarda Botloft, qué puede y qué no puede ver su servidor, y qué hace con el inicio de sesión de Google.",
   },
   title: "Política de privacidad",
-  updated: "Actualizada el 7 de diciembre de 2026",
+  updated: "Actualizada el 18 de diciembre de 2026",
   lead: "Botloft funciona en tu computadora. Esta página dice qué sale de ella, qué guarda nuestro servidor, qué no puede ver el servidor y cómo borrarlo todo.",
   sections: {
     who: {
@@ -23,6 +23,7 @@ export const sitePolicy: SiteMessages["policy"] = {
       body: [
         "Tus agentes, sus conversaciones, archivos, memoria y claves viven en la carpeta de Botloft en tu computadora. Botloft no tiene telemetría, anuncios ni rastreo.",
         "Además de tu cuenta, usa la red para buscar actualizaciones (en GitHub) y para el trabajo de tus agentes: lo que envían al motor que elegiste (Claude Code, Antigravity o Codex), según los términos de ese proveedor, y los sitios y herramientas que usan.",
+        "Un informe de problema o un mensaje al soporte solo sale de tu computadora cuando haces clic en Enviar, y puedes leer el texto completo antes. Lleva la versión de Botloft, tu sistema, tu idioma, el tema de la app, la versión de Claude Code, el tipo de página que tenías abierta (nunca su nombre), la hora, lo que falló (texto técnico), lo que escribiste y el correo de tu cuenta, para poder responderte. Botloft no incluye conversaciones, archivos ni claves; el texto técnico de un error puede, raras veces, repetir algo que estaba en tu pantalla, y por eso puedes leerlo todo antes de enviar.",
       ],
     },
     account: {
@@ -73,7 +74,7 @@ export const sitePolicy: SiteMessages["policy"] = {
       list: [
         "Hostinger mantiene la máquina en la que funciona el servidor;",
         "Cloudflare lleva el tráfico del sitio y guarda las copias selladas y los archivos del teléfono;",
-        "Resend entrega los correos de inicio de sesión y de confirmación;",
+        "Resend entrega los correos de inicio de sesión y de confirmación, y lleva a nuestro buzón de correo los informes de problema y los mensajes al soporte que nos envías;",
         "Google, solo si inicias sesión con Google o haces una copia completa en tu Drive;",
         "GitHub aloja el código, las descargas y las actualizaciones.",
       ],
@@ -83,6 +84,7 @@ export const sitePolicy: SiteMessages["policy"] = {
       body: [
         "Tu cuenta se queda hasta que la borres. Guarda sus 5 copias más nuevas: cada nueva quita la más antigua. Tu Drive guarda las 3 copias completas más nuevas: cada nueva quita la más antigua. Son tuyas y se quedan allí hasta que las borres, aunque borres la cuenta. El proxy delante del servidor guarda la IP de quien visita durante 7 días, para frenar abusos.",
         "Borrar la cuenta, en los Ajustes de Botloft, en Cuenta, envía una confirmación a tu correo. Confirmar borra de una vez la cuenta, sus computadoras y teléfonos y todas las copias. Cerrar sesión en una computadora quita solo el acceso de esa computadora; sus agentes se quedan en ella.",
+        "Un informe de problema o un mensaje al soporte no se guarda en el servidor: va por correo a la bandeja de entrada del equipo de Botloft, donde queda para poder responderte. El servidor guarda solo la cuenta de cuántos se enviaron, sin el texto, durante alrededor de un día.",
       ],
     },
     site: {
@@ -106,7 +108,7 @@ export const sitePolicy: SiteMessages["policy"] = {
     contact: {
       title: "Contacto",
       body: [
-        "Escríbenos en un [issue en GitHub](https://github.com/httpsphl/botloft/issues) o, para algo privado, en un [informe privado](https://github.com/httpsphl/botloft/security/advisories/new).",
+        "Escríbenos en un [issue en GitHub](https://github.com/httpsphl/botloft/issues) o, para algo privado, en un [informe privado](https://github.com/httpsphl/botloft/security/advisories/new). También puedes escribirnos desde la app, en Configuración > Soporte.",
       ],
     },
   },

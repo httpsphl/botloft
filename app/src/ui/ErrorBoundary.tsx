@@ -4,6 +4,7 @@
 
 import { Component, type ErrorInfo, Fragment, type ReactNode } from "react";
 import { reportCrash } from "./crash";
+import type { ProblemLayer } from "./problems";
 
 /** What a fallback gets: the error, and a way to draw the part again. */
 export interface Crash {
@@ -15,6 +16,12 @@ export interface Crash {
 interface Props {
   children: ReactNode;
   fallback: (crash: Crash) => ReactNode;
+  /**
+   * Which part of the app this boundary guards, for the list of problems
+   * (spec 52.2). `null`: this window cannot send a report, so the crash goes
+   * to the console only.
+   */
+  layer: ProblemLayer | null;
   /** When it changes while broken, the part is drawn again (another agent, another page). */
   resetKey?: string | number;
 }
@@ -44,7 +51,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   override componentDidCatch(error: unknown, info: ErrorInfo): void {
-    reportCrash(error, info.componentStack ?? "");
+    reportCrash(error, info.componentStack ?? "", this.props.layer);
   }
 
   retry = (): void => {

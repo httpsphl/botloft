@@ -1,5 +1,6 @@
 //! Rate limits of sign-in (spec 27.3): so many tries per e-mail and per
-//! address in an hour, and a gap between two e-mails to the same person.
+//! address in an hour, and a gap between two e-mails to the same person. The
+//! support route also has day-long brakes (spec 52.6).
 
 use rusqlite::{Connection, params};
 
@@ -43,6 +44,32 @@ pub const KEY_REQUESTS: Rule = Rule {
     limit: 10,
     window_ms: 3_600_000,
 };
+/// Reports to who answers (spec 52.6), per account.
+pub const SUPPORT_PER_ACCOUNT: Rule = Rule {
+    kind: "support",
+    limit: 10,
+    window_ms: 3_600_000,
+};
+/// The same, for one account in a day, so a stolen account cannot fill the
+/// inbox of whoever answers.
+pub const SUPPORT_PER_ACCOUNT_DAY: Rule = Rule {
+    kind: "support_acct_day",
+    limit: 30,
+    window_ms: 86_400_000,
+};
+/// The same, for the whole server in a day.
+pub const SUPPORT_PER_DAY: Rule = Rule {
+    kind: "support_day",
+    limit: 300,
+    window_ms: 86_400_000,
+};
+/// How long a mark is kept: an hour, the longest window of the rules above
+/// that count by the hour (and of any kind no rule names).
+pub const KEEP_MS: i64 = 3_600_000;
+/// How long a mark of the day-long kinds ([`DAY_KINDS`]) is kept.
+pub const KEEP_DAY_MS: i64 = 86_400_000;
+/// The kinds whose window is a day: their marks outlive the hourly clean-up.
+pub const DAY_KINDS: [&str; 2] = [SUPPORT_PER_ACCOUNT_DAY.kind, SUPPORT_PER_DAY.kind];
 pub const GAP: Rule = Rule {
     kind: "gap",
     limit: 1,

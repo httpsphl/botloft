@@ -2714,6 +2714,25 @@ export type CloudProfile = { name?: string,
 photoAt?: number, };
 
 /**
+ * What the owner sends to support.
+ */
+export type SupportKind = "problem" | "message";
+
+/**
+ * `cloud.support`: relayed by e-mail through the account's server. Neither
+ * field is ever logged.
+ */
+export type CloudSupportParams = { kind: SupportKind, 
+/**
+ * The owner's note or message; up to 4 000 characters.
+ */
+text: string, 
+/**
+ * What the screen showed under "what goes along"; up to 12 000.
+ */
+details: string, };
+
+/**
  * A copy the account keeps.
  */
 export type CloudCopy = { id: string, 
@@ -5321,6 +5340,7 @@ export interface RpcMethods {
   "cloud.photo_set": { params: CloudPhotoParams; result: null };
   "cloud.photo_clear": { params: undefined; result: null };
   "cloud.photo": { params: undefined; result: CloudPhoto };
+  "cloud.support": { params: CloudSupportParams; result: null };
   "cloud.copies": { params: undefined; result: CloudCopies };
   "cloud.download": { params: CloudCopyParams; result: CloudDownloaded };
   "cloud.delete": { params: CloudCopyParams; result: null };

@@ -118,6 +118,9 @@ export const settings = {
   restoreArchivedOne: (name: string) => `Restore ${name}`,
   restoreFailed: (name: string) => `Could not restore ${name}`,
   about: "About",
+  support: "Support",
+  /** Other words the search takes to Support. */
+  supportWords: ["help", "contact", "feedback", "report a problem", "bug", "question"],
   backup: "History and copies",
   storage: "Disk space",
   tools: "Tools",

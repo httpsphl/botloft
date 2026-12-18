@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { FakeBotloft } from "../lib/fake";
+import { fakeSupportSent } from "../lib/fakeSupport";
 import { crewOpened, openBot, rail, renderApp, sidebar } from "../test/app";
 import { crashesSoFar, expectCrash } from "../test/crashes";
 
@@ -131,5 +132,51 @@ describe("a page that breaks while drawn", () => {
     expect(screen.getByRole("button", { name: "Minimize" })).toBeDefined();
     expect(fallback()).toBeNull();
     expect(crashesSoFar().length).toBeGreaterThan(0);
+  });
+});
+
+describe("sending a report from a page or an area that broke", () => {
+  test("a page opens the box in a dialog that sends through the app", async () => {
+    expectCrash();
+    broken.agent = "Broken";
+    const fake = crew();
+    renderApp(fake);
+    await crewOpened("Ops");
+    openBot("Broken");
+    await waitFor(() => expect(fallback()).not.toBeNull());
+    expect(
+      screen.getByText("Technical text, in English, for whoever fixes it.", { exact: false }),
+    ).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Send report" }));
+    const dialog = await screen.findByRole("dialog", { name: "Report this problem" });
+    // What broke is in the text that goes, and the title bar behind keeps working.
+    expect(within(dialog).getByText("What goes along").closest("details")?.textContent).toContain(
+      "the header broke",
+    );
+    expect(within(dialog).getByText(/Nothing is sent until you click Send/)).toBeDefined();
+    fireEvent.change(within(dialog).getByLabelText(/What were you doing/), {
+      target: { value: "Opening Broken" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Send" }));
+    expect(await within(dialog).findByText(/Sent\. If there is an answer/)).toBeDefined();
+    // Sent: the sentence that nothing is sent yet is gone.
+    expect(within(dialog).queryByText(/Nothing is sent until you click Send/)).toBeNull();
+    expect(fakeSupportSent(fake)).toMatchObject([{ kind: "problem", text: "Opening Broken" }]);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // The page is still the fallback: sending does not draw it again.
+    expect(fallback()).not.toBeNull();
+  });
+
+  test("an area that broke has the button too", async () => {
+    expectCrash();
+    broken.rail = true;
+    renderApp(crew());
+    await waitFor(() => expect(fallback()).not.toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Send report" }));
+    expect(await screen.findByRole("dialog", { name: "Report this problem" })).toBeDefined();
+    expect(screen.getByText("What goes along").closest("details")?.textContent).toContain(
+      "the rail broke",
+    );
   });
 });

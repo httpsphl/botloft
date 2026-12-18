@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { expectCrash } from "../test/crashes";
 import { page } from "../ui/crash";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
+import { clearProblems, problems } from "../ui/problems";
 import { Crashed } from "./Crashed";
 import { FakeSetupHost } from "./fakeSetupHost";
 import { installing } from "./installing";
@@ -23,11 +24,14 @@ test("a setup window that broke shows itself, reloads and closes", () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const reload = vi.spyOn(page, "reload").mockImplementation(() => {});
   const host = new FakeSetupHost();
+  clearProblems();
   render(
-    <ErrorBoundary fallback={() => <Crashed host={host} />}>
+    <ErrorBoundary layer={null} fallback={() => <Crashed host={host} />}>
       <Broken />
     </ErrorBoundary>,
   );
+  // This window can never send a report, so it keeps nothing.
+  expect(problems()).toEqual([]);
   const alert = screen.getByRole("alert");
   expect(alert.textContent).toContain("Something went wrong");
   // It never says the installation stopped: the installer may still run.
@@ -45,7 +49,7 @@ test("while an installation runs it offers nothing but to wait, then its buttons
   vi.spyOn(console, "error").mockImplementation(() => {});
   installing.set(true);
   render(
-    <ErrorBoundary fallback={() => <Crashed host={new FakeSetupHost()} />}>
+    <ErrorBoundary layer={null} fallback={() => <Crashed host={new FakeSetupHost()} />}>
       <Broken />
     </ErrorBoundary>,
   );

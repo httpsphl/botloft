@@ -37,6 +37,7 @@ const sections: Record<PolicyKey, PolicySection> = {
     body: [
       "Your agents, their chats, files, memory and keys live in Botloft’s folder on your computer. Botloft has no telemetry, no ads and no tracking.",
       "Besides your account, it uses the network to check for updates (on GitHub) and for your agents’ own work: what they send to the engine you chose (Claude Code, Antigravity or Codex), under that provider’s own terms, and the websites and tools they use.",
+      "A problem report or a message to support leaves your computer only when you click Send, and you can read the whole text first. It carries Botloft’s version, your system, your language, the app’s theme, Claude Code’s version, the kind of page you had open (never its name), the time, what broke (technical text), what you wrote and your account’s e-mail, so we can answer. Botloft adds no conversation, file or key to it; the technical text of an error may, rarely, repeat something that was on your screen, which is why you can read it all before sending.",
     ],
   },
   account: {
@@ -87,7 +88,7 @@ const sections: Record<PolicyKey, PolicySection> = {
     list: [
       "Hostinger runs the machine the server is on;",
       "Cloudflare carries the site’s traffic and stores the sealed copies and phone files;",
-      "Resend delivers the sign-in and confirmation e-mails;",
+      "Resend delivers the sign-in and confirmation e-mails, and carries the problem reports and messages to support that you send us to our e-mail inbox;",
       "Google, only if you sign in with Google or make a full backup in your Drive;",
       "GitHub hosts the code, the downloads and the updates.",
     ],
@@ -97,6 +98,7 @@ const sections: Record<PolicyKey, PolicySection> = {
     body: [
       "Your account stays until you delete it. It keeps its 5 newest copies: each new one removes the oldest. Your Drive keeps the 3 newest full backups: each new one removes the oldest. They are yours and stay there until you delete them, even if you delete the account. The proxy in front of the server keeps visitors’ IP addresses for 7 days, to stop abuse.",
       "Deleting the account, in Botloft’s Settings, under Account, sends a confirmation to your e-mail. Confirming removes the account, its computers and phones and every copy at once. Signing out of a computer removes only that computer’s access; its agents stay on it.",
+      "A problem report or a message to support is not stored on the server: it goes by e-mail to the Botloft team’s inbox, where it stays so we can answer you. The server keeps only a count of how many were sent, without the text, for about a day.",
     ],
   },
   site: {
@@ -120,7 +122,7 @@ const sections: Record<PolicyKey, PolicySection> = {
   contact: {
     title: "Contact",
     body: [
-      "Write to us in an [issue on GitHub](https://github.com/httpsphl/botloft/issues) or, for anything private, in a [private report](https://github.com/httpsphl/botloft/security/advisories/new).",
+      "Write to us in an [issue on GitHub](https://github.com/httpsphl/botloft/issues) or, for anything private, in a [private report](https://github.com/httpsphl/botloft/security/advisories/new). You can also write to us from the app, in Settings > Support.",
     ],
   },
 };
@@ -132,7 +134,7 @@ export const sitePolicy = {
       "What Botloft keeps, what its server can and cannot see, and what it does with a Google sign-in.",
   },
   title: "Privacy policy",
-  updated: "Last updated on December 7, 2026",
+  updated: "Last updated on December 18, 2026",
   lead: "Botloft runs on your computer. This page says what leaves it, what our server keeps, what the server cannot see and how to remove it all.",
   sections,
   back: "Back to Botloft",

@@ -10,6 +10,7 @@ import { prefs } from "./shell/prefs";
 import { failedToStart, Root } from "./shell/root";
 import { markHidden, watchVisibility } from "./shell/visibility";
 import { currentZoom } from "./shell/zoom";
+import { watchBackground } from "./ui/background";
 import "./index.css";
 
 const root = document.getElementById("root");
@@ -54,6 +55,10 @@ if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("reel
 } else if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("flame")) {
   import("./dev/FlameBench").then(({ FlameBench }) => createRoot(root).render(<FlameBench />));
 } else {
+  // What fails outside the drawing is kept for a report, with no notice (spec 52.2).
+  if ("__TAURI_INTERNALS__" in window) {
+    watchBackground();
+  }
   props()
     .then(({ host, connect: open }) => {
       // Before the first paint, so the window never flashes at the small size

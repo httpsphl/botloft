@@ -29,7 +29,8 @@ async function host(): Promise<SetupHost> {
 host().then((setupHost) => {
   createRoot(root).render(
     <StrictMode>
-      <ErrorBoundary fallback={() => <Crashed host={setupHost} />}>
+      {/* The setup cannot send a report: its crashes go to the console only. */}
+      <ErrorBoundary layer={null} fallback={() => <Crashed host={setupHost} />}>
         <Setup host={setupHost} />
       </ErrorBoundary>
     </StrictMode>,
