@@ -18,7 +18,8 @@ export const MOMENT_MS: Record<Moment, number> = { cheer: 1200, wake: 800, sleep
 /** How long a new bot's mascot pops in. */
 export const ARRIVE_MS = 700;
 
-interface Seen {
+/** How a mascot last was. */
+export interface Seen {
   mood: Mood | undefined;
   /** The bot was starting up (launching), which also shows as working. */
   starting: boolean;
@@ -35,7 +36,7 @@ export function asleep(mood: Mood | undefined): boolean {
  * turned back on wakes, even when it has nothing to do and goes back to
  * sleep right after.
  */
-function momentOf(last: Seen, mood: Mood | undefined): Moment | null {
+export function momentOf(last: Seen, mood: Mood | undefined): Moment | null {
   if (last.mood === undefined || mood === undefined) return null;
   if (last.mood === "working" && !last.starting && mood === "idle") return "cheer";
   if (last.mood === "sleeping" && mood !== "sleeping") return "wake";

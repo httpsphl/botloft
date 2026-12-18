@@ -9,55 +9,21 @@
 // for a moment after a tool fails, sleepy after waiting two minutes.
 
 import { useEffect, useState } from "react";
-import type { Activity, BotId } from "../../lib/protocol.gen";
+import type { BotId } from "../../lib/protocol.gen";
 import { useOptionalApi } from "../../store/apiContext";
 import { activityOf } from "../../store/app";
 import { useOptionalApp } from "../../store/storeContext";
-import { toolKey } from "../chat/toolNames";
+import { type Doing, doingNow } from "./doing";
 import type { Mood } from "./mascotMood";
 
-export type Doing = "search" | "browse" | "write" | "run" | "read" | "control" | "think" | "ask";
+export { type Doing, doingNow, doingOf } from "./doing";
+
 export type Face = "focus" | "worried" | "sleepy";
 
 /** How long the face stays worried after a tool fails. */
 export const WORRIED_MS = 5000;
 /** How long the owner may keep a bot waiting before its eyes grow heavy. */
 export const SLEEPY_AFTER_MS = 120_000;
-
-const BY_KEY: Record<string, Doing> = {
-  WebSearch: "search",
-  WebFetch: "browse",
-  Write: "write",
-  Edit: "write",
-  MultiEdit: "write",
-  NotebookEdit: "write",
-  Bash: "run",
-  BashOutput: "run",
-  KillShell: "run",
-  PowerShell: "run",
-  Read: "read",
-  Grep: "read",
-  Glob: "read",
-  LS: "read",
-};
-
-/** What a tool shows the bot doing; any other tool, thinking. */
-export function doingOf(tool: string): Doing {
-  const key = toolKey(tool);
-  const known = BY_KEY[key];
-  if (known) return known;
-  if (key.startsWith("browser_")) return "browse";
-  if (key.startsWith("desktop_")) return "control";
-  if (key.toLowerCase().includes("search")) return "search";
-  return "think";
-}
-
-/** The drawing by the head, from the mood and the bot's last chat item. */
-export function doingNow(mood: Mood | undefined, activity: Activity | null): Doing | null {
-  if (mood === "waiting") return "ask";
-  if (mood !== "working") return null;
-  return activity?.kind === "tool" && activity.tool ? doingOf(activity.tool) : "think";
-}
 
 /** The face, from the mood, the drawing and what just happened. */
 export function faceNow(
