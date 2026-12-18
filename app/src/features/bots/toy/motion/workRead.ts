@@ -155,7 +155,7 @@ function* turnLeaf(stage: Stage, playUp: boolean, clock: Clock): Steps {
   // Only now, the last leaf many seconds down, does this one learn which way to go: flipped any
   // sooner, a leaf not quite down would show again for a frame.
   stage.aim({ propTurn: playUp ? FLAG : -FLAG }, 6);
-  yield* glance(stage, { lookX: -4, lookY: -2.6 }, { yaw: -1.5, roll: -1.2, pitch: -6.5 }, 0.5);
+  yield* glance(stage, { lookX: -4, lookY: -2.1 }, { yaw: -1.5, roll: -1.2, pitch: -6.5 }, 0.5);
   yield between(stage, 0.35, 0.6);
   stage.aim({ propPlay: playUp ? 1 : 0 }, LEAF_PACE);
   stage.aim({ propY: 1.2 }, 0.3);
@@ -166,15 +166,16 @@ function* turnLeaf(stage: Stage, playUp: boolean, clock: Clock): Steps {
 /**
  * The eyes follow the leaf over the spine and land with it, then rest. Its waits are timed to
  * LEAF_PACE and to the part of `play` book.ts draws a leaf in (0.05 to 0.85): the eyes reach the
- * page on our right as the leaf lies down there.
+ * page on our right as the leaf lies down there. They look deepest over the spine, the book's
+ * lowest part, where the leaf is held low under them.
  */
 function* ride(stage: Stage): Steps {
   yield 0.3;
-  stage.aim({ lookX: -1.6, lookY: -2.3 });
+  stage.aim({ lookX: -1.6, lookY: -2.4 });
   yield 0.26;
-  stage.aim({ lookX: 0.6, lookY: -2.2 });
+  stage.aim({ lookX: 0.6, lookY: -2.6 });
   yield 0.2;
-  stage.aim({ lookX: 3.4, lookY: -1.9 });
+  stage.aim({ lookX: 3.4, lookY: -2 });
   yield 0.32;
   stage.aim({ yaw: 1.5, roll: 1.2, pitch: -6, propY: 0 }, 0.6);
   stage.tap(0.25);

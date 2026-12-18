@@ -1,44 +1,51 @@
 // The book a mascot reads (propArt.ts draws it), held open in both hands and
-// turned to its reader: we see its back, two covers that meet at the spine
-// like a roof, and the pale edge of its pages along the top. The eyes read
-// over the spine, in pages we never see, so nothing of it is ever over them.
+// turned to its reader: we see its back, two covers that meet at the spine,
+// and the pale edge of its pages along the top. It opens up to the face over
+// it, so the spine is its lowest part, the nearest to us, and its outer
+// corners rise: a V. (As a roof, the spine on top, it read as a book open the
+// other way, and the owner asked.) The eyes read into it, in pages we never
+// see, so nothing of it is ever over them.
 // Its reader faces us: the page on its right is on our left, and a leaf turns
 // from there over the spine to our right.
 
 import { clamp, mix } from "../spring";
 import { along, type Draw, hand } from "./prop";
 
-/** Half its width, how far its sides drop from the spine, the pages' edge and a cover's height. */
-const SHAPE = { hw: 35, drop: 6, pages: 7, cover: 15 };
-/** How far under the middle of the eyes the spine's top is: room for a look down and a nod. */
-const UNDER = 20.5;
+/** Half its width, how far its spine dips under its outer corners, the pages' edge and a cover's height. */
+const SHAPE = { hw: 35, dip: 7, pages: 7, cover: 15 };
+/**
+ * How far under the middle of the eyes its top is, at the outer corners: under the eyes it is
+ * lower already, with room for a look down and a nod.
+ */
+const UNDER = 18.5;
 /** A face with its eyes high on the body has room to spare: its book sits this much lower. */
 const HIGH_FACE = 1;
-/** A low face (the flame, the drop) looks down nearer its chin: the book sits this much lower. */
-const LOW_FACE = 2;
 /** The canvas ends here, a little under the mascot's feet: nothing may be drawn lower. */
 const CANVAS = 62;
-/** The line the covers' lower edge aims to stay above when their height is worked out. */
-const LOW = 60;
+/**
+ * The line the spine's lower end aims to stay above when the covers' height is worked out: the
+ * ribbon hangs under it, and wants its room.
+ */
+const LOW = 55;
 /** How near the middle of the eyes a turning leaf may rise: over the middle, and out at the sides. */
-const CLEAR = { middle: 19.5, side: 9, from: 24, to: 31 };
+const CLEAR = { middle: 19.5, side: 9, from: 22, to: 29 };
 /** How high a leaf's free edge stands over the pages as it turns, where the eyes let it. */
 const RISE = 16;
 /** How long a leaf lingers out at the sides, where it can stand tall, before it crosses (0 to 1). */
 const LINGER = 0.6;
 
 /** Where the book is under a face whose eyes are `eyes` under the middle of the body. */
-export function bookFor(eyes: number): { apex: number; deep: number } {
-  const apex =
-    eyes + UNDER + HIGH_FACE * clamp((8 - eyes) / 4, 0, 1) + LOW_FACE * clamp((eyes - 8) / 4, 0, 1);
-  // Low faces leave less room: the covers get shorter, so the book never leaves the canvas.
-  const room = LOW - apex - SHAPE.drop - SHAPE.pages;
-  return { apex, deep: clamp(room, 9, SHAPE.cover) };
+export function bookFor(eyes: number): { top: number; deep: number } {
+  const top = eyes + UNDER + HIGH_FACE * clamp((8 - eyes) / 4, 0, 1);
+  // Low faces leave less room: the covers get shorter, so the spine and its ribbon stay on the
+  // canvas.
+  const room = LOW - top - SHAPE.dip - SHAPE.pages;
+  return { top, deep: clamp(room, 7, SHAPE.cover) };
 }
 
-/** The top of the pages' edge at `x`, as y: highest at the spine, falling to the sides. */
+/** The top of the pages' edge at `x`, as y: lowest at the spine, rising to the outer corners. */
 export function pageTop(eyes: number, x: number): number {
-  return bookFor(eyes).apex + SHAPE.drop * (Math.abs(x) / SHAPE.hw) ** 1.1;
+  return bookFor(eyes).top + SHAPE.dip * (1 - (Math.abs(x) / SHAPE.hw) ** 1.1);
 }
 
 /** The highest a turning leaf may reach at `x`, as y: the eyes are over the middle only. */
@@ -86,10 +93,10 @@ const LIGHT_TONES = Object.freeze({
 
 /** The book from behind; `play` (one way, see `along`) turns a leaf over the spine. */
 export const book: Draw = (g, { out, play, turn }, paint) => {
-  const { hw, drop, pages } = SHAPE;
+  const { hw, pages } = SHAPE;
   const tone = paint.dark ? DARK_TONES : LIGHT_TONES;
-  const { apex, deep } = bookFor(paint.eyes);
-  const edge: Edge = (x) => apex + drop * (Math.abs(x) / hw) ** 1.1;
+  const { deep } = bookFor(paint.eyes);
+  const edge: Edge = (x) => pageTop(paint.eyes, x);
   const lid: Edge = (x) => edge(x) + pages;
   const base: Edge = (x) => edge(x) + pages + deep;
 
@@ -128,24 +135,9 @@ export const book: Draw = (g, { out, play, turn }, paint) => {
   band(g, 0, hw, lid, base, 6);
   g.fill();
   g.stroke();
-  // The pages' edge: a pale top over a grayer stack, with a thin line round it.
-  g.fillStyle = tone.paper;
-  g.strokeStyle = tone.line;
-  g.lineWidth = 0.9;
-  band(g, -hw, hw, edge, lid);
-  g.stroke();
-  g.fill();
-  g.fillStyle = tone.stack;
-  band(g, -hw + 0.5, hw - 0.5, (x) => edge(x) + pages * 0.55, lid);
-  g.fill();
-  // The spine: the back of the book, its highest part, a rounded ridge over the pages' edge that
-  // ends where the covers do.
-  g.fillStyle = tone.spine;
-  g.beginPath();
-  g.roundRect(-2.4, apex - 1, 4.8, pages + deep + 1, [2.4, 2.4, 0.6, 0.6]);
-  g.fill();
-
   if (flying) {
+    // It stands on its reader's side of the pages, behind their edge and the spine, which are
+    // drawn after it: only what rises over them shows.
     // The leaf's free edge goes from our left over the spine to our right, rising as it goes.
     const free = -Math.cos(a) * (hw - 1.5);
     const rise = RISE * Math.sin(a) ** 0.2;
@@ -170,7 +162,25 @@ export const book: Draw = (g, { out, play, turn }, paint) => {
     g.fill();
     g.restore();
   }
-  // The hands at its lower outer corners, a little past them, never under the canvas.
+  // The pages' edge: a pale top over a grayer stack, with a thin line round it.
+  g.fillStyle = tone.paper;
+  g.strokeStyle = tone.line;
+  g.lineWidth = 0.9;
+  band(g, -hw, hw, edge, lid);
+  g.stroke();
+  g.fill();
+  g.fillStyle = tone.stack;
+  band(g, -hw + 0.5, hw - 0.5, (x) => edge(x) + pages * 0.55, lid);
+  g.fill();
+  // The spine: the back of the book, its lowest part and the nearest to us, a rounded ridge from
+  // where the covers meet down to where they end. The pages' edge runs on behind its head, so
+  // the V of their pale top is whole.
+  g.fillStyle = tone.spine;
+  g.beginPath();
+  g.roundRect(-2.4, lid(0) - 2.5, 4.8, deep + 2.5, [2.4, 2.4, 0.6, 0.6]);
+  g.fill();
+
+  // The hands at its lower outer corners, a little inside them, never under the canvas.
   const grip = Math.min(base(hw) - 1.5, CANVAS - 5);
   hand(g, -hw + 1.5, grip, paint, 5);
   hand(g, hw - 1.5, grip, paint, 5);

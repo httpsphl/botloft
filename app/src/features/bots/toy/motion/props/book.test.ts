@@ -91,6 +91,28 @@ describe("the book a mascot reads", () => {
     }
   });
 
+  test("it opens up to its reader: the spine is its lowest part and the outer corners rise", () => {
+    for (const eyes of FACES) {
+      // The pages' edge from the spine out, ever higher: a V, never a roof.
+      let last = pageTop(eyes, 0);
+      for (let x = 5; x <= 35; x += 5) {
+        expect(pageTop(eyes, x)).toBeLessThan(last);
+        expect(pageTop(eyes, -x)).toBe(pageTop(eyes, x));
+        last = pageTop(eyes, x);
+      }
+      expect(pageTop(eyes, 0) - pageTop(eyes, 35)).toBeGreaterThanOrEqual(6);
+      // And it is drawn so: at rest nothing of it is higher than its outer corners, and the
+      // spine's ridge starts under the pages' pale top, which stays a whole V.
+      const { g, seen, calls } = sketch();
+      book(g, { prop: "book", out: 1, x: 0, y: 0, turn: FLAG, play: 0 }, paintFor(eyes));
+      expect(seen.top).toBeCloseTo(pageTop(eyes, 35), 6);
+      const spine = (calls as [string, ...number[]][]).find(([name]) => name === "roundRect");
+      expect(spine?.[2]).toBeGreaterThan(pageTop(eyes, 0) + 3.5);
+      // Under the spine's lower end there is room left for the ribbon, on the lowest face too.
+      expect(62 - ((spine?.[2] ?? 0) + (spine?.[4] ?? 0))).toBeGreaterThanOrEqual(5);
+    }
+  });
+
   test("a leaf on its way stands clear of the pages long enough to be followed", () => {
     // In real time, with the reader's own spring: every leaf stands at least 7 units (3 px at
     // 42 px) over the pages' edge under it for 0.6 s or more.
@@ -114,20 +136,36 @@ describe("the book a mascot reads", () => {
   });
 
   test("a leaf goes from its reader's right page to the left one: from our left to our right", () => {
-    // Where the leaf is: the middle of the points drawn after the spine (the hands are arcs).
+    // Where the leaf is: the middle of the points of the one path outlined 1.8 wide.
     const leafAt = (play: number, turn: number) => {
       const { g, calls } = sketch();
       book(g, { prop: "book", out: 1, x: 0, y: 0, turn, play }, paintFor(0));
       const all = calls as [string, ...number[]][];
-      const leaf = all.slice(all.findIndex(([name]) => name === "roundRect"));
-      const xs = leaf.filter(([name]) => name === "lineTo").map(([, x]) => x ?? 0);
-      return xs.reduce((sum, x) => sum + x, 0) / xs.length;
+      const end = all.findIndex(([name, value]) => name === "lineWidth" && value === 1.8);
+      const start = all
+        .slice(0, end)
+        .map(([name]) => name)
+        .lastIndexOf("beginPath");
+      const xs = all.slice(start, end).filter(([name]) => name === "lineTo");
+      return xs.reduce((sum, [, x]) => sum + (x ?? 0), 0) / xs.length;
     };
     for (const turn of [FLAG, -FLAG]) {
       const early = turn > 0 ? 0.25 : 0.75;
       expect(leafAt(early, turn)).toBeLessThan(-5);
       expect(leafAt(1 - early, turn)).toBeGreaterThan(5);
     }
+  });
+
+  test("a turning leaf stands behind the pages' edge and the spine: they are drawn over it", () => {
+    const { g, calls } = sketch();
+    book(g, { prop: "book", out: 1, x: 0, y: 0, turn: FLAG, play: 0.3 }, paintFor(0));
+    const all = calls as [string, ...unknown[]][];
+    const leaf = all.findIndex(([name, value]) => name === "lineWidth" && value === 1.8);
+    const edge = all.findIndex(([name, value]) => name === "lineWidth" && value === 0.9);
+    const spine = all.findIndex(([name]) => name === "roundRect");
+    expect(leaf).toBeGreaterThan(0);
+    expect(edge).toBeGreaterThan(leaf);
+    expect(spine).toBeGreaterThan(edge);
   });
 
   test("no leaf turns while the book is still coming out", () => {
