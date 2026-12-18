@@ -89,7 +89,7 @@ const sections: Record<PolicyKey, PolicySection> = {
       "Hostinger runs the machine the server is on;",
       "Cloudflare carries the site’s traffic and stores the sealed copies and phone files;",
       "Resend delivers the sign-in and confirmation e-mails, and carries the problem reports and messages to support that you send us to our e-mail inbox;",
-      "Google, only if you sign in with Google or make a full backup in your Drive;",
+      "Google, if you sign in with Google or make a full backup in your Drive, and because our e-mail inbox, where the problem reports and messages to support arrive, is at Gmail;",
       "GitHub hosts the downloads and the updates.",
     ],
   },
@@ -98,7 +98,7 @@ const sections: Record<PolicyKey, PolicySection> = {
     body: [
       "Your account stays until you delete it. It keeps its 5 newest copies: each new one removes the oldest. Your Drive keeps the 3 newest full backups: each new one removes the oldest. They are yours and stay there until you delete them, even if you delete the account. The proxy in front of the server keeps visitors’ IP addresses for 7 days, to stop abuse.",
       "Deleting the account, in Botloft’s Settings, under Account, sends a confirmation to your e-mail. Confirming removes the account, its computers and phones and every copy at once. Signing out of a computer removes only that computer’s access; its agents stay on it.",
-      "A problem report or a message to support is not stored on the server: it goes by e-mail to the Botloft team’s inbox, where it stays so we can answer you. The server keeps only a count of how many were sent, without the text, for about a day.",
+      "A problem report or a message to support is not stored on the server: it goes by e-mail to the Botloft team’s inbox, at Gmail, where it stays so we can answer you. The server keeps only a count of how many were sent, without the text, for about a day.",
     ],
   },
   site: {
