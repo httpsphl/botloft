@@ -139,10 +139,18 @@
     border-radius: 10px;
   }
 
+  /* A word in a cell breaks only when it cannot fit at all. With the
+     `anywhere` of the text around it a column may shrink down to one
+     letter, and a table too wide for its place split the short words
+     ("Quant" / "os") instead of scrolling sideways. The widest a cell
+     goes keeps one endless word (a hash, a long address) from making the
+     table as wide as it is: past that, the word does break. */
   .chat-md :is(th, td) {
     border-bottom: 1px solid var(--line);
     padding: 0.4em 0.75em;
     text-align: left;
+    overflow-wrap: break-word;
+    max-width: 32em;
   }
 
   .chat-md :is(th, td) + :is(th, td) {

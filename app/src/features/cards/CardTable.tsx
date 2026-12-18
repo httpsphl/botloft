@@ -1,5 +1,6 @@
 // A table in an agent's card (spec 8.11), with the chat's table look.
-// Cells are text as the agent wrote them; numbers line up on the right.
+// Cells are text as the agent wrote them; numbers line up on the right
+// and stay on one line, title included ("1 250" is one number).
 
 const NUMBER = /^[-+]?[\d.,\s]*\d[\d.,\s]*%?$/;
 
@@ -14,7 +15,11 @@ export function CardTable({ columns, rows }: { columns: string[]; rows: string[]
         <thead>
           <tr>
             {columns.map((column, at) => (
-              <th key={column} style={numeric[at] ? { textAlign: "right" } : undefined}>
+              <th
+                key={column}
+                style={numeric[at] ? { textAlign: "right" } : undefined}
+                className={numeric[at] ? "whitespace-nowrap" : undefined}
+              >
                 {column}
               </th>
             ))}
@@ -29,7 +34,7 @@ export function CardTable({ columns, rows }: { columns: string[]; rows: string[]
                   // biome-ignore lint/suspicious/noArrayIndexKey: cells have no ids
                   key={at}
                   style={numeric[at] ? { textAlign: "right" } : undefined}
-                  className={numeric[at] ? "tabular-nums" : undefined}
+                  className={numeric[at] ? "whitespace-nowrap tabular-nums" : undefined}
                 >
                   {cell}
                 </td>
