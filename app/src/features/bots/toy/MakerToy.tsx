@@ -3,7 +3,7 @@
 // outline keeps the white from fading into the page (toy.css).
 
 import type { Mood } from "../BotAvatar";
-import type { Face } from "../mascotLook";
+import type { Doing, Face } from "../mascotLook";
 import { MAKER_FINISH, MAKER_LIGHT, MAKER_OUTLINE, MAKER_TOY_COLOR } from "./makerLook";
 import { ToyAvatar } from "./ToyAvatar";
 
@@ -13,6 +13,8 @@ export function MakerToy({
   still = false,
   starting = false,
   face = null,
+  doing = null,
+  seed,
   theme,
 }: {
   size?: number;
@@ -20,6 +22,8 @@ export function MakerToy({
   still?: boolean;
   starting?: boolean;
   face?: Face | null;
+  doing?: Doing | null;
+  seed?: string | undefined;
   theme?: "dark" | "light";
 }) {
   return (
@@ -35,6 +39,8 @@ export function MakerToy({
       still={still}
       starting={starting}
       face={face}
+      doing={doing}
+      seed={seed}
       {...(theme ? { theme } : {})}
     />
   );

@@ -1,8 +1,8 @@
 // The toys and the mouse (spec 15.3, 44.4): with the cursor near a toy
 // (up to three times its size from its middle) its head and eyes turn to
-// follow it; with the cursor resting there it holds still looking at it
-// (its gaze, toyClock.ts), and turns back to the front when the cursor
-// leaves. A click makes it hop and turn right round (ToyAvatar.tsx). One
+// follow it; with the cursor resting there it holds still looking at it,
+// and goes back to its pose when the cursor leaves. A click gives it a
+// start, short and pleased (useToyMoves.ts). One
 // listener follows the cursor for every toy, and only while it moves; each
 // step at most FPS times a second. Nothing follows while the window is out
 // of sight or has no focus, or with less motion.
@@ -11,14 +11,10 @@ import { lessMotion, resting } from "../eyeMoments";
 import { FPS } from "../flame";
 import { liven, type Toy } from "./toyClock";
 
-/** How long a toy keeps moving after the cursor last moved near it. */
-const FOLLOW_MS = 600;
 /** How far the cursor still pulls, in sizes of the toy from its middle. */
 const REACH = 3;
 /** The body sits a little below the middle of its box, as the package draws it. */
 const RISE = 0.1;
-/** A toy let go moves this long before it turns back to the front. */
-const LET_GO_MS = 150;
 
 interface Follower {
   toy: Toy;
@@ -47,10 +43,9 @@ export function pullOf(
 function letGo(one: Follower): void {
   if (!one.following) return;
   one.following = false;
-  one.toy.gaze = null;
-  one.toy.sim.setPointer(0, 0, 0);
-  // One holding still on the cursor turns back to the front.
-  liven(one.toy, LET_GO_MS);
+  one.toy.rig.setPointer(0, 0, 0);
+  // One holding still on the cursor turns back to its own pose.
+  liven(one.toy);
 }
 
 function onMove(event: PointerEvent): void {
@@ -64,11 +59,9 @@ function onMove(event: PointerEvent): void {
     if (box.width === 0) continue;
     const pull = pullOf(box, event.clientX, event.clientY);
     if (pull.strength > 0) {
-      // The moment first: a new one lets go of the pointer.
-      liven(one.toy, FOLLOW_MS);
-      one.toy.sim.setPointer(pull.x, pull.y, pull.strength);
-      one.toy.gaze = pull;
+      one.toy.rig.setPointer(pull.x, pull.y, pull.strength);
       one.following = true;
+      liven(one.toy);
     } else {
       letGo(one);
     }

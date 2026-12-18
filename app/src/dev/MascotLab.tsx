@@ -10,6 +10,7 @@ import type { Doing, Face } from "../features/bots/mascotLook";
 import type { Mood } from "../features/bots/mascotMood";
 import { BrandLab } from "./BrandLab";
 import { Pick, Row } from "./labParts";
+import { MotionLab } from "./motion/MotionLab";
 import { OgCard } from "./OgCard";
 import { ToyLab } from "./ToyLab";
 
@@ -22,6 +23,8 @@ export function MascotLab() {
   const params = new URLSearchParams(window.location.search);
   // `?lab&brand`: Botloft's own mark; `?lab&og=en`: the site's link preview.
   if (params.has("brand")) return <BrandLab />;
+  // `?lab&motion`: the ways the mascots may move, side by side.
+  if (params.has("motion")) return <MotionLab />;
   const og = params.get("og");
   if (og === "en" || og === "pt-BR" || og === "es") return <OgCard locale={og} />;
   return <Lab />;
