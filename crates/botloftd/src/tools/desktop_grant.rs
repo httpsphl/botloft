@@ -171,7 +171,8 @@ pub(super) async fn granted(
         Some(Answer::Denied { note }) => {
             let said = note.map_or_else(String::new, |note| format!(" They said: {note}"));
             Err(format!(
-                "The owner did not let you {} {}.{said} Do without it or ask them.",
+                "The owner did not let you {} {}.{said} Go on without it and say in your reply what was \
+                 left undone; if you need their decision, use ask_owner.",
                 verb(level),
                 app.name
             ))

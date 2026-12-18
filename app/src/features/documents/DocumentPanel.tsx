@@ -47,7 +47,7 @@ export function DocumentPanel({
             />
             <Icon aria-hidden size={15} className={TONES[kind.tone].text} />
             <h2
-              className={`font-semibold text-xs uppercase tracking-wide ${TONES[kind.tone].text}`}
+              className={`font-semibold text-xs uppercase tracking-wide ${TONES[kind.tone].word}`}
             >
               {t.kinds[doc.kind]}
             </h2>

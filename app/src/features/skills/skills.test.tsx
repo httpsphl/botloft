@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, describe, expect, test } from "vitest";
 import { setLocaleChoice } from "../../i18n";
 import { FakeBotloft } from "../../lib/fake";
-import { crewOpened, openBot, renderApp } from "../../test/app";
+import { crewOpened, openBot, openPanel, renderApp } from "../../test/app";
 
 afterEach(() => {
   act(() => setLocaleChoice("en"));
@@ -190,7 +190,8 @@ describe("skills in the chat and the details (spec 38.5)", () => {
     renderApp(fake);
     await crewOpened("Ops");
     openBot("Scout");
-    fireEvent.click(await screen.findByRole("button", { name: "Show details" }));
+    await screen.findByRole("button", { name: /^Panels/ });
+    openPanel("Details");
     const details = await screen.findByRole("complementary", { name: "About Scout" });
     const row = await within(details).findByRole("button", { name: /^Skills/ });
     await waitFor(() => expect(row.textContent).toContain("deploy"));

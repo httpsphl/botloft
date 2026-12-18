@@ -6,7 +6,7 @@
 // traced from anywhere.
 
 import type { BotAvatarDrawConfig } from "bot-avatars";
-import type { Outline } from "./toyLook";
+import type { Finish, Outline } from "./toyLook";
 
 /** The Maker's color, as the daemon keeps it. */
 export const MAKER_TOY_COLOR = "#ffffff";
@@ -49,6 +49,13 @@ export const MAKER_SMALL_OUTLINE: Outline & { key: string } = {
   faceY: 52,
   faceScale: 1,
 };
+
+/**
+ * The sparkle keeps its velvet while the agents' toys are crisp: crisp,
+ * white has no light and shade and fades into a light page, and the app's
+ * icon is the velvet one.
+ */
+export const MAKER_FINISH: Finish = "velvet";
 
 /** The velvet lit to shine: a strong satin sheen, a bright rim from behind and glinting fibres. */
 export const MAKER_LIGHT: Partial<BotAvatarDrawConfig> = {

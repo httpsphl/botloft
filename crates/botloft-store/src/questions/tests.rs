@@ -26,6 +26,7 @@ fn keep(
     text: &str,
     at: i64,
 ) -> Question {
+    let asks = kind == QuestionKind::Question;
     let options = match kind {
         QuestionKind::Question => vec!["Yes".into(), "No".into()],
         QuestionKind::Note => Vec::new(),
@@ -37,8 +38,11 @@ fn keep(
         kind,
         text: text.into(),
         options,
+        recommended: asks.then(|| "Yes".into()),
+        meanwhile: asks.then(|| "The draft is ready.".into()),
         status: QuestionStatus::Open,
         answer: None,
+        lesson: None,
         created_at: at,
         answered_at: None,
     };
@@ -68,7 +72,7 @@ fn open_questions_are_listed_newest_first_and_counted_per_bot() {
         open.iter().map(|q| &q.id).collect::<Vec<_>>(),
         [&second.id, &first.id]
     );
-    assert_eq!(open[1].options, ["Yes", "No"]);
+    assert_eq!(open[1], first);
     assert_eq!(fx.store.open_questions(scout).expect("count"), 1);
 
     let record = fx.store.question(&first.id).expect("find").expect("there");
@@ -91,12 +95,13 @@ fn an_answer_closes_the_question_and_becomes_a_message_once() {
 
     let answered = fx
         .store
-        .answer_question(&question.id, &message, &delivery)
+        .answer_question(&question.id, &message, &delivery, Some("Never on Friday"))
         .expect("answer")
         .expect("was open");
     assert_eq!(answered.question.status, QuestionStatus::Answered);
     assert_eq!(answered.question.answer.as_deref(), Some("Yes"));
     assert_eq!(answered.question.answered_at, Some(50));
+    assert_eq!(answered.question.lesson.as_deref(), Some("Never on Friday"));
     let ChatBody::Question(item) = &answered.question_item.body else {
         panic!("question item");
     };
@@ -111,7 +116,7 @@ fn an_answer_closes_the_question_and_becomes_a_message_once() {
     let (again, delivery) = message_to(&fx.crew.id, scout, "No");
     assert_eq!(
         fx.store
-            .answer_question(&question.id, &again, &delivery)
+            .answer_question(&question.id, &again, &delivery, None)
             .expect("again"),
         None
     );

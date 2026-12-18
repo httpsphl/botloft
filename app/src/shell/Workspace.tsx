@@ -3,18 +3,21 @@
 
 import { LoaderCircle, TriangleAlert } from "lucide-react";
 import { type ReactNode, useRef } from "react";
+import { DevBreak } from "../dev/DevBreak";
 import { AccountGate } from "../features/account/gate/AccountGate";
 import { useAccountGate } from "../features/account/gate/useAccountGate";
 import { SettingsPage } from "../features/account/SettingsPage";
 import { useSettingsKey } from "../features/account/settingsKey";
 import { AssistantsView } from "../features/assistants/AssistantsView";
 import { BotView } from "../features/bots/BotView";
+import { AgencyPage } from "../features/catalog/AgencyPage";
 import { CrewView } from "../features/crews/CrewView";
 import { Sidebar } from "../features/crews/Sidebar";
 import { AwayNotice } from "../features/desktop/AwayNotice";
 import { useLocaleToDaemon } from "../features/desktop/useLocaleToDaemon";
 import { HomeView } from "../features/home/HomeView";
 import { PendingProvider } from "../features/home/pending";
+import { LibraryPage } from "../features/library/LibraryPage";
 import { LinksPage } from "../features/links/LinksPage";
 import { FailedDeliveries } from "../features/messages/FailedDeliveries";
 import { ClaudeCodeHelp } from "../features/onboarding/ClaudeCodeHelp";
@@ -22,9 +25,10 @@ import { Welcome } from "../features/onboarding/Welcome";
 import { RoutinesPage } from "../features/routines/RoutinesPage";
 import { SearchPage } from "../features/search/SearchPage";
 import { useSearchKey } from "../features/search/searchKey";
+import { ToolsPlace } from "../features/tools/ToolsPlace";
 import { UpdateButton } from "../features/updates/UpdateButton";
 import { useT } from "../i18n";
-import { crewList, makerBot } from "../store/app";
+import { crewList, makerBot, type Page } from "../store/app";
 import { assistantList, isSolo } from "../store/assistants";
 import { useApp } from "../store/context";
 import { Callout } from "../ui/Callout";
@@ -122,10 +126,9 @@ export function Workspace() {
         <Rail />
         {/* Settings takes the whole window, without the list (spec 15.1). */}
         {page !== "settings" && <Sidebar />}
-        {page === "settings" || page === "search" ? (
+        {page !== null && BEFORE_A_CREW.has(page) ? (
           <main className="flex min-w-0 flex-1 flex-col bg-panel">
-            {/* Ctrl+K goes to Settings from here too (spec 8.8). */}
-            {page === "settings" ? <SettingsPage /> : <SearchPage />}
+            <Selection />
           </main>
         ) : (
           <Welcome />
@@ -188,11 +191,20 @@ export function Workspace() {
           )}
         </TitleBar>
         {/* What breaks below the bar leaves the bar, the store and the tray (spec 15.3). */}
-        <ErrorBoundary fallback={areaFallback}>{main}</ErrorBoundary>
+        <ErrorBoundary layer="area" fallback={areaFallback}>
+          {import.meta.env.DEV && <DevBreak layer="area" />}
+          {main}
+        </ErrorBoundary>
       </div>
     </PendingProvider>
   );
 }
+
+/**
+ * The places that open before the first crew too: Ctrl+K goes to Settings
+ * from the search (spec 8.8), and the agency makes the first agent.
+ */
+const BEFORE_A_CREW = new Set<Page>(["settings", "search", "library", "agency", "tools"]);
 
 /** What the main pane shows; another bot, crew or page rises in. */
 function Selection() {
@@ -206,6 +218,12 @@ function Selection() {
     view = <RoutinesPage />;
   } else if (page === "links") {
     view = <LinksPage />;
+  } else if (page === "library") {
+    view = <LibraryPage />;
+  } else if (page === "agency") {
+    view = <AgencyPage />;
+  } else if (page === "tools") {
+    view = <ToolsPlace />;
   } else if (page === "settings") {
     view = <SettingsPage />;
   } else if (page === "assistants") {
@@ -231,7 +249,10 @@ function Selection() {
   return (
     <div key={key} className={`${last.current.motion} flex min-h-0 flex-1 flex-col`}>
       {/* The rail and the list stay; another place starts it over. */}
-      <ErrorBoundary fallback={screenFallback}>{view}</ErrorBoundary>
+      <ErrorBoundary layer="screen" fallback={screenFallback}>
+        {import.meta.env.DEV && <DevBreak layer="screen" />}
+        {view}
+      </ErrorBoundary>
     </div>
   );
 }

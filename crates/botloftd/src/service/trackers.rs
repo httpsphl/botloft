@@ -161,6 +161,8 @@ pub(crate) fn report(
             kind: QuestionKind::Note,
             text: format!("{}: {}", tracker.title, tracker.status),
             options: Vec::new(),
+            recommended: None,
+            meanwhile: None,
         };
         questions::ask(daemon, seat, ask).is_ok()
     };

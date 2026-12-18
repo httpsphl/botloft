@@ -10,7 +10,8 @@ import { useApi } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { attempt } from "../../ui/toast";
 
-const ICONS: Record<BackgroundKind, LucideIcon> = {
+/** The sign of each kind of thing an agent leaves running. */
+export const BACKGROUND_ICONS: Record<BackgroundKind, LucideIcon> = {
   command: SquareTerminal,
   agent: AgentIcon,
   remote: Cloud,
@@ -44,7 +45,7 @@ export function BackgroundSection({ bot }: { bot: Bot }) {
 function Task({ bot, task }: { bot: Bot; task: BackgroundTask }) {
   const api = useApi();
   const w = useT().overview.background;
-  const Icon = ICONS[task.kind];
+  const Icon = BACKGROUND_ICONS[task.kind];
   const what = task.description || w.kind[task.kind];
   return (
     <li className="flex items-start gap-2.5 rounded-lg px-2 py-1.5">

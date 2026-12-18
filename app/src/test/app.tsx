@@ -45,12 +45,31 @@ export function openBot(name: string) {
   fireEvent.click(within(sidebar()).getByRole("button", { name: new RegExp(name) }));
 }
 
+/** The button of the open agent's header that lists the panels beside its chat. */
+export const panelsButton = () => screen.getByRole("button", { name: /^Panels/ });
+
+/**
+ * Opens a panel beside the open agent's chat from that list, by the name
+ * at the panel's own top ("Files", "Browser", "Details"...). A note beside
+ * the name ("Files 2 new files") does not get in the way.
+ */
+export function openPanel(name: string) {
+  fireEvent.click(panelsButton());
+  fireEvent.click(screen.getByRole("menuitemradio", { name: new RegExp(`^${name}\\b`) }));
+}
+
+/** Closes the panel beside the chat from the same list. */
+export function closePanel() {
+  fireEvent.click(panelsButton());
+  fireEvent.click(screen.getByRole("menuitem", { name: "Close the panel" }));
+}
+
 /**
  * From the open agent's details, one of its rows that lead to Settings
  * ("Your desktop", "Keys"...); returns the Settings page it opens.
  */
 export async function settingsFromDetails(bot: string, row: RegExp) {
-  fireEvent.click(screen.getByRole("button", { name: /^Show details/ }));
+  openPanel("Details");
   const details = screen.getByRole("complementary", { name: `About ${bot}` });
   fireEvent.click(await within(details).findByRole("button", { name: row }));
   return screen.findByRole("region", { name: "Settings" });

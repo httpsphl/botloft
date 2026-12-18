@@ -7,11 +7,20 @@ import { DaemonProvider } from "../../store/context";
 import { BotAvatar } from "./BotAvatar";
 import { BrandMark } from "./BrandMark";
 import { BOTLOFT_COLOR, MAKER_COLOR } from "./mascotMood";
+import { TASK_MS } from "./steadyDoing";
+import { drawHeld } from "./toy/motion/propArt";
+import { workOf } from "./toy/toyMoves";
 
 vi.mock("bot-avatars", async (original) => ({
   ...(await original<typeof import("bot-avatars")>()),
   drawBotAvatarFrame: vi.fn(),
 }));
+
+vi.mock("./toy/motion/propArt", () => ({ drawHeld: vi.fn() }));
+vi.mock("./toy/toyMoves", async (original) => {
+  const real = await original<typeof import("./toy/toyMoves")>();
+  return { ...real, workOf: vi.fn(real.workOf) };
+});
 
 const draws = vi.mocked(drawBotAvatarFrame);
 const PHONES: Wear = { hat: "none", glasses: "round", headphones: true };
@@ -73,12 +82,20 @@ describe("a bot's mascot", () => {
     expect(container.querySelector("svg .avatar-fire")).toBeNull();
   });
 
-  test("a mascot that is no bot's is the flame as a toy, smooth when it is small", () => {
-    render(<BotAvatar color={BOTLOFT_COLOR} mood="awake" size={20} />);
-    expect(lastConfig()?.typeKey).toBe("botloft-flame-smooth");
+  test("a mascot that is no bot's is the flame as a toy, crisp at every size", () => {
+    for (const size of [18, 56]) {
+      render(<BotAvatar color={BOTLOFT_COLOR} mood="awake" size={size} />);
+      expect(lastConfig()?.typeKey).toBe("botloft-flame-crisp");
+      cleanup();
+    }
+  });
+
+  test("the white sparkle keeps its velvet, as in the app's icon", () => {
+    render(<BotAvatar color={MAKER_COLOR} mood="awake" size={40} />);
+    expect(lastConfig()?.typeKey).toMatch(/-velvet$/);
     cleanup();
-    render(<BotAvatar color={BOTLOFT_COLOR} mood="awake" size={56} />);
-    expect(lastConfig()?.typeKey).toBe("botloft-flame-velvet");
+    render(<BrandMark size={56} />);
+    expect(lastConfig()?.typeKey).toMatch(/-velvet$/);
   });
 
   test("shows what its bot does in a badge by its head, from 24 px", () => {
@@ -88,5 +105,43 @@ describe("a bot's mascot", () => {
     expect(container.querySelector(".toy-bot > svg")).not.toBeNull();
     rerender(<BotAvatar color="#5ec8ff" mood="working" doing="write" size={20} />);
     expect(container.querySelector(".toy-bot > svg")).toBeNull();
+  });
+
+  test("works at what its bot does, wherever it shows, with or without a badge", async () => {
+    const fake = new FakeBotloft();
+    const crew = fake.addCrew("Studio");
+    const writer = fake.addBot(crew.id, "Writer");
+    fake.setBotState(writer.id, "busy");
+    const { container } = render(
+      <DaemonProvider api={fake}>
+        <BotAvatar botId={writer.id} color={writer.color} mood="working" size={32} />
+      </DaemonProvider>,
+    );
+    // Between tools, it thinks at its laptop.
+    await waitFor(() => expect(vi.mocked(workOf)).toHaveBeenLastCalledWith("working", "think"));
+    expect(vi.mocked(drawHeld).mock.calls.at(-1)?.[3].prop).toBe("laptop");
+    expect(container.querySelector(".toy-bot > svg")).toBeNull();
+    // A tool: its body stays with what it was at for the rest of that task's time, then follows.
+    // Only the wait is faked: the time the task has been shown for is the real one.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const item = { id: "cht_1", botId: writer.id, body: { kind: "tool", name: "Edit" } };
+      const activity = { kind: "tool", tool: "Edit", text: "", at: 1 };
+      act(() => {
+        fake.emit({ name: "chat.item", params: { item, activity } } as never);
+      });
+      expect(vi.mocked(workOf)).toHaveBeenLastCalledWith("working", "think");
+      act(() => {
+        vi.advanceTimersByTime(TASK_MS + 50);
+      });
+      expect(vi.mocked(workOf)).toHaveBeenLastCalledWith("working", "write");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("where nothing says what its bot does, it just works", () => {
+    render(<BotAvatar color="#5ec8ff" mood="working" size={32} />);
+    expect(vi.mocked(workOf)).toHaveBeenLastCalledWith("working", null);
   });
 });

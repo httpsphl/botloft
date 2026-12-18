@@ -1,6 +1,9 @@
 // Dev only: `pnpm dev` opened in a plain browser runs the app against the
 // in-memory fake daemon, for UI work without Tauri or botloftd.
 // `?empty` starts with no crews, `?stopped` with the daemon stopped.
+// `?broken=window|area|screen|panel` makes that part of the app break once,
+// to look at its crash screen and send box (DevBreak.tsx); `panel` breaks
+// when an agent's panel is opened.
 // `?live=<port>` talks to a real dev daemon instead; its owner token is read
 // from sessionStorage "botloft.devToken", set by hand, never from the URL.
 
@@ -32,6 +35,7 @@ import { seedPlan } from "./seedPlan";
 import { seedQuestions } from "./seedQuestions";
 import { seedRoutines } from "./seedRoutines";
 import { seedScreens } from "./seedScreens";
+import { seedStandby } from "./seedStandby";
 import { seedStorage } from "./seedStorage";
 import { seedTodos } from "./seedTodos";
 import { seedVersions } from "./seedVersions";
@@ -52,7 +56,7 @@ export function previewProps(search: string): { host: Host; connect: Connect } {
     };
   }
   if (!params.has("empty")) {
-    seed(fake);
+    seed(fake, params.has("waiting"));
     seedMaker(fake);
   } else {
     // The daemon always keeps the Maker (spec 36.2).
@@ -93,7 +97,8 @@ function previewHost(): FakeHost {
   return host;
 }
 
-function seed(fake: FakeBotloft): void {
+/** The sample crews; `waiting` adds two agents that wait (seedStandby.ts). */
+function seed(fake: FakeBotloft, waiting: boolean): void {
   const now = Date.now();
   fake.system = {
     ...fake.system,
@@ -168,15 +173,19 @@ function seed(fake: FakeBotloft): void {
   seedScreens(fake, research.id);
   seedDesktop(fake, { scout: scout.id, analyst: analyst.id });
   seedHands(fake, research.id);
+  if (waiting) {
+    seedStandby(fake, research.id);
+  }
   seedCalls(fake, { writer: writer.id, reviewer: reviewer.id });
   seedMedia(fake, scout.id);
   // A second conversation of Scout's, beside its main one (spec 40.7).
   const sources = fake.conversations.add(scout.id, "Sources for the Q4 report");
   fake.chat.reply(
     scout.id,
-    "I found four solid sources; the list is in shared/q4-sources.md.",
+    "I found four solid sources; the list is in shared/q4-sources.md.\n\n1. **Write the summary** from these four\n2. Look for two more sources first\n\nWhich one do you prefer?",
     sources.id,
   );
+  fake.chat.turn(scout.id, null, undefined, null, sources.id);
   const ops = fake.addCrew("Ops");
   const deploy = fake.addBot(ops.id, "Deploy", "Ships the site on Fridays");
   const watcher = fake.addBot(ops.id, "Watcher", "Keeps an eye on the error log");

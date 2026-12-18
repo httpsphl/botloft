@@ -20,6 +20,7 @@ import { Button } from "../../ui/Button";
 import { EmptyState } from "../../ui/EmptyState";
 import { FailedDialog } from "../messages/FailedDeliveries";
 import { QuestionEntry } from "../questions/QuestionEntry";
+import { useRunActions } from "../routines/useRunActions";
 import { KeyEntry } from "./KeyEntry";
 import { RequestEntry } from "./RequestEntry";
 
@@ -124,21 +125,42 @@ export function NeedsYou({
             </Line>
           ))}
           {failures.map((routine) => (
-            <Line
+            <FailedRoutine
               key={routine.id}
-              icon={<AlarmClock aria-hidden size={15} className="text-danger" />}
+              routine={routine}
               text={t.routineFailed.line(routine.name, bots[routine.botId]?.name ?? "")}
-            >
-              {/* Opening the agent marks the run as seen, and it leaves. */}
-              <Button size="sm" onClick={() => selectBot(routine.botId)}>
-                {t.routineFailed.open}
-              </Button>
-            </Line>
+            />
           ))}
         </ul>
       )}
       {failedOpen && <FailedDialog dead={dead} onClose={() => setFailedOpen(false)} />}
     </>
+  );
+}
+
+/** Opening it marks the run as seen, and running it again replaces it: either way it leaves. */
+function FailedRoutine({ routine, text }: { routine: Routine; text: string }) {
+  const t = useT();
+  const actions = useRunActions();
+  const selectBot = useApp((state) => state.selectBot);
+  const run = routine.lastRun;
+  const open = async () => {
+    // Where it failed; the agent's chat when that part of it is gone.
+    if (!run?.messageId || !(await actions.open(run))) {
+      selectBot(routine.botId);
+    }
+  };
+  return (
+    <Line icon={<AlarmClock aria-hidden size={15} className="text-danger" />} text={text}>
+      {run && routine.schedule.kind !== "wait" && (
+        <Button size="sm" disabled={actions.asking} onClick={() => void actions.again(run)}>
+          {t.routines.runs.again}
+        </Button>
+      )}
+      <Button size="sm" onClick={() => void open()}>
+        {t.home.routineFailed.open}
+      </Button>
+    </Line>
   );
 }
 

@@ -1,24 +1,22 @@
-// A still toy held in a pose (spec 44): its head and eyes turned to a
-// point, as in Botloft's own mark, where the crew's agents look at their
-// chief. The rig is stepped ahead before it is first drawn, with no turn
-// and no jump, until it has turned to the point with its eyes open, so the
-// picture never catches it mid-blink.
+// A toy drawn without moving (spec 44.4): its rig is stepped ahead, before
+// any drawing, until it stands in its pose. At rest for most; at its work
+// for one that works, so a still picture of it shows it working; turned to
+// a point, as in Botloft's own mark, for one that looks there. Never caught
+// with its eyes half shut in a blink.
 
-import { atRest, type Toy } from "./toyClock";
+import type { ToyRig } from "./motion/rig";
 
-/** At least this many steps, and never more than that. */
-const LEAST = 20;
-const MOST = 120;
 /** One step, in seconds, as the clock steps a moving toy. */
 const STEP = 1 / 30;
+/** At least this many steps, and never more than that. */
+const LEAST = 24;
+const MOST = 180;
 
-/** Turns `sim` to look at (`x`, `y`), -1 to 1 across its head, before any drawing. */
-export function posed(sim: Toy["sim"], x: number, y: number): void {
-  sim.setTurn(0);
-  sim.setJump({ every: 0 });
-  sim.setPointer(x, y, 1);
+/** Steps `rig` into its pose, and `more` seconds on for one that works. */
+export function ahead(rig: ToyRig, more = 0): void {
+  const least = LEAST + Math.round(more / STEP);
   for (let step = 0; step < MOST; step++) {
-    sim.update(STEP);
-    if (step >= LEAST && atRest(sim.pose, true)) break;
+    rig.update(STEP);
+    if (step >= least && (rig.rested || (rig.busy && !rig.blinking))) return;
   }
 }

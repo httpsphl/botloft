@@ -102,8 +102,10 @@ function Alert() {
       .timeline()
       .from(mark.current, { y: -160, opacity: 0, duration: 0.55, ease: "bounce.out" })
       .from(mark.current, { rotation: 18, duration: 0.9, ease: "elastic.out(1.2, 0.3)" }, 0.4);
+    // Reverted, not only killed: React's strict mode runs this twice, and the
+    // second drop would take the first one's hidden start as where to land.
     return () => {
-      tween.kill();
+      tween.revert();
     };
   }, []);
   return (

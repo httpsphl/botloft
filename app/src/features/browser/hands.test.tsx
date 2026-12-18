@@ -1,7 +1,13 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
-import { crewOpened, openBot, renderApp } from "../../test/app";
+import {
+  closePanel,
+  crewOpened,
+  openBot,
+  openPanel as openPanelFromMenu,
+  renderApp,
+} from "../../test/app";
 
 afterEach(cleanup);
 
@@ -27,7 +33,7 @@ const called = (fake: FakeBotloft, method: string) =>
   fake.calls.filter((call) => call.method === method).map((call) => call.params);
 
 async function openPanel(fake: FakeBotloft, botId: string) {
-  fireEvent.click(screen.getByRole("button", { name: /^Show browser/ }));
+  openPanelFromMenu("Browser");
   await waitFor(() => expect(fake.browser.watching).toBe(botId));
   act(() => {
     fake.browser.frame(botId, "AAAA");
@@ -110,10 +116,9 @@ describe("the owner's hands in the browser", () => {
     await openScout(fake);
     // The bot needs a hand: its browser opens by itself.
     expect(await screen.findByRole("complementary", { name: "Scout's browser" })).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Hide browser" }));
-    expect(
-      screen.getByRole("button", { name: "Show browser: Scout needs you in the browser" }),
-    ).toBeDefined();
+    closePanel();
+    const notice = screen.getByRole("button", { name: "Needs you in the browser" });
+    expect(notice.title).toBe("Scout needs you in the browser");
     const card = await screen.findByRole("region", {
       name: "Scout asks: Sign in to your GitHub account",
     });

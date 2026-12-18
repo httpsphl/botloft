@@ -120,7 +120,7 @@ has the details for each system.
   Close Botloft or restart the computer and they pick up where they left off.
 - **Yours.** Agents, chats and files stay on your disk, and there is no telemetry. Your account
   brings your agents back on any computer, and their copies are sealed with a key that never
-  reaches our server.
+  reaches our server. A problem report goes out only if you click Send.
 - **No middleman.** Agents run on the Claude Code you already use, on your own plan: no API key to
   manage, and no service of ours between them and the engine. The tools you connected on claude.ai
   work as they are.
@@ -500,7 +500,9 @@ flowchart LR
   your computers, in your own Google Drive or in a recovery code you keep: the server cannot open
   them. It also passes along what a connected phone and your computer say to each other, sealed end
   to end (see the FAQ). Beyond that, Botloft uses the network for updates and your agents' work:
-  what they send to the engine's provider, and the websites and connected tools they use.
+  what they send to the engine's provider, and the websites and connected tools they use. A problem
+  report or a message to support is sent only when you click Send: you can read the whole text
+  first, and Botloft adds no chat, file or key to it.
 - **You decide what agents may do.** Per agent: ask before anything, accept edits, plan only, or
   decide on its own what needs your OK. Unless it decides on its own, an agent also asks before its
   first visit to each website.
@@ -559,8 +561,9 @@ your e-mail, the name and photo you chose, the computers you signed in on, the p
 (and, if you turn on notices, where to send them), and the size and date of each copy. A connected
 phone talks to your computer through the server, sealed end to end with keys only the two of them
 have: the server sees when and how much passes, never what, and the notices it sends the phone are
-empty. You can delete the copies or the
-whole account from the app, and disconnect a phone at any time.
+empty. A problem report or a message to support that you send is different: it passes through the
+server unsealed and goes on by e-mail to the Botloft team, and the server does not store it. You can
+delete the copies or the whole account from the app, and disconnect a phone at any time.
 </details>
 
 <details>

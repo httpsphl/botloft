@@ -336,6 +336,34 @@ async fn what_codex_prints_becomes_the_chat() {
     assert_eq!(bot.model_in_use.as_deref(), Some("gpt-5.5"));
 }
 
+/// Which shell runs a Codex command is not known here (PowerShell on
+/// Windows, as above), so one that only sleeps gets no countdown (spec 7.11).
+#[tokio::test(start_paused = true)]
+async fn a_command_that_only_sleeps_gets_no_countdown() {
+    let codex = codex_bot().await;
+    let process = codex.runtime.process(1).await;
+    handshake(&process, "th-1").await;
+    codex.until(BotState::Idle).await;
+
+    process
+        .emit(notify("item/started", json!({ "threadId": "th-1", "item": {
+            "type": "commandExecution", "id": "c1", "command": "powershell -Command 'sleep 10'",
+            "commandActions": [{ "type": "unknown", "command": "sleep 10" }], "status": "inProgress" } })))
+        .await;
+    for _ in 0..600 {
+        let shown = codex.items().into_iter().find_map(|body| match body {
+            ChatBody::Tool(tool) => Some(tool),
+            _ => None,
+        });
+        if let Some(tool) = shown {
+            assert_eq!((tool.summary.as_str(), tool.wait_ms), ("sleep 10", None));
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    panic!("no command in the chat");
+}
+
 /// The approval card waiting in the chat, once it is there.
 async fn card(codex: &Codex) -> botloft_core::protocol::ApprovalItem {
     for _ in 0..600 {

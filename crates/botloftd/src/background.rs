@@ -25,9 +25,12 @@ const MAX_TASKS: usize = 50;
 /// The longest description kept, in characters.
 const MAX_DESCRIPTION: usize = 300;
 
+mod waits;
+
 #[derive(Default)]
 pub struct Backgrounds {
     conversations: Mutex<HashMap<ConversationId, Vec<BackgroundTask>>>,
+    waits: waits::Waits,
 }
 
 impl Backgrounds {
@@ -54,16 +57,17 @@ impl Backgrounds {
 pub(crate) fn changed(daemon: &Daemon, bot: &Seat, event: &Value) {
     let now = daemon.clock.now_ms();
     let listed = event["tasks"].as_array().map_or(&[][..], Vec::as_slice);
+    let waits = &daemon.background.waits;
     replace(daemon, bot, |before| {
         listed
             .iter()
             .filter(|task| task["ambient"].as_bool() != Some(true))
             .filter_map(|task| {
                 let id = task["task_id"].as_str().filter(|id| !id.is_empty())?;
-                let seen_at = before
-                    .iter()
-                    .find(|known| known.task_id == id)
-                    .map_or(now, |known| known.seen_at);
+                let known = before.iter().find(|known| known.task_id == id);
+                let seen_at = known.map_or(now, |known| known.seen_at);
+                let started = waits.take_due(&bot.conversation, id);
+                let until = known.and_then(|known| known.until).or(started);
                 Some(BackgroundTask {
                     task_id: id.to_owned(),
                     kind: kind_of(task["task_type"].as_str()),
@@ -74,6 +78,7 @@ pub(crate) fn changed(daemon: &Daemon, bot: &Seat, event: &Value) {
                         .take(MAX_DESCRIPTION)
                         .collect(),
                     seen_at,
+                    until,
                 })
             })
             .take(MAX_TASKS)
@@ -90,8 +95,58 @@ fn kind_of(task_type: Option<&str>) -> BackgroundKind {
     }
 }
 
+/// A shell tool call of the bot's own (not a subagent's): if it only waits,
+/// how long is kept for the task it may start in the background.
+pub(crate) fn tool_called(daemon: &Daemon, bot: &Seat, call: &str, tool: &str, input: &Value) {
+    if call.is_empty() {
+        return;
+    }
+    if let Some(ms) = botloft_core::command::wait_ms(tool, input) {
+        daemon.background.waits.called(&bot.conversation, call, ms);
+    }
+}
+
+/// `system/task_started`: the event that says, in fields of its own, which
+/// tool call a task runs. A command that only waits is due when its wait is over, counted
+/// from now. The list may have the task already or bring it next.
+pub(crate) fn task_started(daemon: &Daemon, bot: &Seat, event: &Value) {
+    let text = |key: &str| event[key].as_str().filter(|text| !text.is_empty());
+    let (Some(task), Some(call)) = (text("task_id"), text("tool_use_id")) else {
+        return;
+    };
+    let waits = &daemon.background.waits;
+    let Some(ms) = waits.take_call(&bot.conversation, call) else {
+        return;
+    };
+    // A command the bot waits on in its turn ends before the turn does.
+    if event["is_backgrounded"].as_bool() == Some(false) {
+        return;
+    }
+    let until = daemon
+        .clock
+        .now_ms()
+        .saturating_add(i64::try_from(ms).unwrap_or(i64::MAX));
+    debug!(bot = %bot, task, ms, "a background task that only waits");
+    replace(daemon, bot, |before| {
+        if !before.iter().any(|known| known.task_id == task) {
+            waits.keep_due(&bot.conversation, task, until);
+        }
+        before
+            .iter()
+            .cloned()
+            .map(|mut known| {
+                if known.task_id == task {
+                    known.until = Some(until);
+                }
+                known
+            })
+            .collect()
+    });
+}
+
 /// The process is gone, and what it ran in the background with it.
 pub(crate) fn process_ended(daemon: &Daemon, bot: &Seat) {
+    daemon.background.waits.forget(&bot.conversation);
     replace(daemon, bot, |_| Vec::new());
 }
 

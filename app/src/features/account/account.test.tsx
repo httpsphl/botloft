@@ -189,7 +189,15 @@ describe("account area", () => {
     const dialog = screen.getByRole("region", { name: "Settings" });
     fireEvent.click(within(dialog).getByRole("tab", { name: "Appearance" }));
     fireEvent.click(within(dialog).getByRole("radio", { name: "Dark" }));
-    expect(document.documentElement.dataset.theme).toBe("dark");
+    const root = document.documentElement.dataset;
+    expect(root.theme).toBe("dark");
+    expect(root.shade).toBeUndefined();
+    // The black one is the dark theme with darker grays, and is kept.
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Black" }));
+    expect([root.theme, root.shade]).toEqual(["dark", "black"]);
+    expect(localStorage.getItem("botloft.theme")).toBe("black");
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Light" }));
+    expect([root.theme, root.shade]).toEqual(["light", undefined]);
     fireEvent.click(within(dialog).getByRole("tab", { name: "General" }));
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Language: System language: English" }),

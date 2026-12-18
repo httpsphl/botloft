@@ -48,8 +48,6 @@ export const documents: typeof en = {
   noBrowser:
     "O Botloft faz o PDF com o Microsoft Edge ou o Google Chrome, e não achou nenhum dos dois neste computador. Salve como página da web.",
   madeBy: (bot, date) => `Feito por ${bot} no Botloft · ${date}`,
-  show: "Mostrar documentos",
-  hide: "Esconder documentos",
   heading: "Documentos",
   all: "Todos os documentos",
   empty: (bot) => `${bot} ainda não mostrou nenhum documento`,

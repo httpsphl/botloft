@@ -1,5 +1,5 @@
 /* The bot's terminal and the dock of its computer (spec 15.1). The
-   terminal is dark in both themes, as terminals are; its colors are the
+   terminal is dark in every theme, as terminals are; its colors are the
    --terminal tokens in index.css. */
 
 .terminal-window {

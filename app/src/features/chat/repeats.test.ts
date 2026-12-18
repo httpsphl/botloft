@@ -17,6 +17,7 @@ function call(name: string, input: string, summary = ""): ChatItem {
     output: null,
     file: null,
     lines: null,
+    waitMs: null,
   };
   return { id: `cht_${next}`, botId: "bot_1", createdAt: next, body } as ChatItem;
 }

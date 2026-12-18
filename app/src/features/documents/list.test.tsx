@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
 import type { CardBlock, CardDocument } from "../../lib/protocol.gen";
-import { crewOpened, openBot, renderApp } from "../../test/app";
+import { closePanel, crewOpened, openBot, openPanel, renderApp } from "../../test/app";
 
 afterEach(cleanup);
 
@@ -35,7 +35,7 @@ describe("the agent's documents", () => {
       fake.cards.show(bot.id, "Not a document", [{ type: "text", text: "Hi" }]);
       fake.cards.document(bot.id, report, "Weekly sales", [{ type: "text", text: "Up." }]);
     });
-    fireEvent.click(screen.getByRole("button", { name: "Show documents" }));
+    openPanel("Documents");
     const shown = await panel();
     const list = await within(shown).findByRole("list", { name: "Documents" });
     const titles = within(list)
@@ -54,8 +54,8 @@ describe("the agent's documents", () => {
     fireEvent.click(within(shown).getByRole("button", { name: "All documents" }));
     expect(await within(shown).findByRole("list", { name: "Documents" })).toBeDefined();
 
-    // The same button closes the panel.
-    fireEvent.click(screen.getByRole("button", { name: "Hide documents" }));
+    // The Panels list closes it.
+    closePanel();
     await waitFor(() =>
       expect(screen.queryByRole("complementary", { name: "Analyst's document" })).toBeNull(),
     );
@@ -63,7 +63,7 @@ describe("the agent's documents", () => {
 
   test("with none yet it says so, and a new one shows up on top", async () => {
     const { fake, bot } = await analyst();
-    fireEvent.click(screen.getByRole("button", { name: "Show documents" }));
+    openPanel("Documents");
     const shown = await panel();
     expect(
       await within(shown).findByText("Analyst has not shown you any document yet"),

@@ -57,7 +57,7 @@ function MainCard({ bot }: { bot: Bot }) {
         aria-label={words.open(bot.name)}
         aria-describedby={waiting.length > 0 ? waitingId : undefined}
         onClick={() => selectBot(bot.id)}
-        className="flex w-full items-center gap-4 rounded-2xl bg-bubble p-4 text-left card-lift hover:bg-line/60"
+        className="flex w-full items-center gap-4 rounded-2xl bg-bubble p-4 text-left card-lift hover:bg-sunken"
       >
         <ListAvatar bot={bot} crewPaused={false} size={64} />
         <span className="min-w-0 flex-1">
@@ -70,7 +70,7 @@ function MainCard({ bot }: { bot: Bot }) {
             <span className="min-w-0 flex-1 truncate text-muted">{line}</span>
           </span>
           {waiting.length > 0 && (
-            <span id={waitingId} className="mt-0.5 block text-accent text-sm">
+            <span id={waitingId} className="mt-0.5 block text-ink-soft text-sm">
               {waiting.join(" · ")}
             </span>
           )}

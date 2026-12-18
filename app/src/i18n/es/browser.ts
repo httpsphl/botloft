@@ -8,8 +8,6 @@ export const browser: Messages["browser"] = {
   loadFailed: "No se pudo cargar lo que muestra el navegador",
   heading: "Navegador",
   panel: (bot) => `Navegador de ${bot}`,
-  show: "Mostrar navegador",
-  hide: "Ocultar navegador",
   browsing: (bot) => `${bot} está usando el navegador`,
   showInPanel: "Ver en el navegador",
   close: "Cerrar",

@@ -3,8 +3,6 @@
 export const overview = {
   heading: "Overview",
   panel: (bot: string) => `Overview of ${bot}`,
-  show: "Show overview",
-  hide: "Hide overview",
   close: "Close",
   context: {
     title: "Conversation space",

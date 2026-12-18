@@ -135,6 +135,11 @@ export const chat = {
     replyingTo: (who: string) => `Replying to ${who}`,
     cancel: "Cancel the reply",
     jump: "Show what this replies to",
+    /** The choices a reply left for the owner, as buttons. */
+    choices: "Answer with a click",
+    choiceFailed: "Could not send the answer",
+    yes: "Yes",
+    no: "No",
   },
   /** The owner's reactions to the bot's replies (spec 8.9). */
   react: {

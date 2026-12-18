@@ -25,6 +25,8 @@ pub(super) fn decls(out: &mut Out) {
     out.decl::<CloudPhotoParams>();
     out.decl::<CloudPhoto>();
     out.decl::<CloudProfile>();
+    out.decl::<SupportKind>();
+    out.decl::<CloudSupportParams>();
     out.decl::<CloudCopy>();
     out.decl::<CloudCopies>();
     out.decl::<CloudCopyParams>();
@@ -108,6 +110,11 @@ pub(super) fn methods(out: &mut Out) {
     );
     out.method(method::CLOUD_PHOTO_CLEAR, "undefined", "null");
     out.method(method::CLOUD_PHOTO, "undefined", &out.name::<CloudPhoto>());
+    out.method(
+        method::CLOUD_SUPPORT,
+        &out.name::<CloudSupportParams>(),
+        "null",
+    );
     out.method(
         method::CLOUD_COPIES,
         "undefined",

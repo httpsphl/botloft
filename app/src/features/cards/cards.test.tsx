@@ -52,6 +52,13 @@ describe("agent cards", () => {
     const card = within(chat).getByRole("region", { name: "Analyst's card: Weekly sales" });
     expect(within(card).getByText("8%").tagName).toBe("STRONG");
     expect(within(card).getByRole("cell", { name: "Bread" })).toBeDefined();
+    // Numbers and their column's title stay on one line; words may wrap.
+    const oneLine = (role: string, name: string) =>
+      within(card).getByRole(role, { name }).classList.contains("whitespace-nowrap");
+    expect(oneLine("columnheader", "Sold")).toBe(true);
+    expect(oneLine("cell", "12")).toBe(true);
+    expect(oneLine("columnheader", "Item")).toBe(false);
+    expect(oneLine("cell", "Bread")).toBe(false);
     expect(within(card).getByRole("img", { name: "Bar chart of Bread, Cake" })).toBeDefined();
     // Two series: a legend names them.
     expect(within(card).getAllByText("Cake").length).toBeGreaterThan(0);

@@ -63,6 +63,7 @@ describe("sharedIn", () => {
           output,
           file: null,
           lines: null,
+          waitMs: null,
         },
       }) as ChatItem;
     expect(

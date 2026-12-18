@@ -2,6 +2,7 @@
 // agent of any crew, with what it does or did last, as its line in the
 // conversation list says it; a click opens its chat.
 
+import { Check } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
 import { fromNow, when } from "../../lib/format";
@@ -10,6 +11,7 @@ import { activityOf } from "../../store/app";
 import { isSolo } from "../../store/assistants";
 import { useApp } from "../../store/context";
 import { isUnread } from "../../store/seen";
+import { Button } from "../../ui/Button";
 import { BotAvatar, moodOf } from "../bots/BotAvatar";
 import { activityText, stepLine } from "../crews/SidebarConversation";
 
@@ -48,18 +50,19 @@ function Line({ bot, time }: { bot: Bot; time: "since" | "reply" }) {
   const activity = useApp((state) => activityOf(state, bot.id));
   const replyAt = useApp((state) => state.replyAt[bot.id]);
   const selectBot = useApp((state) => state.selectBot);
+  const markRead = useApp((state) => state.markRead);
   const at = time === "reply" ? replyAt : activity?.at;
   return (
-    <li>
+    <li className="group/line relative">
       <button
         type="button"
         onClick={() => selectBot(bot.id)}
-        className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm transition-colors hover:bg-line/60"
+        className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm transition-colors hover:bg-sunken"
       >
         <BotAvatar
           color={bot.color}
           botId={bot.id}
-          size={32}
+          size={40}
           mood={moodOf(bot, crew?.paused)}
           still
         />
@@ -73,11 +76,25 @@ function Line({ bot, time }: { bot: Bot; time: "since" | "reply" }) {
           {stepLine(bot, t) ?? (activity ? activityText(activity, t) : bot.role)}
         </span>
         {at !== undefined && (
-          <time className="shrink-0 text-muted text-xs" dateTime={new Date(at).toISOString()}>
+          <time
+            className={`shrink-0 text-muted text-xs ${time === "reply" ? "group-focus-within/line:opacity-0 group-hover/line:opacity-0" : ""}`}
+            dateTime={new Date(at).toISOString()}
+          >
             {time === "reply" ? when(at) : fromNow(at)}
           </time>
         )}
       </button>
+      {time === "reply" && (
+        // In the time's place, for a reply the owner does not need to open.
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={Check}
+          label={t.home.markRead(bot.name)}
+          onClick={() => markRead([bot.id])}
+          className="-translate-y-1/2 absolute top-1/2 right-2 opacity-0 focus-visible:opacity-100 group-focus-within/line:opacity-100 group-hover/line:opacity-100"
+        />
+      )}
     </li>
   );
 }

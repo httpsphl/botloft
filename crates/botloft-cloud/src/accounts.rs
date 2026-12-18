@@ -169,13 +169,68 @@ pub fn finish_login(
 }
 
 /// Drops what ran out: links, phones being connected, messages nobody took,
-/// and the old counts of the rate limits.
+/// and the old counts of the rate limits: an hour for most kinds, a day for
+/// the day-long support ones.
 pub fn purge(conn: &Connection, now: i64) -> rusqlite::Result<()> {
     conn.execute("DELETE FROM logins WHERE expires_at <= ?1", [now])?;
-    conn.execute("DELETE FROM attempts WHERE at <= ?1", [now - 3_600_000])?;
+    let [per_account, per_server] = crate::limits::DAY_KINDS;
+    conn.execute(
+        "DELETE FROM attempts WHERE at <= ?1 AND kind NOT IN (?2, ?3)",
+        params![now - crate::limits::KEEP_MS, per_account, per_server],
+    )?;
+    conn.execute(
+        "DELETE FROM attempts WHERE at <= ?1",
+        [now - crate::limits::KEEP_DAY_MS],
+    )?;
     conn.execute("DELETE FROM deletions WHERE expires_at <= ?1", [now])?;
     conn.execute("DELETE FROM pairings WHERE expires_at <= ?1", [now])?;
     conn.execute("DELETE FROM relay_queue WHERE expires_at <= ?1", [now])?;
     conn.execute("DELETE FROM key_requests WHERE expires_at <= ?1", [now])?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::Db;
+
+    fn marks(db: &Db) -> Vec<(String, i64)> {
+        db.run(|conn| {
+            let mut stmt = conn.prepare("SELECT kind, at FROM attempts ORDER BY kind, at")?;
+            stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+                .collect()
+        })
+        .expect("marks")
+    }
+
+    #[test]
+    fn a_login_mark_goes_after_an_hour_and_a_day_mark_after_a_day() {
+        let db = Db::memory().expect("db");
+        let hour = 3_600_000;
+        let now = 30 * hour;
+        db.run(|conn| {
+            for (kind, at) in [
+                ("email", now - 2 * hour),
+                ("support", now - 2 * hour),
+                ("support_day", now - 2 * hour),
+                ("support_acct_day", now - 2 * hour),
+                ("support_day", now - 25 * hour),
+                ("support_acct_day", now - 25 * hour),
+            ] {
+                conn.execute(
+                    "INSERT INTO attempts (kind, key, at) VALUES (?1, 'k', ?2)",
+                    params![kind, at],
+                )?;
+            }
+            purge(conn, now)
+        })
+        .expect("purge");
+        assert_eq!(
+            marks(&db),
+            vec![
+                ("support_acct_day".to_owned(), now - 2 * hour),
+                ("support_day".to_owned(), now - 2 * hour),
+            ]
+        );
+    }
 }

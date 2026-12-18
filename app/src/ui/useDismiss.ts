@@ -7,8 +7,13 @@ import { allowedIn, topLayer } from "./modalStack";
  * dialog the popover sits in stays open (modalStack.ts), whichever listened
  * first. A popover left open behind a dialog waits: the dialog has the
  * Escape and the clicks, and the popover keeps the button that opened it.
+ * `close` hears which of the two it was.
  */
-export function useDismiss(open: boolean, root: RefObject<HTMLElement | null>, close: () => void) {
+export function useDismiss(
+  open: boolean,
+  root: RefObject<HTMLElement | null>,
+  close: (by: "escape" | "outside") => void,
+) {
   useEffect(() => {
     if (!open) {
       return;
@@ -19,13 +24,13 @@ export function useDismiss(open: boolean, root: RefObject<HTMLElement | null>, c
     };
     const onPointer = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node) && !behind()) {
-        close();
+        close("outside");
       }
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !behind()) {
         event.preventDefault();
-        close();
+        close("escape");
       }
     };
     window.addEventListener("pointerdown", onPointer);

@@ -51,7 +51,7 @@ export function DocumentView({
     >
       <header>
         {!live && (
-          <p className={`mb-2 font-semibold text-xs uppercase tracking-wide ${TONES[tone].text}`}>
+          <p className={`mb-2 font-semibold text-xs uppercase tracking-wide ${TONES[tone].word}`}>
             {words.kinds[doc.kind]}
           </p>
         )}

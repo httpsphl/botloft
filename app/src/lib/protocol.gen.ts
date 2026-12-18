@@ -545,7 +545,13 @@ description: string,
 /**
  * When the daemon first saw it running, in Unix milliseconds.
  */
-seenAt: number, };
+seenAt: number, 
+/**
+ * When it is due to end, in Unix milliseconds, for a command that
+ * only waits (a `sleep`): the app counts down to it (spec 7.11).
+ * `null` when nobody can tell.
+ */
+until: number | null, };
 
 /**
  * Params of the `bot.background` notification: the whole live list.
@@ -1595,7 +1601,14 @@ file: string | null,
  * counted from its whole input; absent for other tools, when the input
  * has no texts to count and for older items (spec 8.2).
  */
-lines: EditLines | null, };
+lines: EditLines | null, 
+/**
+ * How long the call holds the turn, in milliseconds, when it is a
+ * command that only waits (a `sleep`): the chat says so and counts
+ * down (spec 7.11). Absent for any other call, for a wait sent to the
+ * background and for older items.
+ */
+waitMs: number | null, };
 
 /**
  * How many lines an edit adds and removes (spec 8.2).
@@ -2701,6 +2714,25 @@ export type CloudProfile = { name?: string,
 photoAt?: number, };
 
 /**
+ * What the owner sends to support.
+ */
+export type SupportKind = "problem" | "message";
+
+/**
+ * `cloud.support`: relayed by e-mail through the account's server. Neither
+ * field is ever logged.
+ */
+export type CloudSupportParams = { kind: SupportKind, 
+/**
+ * The owner's note or message; up to 4 000 characters.
+ */
+text: string, 
+/**
+ * What the screen showed under "what goes along"; up to 12 000.
+ */
+details: string, };
+
+/**
  * A copy the account keeps.
  */
 export type CloudCopy = { id: string, 
@@ -3452,6 +3484,36 @@ lines: EditLines,
 busiest: BusyBot | null, };
 
 /**
+ * A file in the library, with whose it is.
+ */
+export type LibraryFile = { crewId: CrewId, 
+/**
+ * The agent that made it, or, when nobody is known to have, one of the
+ * crew through which `files.read` reaches it.
+ */
+botId: BotId, 
+/**
+ * `bot_id` made it: its own calls wrote it, or it is in its own folder.
+ * False for a file that only showed up in the crew's work folder.
+ */
+own: boolean, file: BotFile, };
+
+/**
+ * `library.list`: what the agents of every active crew made, and the
+ * assistants, newest first.
+ */
+export type Library = { 
+/**
+ * The documents the agents showed (spec 48), at most
+ * [`LIBRARY_DOCUMENTS_MAX`], by when each last changed.
+ */
+documents: Array<ChatItem>, 
+/**
+ * The files (spec 8.5), each once, by when each last changed.
+ */
+files: Array<LibraryFile>, };
+
+/**
  * A key of an agent, without its value (spec 32.2).
  */
 export type AgentKey = { name: string, 
@@ -4013,11 +4075,25 @@ text: string,
  * Ready answers the owner may pick; empty for a free answer only, and
  * for a note.
  */
-options: Array<string>, status: QuestionStatus, 
+options: Array<string>, 
+/**
+ * The option the bot would pick: always one of `options`.
+ */
+recommended?: string, 
+/**
+ * What the bot does until the owner answers, one line for the owner.
+ */
+meanwhile?: string, status: QuestionStatus, 
 /**
  * What the owner answered; `null` unless `answered`.
  */
 answer: string | null, 
+/**
+ * What the owner taught with the answer, for the bot to settle the same
+ * thing by itself next time (spec 23.11): empty when the answer alone
+ * is the lesson, absent when they taught nothing.
+ */
+lesson?: string, 
 /**
  * Unix time in milliseconds.
  */
@@ -4038,7 +4114,13 @@ export type QuestionsListParams = {
  */
 status?: QuestionStatus, };
 
-export type QuestionsAnswerParams = { questionId: QuestionId, answer: string, };
+export type QuestionsAnswerParams = { questionId: QuestionId, answer: string, 
+/**
+ * Teaches the bot to settle the same thing by itself next time (spec
+ * 23.11): what it needs to know, or empty to repeat this answer. Kept
+ * in its memory.
+ */
+lesson?: string, };
 
 export type QuestionIdParams = { questionId: QuestionId, };
 
@@ -4567,6 +4649,11 @@ fromBotId: BotId | null,
  */
 note: string | null, };
 
+/**
+ * What made a routine run (spec 20.3).
+ */
+export type RunAsker = "schedule" | "owner" | "signal" | "wait";
+
 export type RoutineRun = { id: RoutineRunId, routineId: RoutineId, 
 /**
  * The time it was for; the moment of the click for "run now".
@@ -4592,7 +4679,11 @@ nothingNew: boolean,
 /**
  * For a wait (spec 20.14): whether it happened or ran out.
  */
-waited: WaitEnd | null, };
+waited: WaitEnd | null, 
+/**
+ * What made it run; `null` for one saved before this was kept.
+ */
+askedBy: RunAsker | null, };
 
 export type Routine = { id: RoutineId, botId: BotId, name: string, 
 /**
@@ -4632,6 +4723,16 @@ export type RoutinesSetEnabledParams = { routineId: RoutineId, enabled: boolean,
 export type RoutineIdParams = { routineId: RoutineId, };
 
 export type RoutinesRunsParams = { routineId: RoutineId, before?: RoutineRunId, limit?: number, };
+
+/**
+ * For `routines.runAgain` and `routines.findRun`.
+ */
+export type RoutineRunIdParams = { runId: RoutineRunId, };
+
+/**
+ * Where a run's message is in its bot's chat.
+ */
+export type RunPlace = { botId: BotId, conversationId: ConversationId, itemId: ChatItemId, };
 
 export type TrackerKind = "watch" | "goal";
 
@@ -5239,6 +5340,7 @@ export interface RpcMethods {
   "cloud.photo_set": { params: CloudPhotoParams; result: null };
   "cloud.photo_clear": { params: undefined; result: null };
   "cloud.photo": { params: undefined; result: CloudPhoto };
+  "cloud.support": { params: CloudSupportParams; result: null };
   "cloud.copies": { params: undefined; result: CloudCopies };
   "cloud.download": { params: CloudCopyParams; result: CloudDownloaded };
   "cloud.delete": { params: CloudCopyParams; result: null };
@@ -5255,6 +5357,7 @@ export interface RpcMethods {
   "devices.revoke": { params: DeviceIdParams; result: DeviceList };
   "cards.list": { params: undefined; result: Cards };
   "activity.today": { params: ActivityTodayParams; result: DayActivity };
+  "library.list": { params: undefined; result: Library };
   "keys.list": { params: KeysListParams; result: Array<AgentKey> };
   "keys.set": { params: KeysSetParams; result: Array<AgentKey> };
   "keys.delete": { params: KeysDeleteParams; result: Array<AgentKey> };
@@ -5275,6 +5378,8 @@ export interface RpcMethods {
   "routines.runNow": { params: RoutineIdParams; result: RoutineRun };
   "routines.archive": { params: RoutineIdParams; result: Routine };
   "routines.runs": { params: RoutinesRunsParams; result: Array<RoutineRun> };
+  "routines.runAgain": { params: RoutineRunIdParams; result: RoutineRun };
+  "routines.findRun": { params: RoutineRunIdParams; result: RunPlace };
   "trackers.list": { params: TrackersListParams; result: Array<Tracker> };
   "trackers.setState": { params: TrackersSetStateParams; result: Tracker };
   "trackers.seen": { params: TrackerIdParams; result: Tracker };

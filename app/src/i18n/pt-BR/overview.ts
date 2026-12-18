@@ -5,8 +5,6 @@ import type { Messages } from "../en";
 export const overview: Messages["overview"] = {
   heading: "Visão geral",
   panel: (bot) => `Visão geral de ${bot}`,
-  show: "Mostrar visão geral",
-  hide: "Esconder visão geral",
   close: "Fechar",
   context: {
     title: "Espaço da conversa",

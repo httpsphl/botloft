@@ -6,8 +6,6 @@ import type { Messages } from "../en";
 export const screens: Messages["screens"] = {
   heading: "Pantallas",
   panel: (bot) => `Pantallas de ${bot}`,
-  show: "Mostrar pantallas",
-  hide: "Ocultar pantallas",
   drawing: (bot) => `${bot} está dibujando una pantalla`,
   showInPanel: "Ver en pantallas",
   close: "Cerrar",

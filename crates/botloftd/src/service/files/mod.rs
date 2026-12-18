@@ -4,6 +4,7 @@
 
 mod chunk;
 mod foreign;
+mod library;
 mod media;
 mod scan;
 
@@ -21,6 +22,7 @@ pub(crate) use self::chunk::read_piece;
 pub(crate) use self::foreign::{
     listed as foreign_files, readable as foreign_readable, writable as foreign_writable,
 };
+pub use self::library::library;
 pub(crate) use self::media::located;
 pub use self::media::media;
 pub(crate) use self::scan::media_type;
@@ -34,8 +36,10 @@ const LIST_MAX: usize = 200;
 const WRITTEN_MAX: u32 = 200;
 /// Largest file the app previews: base64 of it must fit a 32 MiB frame.
 const PREVIEW_MAX_BYTES: u64 = 20 * 1024 * 1024;
-/// Generated for the bot by the daemon: not something it made for the owner.
-const WORKSPACE_SKIP: [&str; 2] = ["attachments", "CLAUDE.md"];
+/// What a bot's own folder holds for it to work, not something it made for
+/// the owner: the owner's attachments, its memory with a file per topic
+/// (spec 7.5), and the rules an agent other than Claude Code reads there.
+const WORKSPACE_SKIP: [&str; 4] = ["attachments", "CLAUDE.md", "AGENTS.md", "memory"];
 
 /// Where a bot's files live, what it wrote by name, and where its writes
 /// never count: Botloft's data and the other crews' folders (spec 7.5).
@@ -43,17 +47,35 @@ struct Places {
     work: PathBuf,
     workspace: PathBuf,
     written: Vec<String>,
+    /// As they are on disk, to compare with a real path.
     fenced: Vec<PathBuf>,
 }
 
 impl Places {
+    /// The work folder, to walk. An assistant works in its own folder (spec
+    /// 46.2), where what the daemon keeps for it is left out as below.
+    fn work_root(&self) -> Root<'_> {
+        Root {
+            path: &self.work,
+            skip_top: if self.work == self.workspace {
+                &WORKSPACE_SKIP
+            } else {
+                &[]
+            },
+        }
+    }
+
+    /// The bot's own folder, to walk.
+    fn workspace_root(&self) -> Root<'_> {
+        Root {
+            path: &self.workspace,
+            skip_top: &WORKSPACE_SKIP,
+        }
+    }
+
     /// A file the bot wrote, unless it is behind a fence.
     fn wrote(&self, path: &Path) -> bool {
-        !self
-            .fenced
-            .iter()
-            .filter_map(|folder| folder.canonicalize().ok())
-            .any(|folder| path.starts_with(folder))
+        !self.fenced.iter().any(|folder| path.starts_with(folder))
     }
 }
 
@@ -68,7 +90,10 @@ fn places(daemon: &Daemon, bot_id: &BotId) -> ApiResult<(BotRecord, Places)> {
         work: daemon.paths.work_folder(&crew),
         workspace: daemon.paths.bot_workspace(&crew, &bot.slug),
         written,
-        fenced: crate::workspace::fences(&daemon.paths, &crew, &crews),
+        fenced: crate::workspace::fences(&daemon.paths, &crew, &crews)
+            .iter()
+            .filter_map(|folder| folder.canonicalize().ok())
+            .collect(),
     };
     Ok((bot, places))
 }
@@ -79,16 +104,7 @@ fn places(daemon: &Daemon, bot_id: &BotId) -> ApiResult<(BotRecord, Places)> {
 pub fn list(daemon: &Daemon, params: FilesListParams) -> ApiResult<Vec<BotFile>> {
     let (bot, places) = places(daemon, &params.bot_id)?;
     let written = keys(&places.written);
-    let roots = [
-        Root {
-            path: &places.work,
-            skip_top: &[],
-        },
-        Root {
-            path: &places.workspace,
-            skip_top: &WORKSPACE_SKIP,
-        },
-    ];
+    let roots = [places.work_root(), places.workspace_root()];
     let mut found: HashMap<String, Found> = HashMap::new();
     for root in &roots {
         for file in walk(root, bot.created_at) {

@@ -21,6 +21,7 @@ import { Button } from "../../ui/Button";
 import { Callout } from "../../ui/Callout";
 import { SeenSince } from "../../ui/motion";
 import { welcomeRow } from "../assistants/welcomeRow";
+import { standbyOf } from "../bots/standby";
 import { CallPills, useLiveCalls } from "../messages/CallPills";
 import { Reminders } from "../routines/Reminders";
 import { BotRun, type Live } from "./BotRun";
@@ -30,9 +31,11 @@ import { followTop } from "./follow";
 import { InboundRow } from "./InboundRow";
 import { NoticeRow } from "./NoticeRow";
 import { ReactionsOf, useReactions } from "./Reactions";
+import { askedAt, ReplyChoices } from "./ReplyChoices";
 import { type ReplyTarget, StartReply } from "./Replying";
 import { guardRow, guardRows } from "./RowGuard";
 import { chatRows, rowHas } from "./rows";
+import { StandbyLine } from "./StandbyLine";
 import { SeatContext } from "./seat";
 import { TodoCard } from "./TodoCard";
 import { useChat } from "./useChat";
@@ -210,6 +213,21 @@ export const ChatView = memo(function ChatView({
     setTimeout(() => row.classList.remove("search-focus"), FOCUS_MS);
   }, [focus, rows]);
 
+  const asked = live || stopped ? null : askedAt(tail);
+  if (asked) {
+    list.push(
+      guardRow(
+        "asked",
+        <ReplyChoices key={asked.item.id} bot={bot} asked={asked} onSent={onSent} />,
+      ),
+    );
+  }
+  // Free, with something left running that brings it back (spec 7.11). Under
+  // the choices of a question, which belong to the reply above them.
+  const standby = live ? null : standbyOf(bot, stopped);
+  if (standby) {
+    list.push(guardRow("standby", <StandbyLine bot={bot} standby={standby} />));
+  }
   if (live && !openRun) {
     list.push(guardRow("live", <BotRun items={[]} bot={bot} live={live} />));
   }

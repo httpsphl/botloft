@@ -83,7 +83,7 @@ export const settings = {
   enterSendsOff: "Enter starts a new line, and Ctrl+Enter sends.",
   followBot: "Open the browser and screens when an agent starts using them",
   followBotOn: "The panel opens beside the chat, so you see what the agent does.",
-  followBotOff: "The panel's button gets a dot, and you open it when you want.",
+  followBotOff: "A notice shows under the agent's name, and you open the panel when you want.",
   approvalWait: "How long a request for permission waits for you",
   approvalWaitHint:
     "With no answer by then, the agent's request is denied and it goes on without it.",
@@ -98,7 +98,7 @@ export const settings = {
     `A still window, as when the ${system} animation effects are off.`,
   appearance: "Appearance",
   theme: "Theme",
-  themes: { system: "System", light: "Light", dark: "Dark" },
+  themes: { system: "System", light: "Light", dark: "Dark", black: "Black" },
   size: "Size",
   sizeHint: "Ctrl+= and Ctrl+- change the size too, and Ctrl+0 goes back to the default.",
   language: "Language",
@@ -118,6 +118,9 @@ export const settings = {
   restoreArchivedOne: (name: string) => `Restore ${name}`,
   restoreFailed: (name: string) => `Could not restore ${name}`,
   about: "About",
+  support: "Support",
+  /** Other words the search takes to Support. */
+  supportWords: ["help", "contact", "feedback", "report a problem", "bug", "question"],
   backup: "History and copies",
   storage: "Disk space",
   tools: "Tools",

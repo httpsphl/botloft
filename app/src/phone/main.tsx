@@ -241,7 +241,8 @@ followTheme();
 followKeyboard();
 createRoot(root).render(
   <StrictMode>
-    <ErrorBoundary fallback={() => <Crashed />}>
+    {/* The phone cannot send a report: its crashes go to the console only. */}
+    <ErrorBoundary layer={null} fallback={() => <Crashed />}>
       <Boot />
     </ErrorBoundary>
   </StrictMode>,

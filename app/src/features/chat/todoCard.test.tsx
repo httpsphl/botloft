@@ -118,6 +118,7 @@ describe("the calls that keep the list (spec 45.2)", () => {
         output: null,
         file: null,
         lines: null,
+        waitMs: null,
       },
       createdAt: 1,
       updatedAt: 1,

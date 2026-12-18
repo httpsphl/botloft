@@ -66,7 +66,8 @@ pub(super) async fn allowed(
         Some(Answer::Denied { note }) => {
             let why = note.map_or_else(String::new, |note| format!(" They said: {note}"));
             Err(format!(
-                "The owner did not allow {site} in your browser.{why} Do without it or ask them."
+                "The owner did not allow {site} in your browser.{why} Go on without it and say in \
+                 your reply what was left undone; if you need their decision, use ask_owner."
             ))
         }
         Some(Answer::Expired) => Err(format!(

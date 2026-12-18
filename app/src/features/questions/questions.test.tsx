@@ -49,6 +49,84 @@ describe("questions to the owner", () => {
     expect(within(chat).queryByRole("region", { name: "Scout asks" })).toBeNull();
   });
 
+  test("the card says what the agent would pick and does meanwhile, and teaches it", async () => {
+    const { fake, scout } = crew();
+    renderApp(fake);
+    await crewOpened("Ops");
+    openBot("Scout");
+    const chat = await screen.findByRole("list", { name: "Messages" });
+    act(() => {
+      fake.questions.ask(
+        scout.id,
+        "Which tone for the posts?",
+        ["Formal: like the website", "Informal: like a friend"],
+        { recommended: "Informal: like a friend", meanwhile: "I go on with the pictures." },
+      );
+    });
+    const card = within(chat).getByRole("region", { name: "Scout asks" });
+    expect(within(card).getByText("I go on with the pictures.")).toBeDefined();
+    const options = within(within(card).getByRole("group", { name: "Pick an answer" }));
+    // The recommended one first, whatever the order it was asked in.
+    const [first, second] = options.getAllByRole("button");
+    expect(first?.getAttribute("aria-label")).toBe("Informal: like a friend (recommended)");
+    expect(first?.textContent).toBe("Informallike a friendrecommended");
+    expect(second?.getAttribute("aria-label")).toBe("Formal: like the website");
+
+    // Nothing is taught unless the owner ticks it.
+    const lesson = () => within(card).queryByLabelText(/^What Scout needs to know/);
+    expect(lesson()).toBeNull();
+    fireEvent.click(within(card).getByLabelText("Don't ask me this again"));
+    fireEvent.change(lesson() as HTMLElement, { target: { value: " formal on LinkedIn " } });
+    expect(within(card).getByRole("button", { name: "Answer and teach" })).toBeDefined();
+    // Dismissing would throw the lesson away.
+    expect(within(card).queryByRole("button", { name: "Dismiss" })).toBeNull();
+    // Picking an option sends the lesson with it.
+    fireEvent.click(first as HTMLElement);
+    await within(chat).findByText("You answered and taught");
+    expect(fake.calls.at(-1)).toEqual({
+      method: "questions.answer",
+      params: {
+        questionId: fake.questions.asked[0]?.question.id,
+        answer: "Informal: like a friend",
+        lesson: "formal on LinkedIn",
+      },
+    });
+    expect(within(chat).getByText("formal on LinkedIn")).toBeDefined();
+  });
+
+  test("the choices an agent wrote in its reply become buttons", async () => {
+    const { fake, scout } = crew();
+    renderApp(fake);
+    await crewOpened("Ops");
+    openBot("Scout");
+    const chat = await screen.findByRole("list", { name: "Messages" });
+    const choices = () => within(chat).queryByRole("group", { name: "Answer with a click" });
+    act(() => {
+      fake.chat.reply(scout.id, "I read it.\n\n1. **Keep** it\n2. Delete it\n\nWhich one?");
+    });
+    // Not while it still works.
+    expect(choices()).toBeNull();
+    act(() => {
+      fake.chat.turn(scout.id);
+    });
+    fireEvent.click(within(choices() as HTMLElement).getByRole("button", { name: "Keep it" }));
+    await waitFor(() => expect(choices()).toBeNull());
+    const reply = fake.chat.items.find((item) => item.body.kind === "reply");
+    expect(fake.calls.filter((call) => call.method === "messages.send").at(-1)?.params).toEqual({
+      botId: scout.id,
+      body: "Keep it",
+      replyTo: reply?.id,
+    });
+
+    act(() => {
+      fake.chat.reply(scout.id, "Kept. Should I tell the crew?");
+      fake.chat.turn(scout.id);
+    });
+    fireEvent.click(within(choices() as HTMLElement).getByRole("button", { name: "No" }));
+    await waitFor(() => expect(choices()).toBeNull());
+    expect(fake.conversation.messages.at(-1)?.body).toBe("No");
+  });
+
   test("the home gathers open questions, counts them and marks the taskbar", async () => {
     const { fake, scout, writer } = crew();
     const { host } = renderApp(fake);

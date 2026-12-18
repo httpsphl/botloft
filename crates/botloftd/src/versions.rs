@@ -53,13 +53,32 @@ pub fn turn_ended(daemon: &Daemon, bot: &BotId) {
 /// outside. While the bot is in a turn, its own change waits for the turn's
 /// end, so it is not taken for someone else's.
 pub fn look_between_turns(daemon: &Daemon, bot: &BotId) {
-    let in_turn = matches!(
-        daemon.supervisor.status(bot),
-        Some((BotState::Busy | BotState::NeedsApproval, _))
-    );
-    if !in_turn {
+    if !in_turn(daemon, bot) {
         look(daemon, bot, VersionAuthor::Outside);
     }
+}
+
+/// The owner is about to write in the memory (spec 23.11): what is there
+/// now is kept first, as the bot's when it is in a turn.
+pub fn before_the_owner(daemon: &Daemon, bot: &BotId) {
+    let author = if in_turn(daemon, bot) {
+        VersionAuthor::Agent
+    } else {
+        VersionAuthor::Outside
+    };
+    look(daemon, bot, author);
+}
+
+/// The owner wrote in the memory.
+pub fn the_owner_wrote(daemon: &Daemon, bot: &BotId) {
+    look(daemon, bot, VersionAuthor::Owner);
+}
+
+fn in_turn(daemon: &Daemon, bot: &BotId) -> bool {
+    matches!(
+        daemon.supervisor.status(bot),
+        Some((BotState::Busy | BotState::NeedsApproval, _))
+    )
 }
 
 /// The bot's memory file, while the bot and its crew are active.

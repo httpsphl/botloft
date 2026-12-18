@@ -4,8 +4,8 @@
 
 use botloft_core::ids::{MessageId, RoutineId, RoutineRunId};
 use botloft_core::protocol::{
-    Crew, Message, MessageKind, Missed, Overlap, Routine, RoutineRun, RunSignal, RunStatus,
-    Schedule, SenderKind, SkipReason, WaitEnd,
+    Crew, Message, MessageKind, Missed, Overlap, Routine, RoutineRun, RunAsker, RunSignal,
+    RunStatus, Schedule, SenderKind, SkipReason, WaitEnd,
 };
 use botloft_store::{BotRecord, Store};
 use tracing::{debug, warn};
@@ -62,7 +62,8 @@ pub(super) fn due(daemon: &Daemon, mut routine: Routine, now: i64) {
         return;
     };
     if missed > 0 {
-        let run = skipped(&routine, times[missed - 1], SkipReason::Missed, missed, now);
+        let mut run = skipped(&routine, times[missed - 1], SkipReason::Missed, missed, now);
+        run.asked_by = Some(RunAsker::Schedule);
         record(daemon, &store, run);
     }
     if let Some(at) = fire_at
@@ -87,6 +88,24 @@ pub(super) fn due(daemon: &Daemon, mut routine: Routine, now: i64) {
 /// "Run now" (spec 20.3): a run at this moment, outside the schedule, by
 /// the same overlap rule. The bot being paused only delays it.
 pub fn fire_now(daemon: &Daemon, id: &RoutineId) -> ApiResult<RoutineRun> {
+    fire_for_owner(daemon, id, None)
+}
+
+/// "Run again": the same as "Run now", with the signal the first run had,
+/// so its bot gets the note that came with it.
+pub fn fire_again(daemon: &Daemon, id: &RoutineRunId) -> ApiResult<RoutineRun> {
+    let run = daemon
+        .store()
+        .routine_run(id)?
+        .ok_or_else(|| ApiError::NotFound(format!("routine run {id} does not exist")))?;
+    fire_for_owner(daemon, &run.routine_id, run.signal)
+}
+
+fn fire_for_owner(
+    daemon: &Daemon,
+    id: &RoutineId,
+    signal: Option<RunSignal>,
+) -> ApiResult<RoutineRun> {
     let store = daemon.store();
     let routine = store
         .routine(id)?
@@ -96,7 +115,15 @@ pub fn fire_now(daemon: &Daemon, id: &RoutineId) -> ApiResult<RoutineRun> {
     }
     let (crew, bot) = bots::active(&store, &routine.bot_id)?;
     let now = daemon.clock.now_ms();
-    let run = attempt(daemon, &store, &routine, &crew, &bot, now, Trigger::Now)?;
+    let run = attempt(
+        daemon,
+        &store,
+        &routine,
+        &crew,
+        &bot,
+        now,
+        Trigger::Owner(signal),
+    )?;
     drop(store);
     announce_routine(daemon, id);
     Ok(run)
@@ -113,8 +140,9 @@ pub fn next_run_at(routine: &Routine, from: i64, now: i64) -> Option<i64> {
 pub(super) enum Trigger {
     /// Its time came.
     Schedule,
-    /// The owner clicked "Run now".
-    Now,
+    /// The owner clicked "Run now", or "Run again" on a run that had this
+    /// signal.
+    Owner(Option<RunSignal>),
     /// A bot of the crew sent the signal it waits for (spec 20.13).
     Signal(RunSignal),
     /// What a wait waited for happened, or its time ran out (spec 20.14).
@@ -133,17 +161,18 @@ pub(super) fn attempt(
     trigger: Trigger,
 ) -> ApiResult<RoutineRun> {
     let now = daemon.clock.now_ms();
-    let (waits, signal, waited) = match trigger {
-        Trigger::Schedule => (true, None, None),
-        Trigger::Now => (false, None, None),
-        Trigger::Signal(signal) => (true, Some(signal), None),
+    let (waits, asked_by, signal, waited) = match trigger {
+        Trigger::Schedule => (true, RunAsker::Schedule, None, None),
+        Trigger::Owner(signal) => (false, RunAsker::Owner, signal, None),
+        Trigger::Signal(signal) => (true, RunAsker::Signal, Some(signal), None),
         // A pause only delays it: what happened would be lost.
-        Trigger::Wait(ended) => (false, None, Some(ended)),
+        Trigger::Wait(ended) => (false, RunAsker::Wait, None, Some(ended)),
     };
     let skip = |reason| {
         let mut run = skipped(routine, at, reason, 1, now);
         run.signal.clone_from(&signal);
         run.waited = waited;
+        run.asked_by = Some(asked_by);
         record(daemon, store, run.clone());
         Ok(run)
     };
@@ -191,6 +220,7 @@ pub(super) fn attempt(
         signal,
         nothing_new: false,
         waited,
+        asked_by: Some(asked_by),
     };
     let item = store.fire_run(&run, &message, &delivery)?;
     debug!(routine = %routine.id, run = %run.id, "routine fired");
@@ -219,6 +249,7 @@ pub(super) fn skipped(
         signal: None,
         nothing_new: false,
         waited: None,
+        asked_by: None,
     }
 }
 

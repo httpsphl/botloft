@@ -49,6 +49,7 @@ describe("the page of settings", () => {
       "Account",
       "Phone",
       "Server and devices",
+      "Support",
       "About",
     ]);
 

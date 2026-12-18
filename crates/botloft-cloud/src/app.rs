@@ -16,7 +16,7 @@ use crate::push::Pusher;
 use crate::store::CopyStore;
 use crate::{
     copies, download, files, google_login, health, key_requests, keys, login, pairing, phone,
-    profile, push_api, relay, removal, session, site,
+    profile, push_api, relay, removal, session, site, support,
 };
 
 #[derive(Clone)]
@@ -94,6 +94,7 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/copies/{id}", get(copies::get).delete(copies::remove))
         .route("/v1/files", put(files::put))
         .route("/v1/files/{id}", get(files::get).delete(files::remove))
+        .route("/v1/support", post(support::send))
         .route("/v1/account/delete", post(removal::ask))
         .route(
             "/v1/account/delete/confirm",

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "../../i18n";
 import type { Bot, BotFile, Crew } from "../../lib/protocol.gen";
 import { useWindowVisible } from "../../shell/visibility";
+import type { BotPanel } from "../../store/app";
 import { useApp } from "../../store/context";
 import { openConversationOf } from "../../store/conversations";
 import { seenKey } from "../../store/seen";
@@ -26,7 +27,8 @@ import { BotPane } from "./BotPane";
 import { Notices } from "./BotPanels";
 import { BotSidePanel } from "./BotSidePanel";
 import { stateView } from "./BotStateBadge";
-import { type Pane, useBotTabs } from "./useBotTabs";
+import { ownBalloon } from "./ownBalloon";
+import { type Pane, useBotTabs, useChatWhenOpenedAt } from "./useBotTabs";
 import { useFollowBot } from "./useFollowBot";
 import { usePanel } from "./usePanel";
 
@@ -42,6 +44,7 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
   const [chosen, setPane] = useState<Pane>("chat");
   const { tabs, pane } = useBotTabs(bot.id, chosen);
   const choose = useChoosePane(bot.id, setPane);
+  useChatWhenOpenedAt(bot.id, setPane);
   const files = useBotFiles(bot, side === "files");
   // What the owner has seen: files newer than this are new to them.
   const [seenAt, setSeenAt] = useState(() => Date.now());
@@ -118,12 +121,10 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
     const browser = state.browsers[bot.id];
     return browser?.status === "starting" || (browser?.status === "open" && !browser.resting);
   });
-  const browserOpen = side === "browser";
   const asking = useApp((state) => Boolean(state.browsers[bot.id]?.ask));
   // Each ask to open the browser in the owner's hands counts up (spec 21.10).
   const [takeBrowser, setTakeBrowser] = useState(0);
   const screens = useScreens(bot);
-  const screensOpen = side === "screens";
   const [screenPath, setScreenPath] = useState<string | null>(null);
   const showScreen = useStable((path: string | null) => {
     if (filesOpen) {
@@ -175,45 +176,50 @@ export function BotView({ bot, crew }: { bot: Bot; crew: Crew }) {
     },
     close: (panel) => side === panel && setSide(null),
   });
-  // The dock of the bot's computer: browser, terminal and files.
-  const dock = {
-    open: side,
-    pick: (place: "browser" | "terminal" | "files" | "desktop") => {
-      if (place === "browser") {
-        showBrowser();
-      } else if (place === "terminal") {
-        showTerminal();
-      } else if (place === "desktop") {
-        showDesktop();
-      } else if (!filesOpen) {
-        toggleFiles();
+  // A panel by its name, from the header's list and from the dock of the
+  // bot's computer: the one already open stays as it is.
+  const pick = (panel: BotPanel) => {
+    if (panel === side) {
+      return;
+    }
+    if (panel === "browser") {
+      showBrowser();
+    } else if (panel === "terminal") {
+      showTerminal();
+    } else if (panel === "desktop") {
+      showDesktop();
+    } else if (panel === "screens") {
+      showScreen(null);
+    } else if (panel === "document") {
+      doc.open(null);
+    } else if (panel === "files") {
+      toggleFiles();
+    } else {
+      if (filesOpen) {
+        seen();
       }
-    },
+      setSide(panel);
+    }
+  };
+  const dock = { open: side, pick };
+  const panels = {
+    open: side,
+    pick,
+    close: () => (filesOpen ? toggleFiles() : setSide(null)),
+    asking,
+    browsing,
+    drawing: screens.writing !== null,
+    freshFiles: fresh,
   };
   const view = stateView(bot, crew.paused, t);
 
   return (
-    <section aria-label={bot.name} className="flex min-h-0 flex-1 flex-col">
-      <BotHeader
-        bot={bot}
-        crew={crew}
-        overviewOpen={side === "overview"}
-        onToggleOverview={() => setSide(side === "overview" ? null : "overview")}
-        detailsOpen={side === "details"}
-        onToggleDetails={() => setSide(side === "details" ? null : "details")}
-        filesOpen={filesOpen}
-        freshFiles={fresh}
-        onToggleFiles={toggleFiles}
-        browserOpen={browserOpen}
-        browsing={browsing}
-        asking={asking}
-        onToggleBrowser={() => (browserOpen ? setSide(null) : showBrowser())}
-        screensOpen={screensOpen}
-        drawing={screens.writing !== null}
-        onToggleScreens={() => (screensOpen ? setSide(null) : showScreen(null))}
-        documentsOpen={side === "document"}
-        onToggleDocuments={doc.toggle}
-      />
+    <section
+      aria-label={bot.name}
+      className="flex min-h-0 flex-1 flex-col"
+      style={ownBalloon(bot.color)}
+    >
+      <BotHeader bot={bot} crew={crew} panels={panels} />
       <Notices bot={bot} crew={crew} view={view} />
       <Tabs<Pane> label={bot.name} tabs={tabs} value={pane} onChange={choose} />
       {/* A panel slides out over the chat, and is cut at the window's edge. */}

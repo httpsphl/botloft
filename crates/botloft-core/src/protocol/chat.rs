@@ -190,6 +190,12 @@ pub struct ToolItem {
     /// has no texts to count and for older items (spec 8.2).
     #[serde(default)]
     pub lines: Option<EditLines>,
+    /// How long the call holds the turn, in milliseconds, when it is a
+    /// command that only waits (a `sleep`): the chat says so and counts
+    /// down (spec 7.11). Absent for any other call, for a wait sent to the
+    /// background and for older items.
+    #[serde(default)]
+    pub wait_ms: Option<u64>,
 }
 
 /// How many lines an edit adds and removes (spec 8.2).

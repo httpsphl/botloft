@@ -42,11 +42,13 @@ impl Store {
         )?)
     }
 
-    /// When a signal last made the routine run (a skip does not count).
+    /// When a signal last made the routine run. A skip does not count, nor
+    /// does the owner running one again: the next signal still gets through.
     pub fn last_signal_run_at(&self, routine: &RoutineId) -> Result<Option<i64>> {
         Ok(self.conn.query_row(
             "SELECT MAX(created_at) FROM routine_runs \
-             WHERE routine_id = ?1 AND signal_name IS NOT NULL AND status != 'skipped'",
+             WHERE routine_id = ?1 AND signal_name IS NOT NULL AND status != 'skipped' \
+               AND asked_by IS NOT 'owner'",
             [routine.as_str()],
             |row| row.get(0),
         )?)

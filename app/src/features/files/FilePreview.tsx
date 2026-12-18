@@ -12,7 +12,7 @@ import {
   Maximize2,
   Minimize2,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useT } from "../../i18n";
 import { errorText } from "../../lib/api";
 import { decodeBytes } from "../../lib/base64";
@@ -102,15 +102,22 @@ function useShown(bot: Bot, file: BotFile): Shown {
 export function FilePreview({
   bot,
   file,
-  wide,
+  wide = false,
   onWide,
+  back,
+  actions,
   onBack,
 }: {
   bot: Bot;
   file: BotFile;
   /** The file takes all the room the chat can spare. */
-  wide: boolean;
-  onWide(wide: boolean): void;
+  wide?: boolean;
+  /** Absent where the file already has the whole page (the library). */
+  onWide?: (wide: boolean) => void;
+  /** Where "back" goes, when it is not the agent's files. */
+  back?: string;
+  /** More buttons beside Open. */
+  actions?: ReactNode;
   onBack(): void;
 }) {
   const t = useT().files;
@@ -123,17 +130,19 @@ export function FilePreview({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-1 px-2 pb-1">
         <Button variant="ghost" size="sm" icon={ArrowLeft} onClick={onBack}>
-          {t.back}
+          {back ?? t.back}
         </Button>
         <span className="min-w-0 flex-1" />
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={wide ? Minimize2 : Maximize2}
-          label={wide ? t.narrow : t.wide}
-          aria-pressed={wide}
-          onClick={() => onWide(!wide)}
-        />
+        {onWide && (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={wide ? Minimize2 : Maximize2}
+            label={wide ? t.narrow : t.wide}
+            aria-pressed={wide}
+            onClick={() => onWide(!wide)}
+          />
+        )}
       </div>
       <div className="flex items-start gap-3 px-4 pb-3">
         <FileThumb botId={bot.id} file={file} kind={kind} size="row" />
@@ -174,6 +183,7 @@ export function FilePreview({
                 {t.save}
               </Button>
             )}
+            {actions}
           </div>
         </div>
       </div>

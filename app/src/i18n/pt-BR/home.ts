@@ -15,6 +15,8 @@ export const home: Messages["home"] = {
   needsYouFailed: "Não foi possível carregar o que espera por você",
   working: "Trabalhando agora",
   replies: "Respostas novas",
+  allRead: "Marcar todas como lidas",
+  markRead: (bot: string) => `Marcar a resposta de ${bot} como lida`,
   crews: "Equipes",
   today: {
     title: "Hoje",

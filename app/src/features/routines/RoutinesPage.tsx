@@ -8,8 +8,7 @@ import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
 import type { Bot, Crew, Routine } from "../../lib/protocol.gen";
-import { type AppState, crewList } from "../../store/app";
-import { placeName, soloCrews } from "../../store/assistants";
+import { placeName } from "../../store/assistants";
 import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { EmptyState } from "../../ui/EmptyState";
@@ -19,6 +18,7 @@ import { describeSchedule, nextText } from "./describe";
 import { NewRoutine } from "./NewRoutine";
 import { RoutineDialog } from "./RoutineDialog";
 import { RoutineRow } from "./RoutineRow";
+import { byCreation, places, useAgents } from "./useAgents";
 
 /** How many upcoming routines show before "Show more". */
 const FIRST = 5;
@@ -29,12 +29,6 @@ interface Owned {
 }
 
 const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
-
-const byCreation = (a: { createdAt: number; id: string }, b: { createdAt: number; id: string }) =>
-  a.createdAt - b.createdAt || a.id.localeCompare(b.id);
-
-/** The owner's crews, then the assistants' hidden ones (spec 46.5). */
-const places = (state: AppState): Crew[] => [...crewList(state), ...soloCrews(state)];
 
 /** The bots with routines, crew by crew and then the assistants, each with its routines. */
 function useGroups(): { bot: Bot; crew: Crew; routines: Routine[] }[] {
@@ -54,16 +48,6 @@ function useGroups(): { bot: Bot; crew: Crew; routines: Routine[] }[] {
           }),
       ),
     [crews, bots, routines],
-  );
-}
-
-/** Every agent, crew by crew and then the assistants: who a new routine may be for. */
-function useAgents(): Bot[] {
-  const crews = useApp(useShallow(places));
-  const bots = useApp(useShallow((state) => Object.values(state.bots)));
-  return useMemo(
-    () => crews.flatMap((crew) => bots.filter((bot) => bot.crewId === crew.id).sort(byCreation)),
-    [crews, bots],
   );
 }
 
@@ -93,7 +77,7 @@ function Upcoming({ bot, routine }: Owned) {
       <button
         type="button"
         onClick={() => setEditing(true)}
-        className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-line/60"
+        className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-sunken"
       >
         <BotAvatar
           color={bot.color}

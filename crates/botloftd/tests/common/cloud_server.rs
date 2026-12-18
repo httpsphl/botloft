@@ -37,6 +37,7 @@ pub async fn cloud_server_google(jwks: &serde_json::Value) -> CloudServer {
         None,
         Pusher::off(),
         Some((google, GoogleKeys::fixed(jwks))),
+        None,
     )
     .await
 }
@@ -47,13 +48,22 @@ pub async fn cloud_server_on(
     listener: TcpListener,
     phone_dir: Option<std::path::PathBuf>,
 ) -> CloudServer {
-    start(listener, phone_dir, Pusher::off(), None).await
+    start(listener, phone_dir, Pusher::off(), None, None).await
+}
+
+/// A server that relays support messages to `support@example.org` (spec 52.6).
+pub async fn cloud_server_support() -> CloudServer {
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let support = botloft_cloud::Support {
+        to: "support@example.org".to_owned(),
+    };
+    start(listener, None, Pusher::off(), None, Some(support)).await
 }
 
 /// A server that sends Web Push through `push` (spec 28.8).
 pub async fn cloud_server_pushing(push: Pusher) -> CloudServer {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
-    start(listener, None, push, None).await
+    start(listener, None, push, None, None).await
 }
 
 async fn start(
@@ -61,6 +71,7 @@ async fn start(
     phone_dir: Option<std::path::PathBuf>,
     push: Pusher,
     google: Option<(botloft_cloud::Google, GoogleKeys)>,
+    support: Option<botloft_cloud::Support>,
 ) -> CloudServer {
     let url = format!("http://{}", listener.local_addr().expect("addr"));
     let (outbox, clock, hub) = (Outbox::default(), Clock::default(), Hub::default());
@@ -72,6 +83,7 @@ async fn start(
         None => (None, GoogleKeys::default()),
     };
     config.google = google;
+    config.support = support;
     let state = AppState {
         db: Db::memory().expect("db"),
         mailer: Arc::new(Mailer::Outbox(outbox.clone())),

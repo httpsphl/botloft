@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
-import { crewOpened, openBot, renderApp } from "../../test/app";
+import { crewOpened, openBot, openPanel, renderApp } from "../../test/app";
 import { CREW_ACCESS_TOOL } from "./CrewAccessCard";
 
 afterEach(cleanup);
@@ -69,7 +69,7 @@ describe("an agent asking to reach another crew", () => {
     const { fake, scout } = await openScout();
     fake.crewAccess.add(scout.id, "Blog");
     fake.crewAccess.add(scout.id, "Shop", { id: "bot_clerk", name: "Clerk" }, { edit: true });
-    fireEvent.click(screen.getByRole("button", { name: /^Show details/ }));
+    openPanel("Details");
     const details = screen.getByRole("complementary", { name: "About Scout" });
     expect(await within(details).findByText("The whole crew Blog")).toBeDefined();
     expect(within(details).getByText("Clerk, of the crew Shop")).toBeDefined();

@@ -2,8 +2,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { checkCrashes, crashesSoFar, expectCrash } from "../test/crashes";
-import { onCrash } from "./crash";
+import { CRASH_PREFIX, onCrash } from "./crash";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { clearProblems, problems } from "./problems";
 
 afterEach(cleanup);
 
@@ -31,7 +32,7 @@ describe("ErrorBoundary", () => {
   test("draws its children as they are, with no element of its own", () => {
     broken.now = false;
     const { container } = render(
-      <ErrorBoundary fallback={fallback}>
+      <ErrorBoundary layer="window" fallback={fallback}>
         <span>one</span>
         <span>two</span>
       </ErrorBoundary>,
@@ -48,7 +49,7 @@ describe("ErrorBoundary", () => {
     render(
       <div>
         <p>beside</p>
-        <ErrorBoundary fallback={fallback}>
+        <ErrorBoundary layer="window" fallback={fallback}>
           <Thrower />
         </ErrorBoundary>
       </div>,
@@ -63,12 +64,50 @@ describe("ErrorBoundary", () => {
     expect(String(heard.mock.calls[0]?.[1])).toContain("Thrower");
   });
 
+  test("a crash is kept on the list of problems with the layer of its boundary", () => {
+    expectCrash();
+    broken.now = true;
+    clearProblems();
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      <ErrorBoundary layer="panel" fallback={fallback}>
+        <Thrower />
+      </ErrorBoundary>,
+    );
+    quiet.mockRestore();
+    expect(problems()).toHaveLength(1);
+    expect(problems()[0]).toMatchObject({
+      layer: "panel",
+      name: "TypeError",
+      message: "cannot read the item",
+    });
+    expect(problems()[0]?.componentStack.join(" ")).toContain("Thrower");
+    clearProblems();
+  });
+
+  test("a boundary with no layer tells the console and records nothing", () => {
+    expectCrash();
+    broken.now = true;
+    clearProblems();
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      <ErrorBoundary layer={null} fallback={fallback}>
+        <Thrower />
+      </ErrorBoundary>,
+    );
+    expect(quiet.mock.calls.some((call) => call[0] === CRASH_PREFIX)).toBe(true);
+    quiet.mockRestore();
+    expect(screen.getByText("fallback: cannot read the item")).toBeDefined();
+    expect(problems()).toEqual([]);
+    expect(sessionStorage.getItem("botloft.problems")).toBeNull();
+  });
+
   test("try again draws the part from scratch", () => {
     expectCrash();
     broken.now = true;
     broken.mounts = 0;
     render(
-      <ErrorBoundary fallback={fallback}>
+      <ErrorBoundary layer="window" fallback={fallback}>
         <Thrower />
       </ErrorBoundary>,
     );
@@ -83,19 +122,19 @@ describe("ErrorBoundary", () => {
     expectCrash();
     broken.now = true;
     const { rerender } = render(
-      <ErrorBoundary resetKey="bot_a" fallback={fallback}>
+      <ErrorBoundary layer="window" resetKey="bot_a" fallback={fallback}>
         <Thrower label="a" />
       </ErrorBoundary>,
     );
     broken.now = false;
     rerender(
-      <ErrorBoundary resetKey="bot_a" fallback={fallback}>
+      <ErrorBoundary layer="window" resetKey="bot_a" fallback={fallback}>
         <Thrower label="a" />
       </ErrorBoundary>,
     );
     expect(screen.getByText(/^fallback/)).toBeDefined();
     rerender(
-      <ErrorBoundary resetKey="bot_b" fallback={fallback}>
+      <ErrorBoundary layer="window" resetKey="bot_b" fallback={fallback}>
         <Thrower label="b" />
       </ErrorBoundary>,
     );
@@ -107,12 +146,12 @@ describe("ErrorBoundary", () => {
     broken.now = false;
     broken.mounts = 0;
     const { rerender } = render(
-      <ErrorBoundary resetKey={1} fallback={fallback}>
+      <ErrorBoundary layer="window" resetKey={1} fallback={fallback}>
         <Thrower />
       </ErrorBoundary>,
     );
     rerender(
-      <ErrorBoundary resetKey={2} fallback={fallback}>
+      <ErrorBoundary layer="window" resetKey={2} fallback={fallback}>
         <Thrower />
       </ErrorBoundary>,
     );
@@ -126,7 +165,7 @@ describe("the tests' crash check (src/test/crashes.ts)", () => {
     // React's own log of the caught error says nothing here.
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
     render(
-      <ErrorBoundary fallback={fallback}>
+      <ErrorBoundary layer="window" fallback={fallback}>
         <Thrower />
       </ErrorBoundary>,
     );
@@ -141,7 +180,7 @@ describe("the tests' crash check (src/test/crashes.ts)", () => {
     broken.now = true;
     expectCrash();
     render(
-      <ErrorBoundary fallback={fallback}>
+      <ErrorBoundary layer="window" fallback={fallback}>
         <Thrower />
       </ErrorBoundary>,
     );

@@ -6,7 +6,7 @@ import { type BotloftApi, type ConnectionState, errorText } from "../lib/api";
 import type { Delivery } from "../lib/protocol.gen";
 import { isConnectionLost, isUnknownMethod } from "../lib/rpcErrors";
 import { onVisibility, windowHidden } from "../shell/visibility";
-import { type AppStore, applyEvent } from "./app";
+import { type AppState, type AppStore, applyEvent } from "./app";
 import { onlyMain } from "./assistants";
 import { withConversations } from "./conversations";
 import { readFeed } from "./feed";
@@ -14,6 +14,7 @@ import { forgotten } from "./posts";
 import { questionsById } from "./questions";
 import { withReply } from "./seen";
 import { trackersById } from "./trackers";
+import { holdWaitEnds } from "./waitEnds";
 
 /**
  * How often `system.status` is refreshed; it has no notification. Not while
@@ -223,10 +224,27 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
     return Promise.all([done, ...parts]).then(() => {});
   };
 
+  // In order, but for the end of a wait, which lands with what follows it.
+  const waits = holdWaitEnds(
+    () => store.getState(),
+    (events) => {
+      // Together, so nobody sees the state in between.
+      let change: Partial<AppState> = {};
+      for (const event of events) {
+        change = { ...change, ...applyEvent({ ...store.getState(), ...change }, event) };
+      }
+      if (Object.keys(change).length > 0) {
+        store.setState(change);
+      }
+    },
+  );
+
   const onConnection = (connection: ConnectionState) => {
     store.setState({ connection });
     clearInterval(poll);
     if (connection.kind === "open") {
+      // The reads bring everything as it is now: a held end is older.
+      waits.drop();
       void load();
       poll = setInterval(() => !windowHidden() && refreshStatus(), STATUS_POLL_MS);
     }
@@ -242,10 +260,7 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
     if (event.name === "assistants.mainChanged" && event.params.botId) {
       readFeed(store, api, event.params.botId);
     }
-    const change = applyEvent(store.getState(), event);
-    if (change) {
-      store.setState(change);
-    }
+    waits.take(event);
   });
   const unsubscribeConnection = api.onConnection(onConnection);
   onConnection(api.connection());
@@ -259,6 +274,7 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
     alive = false;
     clearInterval(poll);
     unsubscribeEvents();
+    waits.drop();
     unsubscribeConnection();
     unsubscribeVisibility();
   };

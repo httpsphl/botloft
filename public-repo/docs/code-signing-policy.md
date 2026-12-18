@@ -73,6 +73,12 @@ What goes over the network:
   through that browser's push service, which learns only that a notice arrived. Disconnecting the
   phone, from the computer or from the phone itself, cuts it off at once, and signing out of the
   account disconnects every phone.
+- **A problem report or a message to support.** Only when you click Send in the app; you can read
+  the whole text first. It carries Botloft's version, your system, your language, the app's theme,
+  Claude Code's version, the kind of page you had open, the time, the technical text of what broke,
+  what you wrote and your account's e-mail, so the team can answer. Botloft adds no chat, file or
+  key to it. The account server passes it on by e-mail to the Botloft team's inbox and does not
+  store it.
 
 ## What Botloft changes on your computer
 

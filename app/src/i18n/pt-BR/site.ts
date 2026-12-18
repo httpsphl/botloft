@@ -154,7 +154,7 @@ export const site: SiteMessages = {
     items: {
       local: {
         title: "Sem telemetria",
-        body: "Sem anúncios nem rastreamento. Além da sua conta, o Botloft usa a rede só para as atualizações e para o trabalho dos seus agentes.",
+        body: "Sem anúncios nem rastreamento. Além da sua conta, o Botloft usa a rede só para as atualizações, para o trabalho dos seus agentes e para os relatos de problema e as mensagens ao suporte que você escolher nos mandar.",
       },
       sealed: {
         title: "Cópias lacradas",

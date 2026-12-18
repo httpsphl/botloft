@@ -58,6 +58,14 @@ storage = "disk"
 # [google]
 # client_ids = ["1234-abc.apps.googleusercontent.com"]
 
+# Reports and messages from the app (spec 52). The owner chooses to send them,
+# and the server mails each one to this address with the sender's account
+# e-mail as Reply-To; it keeps none of the text, only the rate-limit counts
+# (a day at most). Without this section the app is told the server has nobody to
+# send to.
+# [support]
+# to = "support@example.org"
+
 # The public site (spec 39), served at /: the built files of app/dist-site, which
 # the Docker image already holds here, and /download/<system>, which sends a
 # visitor to the newest installer on the releases page. Without this section

@@ -1,6 +1,7 @@
 //! Sending e-mail goes through here, so tests read an outbox instead of
 //! talking to a mail server (spec 27.2).
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use lettre::message::MultiPart;
@@ -12,6 +13,8 @@ use crate::config::{self, Smtp};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Mail {
     pub to: String,
+    /// Who an answer goes to, when that is not the sender.
+    pub reply_to: Option<String>,
     pub subject: String,
     /// The plain text version.
     pub body: String,
@@ -23,16 +26,28 @@ pub struct Mail {
 #[derive(Clone, Default)]
 pub struct Outbox {
     mails: Arc<Mutex<Vec<Mail>>>,
-    broken: bool,
+    /// Shared by the clones, so a test can break the mailer after signing in.
+    broken: Arc<AtomicBool>,
+    /// The same for a mail server that never answers.
+    stalled: Arc<AtomicBool>,
 }
 
 impl Outbox {
     /// An outbox whose mail never goes, to see what the server does then.
     pub fn broken() -> Self {
-        Self {
-            broken: true,
-            ..Self::default()
-        }
+        let outbox = Self::default();
+        outbox.break_it();
+        outbox
+    }
+
+    /// From now on no mail goes.
+    pub fn break_it(&self) {
+        self.broken.store(true, Ordering::Relaxed);
+    }
+
+    /// From now on a send never finishes, like a mail server that never answers.
+    pub fn stall(&self) {
+        self.stalled.store(true, Ordering::Relaxed);
     }
 
     pub fn sent(&self) -> Vec<Mail> {
@@ -71,14 +86,19 @@ impl SmtpMailer {
     }
 
     async fn send(&self, mail: &Mail) -> anyhow::Result<()> {
-        let message = Message::builder()
+        let mut builder = Message::builder()
             .from(self.from.parse()?)
-            .to(mail.to.parse()?)
-            .subject(mail.subject.as_str())
-            .multipart(MultiPart::alternative_plain_html(
-                mail.body.clone(),
-                mail.html.clone(),
-            ))?;
+            .to(mail.to.parse()?);
+        if let Some(reply_to) = &mail.reply_to {
+            builder = builder.reply_to(reply_to.parse()?);
+        }
+        let message =
+            builder
+                .subject(mail.subject.as_str())
+                .multipart(MultiPart::alternative_plain_html(
+                    mail.body.clone(),
+                    mail.html.clone(),
+                ))?;
         self.transport.send(message).await?;
         Ok(())
     }
@@ -96,7 +116,10 @@ pub enum Mailer {
 impl Mailer {
     pub async fn send(&self, mail: Mail) -> Result<(), SendFailed> {
         match self {
-            Self::Outbox(outbox) if outbox.broken => Err(SendFailed),
+            Self::Outbox(outbox) if outbox.stalled.load(Ordering::Relaxed) => {
+                std::future::pending().await
+            }
+            Self::Outbox(outbox) if outbox.broken.load(Ordering::Relaxed) => Err(SendFailed),
             Self::Outbox(outbox) => {
                 outbox
                     .mails

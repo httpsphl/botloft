@@ -74,6 +74,7 @@ describe("notifications", () => {
       skippedCount: 0,
       nothingNew,
       waited: null,
+      askedBy: null,
       messageId: null,
       createdAt: Date.now(),
       finishedAt: Date.now(),
@@ -106,7 +107,13 @@ describe("notifications", () => {
     act(() => {
       draft = fake.conversation.task(scout.id, writer.id, { id: draft.id, status: "done" });
       fake.setBackground(scout.id, [
-        { taskId: "b1", kind: "command", description: "Build the site", seenAt: Date.now() },
+        {
+          taskId: "b1",
+          kind: "command",
+          description: "Build the site",
+          seenAt: Date.now(),
+          until: null,
+        },
       ]);
     });
     finishes();

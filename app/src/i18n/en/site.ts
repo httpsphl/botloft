@@ -155,7 +155,7 @@ export const site = {
     items: {
       local: {
         title: "No telemetry",
-        body: "No ads and no tracking. Besides your account, Botloft uses the network only for updates and your agents' own work.",
+        body: "No ads and no tracking. Besides your account, Botloft uses the network only for updates, your agents' own work and the problem reports and messages to support you choose to send us.",
       },
       sealed: {
         title: "Sealed copies",

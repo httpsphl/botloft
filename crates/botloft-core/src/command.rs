@@ -6,6 +6,10 @@ use serde_json::Value;
 
 use crate::chat::one_line;
 
+mod wait;
+
+pub use wait::wait_ms;
+
 /// Longest command input kept, in bytes: the owner can read all of what
 /// they allow, as with a plan.
 pub const COMMAND_INPUT_MAX: usize = 32 * 1024;

@@ -150,6 +150,8 @@ const ASIDE: &[&str] = &[
     method::FILES_MEDIA,
     // Pieces of a file for an app on another computer (spec 42.7).
     method::FILES_CHUNK,
+    // It walks the folders of every crew (spec 51).
+    method::LIBRARY_LIST,
     method::BACKUP_CHUNK,
     method::SCREENS_LIST,
     method::ATTACHMENTS_READ,
@@ -191,6 +193,7 @@ const ASIDE: &[&str] = &[
     method::CLOUD_PROFILE_SET,
     method::CLOUD_PHOTO_SET,
     method::CLOUD_PHOTO_CLEAR,
+    method::CLOUD_SUPPORT,
     method::CLOUD_COPIES,
     method::CLOUD_DOWNLOAD,
     method::CLOUD_DELETE,

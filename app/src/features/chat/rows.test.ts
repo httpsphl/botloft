@@ -37,6 +37,7 @@ const tool = (name: string) =>
     output: null,
     file: null,
     lines: null,
+    waitMs: null,
   });
 const turn = () =>
   item({

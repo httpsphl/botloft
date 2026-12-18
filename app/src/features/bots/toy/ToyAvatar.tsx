@@ -1,45 +1,40 @@
-// The mascot as a soft toy in 3D (a prototype in `?lab`): one of a few
-// shapes, the Botloft flame among them, in plush fur or glossy plastic,
-// maybe with a hat, glasses or headphones. `bot-avatars` (MIT, Jakub
-// Antalik) draws it and moves its rig; toyClock.ts decides when it moves,
-// so only a working mascot moves on and on and the rest hold still at no
-// cost between moments. The moods map onto its three states (toyLook.ts);
-// the moments of mascotMoments.ts play on its rig: a cheer is a hop with
-// a full turn, a wake or a change of mood eases from one pose to the next.
-// Its face (focused, worried, sleepy, surprised as it wakes) is the rig's
-// pose adjusted before each draw (toyFace.ts).
+// The mascot as a soft toy in 3D (spec 44): one of a few shapes, the
+// Botloft flame among them, in full color with a clean edge (the Maker's
+// sparkle in velvet), maybe with a hat, glasses or headphones. `bot-avatars`
+// (MIT, Jakub Antalik) draws it from a pose; the pose is our own rig's
+// (motion/rig.ts), which plays what its mood asks (toyMoves.ts), and what
+// it holds at work is drawn over it (motion/propArt.ts). toyClock.ts
+// decides when it moves, so only a working mascot moves on and on and the
+// rest hold still at no cost between moments. A worried or sleepy face is
+// the pose adjusted before each draw (toyFace.ts).
 
-import { BOT_AVATAR_OVERSCAN, BotAvatarSim, drawBotAvatarFrame } from "bot-avatars";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { Mood } from "../BotAvatar";
-import { lessMotion } from "../eyeMoments";
-import type { Face } from "../mascotLook";
-import { MOMENT_MS, useMoment } from "../mascotMoments";
-import { GLANCE_MS } from "../useGlance";
+import { BOT_AVATAR_OVERSCAN, drawBotAvatarFrame } from "bot-avatars";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { Doing, Face } from "../mascotLook";
+import type { Mood } from "../mascotMood";
+import { drawHeld } from "./motion/propArt";
+import { ToyRig } from "./motion/rig";
 import { finishLater, forgetFinish } from "./toyBake";
-import { join, keepMoving, liven, type Toy } from "./toyClock";
-import { type ToyFace, withFace } from "./toyFace";
+import { join, type Toy } from "./toyClock";
+import { withFace } from "./toyFace";
 import {
   DEFAULT_FINISH,
   drawConfig,
   type Finish,
   type Look,
   NO_WEAR,
+  outlineOf,
   type ToyShape,
-  toyState,
   type Wear,
 } from "./toyLook";
+import { fidgetsOf, homeOf, workOf } from "./toyMoves";
 import { followMouse } from "./toyPointer";
-import { posed } from "./toyPose";
+import { ahead } from "./toyPose";
+import { useToyMoves } from "./useToyMoves";
 import "./toy.css";
 
-/** How long a change of mood takes to ease into the new pose. */
-const SETTLE_MS = 1400;
-/** How long it looks surprised as it wakes, and worried after a failure. */
-const SURPRISE_MS = 700;
-const WORRY_MS = 5000;
-/** How long a hop and turn on a click takes. */
-const POKE_MS = 1300;
+/** Under this size, what it holds would be a smudge. */
+const HOLDS_FROM = 20;
 
 /** A number from 0 to 1 that stays the same for the same mascot. */
 function seedOf(key: string): number {
@@ -57,6 +52,7 @@ export function ToyAvatar({
   color,
   size = 28,
   mood,
+  doing = null,
   still = false,
   starting = false,
   shape = "flame",
@@ -70,11 +66,14 @@ export function ToyAvatar({
   maker = false,
   gaze = null,
   pose,
+  seed,
   theme,
 }: {
   color: string;
   size?: number;
   mood?: Mood | undefined;
+  /** What its bot is doing as it works, which its body shows. */
+  doing?: Doing | null;
   /** Shows the mood without moving. */
   still?: boolean;
   /** Its bot is starting up: done, it does not cheer as for finished work. */
@@ -98,28 +97,27 @@ export function ToyAvatar({
   gaze?: { x: number; y: number } | null;
   /** Held looking there, for a still toy in a picture such as Botloft's mark (toyPose.ts). */
   pose?: { x: number; y: number } | undefined;
+  /** Whose mascot it is: each moves in its own way, always the same. */
+  seed?: string | undefined;
   /** The surface it sits on; by default the app's theme. */
   theme?: "dark" | "light";
 }) {
   const root = useRef<HTMLSpanElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const state = toyState(mood);
-  const [sim] = useState(() => {
-    const rig = new BotAvatarSim(seedOf(`${shape}${color}`), state);
-    rig.update(0);
-    if (pose) posed(rig, pose.x, pose.y);
-    return rig;
+  const [rig] = useState(() => {
+    const own = new ToyRig(seedOf(seed ?? `${shape}${color}`), homeOf(mood));
+    const work = workOf(mood, doing);
+    own.keep(work);
+    if (pose) own.setPointer(pose.x, pose.y, 1);
+    // Those that work are each at another point of it as a page opens.
+    if (work || pose) ahead(own, work && !still ? own.random() * 1.5 : 0);
+    return own;
   });
-  const moment = useMoment(mood, starting);
   const look = useRef<(Omit<Look, "theme"> & { theme: Look["theme"] | null }) | null>(null);
   const toy = useRef<Toy | null>(null);
-  const working = state === "working" && !still;
-  // Read by the mouse's listener, which outlives a render.
-  const holdStill = useRef(still);
-  holdStill.current = still;
-  const surprisedUntil = useRef(0);
-  const expression = useRef<{ face: ToyFace | null; tired: boolean }>({ face, tired: false });
-  expression.current = { face, tired: mood === "tired" };
+  // Read by the clock and the mouse's listener, which outlive a render.
+  const now = useRef({ still, mood, face });
+  now.current = { still, mood, face };
 
   // What it looks like, read by every draw, the clock's included.
   look.current = {
@@ -138,40 +136,52 @@ export function ToyAvatar({
     const holder = root.current;
     if (!target || !holder || typeof Path2D === "undefined") return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const px = Math.round(size * BOT_AVATAR_OVERSCAN * dpr);
+    const span = size * BOT_AVATAR_OVERSCAN;
+    const px = Math.round(span * dpr);
     target.width = px;
     target.height = px;
     const g = target.getContext("2d");
     if (!g) return;
     const draw = (stillNow: boolean) => {
       if (!look.current) return;
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
       const surface = look.current.theme ?? themeOf(holder);
-      const now = performance.now();
-      const { face: made, tired } = expression.current;
-      const shown = now < surprisedUntil.current ? "surprised" : made;
-      drawBotAvatarFrame(
-        g,
-        size,
-        withFace(sim.pose, shown, tired, now),
-        drawConfig({ ...look.current, theme: surface }, stillNow, dpr),
-      );
+      const shown = withFace(rig.pose, now.current.face, performance.now());
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const config = drawConfig({ ...look.current, theme: surface }, stillNow, dpr);
+      drawBotAvatarFrame(g, size, shown, config);
+      if (!rig.held.prop || size < HOLDS_FROM) return;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // The package's boxes are 100 square, the middle at 50.
+      const eyes = (look.current.outline ?? outlineOf(look.current.shape)).faceY - 50;
+      drawHeld(g, size, span, rig.held, { theme: surface, glow: look.current.color, eyes });
     };
-    const mine: Toy = { sim, draw, root: holder, held: () => holdStill.current };
+    const fidgets = fidgetsOf(rig.random);
+    const mine: Toy = {
+      rig,
+      draw,
+      root: holder,
+      held: () => now.current.still,
+      settle: () => ahead(rig),
+      fidget: {
+        everyMs: () => fidgets.everyMs(now.current.mood),
+        // A small move of its own gives way to work that starts meanwhile.
+        play: () => rig.play(fidgets.next(now.current.mood), true),
+      },
+    };
     toy.current = mine;
     // At once with the stand-in of a moving toy, then with its plush when the
     // browser is idle (toyBake.ts), so a page of new toys never freezes.
     draw(false);
     finishLater(mine);
     const leave = join(mine, false);
-    const unfollow = followMouse(mine, () => holdStill.current);
+    const unfollow = followMouse(mine, () => now.current.still);
     return () => {
       toy.current = null;
       forgetFinish(mine);
       unfollow();
       leave();
     };
-  }, [sim, size]);
+  }, [rig, size]);
 
   // A new look is drawn at once; a moving mascot picks it up on its next step.
   const lookKey = [
@@ -184,7 +194,6 @@ export function ToyAvatar({
     wear.headphones,
     mouth,
     face,
-    mood === "tired",
     theme,
   ].join();
   const drawnKey = useRef(lookKey);
@@ -197,58 +206,7 @@ export function ToyAvatar({
     finishLater(mine);
   }, [lookKey]);
 
-  useEffect(() => {
-    const mine = toy.current;
-    if (!mine) return;
-    keepMoving(mine, working);
-  }, [working]);
-
-  useEffect(() => {
-    if (sim.state === state) return;
-    sim.setState(state, still || lessMotion());
-    const mine = toy.current;
-    if (!mine) return;
-    if (still || lessMotion()) finishLater(mine);
-    else liven(mine, SETTLE_MS);
-  }, [sim, state, still]);
-
-  useEffect(() => {
-    const mine = toy.current;
-    if (!mine || !moment || still) return;
-    if (moment === "cheer") sim.poke();
-    if (moment === "wake") surprisedUntil.current = performance.now() + SURPRISE_MS;
-    liven(mine, MOMENT_MS[moment] + 400);
-  }, [sim, moment, still]);
-
-  // A glance: head and eyes toward the other mascot while it lasts. The
-  // moment comes first, since a new one lets go of the pointer.
-  const gazeX = gaze?.x ?? null;
-  const gazeY = gaze?.y ?? null;
-  useEffect(() => {
-    const mine = toy.current;
-    if (!mine || still) return;
-    if (gazeX !== null && gazeY !== null) {
-      liven(mine, GLANCE_MS);
-      sim.setPointer(gazeX, gazeY, 1);
-    } else {
-      sim.setPointer(0, 0, 0);
-    }
-  }, [sim, gazeX, gazeY, still]);
-
-  /** A click makes it hop and turn right round, whatever it is doing. */
-  const poke = () => {
-    const mine = toy.current;
-    if (!mine || still || lessMotion()) return;
-    liven(mine, POKE_MS);
-    sim.poke();
-  };
-
-  // A worried look darts its eyes from side to side for as long as it lasts.
-  useEffect(() => {
-    const mine = toy.current;
-    if (!mine || face !== "worried" || still) return;
-    liven(mine, WORRY_MS);
-  }, [face, still]);
+  const { poke } = useToyMoves(toy, rig, { mood, doing, starting, still, face, gaze });
 
   const pad = (size * (BOT_AVATAR_OVERSCAN - 1)) / 2;
   return (

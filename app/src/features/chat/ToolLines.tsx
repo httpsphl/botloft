@@ -50,6 +50,7 @@ import { EditCounts, EditDiff } from "./EditDiff";
 import { editDiffs, isEditTool } from "./lineDiff";
 import { ReadPicture, ReadThumb, useReadImage } from "./readImage";
 import { toolDetail, toolKey, toolTitle } from "./toolNames";
+import { waitOf, waitTitle } from "./waitStep";
 
 const ICONS: Record<string, LucideIcon> = {
   Bash: SquareTerminal,
@@ -148,7 +149,8 @@ function ToolLine({
   const showDesktop = useContext(ShowDesktop);
   const arrival = useArrival(createdAt);
   const picture = useReadImage(botId, tool);
-  const title = toolTitle(tool.name, t.tools);
+  const wait = waitOf(tool);
+  const title = wait === null ? toolTitle(tool.name, t.tools) : waitTitle(tool, t);
   // A command reads in the bot's own words, when it gave them; the command
   // itself is one click away, below.
   const said = tool.explanation;

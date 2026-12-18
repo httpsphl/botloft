@@ -14,10 +14,13 @@ export function ListAvatar({
   bot,
   crewPaused,
   size,
+  badge = true,
 }: {
   bot: Pick<Bot, "color" | "state" | "paused"> & Partial<Pick<Bot, "id" | "createdAt">>;
   crewPaused: boolean;
   size: number;
+  /** Shows what it is doing by its head; not where words beside it say it. */
+  badge?: boolean;
 }) {
   // A bot created a moment ago, while the app was open, pops in.
   const [arriving] = useState(
@@ -34,7 +37,7 @@ export function ListAvatar({
       color={bot.color}
       size={size}
       mood={mood}
-      doing={doing}
+      doing={badge ? doing : null}
       face={face}
       maker={maker}
       botId={bot.id}

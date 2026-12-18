@@ -9,6 +9,36 @@ use tauri::{AppHandle, Manager as _};
 #[cfg(not(debug_assertions))]
 const REOPENED: &str = "botloft://reopened";
 
+/// The window as Botloft opens: in front, or as it was when the app had to
+/// open again by itself (`lost_page`).
+pub fn open(app: &AppHandle) {
+    #[cfg(windows)]
+    if let Some(was) = crate::lost_page::reopened_as() {
+        return was.restore(app);
+    }
+    if !crate::sign_in::launched_at_sign_in() {
+        bring_forward(app);
+    }
+}
+
+/// How the window opened, in the page's words (`OpenedAs` in `host.ts`).
+pub fn opened_as() -> &'static str {
+    #[cfg(windows)]
+    if let Some(was) = crate::lost_page::reopened_as() {
+        use crate::lost_page::WindowWas;
+        return match was {
+            WindowWas::InFront => "front",
+            WindowWas::Behind | WindowWas::Minimized => "behind",
+            WindowWas::Hidden => "hidden",
+        };
+    }
+    if crate::sign_in::launched_at_sign_in() {
+        "signIn"
+    } else {
+        "front"
+    }
+}
+
 pub fn bring_forward(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
@@ -22,6 +52,10 @@ pub fn bring_forward(app: &AppHandle) {
 #[cfg(not(debug_assertions))]
 pub fn reopened(app: &AppHandle) {
     use tauri::Emitter as _;
+    #[cfg(windows)]
+    if crate::lost_page::opened_again(app) {
+        return;
+    }
     bring_forward(app);
     let _ = app.emit(REOPENED, ());
 }

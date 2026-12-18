@@ -43,8 +43,11 @@ export const FINISHES = [
 
 export type Finish = (typeof FINISHES)[number];
 
-/** The finish a toy has unless it is given another: the owner's pick, the short velvet. */
-export const DEFAULT_FINISH: Finish = "velvet";
+/**
+ * The finish a toy has unless it is given another: full color with a clean
+ * edge, as on the app's neutral grays the mascot is the color of the screen.
+ */
+export const DEFAULT_FINISH: Finish = "crisp";
 
 /** The package's shading each finish is drawn with. */
 function shadingOf(finish: Finish): BotAvatarShading {

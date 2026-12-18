@@ -14,6 +14,8 @@ export interface MenuItem {
   disabled?: boolean;
   /** Makes the item one of a set of choices, marked when chosen. */
   checked?: boolean;
+  /** A few quiet words at the end of the row: what is new there. Muted, whatever the row. */
+  note?: string;
   onSelect(): void;
 }
 
@@ -47,7 +49,7 @@ export function menuKeys(event: KeyboardEvent<HTMLElement>): void {
 
 /** The rows of a menu. `onPick` runs first: it closes the menu. */
 export function MenuItems({ items, onPick }: { items: MenuItem[]; onPick(): void }) {
-  return items.map(({ label, id, icon: Icon, danger, disabled, checked, onSelect }) => (
+  return items.map(({ label, id, icon: Icon, danger, disabled, checked, note, onSelect }) => (
     <button
       key={id ?? label}
       type="button"
@@ -55,6 +57,8 @@ export function MenuItems({ items, onPick }: { items: MenuItem[]; onPick(): void
         ? { role: "menuitem" }
         : { role: "menuitemradio", "aria-checked": checked })}
       disabled={disabled}
+      // For whoever hears the row: "Files, 2 new files".
+      aria-label={note ? `${label}, ${note}` : undefined}
       onClick={() => {
         onPick();
         onSelect();
@@ -62,12 +66,27 @@ export function MenuItems({ items, onPick }: { items: MenuItem[]; onPick(): void
       className={`h-8 whitespace-nowrap ${POPOVER_ITEM} ${danger ? "text-danger" : "text-ink"}`}
     >
       {Icon && <Icon aria-hidden size={14} />}
-      {checked !== undefined && (
+      {/* Without an icon the mark leads the row; with one it closes it. */}
+      {checked !== undefined && !Icon && (
         <Check aria-hidden size={14} className={checked ? "" : "invisible"} />
       )}
       {label}
+      {(note || (Icon && checked)) && (
+        <span className="ml-auto flex items-center gap-2 pl-4 text-muted text-xs">
+          {note}
+          {Icon && checked && <Check aria-hidden size={14} className="text-ink" />}
+        </span>
+      )}
     </button>
   ));
+}
+
+/** What a menu's button needs, whatever it looks like. */
+export interface MenuButton {
+  "aria-haspopup": "menu";
+  "aria-expanded": boolean;
+  onClick(): void;
+  onKeyDown(event: KeyboardEvent<HTMLElement>): void;
 }
 
 /** A button that opens a short list of actions. */
@@ -77,6 +96,9 @@ export function Menu({
   items,
   text,
   quiet = false,
+  raised = false,
+  beside = false,
+  trigger,
 }: {
   label: string;
   icon: LucideIcon;
@@ -85,6 +107,12 @@ export function Menu({
   text?: ReactNode;
   /** With `text`, a small quiet button instead (a header's current choice). */
   quiet?: boolean;
+  /** The quiet button stands out: what it chooses is on screen (an open panel). */
+  raised?: boolean;
+  /** Opens to the right of the button, not under it (the rail). */
+  beside?: boolean;
+  /** Another look for the button, with what makes it the menu's. */
+  trigger?: (button: MenuButton) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const pop = usePresence(open);
@@ -93,31 +121,51 @@ export function Menu({
   useDismiss(
     open,
     root,
-    useCallback(() => setOpen(false), []),
+    useCallback((by: "escape" | "outside") => {
+      // Escape with the keyboard in the list: it goes back to the button,
+      // not to nowhere. A press outside takes it where it lands.
+      if (
+        by === "escape" &&
+        root.current?.querySelector('[role="menu"]')?.contains(document.activeElement)
+      ) {
+        root.current.querySelector<HTMLElement>('[aria-haspopup="menu"]')?.focus();
+      }
+      setOpen(false);
+    }, []),
   );
+
+  // On the button of the open list, the arrows walk into it.
+  const intoList = (event: KeyboardEvent<HTMLElement>) => {
+    if (!open || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) {
+      return;
+    }
+    const rows = root.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not(:disabled)');
+    event.preventDefault();
+    rows?.[event.key === "ArrowDown" ? 0 : rows.length - 1]?.focus();
+  };
+
+  const button: MenuButton = {
+    "aria-haspopup": "menu",
+    "aria-expanded": open,
+    onClick: () => setOpen(!open),
+    onKeyDown: intoList,
+  };
 
   return (
     <div ref={root} className="relative">
-      {text ? (
+      {trigger ? (
+        trigger(button)
+      ) : text ? (
         <Button
-          variant={quiet ? "ghost" : "primary"}
-          {...(quiet ? { size: "sm" as const, "aria-label": label } : {})}
+          variant={quiet ? (raised ? "secondary" : "ghost") : "primary"}
+          {...(quiet ? { size: "sm" as const, "aria-label": label, title: label } : {})}
           icon={icon}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
+          {...button}
         >
           {text}
         </Button>
       ) : (
-        <Button
-          variant="ghost"
-          icon={icon}
-          label={label}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        />
+        <Button variant="ghost" icon={icon} label={label} {...button} />
       )}
       {pop.shown && (
         <div
@@ -125,7 +173,11 @@ export function Menu({
           inert={pop.leaving || undefined}
           role="menu"
           onKeyDown={menuKeys}
-          className={`absolute top-full right-0 mt-1 min-w-60 origin-top-right ${POPOVER}`}
+          className={`absolute min-w-60 ${
+            beside
+              ? "top-0 left-full ml-2 origin-top-left"
+              : "top-full right-0 mt-1 origin-top-right"
+          } ${POPOVER}`}
         >
           <MenuItems
             items={items}

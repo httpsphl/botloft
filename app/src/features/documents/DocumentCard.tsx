@@ -43,7 +43,7 @@ export function DocumentCard({
         <div className="flex items-center gap-2.5">
           <IconBadge icon={kind.icon} tone={kind.tone} />
           <span
-            className={`font-semibold text-xs uppercase tracking-wide ${TONES[kind.tone].text}`}
+            className={`font-semibold text-xs uppercase tracking-wide ${TONES[kind.tone].word}`}
           >
             {words.kinds[document.kind]}
           </span>

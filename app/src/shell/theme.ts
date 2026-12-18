@@ -1,9 +1,11 @@
-// Light and dark themes (spec 15.3): follows Windows unless the owner picks
-// one. The choice is a per-machine convenience kept in localStorage.
+// Light, dark and black themes (spec 15.3): follows Windows, between the
+// first two, unless the owner picks one. The choice is a per-machine
+// convenience kept in localStorage.
 
 import { useEffect, useSyncExternalStore } from "react";
 
-export type ThemeChoice = "system" | "light" | "dark";
+/** `black` is the dark theme with its grays near black (tokens.css). */
+export type ThemeChoice = "system" | "light" | "dark" | "black";
 
 const KEY = "botloft.theme";
 const listeners = new Set<() => void>();
@@ -11,7 +13,7 @@ const listeners = new Set<() => void>();
 function stored(): ThemeChoice {
   try {
     const value = localStorage.getItem(KEY);
-    return value === "light" || value === "dark" ? value : "system";
+    return value === "light" || value === "dark" || value === "black" ? value : "system";
   } catch {
     return "system";
   }
@@ -27,11 +29,17 @@ export function resolvedTheme(which: ThemeChoice = choice): "light" | "dark" {
   if (which === "system") {
     return systemDark() ? "dark" : "light";
   }
-  return which;
+  return which === "light" ? "light" : "dark";
 }
 
 function apply(): void {
-  document.documentElement.dataset.theme = resolvedTheme();
+  const { dataset } = document.documentElement;
+  dataset.theme = resolvedTheme();
+  if (choice === "black") {
+    dataset.shade = "black";
+  } else {
+    delete dataset.shade;
+  }
   for (const listener of listeners) {
     listener();
   }

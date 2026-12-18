@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
-import { crewOpened, openBot, renderApp } from "../../test/app";
+import { crewOpened, openBot, openPanel, renderApp } from "../../test/app";
 
 afterEach(cleanup);
 
@@ -30,7 +30,8 @@ async function setUp(scoutTools: string[] = []) {
 /** From Scout's details, its Tools row opens Settings > Tools. */
 async function openTools() {
   openBot("Scout");
-  fireEvent.click(await screen.findByRole("button", { name: "Show details" }));
+  await screen.findByRole("button", { name: /^Panels/ });
+  openPanel("Details");
   const details = await screen.findByRole("complementary", { name: "About Scout" });
   fireEvent.click(await within(details).findByRole("button", { name: /^Tools/ }));
   return screen.findByRole("region", { name: "Settings" });
@@ -122,13 +123,15 @@ describe("the tools of the owner's claude.ai account (spec 34.7)", () => {
   test("an agent's details list its tools, and an agent on another engine has none", async () => {
     await setUp(["Google Calendar"]);
     openBot("Scout");
-    fireEvent.click(await screen.findByRole("button", { name: "Show details" }));
+    await screen.findByRole("button", { name: /^Panels/ });
+    openPanel("Details");
     const details = await screen.findByRole("complementary", { name: "About Scout" });
     const tools = await within(details).findByRole("button", { name: /^Tools/ });
     expect(tools.textContent).toContain("Google Calendar");
 
     openBot("Cody");
-    fireEvent.click(await screen.findByRole("button", { name: "Show details" }));
+    await screen.findByRole("button", { name: /^Panels/ });
+    openPanel("Details");
     const codyDetails = await screen.findByRole("complementary", { name: "About Cody" });
     const codyTools = await within(codyDetails).findByRole("button", { name: /^Tools/ });
     await waitFor(() => expect(codyTools.textContent).toContain("None yet"));

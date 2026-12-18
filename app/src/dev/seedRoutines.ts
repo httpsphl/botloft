@@ -16,8 +16,9 @@ export function seedRoutines(fake: FakeBotloft, bots: { scout: BotId; analyst: B
       schedule: fields.schedule,
       timezone: zone,
     });
+  // The last one of each routine, after any older ones.
   const lastRun = (routine: Routine, run: Partial<RoutineRun>) => {
-    routine.lastRun = {
+    const last: RoutineRun = {
       id: fake.id("rrn"),
       routineId: routine.id,
       scheduledFor: fake.now - 2 * HOUR,
@@ -30,8 +31,11 @@ export function seedRoutines(fake: FakeBotloft, bots: { scout: BotId; analyst: B
       signal: null,
       nothingNew: false,
       waited: null,
+      askedBy: "schedule",
       ...run,
     };
+    fake.routines.runs.push(last);
+    routine.lastRun = last;
   };
 
   const morning = create(bots.scout, {
@@ -39,7 +43,20 @@ export function seedRoutines(fake: FakeBotloft, bots: { scout: BotId; analyst: B
     prompt: "Summarize what arrived in shared/inbox and tell me what needs me.",
     schedule: { kind: "weekly", days: [1, 2, 3, 4, 5], time: "09:00" },
   });
-  lastRun(morning, {});
+  // Its runs (spec 20.9): every way one ends and everyone who asks.
+  const ran = (hoursAgo: number, run: Partial<RoutineRun>) => {
+    const at = fake.now - hoursAgo * HOUR;
+    lastRun(morning, { scheduledFor: at, createdAt: at, finishedAt: at + 60_000, ...run });
+  };
+  // From before who asked was kept; its message is gone by now.
+  ran(170, { askedBy: null, messageId: "msg_gone" });
+  ran(122, { status: "skipped", reason: "missed", skippedCount: 2 });
+  ran(98, { createdAt: fake.now - 93 * HOUR, messageId: "msg_gone" });
+  ran(74, { status: "failed", messageId: "msg_gone" });
+  ran(73, { askedBy: "owner", messageId: "msg_gone" });
+  ran(50, { nothingNew: true, messageId: "msg_gone" });
+  ran(26, { status: "skipped", reason: "bot_paused" });
+  ran(2, { messageId: "msg_gone" });
   // Shortcuts on the home and by the message field (spec 20.9).
   create(bots.scout, {
     name: "Check the inbox",
@@ -109,7 +126,12 @@ export function seedRoutines(fake: FakeBotloft, bots: { scout: BotId; analyst: B
   });
   // Every claim still had its source: nothing new to report (spec 20.5).
   lastRun(recheck, {
-    signal: { name: "numbers-updated", fromBotId: bots.analyst, note: null },
+    askedBy: "signal",
+    signal: {
+      name: "numbers-updated",
+      fromBotId: bots.analyst,
+      note: "September and October changed, in shared/numbers.csv",
+    },
     nothingNew: true,
   });
 }

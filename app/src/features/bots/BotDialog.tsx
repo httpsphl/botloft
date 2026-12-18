@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useMemo, useState } from "react";
 import { useT } from "../../i18n";
 import { errorText } from "../../lib/api";
 import { leastUsedShape } from "../../lib/mascot";
@@ -7,6 +7,7 @@ import {
   type Bot,
   type BotModel,
   type BotShape,
+  type Crew,
   type CrewId,
   FIELD_LIMITS,
   type Wear,
@@ -26,13 +27,14 @@ const MODELS: BotModel[] = ["default", "fable", "opus", "sonnet", "haiku"];
 const CLAUDE_ONLY: AgentKind[] = ["claude"];
 
 type Props = { onClose(): void } & (
-  | { crewId: CrewId | null; bot?: undefined; chief?: boolean }
-  | { bot: Bot; chief?: undefined }
+  | { crewId: CrewId | null; crews?: Crew[]; bot?: undefined; chief?: boolean }
+  | { bot: Bot; crews?: undefined; chief?: undefined }
 );
 
 /**
  * Creates a bot in `crewId`, or an assistant with no crew when it is `null`
- * (spec 46.3), or edits `bot`. With `chief`, the new bot is made the
+ * (spec 46.3), or edits `bot`. With `crews`, the owner picks where the new
+ * bot goes, starting at `crewId`. With `chief`, the new bot is made the
  * crew's chief, named and described as one (spec 10.2).
  */
 export function BotDialog(props: Props) {
@@ -52,9 +54,9 @@ export function BotDialog(props: Props) {
   const [color, setColor] = useState<string | undefined>(editing?.color);
   // Its own wear, or `null` for its crew's (spec 44.3).
   const [wear, setWear] = useState<Wear | null>(editing?.wear ?? null);
-  const crewId = props.bot ? props.bot.crewId : props.crewId;
+  const [crewId, setCrewId] = useState(props.bot ? props.bot.crewId : props.crewId);
   const crew = useApp((state) => (crewId === null ? undefined : state.crews[crewId]));
-  const assistant = !editing && props.crewId === null;
+  const assistant = !editing && crewId === null;
   // The shapes its crew's agents have, or the assistants' (spec 46): a new
   // agent starts in one they use least, and the owner picks another at will
   // (spec 44.2). A string, so the selector gives the same value each time.
@@ -64,9 +66,15 @@ export function BotDialog(props: Props) {
       .map((bot) => bot.shape)
       .join(" "),
   );
-  const [shape, setShape] = useState<BotShape>(
-    () => editing?.shape ?? leastUsedShape("new", taken.split(" ").filter(Boolean) as BotShape[]),
+  // The one the owner picked; until then it follows the crew, as it was when
+  // the crew was picked: one joining meanwhile does not change it.
+  const [picked, setPicked] = useState<BotShape | undefined>(editing?.shape);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on purpose, as above.
+  const suggested = useMemo(
+    () => leastUsedShape("new", taken.split(" ").filter(Boolean) as BotShape[]),
+    [crewId],
   );
+  const shape = picked ?? suggested;
   // The chief a new chief takes over from, who stays in the crew.
   const before = useApp((state) =>
     chief && crew?.leadBotId ? state.bots[crew.leadBotId]?.name : undefined,
@@ -118,7 +126,7 @@ export function BotDialog(props: Props) {
         }
       } else {
         bot = await api.call("bots.create", {
-          ...(props.crewId !== null && { crewId: props.crewId }),
+          ...(crewId !== null && { crewId }),
           name,
           role,
           instructions,
@@ -184,13 +192,26 @@ export function BotDialog(props: Props) {
             editing={Boolean(editing)}
             botId={editing?.id}
             shape={shape}
-            onShape={setShape}
+            onShape={setPicked}
             crew={crew}
             wear={wear}
             onWear={setWear}
             alone={assistant || isSolo(crew)}
             newChief={chief}
             spark={main}
+          />
+        )}
+        {/* By the name, which takes the focus: in a low window that is the
+            part on screen, and the crew has to be seen. */}
+        {props.crews && props.crews.length > 0 && (
+          <SelectField
+            label={t.places.create.crew}
+            value={crewId ?? ""}
+            onChange={(event) => setCrewId((event.target.value || null) as CrewId | null)}
+            options={[
+              ...props.crews.map((each) => ({ value: each.id, label: each.name })),
+              { value: "", label: t.places.create.alone },
+            ]}
           />
         )}
         {!maker && (

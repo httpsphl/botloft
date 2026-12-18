@@ -20,6 +20,7 @@ export function seedRoutines(phone: FakePhone, now: number): void {
     signal: null,
     nothingNew: false,
     waited: null,
+    askedBy: null,
     ...change,
   });
   const routine = (

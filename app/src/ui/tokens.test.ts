@@ -1,5 +1,5 @@
 // The color tokens (spec 15.3): every color words are written in reads at
-// 4.5:1 or more (WCAG AA) on every background, in both themes.
+// 4.5:1 or more (WCAG AA) on every background, in every theme.
 
 import { describe, expect, test } from "vitest";
 import css from "../tokens.css?raw";
@@ -42,16 +42,49 @@ const TEXT = [
   "mention",
 ];
 
-describe.each([
-  ["light", ":root"],
-  ["dark", '[data-theme="dark"]'],
-])("the %s theme", (_name, selector) => {
-  const theme = tokens(selector);
+const DARK = '[data-theme="dark"]';
+/** The black theme is the dark one with some of its colors changed. */
+const BLACK = `${DARK}[data-shade="black"]`;
 
+test("the black theme is darker than the dark one, and changes only its grays", () => {
+  const [dark, black] = [tokens(DARK), tokens(BLACK)];
+  for (const under of ["canvas", "panel", "sunken", "bubble", "plate", "hover"]) {
+    expect(luminance(black[under] as string), under).toBeLessThan(luminance(dark[under] as string));
+  }
+  for (const name of Object.keys(black)) {
+    expect(dark[name], name).toMatch(/^#([0-9a-f]{2})\1\1$/);
+  }
+});
+
+describe.each([
+  ["light", tokens(":root")],
+  ["dark", tokens(DARK)],
+  ["black", { ...tokens(DARK), ...tokens(BLACK) }],
+])("the %s theme", (_name, theme) => {
   test.each(TEXT)("%s reads on every background", (text) => {
     for (const background of BACKGROUNDS) {
       const ratio = contrast(theme[text] as string, theme[background] as string);
       expect(ratio, `${text} on ${background}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  // The color on a screen is in the mascots (spec 15.3): a surface or a
+  // plain word with a tint would compete with them.
+  test("the grays have no tint", () => {
+    const grays = ["canvas", "panel", "sunken", "bubble", "plate", "hover", "line", "line-strong"];
+    for (const gray of [...grays, "field-line", "ink", "ink-soft", "muted", "idle-state"]) {
+      expect(theme[gray], gray).toMatch(/^#([0-9a-f]{2})\1\1$/);
+    }
+  });
+
+  test("the block a mascot stands on shows on its card", () => {
+    expect(contrast(theme.plate as string, theme.bubble as string)).toBeGreaterThan(1.1);
+  });
+
+  test("the mouse shows on a chosen row and on a mascot's block", () => {
+    for (const under of ["sunken", "plate"]) {
+      const ratio = contrast(theme.hover as string, theme[under] as string);
+      expect(ratio, `hover on ${under}`).toBeGreaterThan(1.1);
     }
   });
 

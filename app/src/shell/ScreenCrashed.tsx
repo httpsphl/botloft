@@ -4,10 +4,11 @@
 // window.
 
 import { CircleAlert, RefreshCw } from "lucide-react";
+import { ReportButton } from "../features/support/ReportButton";
 import { useT } from "../i18n";
 import { Button } from "../ui/Button";
-import { crashText, page } from "../ui/crash";
-import { Details } from "../ui/Details";
+import { CrashDetails } from "../ui/CrashDetails";
+import { page } from "../ui/crash";
 import type { Crash } from "../ui/ErrorBoundary";
 import { useTakeFocus } from "../ui/takeFocus";
 
@@ -27,14 +28,15 @@ export function ScreenCrashed({ crash, area = false }: { crash: Crash; area?: bo
         <p className="mt-1 text-ink-soft text-sm">
           {area ? t.shell.crash.areaBody : t.shell.crash.screenBody}
         </p>
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
           <Button variant="primary" icon={RefreshCw} onClick={crash.retry}>
             {t.common.tryAgain}
           </Button>
           <Button onClick={() => page.reload()}>{t.shell.crash.reload}</Button>
+          <ReportButton />
         </div>
         <div className="self-stretch text-left [&_summary]:text-center">
-          <Details>{crashText(crash.error)}</Details>
+          <CrashDetails error={crash.error} />
         </div>
       </div>
     </div>

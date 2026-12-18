@@ -21,7 +21,7 @@ export function freeName(name: string, bots: Bot[]): string {
 /**
  * Adds a role to `crew` as a bot (`catalog.add`), or as an assistant with
  * no crew when it is `null` (spec 46.3), with the name and role in the
- * owner's language. `added` is the last bot each role made while the
+ * owner's language. `added` is the last bot each role made there while the
  * screen was open, so its card can say so.
  */
 export function useAddRole(crew: Crew | null) {
@@ -31,7 +31,9 @@ export function useAddRole(crew: Crew | null) {
   const bots = useApp(
     useShallow((state) => (crew ? botsOf(state, crew.id) : assistantList(state))),
   );
-  const [added, setAdded] = useState<Record<string, Bot>>({});
+  // By place too: the owner may change where roles go (spec 15.1).
+  const [made, setMade] = useState<Record<string, Record<string, Bot>>>({});
+  const place = crew?.id ?? "";
   const [busy, setBusy] = useState<string | null>(null);
 
   const add = async (template: BotTemplate) => {
@@ -45,10 +47,10 @@ export function useAddRole(crew: Crew | null) {
         role: text.role,
       });
       putBot(bot);
-      setAdded((prev) => ({ ...prev, [template.id]: bot }));
+      setMade((prev) => ({ ...prev, [place]: { ...prev[place], [template.id]: bot } }));
     });
     setBusy(null);
   };
 
-  return { add, added, busy };
+  return { add, added: made[place] ?? {}, busy };
 }
