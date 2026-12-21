@@ -267,6 +267,8 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::REACTIONS_SET => reply(reactions::set(daemon, parse(params)?)),
         method::VERSIONS_LIST => reply(versions::list(daemon, parse(params)?)),
         method::VERSIONS_RESTORE => reply(versions::restore(daemon, parse(params)?)),
+        method::MEMORY_NOTES => reply(crate::memory_notes::notes(daemon, parse(params)?)),
+        method::MEMORY_FORGET => reply(crate::memory_notes::forget(daemon, parse(params)?)),
         method::SCREENS_LIST => reply(screens::list(daemon, parse(params)?)),
         method::SETTINGS_GET => reply(settings::get(daemon)),
         method::SETTINGS_UPDATE => reply(settings::update(daemon, parse(params)?)),

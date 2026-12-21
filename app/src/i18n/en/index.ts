@@ -27,6 +27,7 @@ import { library } from "./library";
 import { links } from "./links";
 import { logins } from "./logins";
 import { maker } from "./maker";
+import { memoryNotes } from "./memoryNotes";
 import { messages } from "./messages";
 import { news } from "./news";
 import { onboarding } from "./onboarding";
@@ -92,6 +93,7 @@ export const en = {
   gate,
   instructions,
   versions,
+  memoryNotes,
   agentCards,
   keys,
   messages,

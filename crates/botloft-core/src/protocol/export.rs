@@ -59,6 +59,8 @@ mod main_assistant;
 mod mascot;
 #[path = "export_mcp.rs"]
 mod mcp;
+#[path = "export_memory.rs"]
+mod memory;
 #[path = "export_mobile.rs"]
 mod mobile;
 #[path = "export_moves.rs"]
@@ -296,6 +298,7 @@ fn export_bindings() {
     storage::decls(&mut out);
     usage::decls(&mut out);
     versions::decls(&mut out);
+    memory::decls(&mut out);
     questions::decls(&mut out);
     reactions::decls(&mut out);
     out.decl::<TurnItem>();
@@ -531,6 +534,7 @@ fn export_bindings() {
     storage::methods(&mut out);
     usage::methods(&mut out);
     versions::methods(&mut out);
+    memory::methods(&mut out);
     cards::methods(&mut out);
     rules::methods(&mut out);
     desktop::methods(&mut out);

@@ -88,6 +88,7 @@ mod main_assistant;
 mod mascot;
 mod mcp;
 mod mcp_claude;
+mod memory_notes;
 mod messaging;
 mod methods;
 mod mobile;
@@ -160,6 +161,7 @@ pub use main_assistant::*;
 pub use mascot::*;
 pub use mcp::*;
 pub use mcp_claude::*;
+pub use memory_notes::*;
 pub use messaging::*;
 pub use methods::*;
 pub use mobile::*;
@@ -456,6 +458,9 @@ pub mod method {
     /// The history of a bot's memory or instructions (spec 8.10).
     pub const VERSIONS_LIST: &str = "versions.list";
     pub const VERSIONS_RESTORE: &str = "versions.restore";
+    /// The notes of a bot's memory, one by one (spec 8.14).
+    pub const MEMORY_NOTES: &str = "memory.notes";
+    pub const MEMORY_FORGET: &str = "memory.forget";
     pub const SETTINGS_GET: &str = "settings.get";
     pub const SETTINGS_UPDATE: &str = "settings.update";
     pub const INSTRUCTIONS_GET: &str = "instructions.get";

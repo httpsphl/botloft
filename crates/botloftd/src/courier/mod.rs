@@ -3,6 +3,7 @@
 //! ended never began. Each cycle also expires overdue tasks (spec 9.4).
 
 mod context;
+mod forgotten;
 mod render;
 mod requeue;
 mod settings;
@@ -240,6 +241,7 @@ fn prepare(daemon: &Daemon, store: &Store, delivery: &Delivery) -> Result<Step, 
         .into_iter()
         .map(|(reaction, quote)| (reaction.emoji, quote))
         .collect();
+    let forgotten = forgotten::of(store, &message)?;
     Ok(Step::Send(Box::new(Draft {
         agent: bot.agent,
         workspace: daemon.paths.bot_workspace(&crew, &bot.slug),
@@ -252,6 +254,7 @@ fn prepare(daemon: &Daemon, store: &Store, delivery: &Delivery) -> Result<Step, 
         question,
         card,
         reactions,
+        forgotten,
     })))
 }
 
@@ -271,6 +274,8 @@ struct Draft {
     card: Option<(String, String)>,
     /// The owner's reactions it takes to the bot: emoji and quote.
     reactions: Vec<(String, String)>,
+    /// The notes the owner took out of its memory (spec 8.14).
+    forgotten: Vec<String>,
 }
 
 impl Draft {
@@ -289,6 +294,7 @@ impl Draft {
                 .as_ref()
                 .map(|(id, title)| (id.as_str(), title.as_str())),
             reactions: &self.reactions,
+            forgotten: &self.forgotten,
         };
         // Only agents the daemon runs get this far; the bot was checked at launch.
         let agent = agent::of(self.agent).unwrap_or(&ClaudeAgent);

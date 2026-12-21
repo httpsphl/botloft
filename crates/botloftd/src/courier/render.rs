@@ -38,6 +38,8 @@ pub(super) struct Context<'a> {
     /// For the owner's message: the reactions it takes along, emoji and
     /// quote (spec 8.9).
     pub reactions: &'a [(String, String)],
+    /// The notes the owner took out of the bot's memory (spec 8.14).
+    pub forgotten: &'a [String],
 }
 
 pub(super) struct Rendered {
@@ -89,6 +91,7 @@ pub(super) fn render(
             None => envelope(message, context, Sender::Botloft, now),
         },
     };
+    let text = super::forgotten::told(context.forgotten, &text);
     let images = message
         .attachments
         .iter()
@@ -189,6 +192,7 @@ mod tests {
             question: None,
             card: None,
             reactions: &[],
+            forgotten: &[],
         };
         let owner = render(
             &message(SenderKind::Owner, "Ship it"),
@@ -228,6 +232,7 @@ mod tests {
             question: None,
             card: None,
             reactions: &[],
+            forgotten: &[],
         };
         let mut owner = message(SenderKind::Owner, "Make it yearly");
         owner.reply_to = Some(MessageReply {
@@ -275,6 +280,7 @@ Make it yearly"
             question: None,
             card: None,
             reactions: &[],
+            forgotten: &[],
         };
         let line = parse(&render(&owner, &context, 0, &ClaudeAgent));
         let content = line["message"]["content"].as_array().expect("blocks");
