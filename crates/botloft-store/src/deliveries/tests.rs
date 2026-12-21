@@ -267,3 +267,38 @@ fn deliveries_a_stopped_daemon_left_unread_go_back_without_counting() {
             .is_empty()
     );
 }
+
+#[test]
+fn each_conversation_knows_the_message_it_took_up_last() {
+    let fx = Fixture::new();
+    let bot = &fx.bots[0].id;
+    let main = ConversationId::main_of(bot);
+    let other = ConversationId::generate();
+    let first = queue(&fx, 0, "first", 0);
+    send(&fx, &first, 1, "u1");
+    fx.store.mark_read("u1", 30).expect("read");
+    let (message, mut aside) = message_to(&fx.crew.id, bot, "aside");
+    aside.conversation_id = other.clone();
+    fx.store
+        .insert_message(&message, &aside, None)
+        .expect("insert");
+    send(&fx, &aside, 2, "u2");
+    fx.store.mark_read("u2", 40).expect("read");
+    // Sent but not begun: not what the conversation works on yet.
+    let waiting = queue(&fx, 0, "waiting", 0);
+    send(&fx, &waiting, 1, "u3");
+
+    let last = |conversation: &ConversationId| {
+        fx.store
+            .last_read_message_in(bot, conversation)
+            .expect("last")
+    };
+    assert_eq!(last(&main), Some(first.message_id));
+    assert_eq!(last(&other), Some(aside.message_id));
+    assert_eq!(
+        fx.store
+            .last_read_message_in(&fx.bots[1].id, &main)
+            .expect("another bot"),
+        None
+    );
+}

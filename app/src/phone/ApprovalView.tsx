@@ -6,6 +6,7 @@
 
 import { useState } from "react";
 import { alwaysLabel } from "../features/chat/alwaysLabel";
+import { OriginLine } from "../features/chat/OriginLine";
 import { useT } from "../i18n";
 import { when } from "../lib/format";
 import type { ApprovalCard } from "../lib/protocol.gen";
@@ -77,6 +78,7 @@ export function ApprovalView({
       <div>
         <p className="text-muted text-sm">{a.asks(card.bot.name)}</p>
         <p className="break-words font-medium text-base">{card.summary || card.toolName}</p>
+        <OriginLine origin={card.origin} bot={card.bot.name} className="mt-1 text-sm" whole />
       </div>
       <RequestFacts card={card} />
 

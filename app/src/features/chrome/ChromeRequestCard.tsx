@@ -8,6 +8,7 @@ import { useT } from "../../i18n";
 import type { ApprovalItem, Bot } from "../../lib/protocol.gen";
 import { Button } from "../../ui/Button";
 import { RequestCard, SettledLine } from "../../ui/ChatCard";
+import { OriginLine } from "../chat/OriginLine";
 import { RequestAnswers } from "../chat/RequestAnswers";
 import { useAnswer } from "../chat/useAnswer";
 import { ChromeRisks } from "./ChromeRisks";
@@ -39,6 +40,7 @@ export function ChromeRequestCard({ approval, bot }: { approval: ApprovalItem; b
       tone="accent"
       title={words.wants(bot.name)}
     >
+      <OriginLine origin={approval.origin} bot={bot.name} />
       {approval.summary && (
         <p className="mt-2 break-words text-sm" data-selectable>
           {approval.summary}

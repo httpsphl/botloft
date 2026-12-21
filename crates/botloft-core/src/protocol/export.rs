@@ -265,6 +265,8 @@ fn export_bindings() {
     out.decl::<TasksListParams>();
     out.decl::<ToolStatus>();
     out.decl::<ApprovalStatus>();
+    out.decl::<OriginFrom>();
+    out.decl::<ApprovalOrigin>();
     out.decl::<NoticeLevel>();
     out.decl::<NoticeCode>();
     out.decl::<InboundItem>();

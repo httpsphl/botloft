@@ -7,6 +7,7 @@ import { useT } from "../../i18n";
 import type { ApprovalItem, Bot } from "../../lib/protocol.gen";
 import { Button } from "../../ui/Button";
 import { RequestCard, SettledLine } from "../../ui/ChatCard";
+import { OriginLine } from "../chat/OriginLine";
 import { RequestAnswers } from "../chat/RequestAnswers";
 import { useAnswer } from "../chat/useAnswer";
 
@@ -93,6 +94,7 @@ export function DesktopCard({ approval, bot }: { approval: ApprovalItem; bot: Bo
         </span>
       }
     >
+      <OriginLine origin={approval.origin} bot={bot.name} />
       {why && (
         <p className="mt-2 text-sm" data-selectable>
           <span className="text-muted">{words.because(bot.name)}</span> {why}

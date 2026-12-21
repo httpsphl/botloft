@@ -43,6 +43,7 @@ import { phoneTurn } from "./phoneTurn";
 import { places } from "./places";
 import { plugins } from "./plugins";
 import { questions } from "./questions";
+import { requestOrigin } from "./requestOrigin";
 import { routines } from "./routines";
 import { screens } from "./screens";
 import { search } from "./search";
@@ -108,6 +109,7 @@ export const en = {
   places,
   plugins,
   questions,
+  requestOrigin,
   routines,
   screens,
   search,

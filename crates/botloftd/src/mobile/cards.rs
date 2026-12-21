@@ -137,6 +137,7 @@ pub fn approval_card(
         with_pin: !may_allow(&shown.tool_name) && shown.tool_name != BROWSER_HELP_TOOL,
         always: shown.always.clone(),
         once: matches!(shown.tool_name.as_str(), DESKTOP_TOOL | BROWSER_SITE_TOOL),
+        origin: shown.origin.clone(),
     })
 }
 

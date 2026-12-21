@@ -179,13 +179,25 @@ export function seedChats(fake: FakeBotloft, crew: Crew): void {
   const links = JSON.stringify({ command: CHECK_LINKS, description: why });
   const flat = CHECK_LINKS.split(/\s+/).join(" ").slice(0, 160);
   chat.tool(crew.reviewer, "Bash", { summary: flat, explanation: why, input: links });
-  chat.ask(crew.reviewer, "Bash", flat, links, why);
+  // Each request says what the reviewer was working on (spec 10.7).
+  const origin = {
+    from: "task" as const,
+    name: fake.bot(crew.writer).name,
+    text: check.message.body,
+    messageId: check.message.id,
+  };
+  const withOrigin = (item: ReturnType<typeof chat.ask>) => {
+    if (item.body.kind === "approval") {
+      chat.update(item.id, { ...item.body, origin });
+    }
+  };
+  withOrigin(chat.ask(crew.reviewer, "Bash", flat, links, why));
   const figures = JSON.stringify({ command: "npm run compare-figures -- --section 2" });
   chat.tool(crew.reviewer, "Bash", {
     summary: "npm run compare-figures -- --section 2",
     input: figures,
   });
-  chat.ask(crew.reviewer, "Bash", "npm run compare-figures -- --section 2", figures);
+  withOrigin(chat.ask(crew.reviewer, "Bash", "npm run compare-figures -- --section 2", figures));
   at(12);
   const late = talk.say({
     from: crew.scout,
