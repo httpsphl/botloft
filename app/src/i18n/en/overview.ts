@@ -100,6 +100,19 @@ export const overview = {
     openPr: (number: number) => `Open pull request #${number}`,
     openFailed: "Could not open the link",
   },
+  actions: {
+    title: "Actions",
+    hint: (bot: string) =>
+      `What ${bot} did outside its own folders, with the message it was working on.`,
+    loading: "Reading the chat…",
+    failed: "Could not read the actions. Botloft tries again in a moment.",
+    none: (bot: string) => `${bot} has done nothing outside its own folders.`,
+    list: (bot: string) => `What ${bot} did outside its folders`,
+    allowed: { owner: "You allowed it", already: "Already allowed" },
+    alreadyHint: "No request: a rule, the agent's mode, or a site or app you allowed before.",
+    outside: "Outside its folders",
+    failedCall: "Ended with an error",
+  },
   tools: {
     title: "Connected tools",
     none: (bot: string) => `${bot} has no connected tools.`,

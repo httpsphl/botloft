@@ -4,7 +4,7 @@
 //! the bot's process ends.
 
 pub(crate) mod always;
-mod origin;
+pub(crate) mod origin;
 mod prompt;
 mod turn;
 
