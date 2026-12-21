@@ -42,6 +42,7 @@ mod memory_forgets;
 mod messages;
 mod migrate;
 mod moves;
+mod outside;
 #[cfg(test)]
 mod plans;
 mod posts;

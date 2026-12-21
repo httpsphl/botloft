@@ -100,6 +100,20 @@ export const overview: Messages["overview"] = {
     openPr: (number) => `Abrir o PR #${number}`,
     openFailed: "Não deu para abrir o link",
   },
+  actions: {
+    title: "Ações",
+    hint: (bot: string) =>
+      `O que ${bot} fez fora das próprias pastas, com a mensagem que estava atendendo.`,
+    loading: "Lendo o chat…",
+    failed: "Não deu para ler as ações. O Botloft tenta de novo daqui a pouco.",
+    none: (bot: string) => `${bot} não fez nada fora das próprias pastas.`,
+    list: (bot: string) => `O que ${bot} fez fora das pastas`,
+    allowed: { owner: "Você permitiu", already: "Já estava liberado" },
+    alreadyHint:
+      "Sem pedido: uma regra, o modo do agente, ou um site ou app que você liberou antes.",
+    outside: "Fora das pastas",
+    failedCall: "Deu erro",
+  },
   tools: {
     title: "Ferramentas conectadas",
     none: (bot) => `${bot} não tem ferramentas conectadas.`,

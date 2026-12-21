@@ -15,6 +15,8 @@ use crate::ids::{
     RoutineId, RoutineRunId, RuleId, TaskId, TrackerId, TrackerUpdateId, VersionId,
 };
 
+#[path = "export_actions.rs"]
+mod actions;
 #[path = "export_backup.rs"]
 mod backup;
 #[path = "export_browser.rs"]
@@ -292,6 +294,7 @@ fn export_bindings() {
     home::decls(&mut out);
     keys::decls(&mut out);
     changes::decls(&mut out);
+    actions::decls(&mut out);
     connectors::decls(&mut out);
     logins::decls(&mut out);
     out.decl::<ApprovalItem>();
@@ -553,6 +556,7 @@ fn export_bindings() {
     home::methods(&mut out);
     keys::methods(&mut out);
     changes::methods(&mut out);
+    actions::methods(&mut out);
     connectors::methods(&mut out);
     logins::methods(&mut out);
     routines::methods(&mut out);

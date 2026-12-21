@@ -95,6 +95,7 @@ mod mobile;
 mod mobile_pair;
 mod model;
 mod moves;
+mod outside_actions;
 mod permissions;
 mod phone_agent;
 mod phone_create;
@@ -168,6 +169,7 @@ pub use mobile::*;
 pub use mobile_pair::*;
 pub use model::*;
 pub use moves::*;
+pub use outside_actions::*;
 pub use permissions::*;
 pub use phone_agent::*;
 pub use phone_create::*;
@@ -268,6 +270,8 @@ pub mod method {
     /// Stops what the bot is doing now (spec 9.2).
     pub const BOTS_INTERRUPT: &str = "bots.interrupt";
     pub const OVERVIEW_CHANGES: &str = "overview.changes";
+    /// What an agent did outside its folders (spec 33.11).
+    pub const OVERVIEW_ACTIONS: &str = "overview.actions";
     pub const CONNECTORS_LIST: &str = "connectors.list";
     pub const BOTS_SET_CONNECTORS: &str = "bots.setConnectors";
     pub const CHROME_SET: &str = "chrome.set";

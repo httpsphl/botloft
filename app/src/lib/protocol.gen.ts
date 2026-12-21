@@ -3730,6 +3730,50 @@ prs: Array<PullRequest>,
 github: GithubAccess | null, };
 
 /**
+ * What kind of thing an action did.
+ */
+export type ActionKind = "command" | "file" | "browser" | "desktop" | "chrome" | "connector";
+
+/**
+ * How an action came to run.
+ */
+export type ActionAllowed = "owner" | "already";
+
+/**
+ * One thing an agent did outside its folders.
+ */
+export type OutsideAction = { 
+/**
+ * The tool item in the chat.
+ */
+itemId: ChatItemId, conversationId: ConversationId, kind: ActionKind, toolName: string, 
+/**
+ * The tool item's summary: the command, the file, the tool's input.
+ */
+summary: string, 
+/**
+ * What the agent said a command is for (spec 10.1).
+ */
+explanation?: string, 
+/**
+ * The call ended with an error: it may have done part of it.
+ */
+failed: boolean, allowed: ActionAllowed, 
+/**
+ * The message its conversation was working on when it ran (10.7).
+ */
+origin?: ApprovalOrigin, at: number, };
+
+/**
+ * What `overview.actions` answers.
+ */
+export type OverviewActions = { 
+/**
+ * Newest first, at most [`OUTSIDE_ACTIONS_MAX`].
+ */
+actions: Array<OutsideAction>, };
+
+/**
  * How a connector stands, as Claude Code reports it.
  */
 export type ConnectorState = "connected" | "needs_auth" | "pending" | "failed";
@@ -5470,6 +5514,7 @@ export interface RpcMethods {
   "keys.scan": { params: undefined; result: Array<KeyHit> };
   "keys.scrub": { params: KeysScrubParams; result: Array<KeyHit> };
   "overview.changes": { params: BotIdParams; result: OverviewChanges };
+  "overview.actions": { params: BotIdParams; result: OverviewActions };
   "connectors.list": { params: ConnectorsListParams; result: ConnectorList };
   "bots.setConnectors": { params: BotsSetConnectorsParams; result: Bot };
   "logins.list": { params: undefined; result: LoginList };

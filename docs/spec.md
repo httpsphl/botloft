@@ -942,7 +942,7 @@ O cartão de um pedido (10.1) dizia o que o bot queria fazer, mas não por quê.
   Os cartões das ferramentas do próprio Botloft (plano, sugestão de bot, rotina, acesso a outra equipe, mudança de bot) já trazem o porquê escrito e não a mostram.
 - **Não é uma trava:** o daemon não confere se o pedido combina com a mensagem. Quem decide é o dono, e o bot não lê esse campo.
 - **Testes:** `approval_origin.rs`, com `FakeRuntime` (o dono, outro bot, a rotina, a conversa certa, a linha guardada depois da resposta); no app, `approvalOrigin.test.tsx`, com `FakeBotloft`.
-- **Fora desta etapa:** subir a cadeia até a mensagem do dono quando quem pediu foi outro bot, e uma lista das ações com efeito fora (enviou, publicou, apagou), cada uma com a mensagem que o bot atendia.
+- **Fora desta etapa:** subir a cadeia até a mensagem do dono quando quem pediu foi outro bot. A lista do que o bot fez fora das pastas, cada coisa com a mensagem que ele atendia, ficou na Visão geral (33.11).
 
 ## 11. Protocolo do app (JSON-RPC 2.0 sobre WebSocket)
 
@@ -3564,16 +3564,16 @@ Com as **chaves**, o dono guarda a chave fora da conversa e o agente a usa **pel
 
 ## 33. Visão geral do agente
 
-Status: **V1 a V4 feitos** (33.10). A ideia veio do painel lateral do app do Claude Code no computador, que o dono mostrou em 2026-11-02; o desenho, os textos e a implementação são nossos.
+Status: **V1 a V5 feitos** (33.10). A ideia veio do painel lateral do app do Claude Code no computador, que o dono mostrou em 2026-11-02; o desenho, os textos e a implementação são nossos.
 
 ### 33.1 O que é
 
-Um painel ao lado do chat que mostra, de um olhar, o que está acontecendo com um agente agora: **quanto da conversa está ocupado e com o quê**, **o que ele deixou rodando em segundo plano**, **o que mudou nas pastas dele e o que ele mandou para o GitHub** e **como estão as ferramentas conectadas**. Os Detalhes (15.1) dizem quem o agente é e o que ele pode fazer sem perguntar; a Visão geral é o que ele está fazendo e gastando.
+Um painel ao lado do chat que mostra, de um olhar, o que está acontecendo com um agente agora: **quanto da conversa está ocupado e com o quê**, **o que ele deixou rodando em segundo plano**, **o que mudou nas pastas dele e o que ele mandou para o GitHub**, **o que ele fez fora das pastas e por quê** e **como estão as ferramentas conectadas**. Os Detalhes (15.1) dizem quem o agente é e o que ele pode fazer sem perguntar; a Visão geral é o que ele está fazendo e gastando.
 
 ### 33.2 Onde fica
 
 - **Visão geral** é o primeiro lugar da lista Painéis do cabeçalho do agente, antes de Detalhes, e abre no lugar do que estiver aberto, como os outros (15.1). É o painel que um agente abre sozinho quando o dono ainda não escolheu outro nem o fechou, numa janela com espaço (15.1). A largura fica em `botloft.panel.overview` (256 a 900 px, 360 de início).
-- Quatro partes, nesta ordem: **Contexto**, **Em segundo plano**, **Mudanças** e **Ferramentas conectadas**. Uma parte sem nada a mostrar diz isso numa linha ("Nada rodando em segundo plano").
+- Cinco partes, nesta ordem: **Contexto**, **Em segundo plano**, **Mudanças**, **Ações** (33.11) e **Ferramentas conectadas**. Uma parte sem nada a mostrar diz isso numa linha ("Nada rodando em segundo plano").
 - Só para agentes do Claude Code. Codex e Antigravity (30) mostram só o total do contexto, quando o motor o dá, e "Este motor não conta o resto".
 
 ### 33.3 Contexto
@@ -3621,13 +3621,14 @@ As ferramentas ligadas ao agente (25.3), cada uma com o estado de 25.5 (conectad
 
 ### 33.7 Privacidade (13)
 
-Nomes de arquivo, branches, títulos de PR, descrições de tarefa e caminhos de memória nunca vão ao log em `info` ou acima: são do trabalho do dono. O `gh` roda com o ambiente do dono, e o daemon não lê nem repassa o token dele.
+Nomes de arquivo, branches, títulos de PR, descrições de tarefa, caminhos de memória e o que as ações fizeram (33.11) nunca vão ao log em `info` ou acima: são do trabalho do dono. O `gh` roda com o ambiente do dono, e o daemon não lê nem repassa o token dele.
 
 ### 33.8 Protocolo e dados
 
 - `ContextUsage` (8.6) ganha `parts: ContextPart[]` (`kind`, `tokens`) e `memoryFiles: ContextFile[]` (`path`, `tokens`), vazios quando o motor não os dá.
 - `Bot` ganha `background: BackgroundTask[]` (`taskId`, `kind`: `command`, `agent`, `remote` ou `other`, `description` até 300 caracteres, `seenAt`, `until`: a hora em que um comando que só espera deve acabar, ou `null` (7.11); no máximo 50), com a notificação `bot.background {botId, tasks}` (11.3), que leva a lista inteira e só sai quando ela muda. Método `bots.stopTask {botId, taskId, conversationId?}` → `null`: `not_found` para uma tarefa que não está na lista, `conflict` com o processo parado. A lista mora no daemon (`background.rs`), não no banco, uma por conversa; `Bot.background` é a da principal (40.5).
 - `overview.changes {botId}` → `{repos: GitRepo[], events: GitEvent[], prs: PullRequest[], github: "ok" | "missing" | "signed_out" | "error" | null}` (`null` sem PR a perguntar). `PullRequest`: `number`, `url`, `title`, `state` (`open`, `draft`, `merged`, `closed`), `additions`, `deletions`, `checks` (`passed`, `failed`, `pending`). `GitRepo`: `path`, `name`, `branch`, `ahead`, `behind`, `files` (`path`, `status`: `modified`, `added`, `deleted`, `renamed`, `untracked`, `conflicted`, `added`/`removed` ou `null`), `more`. `GitEvent`: `kind` (`commit`, `push`, `branch`, `pr`), `sha`, `branch`, `action`, `number`, `url`, `at`.
+- `overview.actions {botId}` → `{actions: OutsideAction[]}` (33.11). `OutsideAction`: `itemId`, `conversationId`, `kind` (`command`, `file`, `browser`, `desktop`, `chrome`, `connector`), `toolName`, `summary` (até 300 caracteres, numa linha), `explanation?`, `failed`, `allowed` (`owner` ou `already`), `origin?` (o `ApprovalOrigin` de 10.7) e `at`.
 - Migration `agent_git_events`, apagada junto com o agente (7.6); entra na cópia de segurança (14.2) como o resto do agente.
 - App: `features/overview/`, textos nos três idiomas (15.6).
 
@@ -3646,6 +3647,40 @@ Nomes de arquivo, branches, títulos de PR, descrições de tarefa e caminhos de
 | **V2** Em segundo plano | `Bot.background`, `bot.background`, `bots.stopTask` com `stop_task`, a parte Em segundo plano | daemon com `FakeRuntime`: a lista substitui a anterior, `ambient` fora, a hora vista, processo novo zera, o pedido de parar sai no stdin; app: linha, tempo, Parar |
 | **V3** Mudanças locais e do agente | `git status` e `git diff` nas pastas, `gitOperation` em `agent_git_events`, `overview.changes`, a parte Mudanças sem os checks | repositório de teste criado no teste (arquivo novo, mudado, branch à frente); evento de commit e de PR lido de um resultado gravado; app com repositório, arquivos e eventos |
 | **V4** Checks dos PRs | `gh pr view` por PR, `github` com os quatro estados, os checks na parte Mudanças, a parte Ferramentas conectadas | a leitura do JSON gravado de um `gh pr view` real (PR 301 deste repositório) e da contagem dos checks; nos testes do daemon o `gh` é trocado por um programa que não existe (`changes::use_github_program`), o que dá `missing` sem ir à rede; app com o PR, os checks, o aviso sem `gh` e as ferramentas; teste manual com um PR de verdade |
+| **V5** Ações | `overview.actions`, lido do chat, dos pedidos e das deliveries; a parte Ações | daemon com `FakeRuntime` (`outside_actions.rs`): o que entra e o que fica de fora, a mensagem pela hora, a de antes de pegar mensagem nenhuma, o pedido permitido e o negado; a regra de cada ferramenta em `actions/classify.rs`; as consultas em `botloft-store` (`outside.rs`); app (`actions.test.tsx`) com o `FakeBotloft`: as linhas, a mensagem, como foi permitida, o erro e a lista vazia |
+
+
+### 33.11 Ações
+
+O cartão de um pedido diz o que o agente atendia (10.7), mas só existe quando ele pergunta. Nos modos que perguntam menos (`accept_edits`, `auto`, `bypass_permissions`, 7.4), com uma regra de "Permitir sempre" (10.1) ou num site já liberado (21.5), o dono não via o porquê de nada. A parte **Ações** lista o que o agente fez fora das pastas dele, em todos os modos, cada coisa com a mensagem que a conversa atendia naquela hora. A ideia é a mesma de 10.7; o desenho e o código são nossos.
+
+- **O que entra.** O daemon decide pelo nome e pela entrada da ferramenta, sem perguntar a um modelo (`actions/classify.rs`):
+  - todo comando (`Bash`, `PowerShell`), com a explicação do agente (10.1) quando houver. O Botloft não sabe o que um comando muda, então lista todos;
+  - arquivo escrito ou editado fora da pasta do agente e da pasta de trabalho da crew (5), pelo caminho do item (`file`, 8.2), sem diferença de maiúsculas no Windows;
+  - no navegador do agente (21): clicar, escrever, escolher e apertar tecla (`browser_click`, `browser_type`, `browser_select`, `browser_press`). Abrir, olhar e rolar não entram;
+  - no desktop (24), o mesmo (`desktop_click`, `desktop_click_at`, `desktop_type`, `desktop_select`, `desktop_press`);
+  - no Chrome do dono (37): `form_input`, `file_upload`, `upload_image`, `javascript_tool` e o `computer` que clica, escreve ou aperta tecla;
+  - ferramenta conectada (25, 34) cujo nome não diz que só lê. O nome é lido em palavras (`clickup_get_task`, `listEvents`, `read-file`), e decide a primeira das três primeiras que diz o que a ferramenta faz. `get`, `list`, `search`, `read`, `find`, `fetch`, `query`, `describe`, `count`, `lookup`, `view`, `show`, `preview`, `inspect` e `retrieve` só leem; `send`, `create`, `delete`, `update` e as outras de `classify.rs` mudam. Um nome que não diz nada conta como ação: é melhor listar a mais que esconder.
+
+  Fica de fora o que só lê (`Read`, `Glob`, `Grep`, `WebFetch`, `WebSearch`) e as outras ferramentas do Botloft (falar com outros agentes, mostrar um arquivo). Também ficam de fora as edições dentro das pastas, que a parte Mudanças (33.5) já mostra.
+- **Só o que rodou:** a chamada terminou, bem ou com erro. Com erro ela pode ter feito uma parte, e a linha diz "Deu erro". Um pedido negado, vencido ou ainda esperando não entra.
+- **Como foi permitida:**
+  - "Você permitiu": houve um pedido e o dono permitiu, no computador ou no celular, também com "Só desta vez".
+  - "Já estava liberado": não houve pedido. Pode ter sido uma regra (10.1), o modo do agente, ou um site ou app que o dono liberou antes (21.5, 24.2).
+- **A mensagem:** a de 10.7. Uma chamada com pedido usa a `origin` guardada nele. Uma chamada sem pedido, ou com um pedido de antes de 10.7, usa a última delivery que a conversa dela tinha pegado até aquela hora (`read_at` até o `createdAt` do item). Se a conversa ainda não tinha pegado mensagem nenhuma, a linha vai sem.
+- **De onde vem:** do chat, dos pedidos e das deliveries, lidos quando o app pede.
+  - Nada novo é gravado. Por isso a lista vale também para o que o agente fez antes desta parte existir, e some com o chat quando ele é apagado (7.6).
+  - O daemon olha as 500 chamadas mais novas do agente, de todas as conversas, e devolve até 50 ações, da mais nova à mais antiga.
+  - Para um motor que não é o Claude Code, entram as chamadas que ele traduz para esses nomes (30).
+- **No app:** cada linha traz:
+  - o nome da ferramenta, como no chat ("Rodar um comando", "Escrever um arquivo"). Uma ferramenta conectada aparece pelo nome dela e o do servidor, e um conector do claude.ai sem o `claude_ai_` do começo ("create event (Google Calendar)"), também no chat. O `send_message` de um conector é dele, não o do Botloft;
+  - a explicação do agente ou o resumo, em até duas linhas, inteiro no `title`;
+  - a linha da mensagem que ele atendia (10.7);
+  - embaixo, como foi permitida, "Fora das pastas" num arquivo, "Deu erro" quando for o caso, e a hora.
+
+  Sem nenhuma ação: "<agente> não fez nada fora das próprias pastas". O painel pede de novo ao abrir, a cada resposta do agente e a cada 60 s, como em Mudanças.
+- **Não é uma trava** nem um registro à prova de tudo. Um comando pode fazer mais do que o resumo mostra, e o que um programa rodado pelo agente faz por dentro não aparece em partes. A lista é o que o Botloft consegue dizer sem adivinhar.
+- **Fora desta etapa:** as ações no Início e no celular; pular da linha para o item no chat; agrupar e filtrar; subir a cadeia até o dono (10.7).
 
 ## 34. Ferramentas do claude.ai nos agentes
 
