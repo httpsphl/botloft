@@ -2,6 +2,7 @@
 //! serves the app over JSON-RPC on 127.0.0.1. The binary in `main.rs` only
 //! parses the command line and wires these modules together.
 
+pub mod actions;
 pub mod agent;
 pub mod agent_keys;
 pub mod approvals;

@@ -24,7 +24,7 @@ pub(super) fn origin_of(
             None => Ok(None),
         });
     match message {
-        Ok(message) => message.map(|message| origin(store, &message)),
+        Ok(message) => message.map(|message| of_message(store, &message)),
         Err(err) => {
             warn!(bot = %bot, "could not read what a request came from: {err}");
             None
@@ -32,7 +32,9 @@ pub(super) fn origin_of(
     }
 }
 
-fn origin(store: &Store, message: &Message) -> ApprovalOrigin {
+/// What `message` looks like on a request or an action: who sent it, by
+/// name, and its words on one line.
+pub(crate) fn of_message(store: &Store, message: &Message) -> ApprovalOrigin {
     let (from, name) = match message.from_kind {
         SenderKind::Owner => (OriginFrom::Owner, None),
         SenderKind::Bot => {

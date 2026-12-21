@@ -92,6 +92,7 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::BOTS_INTERRUPT => reply(service::interrupt::interrupt(daemon, parse(params)?)),
         method::BOTS_STOP_TASK => reply(crate::background::stop(daemon, parse(params)?)),
         method::OVERVIEW_CHANGES => reply(crate::changes::changes(daemon, parse(params)?)),
+        method::OVERVIEW_ACTIONS => reply(crate::actions::actions(daemon, parse(params)?)),
         method::CONNECTORS_LIST => reply(crate::connectors::list(daemon, parse(params)?)),
         method::BOTS_SET_CONNECTORS => reply(crate::connectors::set_bot(daemon, parse(params)?)),
         method::CHROME_SET => reply(crate::chrome::set(daemon, parse(params)?)),

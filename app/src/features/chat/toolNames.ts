@@ -7,13 +7,20 @@ import type { Messages } from "../../i18n/en";
 
 type Words = Messages["tools"];
 
-/** A tool of the owner's, `mcp__<slug>__<tool>`, as "tool name (slug)". */
-function connected(name: string): string | null {
+/**
+ * A tool of the owner's, `mcp__<slug>__<tool>`, as "tool name (slug)". A
+ * claude.ai connector's slug is its name: `claude_ai_Google_Calendar` is
+ * "Google Calendar" (spec 34).
+ */
+export function connected(name: string): string | null {
   const [prefix, slug, ...tool] = name.split("__");
   if (prefix !== "mcp" || !slug || slug === "botloft" || tool.length === 0) {
     return null;
   }
-  return `${tool.join("__").replaceAll("_", " ")} (${slug})`;
+  const from = slug.startsWith("claude_ai_")
+    ? slug.slice("claude_ai_".length).replaceAll("_", " ")
+    : slug;
+  return `${tool.join("__").replaceAll("_", " ")} (${from})`;
 }
 
 /** The owner's own Chrome (spec 37): its tools, and the name of its site rules. */
