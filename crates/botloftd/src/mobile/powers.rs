@@ -87,6 +87,7 @@ mod tests {
                 value: "git status".into(),
             }),
             once: false,
+            origin: None,
         }
     }
 

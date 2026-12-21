@@ -4,6 +4,7 @@
 //! the bot's process ends.
 
 pub(crate) mod always;
+mod origin;
 mod prompt;
 mod turn;
 
@@ -18,7 +19,8 @@ use botloft_core::chat::{
 use botloft_core::command::tool_explanation;
 use botloft_core::ids::{ApprovalId, BotId, ChatItemId};
 use botloft_core::protocol::{
-    AllowScope, Approval, ApprovalItem, ApprovalStatus, ApprovalsAnswerParams, ChatBody, ChatItem,
+    AllowScope, Approval, ApprovalItem, ApprovalOrigin, ApprovalStatus, ApprovalsAnswerParams,
+    ChatBody, ChatItem,
 };
 use botloft_store::ApprovalRecord;
 use serde_json::Value;
@@ -385,19 +387,19 @@ fn open(
         created_at: now,
         answered_at: None,
     };
-    let shown = item_of(
-        &approval,
-        tool_explanation(tool_name, input),
-        always::scope_of(tool_name, input),
-        None,
-    );
-    let mut body = ChatBody::Approval(shown);
+    // In the conversation whose process asks (spec 40.2).
+    let conversation = daemon.supervisor.conversation_of(bot, generation);
+    let kept = Kept {
+        explanation: tool_explanation(tool_name, input),
+        always: always::scope_of(tool_name, input),
+        origin: origin::origin_of(&daemon.store(), bot, &conversation),
+    };
+    let mut body = ChatBody::Approval(item_of(&approval, kept, None));
     crate::agent_keys::redact_body(daemon, bot, &mut body);
     let item = ChatItem {
         id: ChatItemId::generate(),
         bot_id: bot.clone(),
-        // In the conversation whose process asks (spec 40.2).
-        conversation_id: daemon.supervisor.conversation_of(bot, generation),
+        conversation_id: conversation,
         body,
         created_at: now,
         updated_at: now,
@@ -426,22 +428,29 @@ fn open(
     Some((Pending { record }, waiting))
 }
 
-fn item_of(
-    approval: &Approval,
+/// What a request's chat item keeps that the `Approval` does not.
+#[derive(Default)]
+struct Kept {
+    /// What the bot says the command is for (spec 10.1).
     explanation: Option<String>,
+    /// What "Allow always" would cover (spec 10.1).
     always: Option<AllowScope>,
-    once: Option<bool>,
-) -> ApprovalItem {
+    /// The message the bot was working on (spec 10.7).
+    origin: Option<ApprovalOrigin>,
+}
+
+fn item_of(approval: &Approval, kept: Kept, once: Option<bool>) -> ApprovalItem {
     ApprovalItem {
         approval_id: approval.id.clone(),
         tool_name: approval.tool_name.clone(),
         summary: approval.summary.clone(),
-        explanation,
+        explanation: kept.explanation,
         input: approval.input.clone(),
         status: approval.status,
         note: approval.note.clone(),
-        always,
+        always: kept.always,
         once,
+        origin: kept.origin,
     }
 }
 
@@ -476,14 +485,18 @@ fn settle(
 /// for the bot's turn only.
 fn show(daemon: &Daemon, record: &ApprovalRecord, once: bool) {
     let item: &ChatItemId = &record.chat_item_id;
-    // The bot's explanation and what "Allow always" covers are kept only
-    // in the chat item.
+    // The bot's explanation, what "Allow always" covers and the message the
+    // bot was working on are kept only in the chat item.
     let shown = daemon.store().chat_item(item).ok().flatten();
-    let (explanation, always) = match shown.map(|shown| shown.body) {
-        Some(ChatBody::Approval(shown)) => (shown.explanation, shown.always),
-        _ => (None, None),
+    let kept = match shown.map(|shown| shown.body) {
+        Some(ChatBody::Approval(shown)) => Kept {
+            explanation: shown.explanation,
+            always: shown.always,
+            origin: shown.origin,
+        },
+        _ => Kept::default(),
     };
-    let shown = item_of(&record.approval, explanation, always, once.then_some(true));
+    let shown = item_of(&record.approval, kept, once.then_some(true));
     items::update(
         daemon,
         &record.approval.bot_id,

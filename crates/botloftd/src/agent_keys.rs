@@ -159,6 +159,9 @@ fn redact_with(pairs: &Pairs, body: &mut ChatBody) {
             clean(&mut approval.summary);
             clean(&mut approval.input);
             clean_opt(&mut approval.explanation);
+            if let Some(origin) = &mut approval.origin {
+                clean_opt(&mut origin.text);
+            }
         }
         ChatBody::Inbound(inbound) => clean(&mut inbound.message.body),
         ChatBody::Notice(notice) => clean(&mut notice.text),

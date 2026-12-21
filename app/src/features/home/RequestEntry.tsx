@@ -11,6 +11,7 @@ import { Button } from "../../ui/Button";
 import { RequestCard } from "../../ui/ChatCard";
 import { Details } from "../../ui/Details";
 import { isCommand } from "../chat/command";
+import { OriginLine } from "../chat/OriginLine";
 import { RequestAnswers } from "../chat/RequestAnswers";
 import { pretty } from "../chat/ToolLines";
 import { toolAction, toolTitle } from "../chat/toolNames";
@@ -43,6 +44,7 @@ export function RequestEntry({ card, onDone }: { card: ApprovalCard; onDone(): v
         tone="warn"
         title={toolTitle(card.toolName, t.tools)}
       >
+        <OriginLine origin={card.origin} bot={bot} />
         {card.explanation ? (
           <p className="mt-2 break-words text-sm" data-selectable>
             {card.explanation}

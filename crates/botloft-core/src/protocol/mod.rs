@@ -49,6 +49,7 @@ macro_rules! text_enum {
     };
 }
 
+mod approval_origin;
 mod backup;
 mod browser;
 mod browser_input;
@@ -122,6 +123,7 @@ mod transfer;
 mod usage;
 mod versions;
 
+pub use approval_origin::*;
 pub use backup::*;
 pub use browser::*;
 pub use browser_input::*;

@@ -27,6 +27,7 @@ import { alwaysLabel } from "./alwaysLabel";
 import { BotChangeCard, CHANGE_BOT_TOOL } from "./BotChangeCard";
 import { CREW_ACCESS_TOOL, CrewAccessCard } from "./CrewAccessCard";
 import { commandOf, isCommand } from "./command";
+import { OriginLine } from "./OriginLine";
 import { PLAN_TOOL, PlanCard } from "./PlanCard";
 import { RequestAnswers } from "./RequestAnswers";
 import { START_PLAN_TOOL, StartPlanCard } from "./StartPlanCard";
@@ -161,6 +162,7 @@ function ToolApproval({ approval, bot }: { approval: ApprovalItem; bot: Bot }) {
       tone="warn"
       title={t.chat.approval.wants(bot.name, label)}
     >
+      <OriginLine origin={approval.origin} bot={bot.name} />
       {isCommand(approval.toolName) ? (
         <CommandAsked approval={approval} bot={bot} />
       ) : (

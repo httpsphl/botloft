@@ -1562,6 +1562,28 @@ export type ToolStatus = "running" | "done" | "failed";
 
 export type ApprovalStatus = "pending" | "allowed" | "denied" | "expired";
 
+/**
+ * Who sent the message a bot was working on when it asked.
+ */
+export type OriginFrom = "owner" | "note" | "task" | "result" | "routine" | "botloft";
+
+/**
+ * The message a bot's conversation took up last when the bot asked: the
+ * daemon finds it, the model does not write it (spec 10.7).
+ */
+export type ApprovalOrigin = { from: OriginFrom, 
+/**
+ * The bot's or routine's name as it was; absent for the owner and
+ * Botloft, and when the bot or routine is gone.
+ */
+name?: string, 
+/**
+ * The message's words on one line, up to [`ORIGIN_TEXT_MAX`]
+ * characters; absent for a notice of Botloft and a message of
+ * attachments alone.
+ */
+text?: string, messageId: MessageId, };
+
 export type NoticeLevel = "info" | "warning" | "error";
 
 /**
@@ -2947,7 +2969,11 @@ always?: AllowScope,
 /**
  * It may be allowed only for the agent's turn (spec 24.2, 21.5).
  */
-once?: boolean, };
+once?: boolean, 
+/**
+ * The message the agent was working on when it asked (spec 10.7).
+ */
+origin?: ApprovalOrigin, };
 
 /**
  * A question or a note waiting for the owner, as the phone shows it.
@@ -3803,7 +3829,13 @@ always: AllowScope | null,
  * Allowed only for the bot's turn, not saved (spec 24.2, 21.5).
  * Kept only here, like the explanation.
  */
-once?: boolean, };
+once?: boolean, 
+/**
+ * The message the bot was working on when it asked (spec 10.7);
+ * absent when there was none and on older items. Kept only here, like
+ * the explanation.
+ */
+origin?: ApprovalOrigin, };
 
 /**
  * `storage.usage`: the measurement.

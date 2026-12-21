@@ -2,7 +2,7 @@
 //! one conditional UPDATE, so a delivery never changes state twice by
 //! accident.
 
-use botloft_core::ids::{BotId, DeliveryId, MessageId};
+use botloft_core::ids::{BotId, ConversationId, DeliveryId, MessageId};
 use botloft_core::protocol::{Delivery, DeliveryBacklog, DeliveryState};
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
@@ -221,6 +221,25 @@ impl Store {
                 "SELECT message_id FROM deliveries WHERE bot_id = ?1 AND read_at IS NOT NULL \
                  ORDER BY read_at DESC, rowid DESC LIMIT 1",
                 [bot.as_str()],
+                |row| parse_column(row, 0),
+            )
+            .optional()?)
+    }
+
+    /// The message one conversation of the bot took up last: what that
+    /// conversation's turn is working on (spec 10.7).
+    pub fn last_read_message_in(
+        &self,
+        bot: &BotId,
+        conversation: &ConversationId,
+    ) -> Result<Option<MessageId>> {
+        Ok(self
+            .conn
+            .query_row(
+                "SELECT message_id FROM deliveries \
+                 WHERE bot_id = ?1 AND conversation_id = ?2 AND read_at IS NOT NULL \
+                 ORDER BY read_at DESC, rowid DESC LIMIT 1",
+                params![bot.as_str(), conversation.as_str()],
                 |row| parse_column(row, 0),
             )
             .optional()?)

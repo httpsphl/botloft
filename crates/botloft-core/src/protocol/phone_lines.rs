@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::ids::{ApprovalId, BotId, ConversationId, CrewId, QuestionId};
 use crate::protocol::{
-    Activity, AllowScope, BotShape, BotState, Conversation, CrewIcon, LogoBackground, LogoTone,
-    QuestionKind, Wear,
+    Activity, AllowScope, ApprovalOrigin, BotShape, BotState, Conversation, CrewIcon,
+    LogoBackground, LogoTone, QuestionKind, Wear,
 };
 
 /// The biggest text of one chat item the phone gets, in bytes (spec 28.12).
@@ -68,6 +68,10 @@ pub struct ApprovalCard {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(test, ts(as = "Option<bool>", optional))]
     pub once: bool,
+    /// The message the agent was working on when it asked (spec 10.7).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub origin: Option<ApprovalOrigin>,
 }
 
 /// A question or a note waiting for the owner, as the phone shows it.

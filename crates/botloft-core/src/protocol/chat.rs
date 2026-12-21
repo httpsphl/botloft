@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{AllowScope, CardItem, Message, Question, TokenUsage};
+use super::{AllowScope, ApprovalOrigin, CardItem, Message, Question, TokenUsage};
 use crate::ids::{ApprovalId, BotId, ChatItemId, ConversationId};
 
 text_enum!(
@@ -233,6 +233,12 @@ pub struct ApprovalItem {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub once: Option<bool>,
+    /// The message the bot was working on when it asked (spec 10.7);
+    /// absent when there was none and on older items. Kept only here, like
+    /// the explanation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub origin: Option<ApprovalOrigin>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
