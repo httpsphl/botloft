@@ -36,6 +36,7 @@ import { mainAssistantHandlers } from "./fakeMainAssistant";
 import { FakeMaker } from "./fakeMaker";
 import { mascotHandlers } from "./fakeMascot";
 import { FakeMcp } from "./fakeMcp";
+import { FakeMemoryNotes } from "./fakeMemoryNotes";
 import { mobileHandlers } from "./fakeMobile";
 import { FakeSites } from "./fakePermissions";
 import { FakePlugins } from "./fakePlugins";
@@ -152,6 +153,7 @@ export class FakeBotloft implements BotloftApi {
   readonly posts = new FakePosts(this);
   /** The history of each bot's memory and instructions (spec 8.10). */
   readonly versions = new FakeVersions(this);
+  readonly memoryNotes = new FakeMemoryNotes(this);
   readonly files = new FakeFiles(this);
   readonly browser = new FakeBrowser(this);
   readonly screens = new FakeScreens(this);
@@ -434,6 +436,7 @@ export class FakeBotloft implements BotloftApi {
     ...usageHandlers(this),
     ...instructionsHandlers(this),
     ...this.versions.handlers(),
+    ...this.memoryNotes.handlers(),
     ...homeHandlers(this),
     ...backupHandlers(this),
     ...cloudHandlers(this),

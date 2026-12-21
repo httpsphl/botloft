@@ -44,6 +44,7 @@ pub fn restore(daemon: &Daemon, params: VersionsRestoreParams) -> ApiResult<Text
             // What is there now is kept first, so going back can be undone.
             versions::look_between_turns(daemon, &version.bot_id);
             fs::write(&path, &version.text).map_err(ApiError::Workspace)?;
+            crate::memory_notes::put_back(daemon, &version.bot_id, &version.text);
             versions::record(
                 daemon,
                 &version.bot_id,

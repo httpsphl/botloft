@@ -4134,6 +4134,77 @@ export type VersionsListParams = { botId: BotId, kind: VersionKind, };
  */
 export type VersionsRestoreParams = { versionId: VersionId, };
 
+/**
+ * Who a note says it came from, as the memory's rules write it (8.12).
+ */
+export type NoteFrom = "owner" | "me" | "agent" | "page" | "other";
+
+/**
+ * Where the history says a note came in (spec 8.14): the version that
+ * first had the line as it is now.
+ */
+export type NoteCame = { author: VersionAuthor, 
+/**
+ * When that version was saved, Unix time in milliseconds.
+ */
+at: number, 
+/**
+ * For the bot's own version: the message it had taken up last by then.
+ */
+origin?: ApprovalOrigin, };
+
+/**
+ * One note of the memory.
+ */
+export type MemoryNote = { 
+/**
+ * The line as it is in the file, with no line break: what
+ * `memory.forget` looks for.
+ */
+line: string, 
+/**
+ * The day it starts with, `YYYY-MM-DD`.
+ */
+day: string, 
+/**
+ * The day it stops being true, `YYYY-MM-DD`.
+ */
+until?: string, from: NoteFrom, 
+/**
+ * The bot that told it, without the `@`, for [`NoteFrom::Agent`].
+ */
+handle?: string, 
+/**
+ * What the note says.
+ */
+text: string, came?: NoteCame, };
+
+/**
+ * What `memory.notes` and `memory.forget` answer.
+ */
+export type MemoryNotes = { 
+/**
+ * In the order of the file.
+ */
+notes: Array<MemoryNote>, 
+/**
+ * Lines with text that are not notes: headings, paragraphs.
+ */
+otherLines: number, 
+/**
+ * False when the file is too big to read or cannot be read.
+ */
+readable: boolean, };
+
+/**
+ * Takes one note out of the bot's memory.
+ */
+export type MemoryForgetParams = { botId: BotId, 
+/**
+ * [`MemoryNote::line`], as `memory.notes` gave it.
+ */
+line: string, };
+
 export type QuestionKind = "question" | "note";
 
 export type QuestionStatus = "open" | "answered" | "dismissed";
@@ -5342,6 +5413,8 @@ export interface RpcMethods {
   "usage.costs": { params: UsageCostsParams; result: Array<CostGroup> };
   "versions.list": { params: VersionsListParams; result: Array<TextVersion> };
   "versions.restore": { params: VersionsRestoreParams; result: TextVersion };
+  "memory.notes": { params: BotIdParams; result: MemoryNotes };
+  "memory.forget": { params: MemoryForgetParams; result: MemoryNotes };
   "chat.act": { params: ChatActParams; result: ChatItem };
   "documents.pdf": { params: DocumentPdfParams; result: DocumentPdf };
   "documents.list": { params: DocumentsListParams; result: Array<ChatItem> };

@@ -34,6 +34,7 @@ export function OriginLine({
   bot,
   className = "mt-1.5 text-xs",
   whole = false,
+  hint,
 }: {
   origin?: ApprovalOrigin | undefined;
   /** The agent that asks, for the hint. */
@@ -41,6 +42,8 @@ export function OriginLine({
   className?: string;
   /** All of it, for a screen with no hover (the phone); else two lines. */
   whole?: boolean;
+  /** What the hover says instead of the request's hint. */
+  hint?: string | undefined;
 }) {
   const t = useT();
   if (!origin) {
@@ -50,7 +53,7 @@ export function OriginLine({
   return (
     <p
       className={`flex items-start gap-1.5 text-muted ${className}`}
-      title={`${text}\n${t.requestOrigin.hint(bot)}`}
+      title={`${text}\n${hint ?? t.requestOrigin.hint(bot)}`}
     >
       <MessageSquareQuote aria-hidden className="mt-0.5 size-3.5 flex-none" />
       <span className={`break-words ${whole ? "" : "line-clamp-2"}`} data-selectable>

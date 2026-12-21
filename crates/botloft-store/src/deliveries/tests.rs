@@ -302,3 +302,29 @@ fn each_conversation_knows_the_message_it_took_up_last() {
         None
     );
 }
+
+#[test]
+fn a_moment_knows_the_message_the_bot_took_up_last_in_any_conversation() {
+    let fx = Fixture::new();
+    let bot = &fx.bots[0].id;
+    let first = queue(&fx, 0, "first", 0);
+    send(&fx, &first, 1, "u1");
+    fx.store.mark_read("u1", 30).expect("read");
+    let (message, mut aside) = message_to(&fx.crew.id, bot, "aside");
+    aside.conversation_id = ConversationId::generate();
+    fx.store
+        .insert_message(&message, &aside, None)
+        .expect("insert");
+    send(&fx, &aside, 2, "u2");
+    fx.store.mark_read("u2", 40).expect("read");
+
+    let at = |moment: i64| {
+        fx.store
+            .last_read_message_before(bot, moment)
+            .expect("last")
+    };
+    assert_eq!(at(29), None, "nothing was taken up yet");
+    assert_eq!(at(35), Some(first.message_id));
+    assert_eq!(at(40), Some(aside.message_id.clone()));
+    assert_eq!(at(1_000), Some(aside.message_id));
+}

@@ -43,6 +43,7 @@ pub mod mascot;
 pub mod mcp_secrets;
 pub mod media;
 pub mod memory;
+pub mod memory_notes;
 pub mod mobile;
 pub mod pair;
 pub mod paths;

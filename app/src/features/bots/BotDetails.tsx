@@ -1,5 +1,6 @@
 // The details beside an agent's chat (spec 15.1): who it is (mascot, name,
-// role) with Edit, its instructions and memory with their history (8.10),
+// role) with Edit, its instructions and memory with their history (8.10)
+// and the memory's notes (8.14),
 // what runs it and where it works, what it may do without asking, and the
 // ways to what Settings keeps for it.
 
@@ -16,6 +17,7 @@ import { BotPermissions } from "../permissions/BotPermissions";
 import { BotAvatar } from "./BotAvatar";
 import { BotDialog } from "./BotDialog";
 import { BotShortcuts } from "./BotShortcuts";
+import { MemoryNotes } from "./MemoryNotes";
 import { VersionsDialog } from "./VersionsDialog";
 
 /** Lines of instructions shown before "Show all". */
@@ -92,13 +94,14 @@ function Instructions({ bot, onEdit, onHistory }: { bot: Bot; onEdit(): void; on
   );
 }
 
-/** What the agent keeps from one conversation to the next (spec 5.1, 8.10). */
+/** What the agent keeps from one conversation to the next (spec 5.1, 8.10, 8.14). */
 function Memory({ bot, onHistory }: { bot: Bot; onHistory(): void }) {
   const words = useT().versions;
   return (
     <section aria-label={words.memory} className="flex flex-col gap-2">
       <Heading title={words.memory} history={words.memoryHistory} onHistory={onHistory} />
       <p className="text-muted text-xs leading-relaxed">{words.memoryAbout(bot.name)}</p>
+      <MemoryNotes bot={bot} />
     </section>
   );
 }
