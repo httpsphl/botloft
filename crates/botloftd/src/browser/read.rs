@@ -97,4 +97,12 @@ impl Session {
             total: value["total"].as_u64().unwrap_or_default() as usize,
         })
     }
+
+    /// Whether the page is one to sign in on: it shows one password field.
+    /// To make an account or change a password there are two.
+    pub async fn asks_to_sign_in(&self) -> bool {
+        self.reader("passwords()")
+            .await
+            .is_ok_and(|count| count == 1)
+    }
 }

@@ -1901,7 +1901,7 @@ Ficam no servidor `botloft` (11), então `--allowedTools mcp__botloft` as libera
 | `browser_back` | | volta uma página |
 | `browser_screenshot` | | uma imagem JPEG da tela, para o bot ver o que o texto não diz (layout, gráfico, captcha) |
 | `browser_close` | | fecha o navegador; o perfil fica |
-| `browser_ask_owner` | `task` | pede ao dono que faça algo no navegador com as próprias mãos (entrar numa conta, passar de um captcha) e espera ele terminar (21.10) |
+| `browser_ask_owner` | `task`, `sign_in?` (o site em que ele precisa entrar, 35.7) | pede ao dono que faça algo no navegador com as próprias mãos (entrar numa conta, passar de um captcha) e espera ele terminar (21.10) |
 
 - Toda tool que age devolve a página como ficou (21.6), para o bot não precisar de um `browser_look` a cada passo. `browser_screenshot` devolve uma imagem (`{"type": "image", "mimeType": "image/jpeg"}`), que o Claude Code mostra ao modelo (19).
 - Uma ação por vez em cada navegador: uma segunda chamada espera a primeira.
@@ -2022,9 +2022,9 @@ O dono pode usar o navegador do bot com as próprias mãos: clicar, arrastar, ro
 
 `modifiers` como no CDP: Alt 1, Ctrl 2, Meta 4, Shift 8.
 
-**Pedir ajuda.** `browser_ask_owner {task}` é o bot pedindo ao dono que faça algo no navegador e esperando. `task` é uma frase para o dono, na língua dele ("Entre na sua conta do GitHub").
+**Pedir ajuda.** `browser_ask_owner {task, sign_in?}` é o bot pedindo ao dono que faça algo no navegador e esperando. `task` é uma frase para o dono, na língua dele ("Entre na sua conta do GitHub").
 
-- Precisa do navegador aberto. Abre um pedido no chat pelo caminho das aprovações (10.1), com `toolName: "mcp__botloft__browser_help"`, entrada `{task, url, site}` e resumo igual a `task`; o bot fica `needs_approval`, com o prazo das aprovações. `BrowserState.ask` guarda `task` até o pedido fechar.
+- Precisa do navegador aberto. Abre um pedido no chat pelo caminho das aprovações (10.1), com `toolName: "mcp__botloft__browser_help"`, entrada `{task, url, site, signIn}` (`signIn` só quando é para entrar num site, 35.7) e resumo igual a `task`; o bot fica `needs_approval`, com o prazo das aprovações. `BrowserState.ask` guarda `task` até o pedido fechar.
 - O cartão no chat: "<bot> precisa de você no navegador", a tarefa, o site, e **Assumir o navegador** (abre o painel e assume o controle), **Pronto** e **Não vou fazer**, com nota.
 - Devolver o navegador pelo painel com um pedido aberto responde **Pronto**. Qualquer resposta devolve o controle ao bot.
 - **Pronto:** a tool volta dizendo que o dono terminou, com a página como ficou (21.6). **Não vou fazer:** erro com a nota. Sem resposta no prazo: erro.
@@ -2048,7 +2048,7 @@ O login do Google, e o de outros sites que olham mais que o user agent e `naviga
 
 **No app** (21.8): "Entrar numa janela" fica embaixo da pílula do controle (com o bot ou com o dono) e no aviso de um pedido de ajuda. Embaixo da tela, a explicação ganha: "Para sites que recusam o login aqui, como o Google: o navegador de <bot> abre numa janela própria, e o login fica com <bot>." Com a janela aberta, uma faixa no painel diz "Aberto numa janela": entre na conta na janela que abriu e feche-a depois; o bot espera enquanto isso e fica com o login. A janela não fecha pelo app: fechá-la à força pode perder o login ainda não gravado. Onde o dono faz o login pelo painel (o aviso de um pedido de ajuda e a faixa do dono no controle), uma linha lembra: "O site não deixa entrar aqui? Use Entrar numa janela e feche a janela quando terminar." O cartão de ajuda no chat diz o mesmo.
 
-**Para o bot:** as regras (5.1) dizem que, quando um site recusa o login no navegador dele ("este navegador pode não ser seguro", um login que falha ou volta ao começo), ele pede ajuda com `browser_ask_owner` e diz ao dono, na língua dele, para usar o botão de entrar numa janela; depois abre a página de novo. A descrição de `browser_ask_owner` diz o mesmo.
+**Para o bot:** as regras (5.1) dizem que, quando um site recusa o login no navegador dele ("este navegador pode não ser seguro", um login que falha ou volta ao começo), ou quando o encontra fora da conta, ele pede ajuda com `browser_ask_owner` e `sign_in` igual ao site: o cartão leva o dono a entrar numa janela e salvar o login (35.7). A descrição de `browser_ask_owner` diz o mesmo.
 
 ### 21.12 Marcos
 
@@ -3787,7 +3787,7 @@ O daemon só lê nomes e estados. Nada do que as ferramentas devolvem vai ao log
 
 ## 35. Logins compartilhados
 
-Status: **L1 e L2 feitos**, com a cópia testada no Edge real (19); falta um login de verdade (Reddit, YouTube). O dono pediu em 2026-11-03: entrar uma vez num site e escolher quais agentes usam esse login. Hoje cada agente tem o próprio navegador (21.2), e o dono entra em cada site uma vez por agente (21.11).
+Status: **L1, L2 e L3 feitos**, com a cópia testada no Edge real (19); falta um login de verdade (Reddit, YouTube). O dono pediu em 2026-11-03: entrar uma vez num site e escolher quais agentes usam esse login. Hoje cada agente tem o próprio navegador (21.2), e o dono entra em cada site uma vez por agente (21.11).
 
 ### 35.1 O que é
 
@@ -3818,8 +3818,7 @@ As regras (`.claude/rules/logins.md`, e no `AGENTS.md` dos outros motores, junto
 
 - o dono entrou nesses sites e os deu a ele: ele abre o site no navegador e já está dentro, sem pedir login;
 - ele age ali como o dono: ler e procurar à vontade; antes de publicar, mandar, comprar, apagar ou mudar uma configuração da conta, pergunta ao dono, a menos que o dono já tenha pedido isso;
-- se o site pedir login de novo, ele avisa o dono para entrar de novo em Configurações > Logins;
-- para um site sem login, ele pede ao dono para entrar e dar o login a ele, em vez de pedir a senha.
+- se um desses sites pedir login de novo, ou se ele precisar de um site que não está ali, ele chama `browser_ask_owner` com `sign_in` (35.7), em vez de pedir a senha.
 
 Sem nenhum login, o arquivo sai. Mudar os logins de um agente o reinicia com `--resume` quando nada estiver em andamento, como em 34.4, para ele ler as regras novas; o navegador dele já fica dentro da conta na hora.
 
@@ -3841,17 +3840,34 @@ Sem nenhum login, o arquivo sai. Mudar os logins de um agente o reinicia com `--
 
 - Migration 0036: `site_logins (site, signed_at)` e `bot_site_logins (bot_id, site, given_at)`, esta apagada com o agente (7.6).
 - `logins.list` → `{logins: [{site, signedAt, botIds}], window: site | null}`.
-- `logins.open {address}` → `{site}`: abre a janela; a notificação `logins.changed` traz a lista nova quando ela fecha, com `found: false` quando não achou login.
+- `logins.open {address, botId?}` → `{site}`: abre a janela; com `botId`, o login feito nela já vai para esse agente (35.7); a notificação `logins.changed` traz a lista nova quando ela fecha, com `found: false` quando não achou login.
 - `logins.share {site, give, take}` → `{login, refused: [{botId, why}]}`; `logins.remove {site}`.
 - Erros: `validation` para um endereço que não é `http` ou `https`; `not_found` para um site sem login; `validation` com um `reason` que o app escreve no idioma do dono: `login_window` (há uma janela de login aberta), `logins_busy` (uma cópia que não acaba), `login_gone` (o perfil não tem mais o login) e, ao remover, `agent_window`, `agent_busy` ou `agent_browser` (o navegador de um agente não soltou o login, que continua na lista).
 - `logins::signed_in` faz o que o fechamento da janela faz; os testes o chamam depois de gravar o cookie no perfil dos logins, porque a janela pede uma pessoa.
 
-### 35.7 Marcos
+### 35.7 O agente sugere salvar o login
+
+O dono pediu em 2026-12-22: quem não conhece a página Logins entra na mesma conta várias vezes, a cada agente e a cada sessão que o site derruba. Agora o próprio agente oferece salvar o login na hora em que fica de fora.
+
+- **O pedido:** fora da conta num site, o agente chama `browser_ask_owner` com `sign_in` igual ao site de que precisa ("reddit.com"), mesmo que o site o tenha mandado para a página de login de outro. As regras do agente (5.1) e a descrição da tool dizem para fazer isso toda vez, e não só avisar no chat. Se ele esquece o `sign_in`, uma página com um campo de senha (um só: criar conta e trocar senha têm dois) já conta como pedido para entrar no site dela. `sign_in` que não é um site é recusado com um exemplo.
+- **O que o app recebe:** `signIn: {site, address, keptOut}` na entrada do pedido. `address` é a página aberta, ou o começo do site quando ela é de outro. No servidor (42.2) não há janela para entrar, e `signIn` fica `null`: o cartão é o de sempre (21.10).
+- **O cartão** ("<agente> precisa estar na sua conta em <site>") muda com o que já existe em Logins:
+  - sem login salvo: **Entrar e salvar o login** abre a janela dos logins (35.2) na página, para esse agente (`logins.open` com `botId`), e o cartão diz para entrar e fechar a janela;
+  - login salvo que o agente não tem: **Usar o login salvo** (`logins.share`), sem entrar de novo;
+  - login que o agente tem e parou de valer: **Entrar de novo**, que o renova para todos os que o usam;
+  - `keptOut`: o login foi salvo há menos de 15 minutos e o site pediu para entrar outra vez. Ele não aceita uma cópia (guarda mais que cookies, ou prende a sessão a um navegador), e o cartão manda entrar no navegador do agente, que continua dentro da conta.
+  - Em todos, **Entrar só desta vez** assume o navegador do agente, como antes, e **Não vou fazer** recusa.
+- **Resolver responde:** quando o login do site (ou de um acima dele) chega ao navegador do agente, o pedido aberto fica respondido como **Pronto**, venha de onde vier: do cartão, da chave em Configurações > Logins ou de um "Entrar de novo". A tool abre a página de novo, já dentro da conta, e diz ao agente que o login ficou salvo.
+- **No painel do navegador** (21.8): **Entrar e salvar**, ao lado de "Entrar numa janela", faz o mesmo para a página aberta, com ou sem pedido do agente. Sem pedido, a página recarrega quando o login chega. "Como funciona" explica.
+- **Teste com um agente de verdade** (2026-12-22, Haiku 5.5, site local, dono respondendo que não): fora da conta, ele chamou `browser_ask_owner` com `sign_in` nas duas vezes, numa página com senha e numa de sessão expirada sem campo de senha. Falta um site de verdade, com o dono entrando na janela.
+
+### 35.8 Marcos
 
 | Marco | O que entra | Teste |
 |---|---|---|
 | **L1** Daemon | o perfil dos logins, a janela, ler, copiar e vencer cookies, `site_logins`, os métodos, as regras | Edge real com um site local: entrar (o cookie gravado no perfil dos logins), dar a um agente e ver o site receber o cookie, tirar e ver sair; `TestDaemon`: métodos, erros e regras; teste manual: um site de verdade (Reddit, YouTube) aberto por um agente já dentro da conta |
 | **L2** App | a página Logins, o cartão, o diálogo, três idiomas | `FakeBotloft`: entrar, dar, tirar e remover |
+| **L3** O agente sugere (35.7) | `sign_in`, `signIn` no pedido, `botId` em `logins.open`, o cartão, o botão no painel, as regras | Edge real com um site local: o login chega pelo pedido e por Configurações, a página abre de novo dentro da conta, `keptOut` no pedido seguinte; `FakeBotloft`: os quatro cartões e o painel; teste manual: um agente de verdade fora da conta de um site |
 
 ## 36. O Criador
 

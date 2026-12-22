@@ -4,7 +4,7 @@
 
 import type { FakeBotloft, Handlers } from "./fake";
 import { conflict, invalid, notFound } from "./fakeRules";
-import type { LoginList, LoginRefusal, SiteLogin } from "./protocol.gen";
+import type { BotId, LoginList, LoginRefusal, SiteLogin } from "./protocol.gen";
 
 type LoginMethods = Extract<keyof Handlers, `logins.${string}`>;
 
@@ -20,6 +20,8 @@ function siteOf(address: string): string | null {
 export class FakeLogins {
   private logins: SiteLogin[] = [];
   private window: string | null = null;
+  /** The agent the window was opened for (spec 35.7). */
+  private forBot: BotId | null = null;
   /** The agents whose browser takes no login now, and why. */
   readonly refuses = new Map<string, LoginRefusal>();
 
@@ -43,12 +45,24 @@ export class FakeLogins {
     if (!site) {
       return;
     }
+    const forBot = this.forBot;
     this.window = null;
+    this.forBot = null;
+    const had = this.logins.find((login) => login.site === site)?.botIds ?? [];
+    const have = [...new Set([...had, ...(forBot ? [forBot] : [])])];
     if (found) {
-      const had = this.logins.find((login) => login.site === site)?.botIds ?? [];
-      this.add(site, had);
+      this.add(site, have);
     }
     this.emit(site, found);
+    if (found) {
+      this.gave(have, site);
+    }
+  }
+
+  private gave(botIds: string[], site: string): void {
+    for (const id of botIds) {
+      this.fake.browser.signedIn(id, site);
+    }
   }
 
   private emit(closed: string | null = null, found: boolean | null = null): void {
@@ -66,7 +80,7 @@ export class FakeLogins {
   handlers(): Pick<Handlers, LoginMethods> {
     return {
       "logins.list": () => this.list(),
-      "logins.open": ({ address }) => {
+      "logins.open": ({ address, botId }) => {
         const site = siteOf(address);
         if (!site) {
           throw invalid(`not a web address: ${JSON.stringify(address)}`);
@@ -75,6 +89,7 @@ export class FakeLogins {
           throw conflict("a login window is open");
         }
         this.window = site;
+        this.forBot = botId ?? null;
         this.emit();
         return { site };
       },
@@ -91,6 +106,7 @@ export class FakeLogins {
         const left = login.botIds.filter((id) => !(take.includes(id) && free(id)));
         login.botIds = [...new Set([...left, ...give.filter(free)])];
         this.emit();
+        this.gave(give.filter(free), login.site);
         return { login: structuredClone(login), refused };
       },
       "logins.remove": ({ site }) => {

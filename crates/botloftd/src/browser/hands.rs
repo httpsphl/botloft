@@ -1,12 +1,12 @@
 //! The owner's hands in a bot's browser (spec 21.10): taking it and giving
 //! it back, what the owner does reaching the browser in order, the bot's
-//! tools waiting meanwhile, and the bot asking the owner for help.
+//! tools waiting meanwhile.
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use botloft_core::ids::{ApprovalId, BotId};
+use botloft_core::ids::BotId;
 use botloft_core::protocol::{BrowserControl, BrowserInput, LessonStep, LessonStepKind};
 use tokio::sync::{broadcast, mpsc};
 use tracing::debug;
@@ -123,61 +123,6 @@ impl Browsers {
         tokio::time::timeout(limit, given_back)
             .await
             .unwrap_or(false)
-    }
-
-    /// The bot asks the owner for help: the app shows `task` until the
-    /// guard drops.
-    pub fn asking(&self, bot: &BotId, task: &str) -> Asking<'_> {
-        self.set_state(bot, |state| state.ask = Some(task.to_owned()));
-        Asking {
-            browsers: self,
-            bot: bot.clone(),
-        }
-    }
-
-    /// The bot's open request for help, taken to answer it: the owner gave
-    /// the browser back.
-    pub fn take_ask(&self, bot: &BotId) -> Option<ApprovalId> {
-        lock(&self.slots)
-            .get_mut(bot)
-            .and_then(|slot| slot.asking.take())
-    }
-}
-
-/// A bot waiting for the owner's help in its browser.
-pub struct Asking<'a> {
-    browsers: &'a Browsers,
-    bot: BotId,
-}
-
-impl Asking<'_> {
-    /// The request is in the chat as `approval`.
-    pub fn opened(&self, approval: &ApprovalId) {
-        if let Some(slot) = lock(&self.browsers.slots).get_mut(&self.bot) {
-            slot.asking = Some(approval.clone());
-        }
-    }
-}
-
-impl Drop for Asking<'_> {
-    /// Answered or not, the browser goes back to the bot.
-    /// A window of its own stays the owner's until they close it.
-    fn drop(&mut self) {
-        let window = lock(&self.browsers.slots)
-            .get_mut(&self.bot)
-            .is_some_and(|slot| {
-                slot.asking = None;
-                if slot.window.is_none() {
-                    slot.held.send_replace(None);
-                }
-                slot.window.is_some()
-            });
-        self.browsers.set_state(&self.bot, |state| {
-            state.ask = None;
-            if !window {
-                state.control = BrowserControl::Bot;
-            }
-        });
     }
 }
 

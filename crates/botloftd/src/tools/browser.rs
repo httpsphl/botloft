@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use tracing::debug;
 
 use super::browser_args::Tool;
-use super::browser_help::ask_owner;
+use super::browser_help;
 use super::browser_reply::{answer, describe, point, report, unavailable};
 use super::browser_sites::{allowed, page_allowed};
 use super::calls::explain;
@@ -78,23 +78,8 @@ async fn run(
     let tool = Tool::parse(name, arguments)?;
     let bot = about(daemon, id)?;
     let call = daemon.browsers.begin(id).await;
-    if let Tool::AskOwner { task } = &tool {
-        let session = call.running().ok_or(
-            "Your browser is not open. Open the page where you need the owner with browser_open \
-             first.",
-        )?;
-        ask_owner(daemon, id, generation, &session, task).await?;
-        // What they did last reaches the browser before the bot reads it.
-        daemon.browsers.wait_for_owner(id, OWNER_WAIT).await;
-        let session = call.running().ok_or(
-            "The owner is done, but your browser closed meanwhile: they may have used it in a \
-             window of its own. Open the page again with browser_open; the logins they made \
-             stay.",
-        )?;
-        let done = "The owner is done and gave your browser back. This is the page now.";
-        let mut notes = vec![done.to_owned()];
-        notes.extend(switched(session.take_switched()).into_iter().flatten());
-        return answer(&session, &bot, 0, Some(notes)).await;
+    if let Tool::AskOwner { task, sign_in } = &tool {
+        return browser_help::run(daemon, id, generation, &bot, &call, task, sign_in.clone()).await;
     }
     // The owner has the browser: wait until they give it back.
     if !daemon.browsers.wait_for_owner(id, OWNER_WAIT).await {
@@ -275,7 +260,7 @@ async fn aim_at(
 }
 
 /// The note for the bot when the owner left it on another tab.
-fn switched(moved: bool) -> Option<Vec<String>> {
+pub(super) fn switched(moved: bool) -> Option<Vec<String>> {
     moved.then(|| vec![SWITCHED.to_owned()])
 }
 

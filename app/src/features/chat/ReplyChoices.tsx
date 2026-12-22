@@ -62,7 +62,7 @@ export function ReplyChoices({
     }
   };
   return (
-    <li className="flex animate-rise flex-col gap-1.5 pr-14 lg:pr-32">
+    <li className="flex animate-rise flex-col gap-1.5 pr-4 @md/chat:pr-14 @3xl/chat:pr-32">
       {choices.length > 0 ? (
         <QuestionOptions
           label={t.choices}

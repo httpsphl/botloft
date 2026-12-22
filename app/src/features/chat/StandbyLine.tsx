@@ -25,7 +25,7 @@ export function StandbyLine({ bot, standby }: { bot: Bot; standby: Standby }) {
     ? t.goesOn(bot.name)
     : `${t.since(when(task.seenAt))} · ${t.whenDone(bot.name)}`;
   return (
-    <li className="flex animate-rise pr-14 lg:pr-32">
+    <li className="flex animate-rise pr-4 @md/chat:pr-14 @3xl/chat:pr-32">
       {/* Said once: the seconds that pass are for the eye, not read out one by one. */}
       <div
         role="status"

@@ -156,7 +156,10 @@ function BotRunView({
     // A turn shows up as the bot starts it, still empty; what it does then
     // arrives inside, so a run with items never animates as a whole. The
     // room on the right is for a balloon's time and buttons (Replying.tsx).
-    <li aria-label={bot.name} className={`flex pr-14 lg:pr-32 ${first ? "" : "animate-rise"}`}>
+    <li
+      aria-label={bot.name}
+      className={`flex pr-4 @md/chat:pr-14 @3xl/chat:pr-32 ${first ? "" : "animate-rise"}`}
+    >
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         {parts.map((part, index) => {
           const head = part[0] as ChatItem;

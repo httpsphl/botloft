@@ -4,6 +4,7 @@
 //! live frames to the app connection that watches it.
 
 mod agent;
+mod asking;
 mod call;
 mod cdp;
 mod cookies;
@@ -36,17 +37,18 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use botloft_core::ids::{ApprovalId, BotId};
+use botloft_core::ids::BotId;
 use botloft_core::protocol::{
     BrowserAction, BrowserControl, BrowserFrame, BrowserState, BrowserStatus, BrowserView,
 };
 use tokio::sync::broadcast;
 use tracing::{debug, warn};
 
+pub use self::asking::Asking;
 pub use self::call::Call;
 pub(crate) use self::cookies::LOGINS as LOGINS_PROFILE;
 pub use self::cookies::{CookieChange, of_site as cookies_of_site};
-pub use self::hands::{Asking, Hands, InputError, OWNER_WAIT, TakeError};
+pub use self::hands::{Hands, InputError, OWNER_WAIT, TakeError};
 pub use self::in_use::ProfileHold;
 pub use self::keys::{Key, find as find_key, names as key_names};
 pub use self::page::{Aim, Done, Scroll};
@@ -128,7 +130,7 @@ struct Slot {
     used: Instant,
     held: Held,
     /// The bot's open request for the owner's help.
-    asking: Option<ApprovalId>,
+    asking: Option<asking::Ask>,
     /// The owner has the profile open in a window of its own.
     window: Option<window::Window>,
     /// The page it showed last, to open again for the owner.

@@ -157,10 +157,11 @@ pub(super) fn tools() -> Vec<Value> {
                 until they are done: signing in to their account, solving a captcha, typing a \
                 code sent to their phone, anything only they should or can do. Open the page \
                 first; they take over your browser, and it comes back to you with the page as \
-                they left it. When a site refuses to sign in to your browser (it says the \
-                browser may not be secure, or the sign-in fails), say in the task that they \
-                should sign in in a window: they open your browser in a window of its own, and \
-                it comes back closed, with their logins kept. \
+                they left it. When a site has you signed out, even one where you were signed \
+                in before, or refuses to sign in to your browser (it says the browser may not \
+                be secure), set sign_in to the site: they sign in once in a window and save \
+                the login in Botloft, so you stay signed in and they do not go through it \
+                again. \
                 Never ask for passwords, codes or card numbers in the chat: ask with this tool, \
                 so the owner types them where you never see them.",
             "inputSchema": {
@@ -170,6 +171,12 @@ pub(super) fn tools() -> Vec<Value> {
                         "type": "string",
                         "description": "What the owner should do, in one sentence in their \
                             language, like \"Sign in to your GitHub account\".",
+                    },
+                    "sign_in": {
+                        "type": "string",
+                        "description": "When the task is to sign in: the site you need to be \
+                            signed in to, like \"reddit.com\", even if it sent you to another \
+                            site's page to sign in.",
                     },
                 },
                 "required": ["task"],

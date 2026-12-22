@@ -10,7 +10,7 @@ use botloft_core::protocol::{
 use serde_json::Value;
 use tracing::{debug, warn};
 
-use super::{change, changed, list, logins_cookies, rules, run, saved};
+use super::{arrived, change, changed, list, logins_cookies, rules, run, saved};
 use crate::browser::{BrowserError, CookieChange};
 use crate::service::{ApiError, ApiResult, bots, permissions};
 use crate::state::Daemon;
@@ -67,7 +67,10 @@ async fn set_agents(
         }
         for bot in gets {
             match change(daemon, bot, CookieChange::Set(cookies.clone())).await? {
-                Ok(()) => gave(daemon, bot, site)?,
+                Ok(()) => {
+                    gave(daemon, bot, site)?;
+                    arrived(daemon, bot, site);
+                }
                 Err(err) => refused.push(refusal(bot, &err)),
             }
         }
@@ -88,7 +91,7 @@ async fn set_agents(
 
 /// The agent's browser has the login: it is its own from now on, and the
 /// site needs no approval.
-fn gave(daemon: &Daemon, bot: &BotId, site: &str) -> ApiResult<()> {
+pub(super) fn gave(daemon: &Daemon, bot: &BotId, site: &str) -> ApiResult<()> {
     let now = daemon.clock.now_ms();
     daemon.store().give_site_login(bot, site, now)?;
     daemon.store().allow_browser_site(bot, site, now)?;
