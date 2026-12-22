@@ -314,32 +314,6 @@ fn window_of(model: &str) -> u64 {
     }
 }
 
-/// The models `agy models` lists: an id and a name for people, tab apart.
-pub fn models(program: &Path) -> io::Result<Vec<botloft_core::protocol::AgentModel>> {
-    let mut command = std::process::Command::new(program);
-    command.arg("models");
-    crate::platform::as_agent(&mut command);
-    let output = command.output()?;
-    if !output.status.success() {
-        return Err(io::Error::other("agy models failed"));
-    }
-    Ok(parse_models(&String::from_utf8_lossy(&output.stdout)))
-}
-
-fn parse_models(text: &str) -> Vec<botloft_core::protocol::AgentModel> {
-    text.lines()
-        .filter_map(|line| {
-            let (id, name) = line.split_once('\t')?;
-            let id = id.trim();
-            // The line "Fetching available models..." has no tab.
-            (!id.is_empty() && !id.contains(' ')).then(|| botloft_core::protocol::AgentModel {
-                id: id.to_owned(),
-                name: name.trim().to_owned(),
-            })
-        })
-        .collect()
-}
-
 /// An id for a tool step, unique among the bot's conversations.
 fn tool_id(conversation: &str, update: &Value) -> String {
     format!(
@@ -408,14 +382,7 @@ mod tests {
     }
 
     #[test]
-    fn the_model_list_skips_the_line_that_is_not_one() {
-        let models = parse_models(
-            "Fetching available models...\ngemini-3.8-flash-low\tGemini 3.8 Flash (Low)\n\
-             claude-opus-5-5-high\tClaude Opus 5.5 (High)\n",
-        );
-        assert_eq!(models.len(), 2);
-        assert_eq!(models[0].id, "gemini-3.8-flash-low");
-        assert_eq!(models[1].name, "Claude Opus 5.5 (High)");
+    fn the_window_comes_from_the_models_family() {
         assert_eq!(window_of("gemini-3.8-flash-low"), 1_000_000);
         assert_eq!(window_of("claude-opus-5-5-high"), 200_000);
     }

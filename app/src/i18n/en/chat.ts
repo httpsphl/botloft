@@ -253,6 +253,9 @@ export const chat = {
     listFailed: "Could not load the list of models",
     failed: "Could not change the model",
     defaultHint: (bot: string) => `${bot} uses the engine's own default model`,
+    /** It stays on the one it first ran on (spec 53.8). */
+    defaultHeld: (bot: string, model: string) =>
+      `${bot} stays on ${model}, the default when it started. Pick this again for today's default.`,
     later: (bot: string, model: string) => `${bot} switches to ${model}.`,
   },
   effort: {

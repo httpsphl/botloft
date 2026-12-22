@@ -40,6 +40,10 @@ pub struct Settings {
     /// themselves (spec 53.6).
     #[serde(default = "on")]
     pub update_claude: bool,
+    /// The same for a Codex that OpenAI's own installer put there, while an
+    /// agent runs on it (spec 53.8).
+    #[serde(default = "on")]
+    pub update_codex: bool,
 }
 
 fn on() -> bool {
@@ -85,6 +89,9 @@ pub struct SettingsUpdateParams {
     #[serde(default)]
     #[cfg_attr(test, ts(optional))]
     pub update_claude: Option<bool>,
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub update_codex: Option<bool>,
 }
 
 /// What the owner wrote for every agent to follow, in Settings (spec 7.10):

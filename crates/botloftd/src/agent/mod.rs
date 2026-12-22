@@ -4,9 +4,11 @@
 //! command line, stdin framing or output format itself.
 
 mod agy;
+mod agy_models;
 mod claude;
 mod codex;
 mod codex_decoder;
+mod codex_models;
 mod codex_usage;
 mod codex_wire;
 mod find;
@@ -20,9 +22,12 @@ use botloft_core::protocol::{AgentKind, BotEffort, PermissionMode};
 use bytes::Bytes;
 use serde_json::Value;
 
-pub use agy::{AgyAgent, models as agy_models};
+pub use agy::AgyAgent;
+pub use agy_models::models as agy_models;
 pub use claude::ClaudeAgent;
-pub use codex::{CodexAgent, models as codex_models};
+pub use codex::CodexAgent;
+pub(crate) use codex::codex_home;
+pub use codex_models::models as codex_models;
 
 use crate::runtime::ProcessControl;
 use crate::seat::Seat;

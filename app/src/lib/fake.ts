@@ -123,6 +123,7 @@ export class FakeBotloft implements BotloftApi {
     historyDays: 0,
     maxRunning: 0,
     updateClaude: true,
+    updateCodex: true,
   };
   /** What the server lets Botloft take (spec 42.4). */
   limits: MachineLimits = { cpus: 4, agentsAwake: 0, agentsMax: 0, changeable: false };
@@ -348,6 +349,8 @@ export class FakeBotloft implements BotloftApi {
         agent,
         version: path === "" ? null : "1.0.0",
         path: path === "" ? null : path,
+        // One the owner points at is theirs to update.
+        updatable: false,
       };
       this.system = {
         ...this.system,
@@ -355,10 +358,6 @@ export class FakeBotloft implements BotloftApi {
       };
       return check;
     },
-    "agents.models": () => [
-      { id: "gemini-3.8-flash-low", name: "Gemini 3.8 Flash (Low)" },
-      { id: "gemini-3.8-flash-high", name: "Gemini 3.8 Flash (High)" },
-    ],
     "session.ping": () => null,
     "session.setLocale": ({ locale }) => {
       this.locale = locale;
@@ -389,6 +388,7 @@ export class FakeBotloft implements BotloftApi {
         historyDays: change.historyDays ?? this.settings.historyDays,
         maxRunning: change.maxRunning ?? this.settings.maxRunning,
         updateClaude: change.updateClaude ?? this.settings.updateClaude,
+        updateCodex: change.updateCodex ?? this.settings.updateCodex,
       };
       if (change.showExperimentalAgents !== undefined) {
         this.system = {

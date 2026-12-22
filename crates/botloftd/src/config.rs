@@ -17,6 +17,9 @@ pub struct Config {
     /// Bring Claude Code up to date once a day, with its own update (spec
     /// 53.6). Only for one found in the usual places.
     pub update_claude: bool,
+    /// The same for a Codex that OpenAI's own installer put there (spec
+    /// 53.8).
+    pub update_codex: bool,
     /// Empty means look for `agy` in its installer's folder and on PATH.
     pub agy_path: String,
     /// Empty means look for `codex` in the desktop app's folder and on PATH.
@@ -66,6 +69,7 @@ impl Default for Config {
             workspaces_root: String::new(),
             claude_path: String::new(),
             update_claude: true,
+            update_codex: true,
             agy_path: String::new(),
             codex_path: String::new(),
             default_agent: "claude".to_owned(),

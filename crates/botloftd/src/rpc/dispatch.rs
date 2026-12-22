@@ -88,7 +88,7 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::BOTS_SET_AGENT_MODEL => reply(models::set_agent_model(daemon, parse(params)?)),
         method::MODELS_LIST => reply(crate::claude_models::list(daemon)),
         method::MODELS_ANSWER => reply(crate::claude_models::answer(daemon, parse(params)?)),
-        method::AGENTS_MODELS => reply(models::agent_models(daemon, parse(params)?)),
+        method::AGENTS_MODELS => reply(crate::engine_models::list(daemon, parse(params)?)),
         method::BOTS_SET_EFFORT => reply(models::set_effort(daemon, parse(params)?)),
         method::BOTS_COMPACT => reply(crate::context::compact(daemon, parse(params)?)),
         method::BOTS_INTERRUPT => reply(service::interrupt::interrupt(daemon, parse(params)?)),

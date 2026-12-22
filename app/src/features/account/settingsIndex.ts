@@ -72,6 +72,7 @@ export function settingsIndex(t: ReturnType<typeof useT>): Entry[] {
       t.models.updates.label,
       s.experimentalAgents,
       s.showExperimental,
+      t.models.codexUpdates.label,
       s.defaultAgent,
     ),
     ...entry(

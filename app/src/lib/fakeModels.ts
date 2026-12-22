@@ -3,6 +3,7 @@
 // the daemon's rules.
 
 import type { FakeBotloft, Handlers } from "./fake";
+import { FakeEngineModels } from "./fakeEngineModels";
 import { modelFamily } from "./models";
 import type { Bot, BotId, BotModel, ClaudeModel, ClaudeModels, ModelNews } from "./protocol.gen";
 
@@ -11,8 +12,12 @@ export class FakeModels {
   private listed: ClaudeModel[] = [];
   private updateError: string | null = null;
   private readonly declined = new Map<BotId, string>();
+  /** Codex's and Antigravity's. */
+  readonly engines: FakeEngineModels;
 
-  constructor(private readonly fake: FakeBotloft) {}
+  constructor(private readonly fake: FakeBotloft) {
+    this.engines = new FakeEngineModels(fake, () => this.tell());
+  }
 
   /**
    * A reading of the list. The first holds each bot at what its choice runs
@@ -52,15 +57,22 @@ export class FakeModels {
     return {
       models: this.listed,
       checkedAt: this.listed.length > 0 ? this.fake.now : null,
-      news: this.news(),
+      news: [...this.news(), ...this.engines.news()],
       updateError: this.updateError,
+      codexUpdateError: this.engines.updateError,
     };
   }
 
-  handlers(): Pick<Handlers, "models.list" | "models.answer"> {
+  handlers(): Pick<Handlers, "models.list" | "models.answer" | "agents.models"> {
     return {
+      "agents.models": ({ agent }) => this.engines.list(agent),
       "models.list": () => this.now(),
-      "models.answer": ({ id, botIds }) => {
+      "models.answer": ({ agent, id, botIds }) => {
+        if (agent !== "claude") {
+          this.engines.answer(agent, id, botIds);
+          this.tell();
+          return this.now();
+        }
         const asked = this.news().find((news) => news.id === id);
         for (const { botId } of asked?.bots ?? []) {
           if (!botIds.includes(botId)) {
@@ -91,9 +103,10 @@ export class FakeModels {
       const found = news.find((each) => each.id === id);
       if (found) {
         found.newer ||= newer;
-        found.bots.push({ botId: bot.id, from });
+        found.bots.push({ botId: bot.id, from, fromName: null });
       } else {
-        news.push({ id, newer, bots: [{ botId: bot.id, from }] });
+        const bots = [{ botId: bot.id, from, fromName: null }];
+        news.push({ agent: "claude", id, name: null, newer, bots });
       }
     }
     return news;

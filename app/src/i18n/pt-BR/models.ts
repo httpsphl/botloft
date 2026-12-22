@@ -26,4 +26,10 @@ export const models: Messages["models"] = {
     off: "Desligado: um modelo novo só aparece aqui depois que você atualizar o Claude Code.",
     failed: "A última atualização do Claude Code não deu certo. O Botloft tenta de novo sozinho.",
   },
+  codexUpdates: {
+    label: "Manter o Codex atualizado",
+    on: "Uma vez por dia, se algum agente usa o Codex, o Botloft baixa e roda o instalador da própria OpenAI, sem interromper ninguém.",
+    off: "Desligado: um modelo novo só aparece aqui depois que você atualizar o Codex.",
+    failed: "A última atualização do Codex não deu certo. O Botloft tenta de novo sozinho.",
+  },
 };

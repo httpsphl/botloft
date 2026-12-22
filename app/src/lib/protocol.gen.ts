@@ -452,13 +452,27 @@ export type ModelNewsBot = { botId: BotId,
 /**
  * The version it is on.
  */
-from: string, };
+from: string, 
+/**
+ * How the engine names that one, as in [`ModelNews`].
+ */
+fromName: string | null, };
 
 /**
  * A version that is not the one some bots run on, though it is what their
- * choice ("opus") stands for now.
+ * choice ("opus") stands for now. For Codex and Antigravity, whose models
+ * go by exact ids, a later version of the family they are on (spec 53.8).
  */
-export type ModelNews = { id: string, 
+export type ModelNews = { 
+/**
+ * The engine whose model it is, which all of those bots run on.
+ */
+agent: AgentKind, id: string, 
+/**
+ * How the engine names it for people; `null` for Claude, whose names
+ * come from the id.
+ */
+name: string | null, 
 /**
  * Whether it is a later version of the family those bots are on;
  * otherwise the plan's default became another family.
@@ -486,16 +500,21 @@ news: Array<ModelNews>,
  * Why Claude Code could not be updated the last time Botloft tried, as
  * it said it (spec 53.6); `null` when that worked.
  */
-updateError: string | null, };
+updateError: string | null, 
+/**
+ * The same for Codex (spec 53.8).
+ */
+codexUpdateError: string | null, };
 
 /**
  * Params of `models.answer`: the owner's answer about a new version.
  */
 export type ModelsAnswerParams = { 
 /**
- * The `id` of the [`ModelNews`].
+ * The `agent` and the `id` of the [`ModelNews`]; an app from before
+ * the other engines had news asks about Claude's.
  */
-id: string, 
+agent: AgentKind, id: string, 
 /**
  * The bots that move to it; the others of the news stay, and it is not
  * told again.
@@ -1186,7 +1205,12 @@ version: string | null,
 /**
  * The program Botloft would run for it; `null` when none was found.
  */
-path: string | null, };
+path: string | null, 
+/**
+ * Botloft can keep this program up to date (spec 53.8): Codex, when it
+ * is the one OpenAI's own installer put there.
+ */
+updatable: boolean, };
 
 /**
  * The usage of an agent's account, with the plan it is on.
@@ -4827,7 +4851,12 @@ maxRunning: number,
  * Botloft updates Claude Code once a day, so new models come by
  * themselves (spec 53.6).
  */
-updateClaude: boolean, };
+updateClaude: boolean, 
+/**
+ * The same for a Codex that OpenAI's own installer put there, while an
+ * agent runs on it (spec 53.8).
+ */
+updateCodex: boolean, };
 
 /**
  * The settings to change; the ones left out stay as they are.
@@ -4848,7 +4877,7 @@ historyDays?: number,
 /**
  * From 0 (no limit) to [`MAX_RUNNING_MAX`](super::MAX_RUNNING_MAX).
  */
-maxRunning?: number, updateClaude?: boolean, };
+maxRunning?: number, updateClaude?: boolean, updateCodex?: boolean, };
 
 /**
  * What the owner wrote for every agent to follow, in Settings (spec 7.10):

@@ -18,8 +18,6 @@ pub use self::locate::locate;
 /// First version with the inbox as a named pipe on native Windows.
 pub const MIN_VERSION: (u32, u32, u32) = (2, 1, 234);
 const PROBE_TIMEOUT: Duration = Duration::from_secs(15);
-/// `claude update` downloads the whole program, about 250 MB.
-const UPDATE_TIMEOUT: Duration = Duration::from_secs(20 * 60);
 
 /// A usable Claude Code executable.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -109,27 +107,6 @@ fn parse_auth_status(stdout: &[u8]) -> Option<AuthStatus> {
     })
 }
 
-/// Runs `claude update`, Claude Code's own (spec 53.6): it exits with 0 when
-/// it updated and when there was nothing newer. What it says goes to `log`,
-/// whose last line is the error when it does not work.
-pub fn update(path: &Path, env: &[(OsString, OsString)], log: &Path) -> io::Result<()> {
-    let said = std::fs::File::create(log)?;
-    let mut command = command(path, &["update"], env);
-    command.stdout(said.try_clone()?).stderr(said);
-    let mut child = command.spawn()?;
-    let status = finish(&mut child, UPDATE_TIMEOUT)?;
-    if status.success() {
-        return Ok(());
-    }
-    let said = std::fs::read(log).unwrap_or_default();
-    let said = String::from_utf8_lossy(&said);
-    let last = said.lines().map(str::trim).rfind(|line| !line.is_empty());
-    Err(io::Error::other(match last {
-        Some(line) => line.chars().take(300).collect(),
-        None => format!("`claude update` ended with {status}"),
-    }))
-}
-
 /// Runs Claude Code and gives up after [`PROBE_TIMEOUT`].
 fn run(path: &Path, args: &[&str], env: &[(OsString, OsString)]) -> io::Result<Output> {
     let mut command = command(path, args, env);
@@ -140,7 +117,7 @@ fn run(path: &Path, args: &[&str], env: &[(OsString, OsString)]) -> io::Result<O
 }
 
 /// Waits for `child`, for at most `limit`.
-fn finish(child: &mut Child, limit: Duration) -> io::Result<ExitStatus> {
+pub(crate) fn finish(child: &mut Child, limit: Duration) -> io::Result<ExitStatus> {
     let started = Instant::now();
     loop {
         if let Some(status) = child.try_wait()? {
@@ -151,15 +128,15 @@ fn finish(child: &mut Child, limit: Duration) -> io::Result<ExitStatus> {
             let _ = child.wait();
             return Err(io::Error::new(
                 io::ErrorKind::TimedOut,
-                "Claude Code did not finish in time",
+                "it did not finish in time",
             ));
         }
         std::thread::sleep(Duration::from_millis(50));
     }
 }
 
-/// Claude Code without a window and with `env` only.
-fn command(path: &Path, args: &[&str], env: &[(OsString, OsString)]) -> Command {
+/// A program without a window and with `env` only.
+pub(crate) fn command(path: &Path, args: &[&str], env: &[(OsString, OsString)]) -> Command {
     let mut command = Command::new(path);
     command
         .args(args)

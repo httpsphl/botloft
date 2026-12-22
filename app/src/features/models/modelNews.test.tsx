@@ -60,7 +60,9 @@ describe("a new Claude model", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Move 1 agent" }));
 
     await waitFor(() => expect(screen.queryByText("Opus 5.6 is here")).toBeNull());
-    expect(answers(fake)).toEqual([{ id: "claude-opus-5-6", botIds: [ids.Scout] }]);
+    expect(answers(fake)).toEqual([
+      { agent: "claude", id: "claude-opus-5-6", botIds: [ids.Scout] },
+    ]);
     expect(versionOf(fake, ids.Writer)).toBe("claude-opus-5-5");
     act(() => fake.models.set(AFTER));
     expect(screen.queryByText("Opus 5.6 is here")).toBeNull();

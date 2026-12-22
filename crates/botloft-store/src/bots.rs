@@ -227,8 +227,9 @@ impl Store {
         Ok(())
     }
 
-    /// The model Claude Code reported (spec 7.4).
-    pub fn set_model_in_use(&self, id: &BotId, model: &str) -> Result<()> {
+    /// The model the bot's engine reported (spec 7.4); `None` when it is not
+    /// known, as after the owner chose another.
+    pub fn set_model_in_use(&self, id: &BotId, model: Option<&str>) -> Result<()> {
         self.conn.execute(
             "UPDATE bots SET model_in_use = ?2 WHERE id = ?1",
             params![id.as_str(), model],

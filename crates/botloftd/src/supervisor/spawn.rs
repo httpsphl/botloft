@@ -166,6 +166,7 @@ pub(super) fn launch_spec(
     crate::skills::launch(daemon, &bot.id, &workspace)?;
     // And the owner's plugins, each loaded from its copy there (spec 41.3).
     let plugins = crate::plugins::launch(daemon, &bot.id, &workspace)?;
+    let agent_model = crate::engine_models::launch_model(daemon, bot);
     let args = agent.args(&LaunchPlan {
         session: &session,
         resumed,
@@ -174,7 +175,7 @@ pub(super) fn launch_spec(
         permission_mode: bot.permission_mode,
         model: crate::claude_models::launch_model(bot),
         effort: bot.effort,
-        agent_model: bot.agent_model.as_deref(),
+        agent_model: agent_model.as_deref(),
         connectors: &connectors.chosen,
         blocked_servers: &connectors.blocked,
         chrome,
@@ -237,7 +238,7 @@ pub(super) fn launch_spec(
                 port: daemon.port,
                 token: token.clone(),
                 resume: resumed.then(|| session.clone()),
-                model: bot.agent_model.clone(),
+                model: agent_model,
                 effort: bot.effort.cli_value().map(str::to_owned),
                 fenced: fenced.clone(),
                 may_ask: bot.permission_mode != botloft_core::protocol::PermissionMode::Plan,
