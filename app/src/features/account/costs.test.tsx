@@ -116,6 +116,38 @@ describe("what the agents cost", () => {
     expect(days[1]).toContain("$0.50");
   });
 
+  test("work on a model with no known price is said, not guessed", async () => {
+    const { fake, scout, writer } = crew();
+    // The model came out today: Scout was on it for a part, Writer for all.
+    fake.costParts.push({
+      botId: scout.id,
+      at: fake.now,
+      cost: null,
+      model: "claude-opus-5-6",
+      routineId: null,
+    });
+    fake.costParts = fake.costParts.filter((part) => part.botId !== writer.id);
+    fake.costParts.push({
+      botId: writer.id,
+      at: fake.now,
+      cost: null,
+      model: "claude-opus-5-6",
+      routineId: null,
+    });
+    const dialog = await openUsage(fake);
+    expect(await rowsOf(dialog)).toEqual([
+      "Scout$0.30 or moreOps · Worked 2 times",
+      "Writerprice unknownOps · Worked once",
+      "Cody2.5k tokens · no priceOps · Worked once",
+      "Total$0.30 or more",
+    ]);
+    expect(dialog.textContent).toContain("a model whose price is not known yet");
+
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Models" }));
+    expect(await within(dialog).findByText("Opus 5.6")).toBeDefined();
+    expect(await rowsOf(dialog)).toContain("Opus 5.6price unknown");
+  });
+
   test("agents with the same name in two crews show their crew", async () => {
     const fake = new FakeBotloft();
     const scoutA = fake.addBot(fake.addCrew("Ops").id, "Scout", "Finds sources");

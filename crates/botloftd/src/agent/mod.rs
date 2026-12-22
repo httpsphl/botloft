@@ -16,7 +16,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use botloft_core::protocol::{AgentKind, BotEffort, BotModel, PermissionMode};
+use botloft_core::protocol::{AgentKind, BotEffort, PermissionMode};
 use bytes::Bytes;
 use serde_json::Value;
 
@@ -55,7 +55,9 @@ pub struct LaunchPlan<'a> {
     /// `None` for an assistant that works in its own folder (spec 46.2).
     pub work_folder: Option<&'a Path>,
     pub permission_mode: PermissionMode,
-    pub model: BotModel,
+    /// The value of Claude Code's `--model`: the version the bot is held at
+    /// (spec 53.4); `None` leaves the flag out.
+    pub model: Option<&'a str>,
     pub effort: BotEffort,
     /// The model of a bot not on Claude Code, as its agent names it.
     pub agent_model: Option<&'a str>,

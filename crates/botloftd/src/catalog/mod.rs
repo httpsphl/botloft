@@ -197,7 +197,7 @@ impl Sheet {
             name: self.name.clone(),
             role: self.role.clone(),
             summary: self.summary.clone(),
-            model: self.model,
+            model: self.model.clone(),
             effort: self.effort,
             instructions: self.instructions.clone(),
         }

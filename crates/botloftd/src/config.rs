@@ -14,6 +14,9 @@ pub struct Config {
     pub workspaces_root: String,
     /// Empty means resolve `claude` from PATH.
     pub claude_path: String,
+    /// Bring Claude Code up to date once a day, with its own update (spec
+    /// 53.6). Only for one found in the usual places.
+    pub update_claude: bool,
     /// Empty means look for `agy` in its installer's folder and on PATH.
     pub agy_path: String,
     /// Empty means look for `codex` in the desktop app's folder and on PATH.
@@ -62,6 +65,7 @@ impl Default for Config {
             port: 45710,
             workspaces_root: String::new(),
             claude_path: String::new(),
+            update_claude: true,
             agy_path: String::new(),
             codex_path: String::new(),
             default_agent: "claude".to_owned(),

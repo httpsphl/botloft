@@ -4,6 +4,7 @@
 // `?broken=window|area|screen|panel` makes that part of the app break once,
 // to look at its crash screen and send box (DevBreak.tsx); `panel` breaks
 // when an agent's panel is opened.
+// `?newmodel` has Claude models that just arrived, to answer about (spec 53).
 // `?live=<port>` talks to a real dev daemon instead; its owner token is read
 // from sessionStorage "botloft.devToken", set by hand, never from the URL.
 
@@ -30,6 +31,7 @@ import { seedLongReply } from "./seedLongReply";
 import { seedMain } from "./seedMain";
 import { seedMaker } from "./seedMaker";
 import { seedMedia } from "./seedMedia";
+import { seedModels } from "./seedModels";
 import { activeTab, drawPage } from "./seedPage";
 import { seedPlan } from "./seedPlan";
 import { seedQuestions } from "./seedQuestions";
@@ -58,6 +60,7 @@ export function previewProps(search: string): { host: Host; connect: Connect } {
   if (!params.has("empty")) {
     seed(fake, params.has("waiting"));
     seedMaker(fake);
+    seedModels(fake, params.has("newmodel"));
   } else {
     // The daemon always keeps the Maker (spec 36.2).
     fake.maker.ensure();

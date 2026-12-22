@@ -2,6 +2,7 @@ import { type FormEvent, useMemo, useState } from "react";
 import { useT } from "../../i18n";
 import { errorText } from "../../lib/api";
 import { leastUsedShape } from "../../lib/mascot";
+import { chosenModel, modelOptions } from "../../lib/modelChoices";
 import {
   type AgentKind,
   type Bot,
@@ -18,11 +19,11 @@ import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { SelectField, TextArea, TextField } from "../../ui/Field";
 import { Toggle } from "../account/settingsParts";
+import { useModelChoices } from "../models/useModelChoices";
 import { AgentLookField, UNSET_COLOR } from "./AgentLookField";
 import { BotAvatar } from "./BotAvatar";
 import { useIsMaker } from "./useIsMaker";
 
-const MODELS: BotModel[] = ["default", "fable", "opus", "sonnet", "haiku"];
 /** Stable, for a selector: a new array each time would render in a loop. */
 const CLAUDE_ONLY: AgentKind[] = ["claude"];
 
@@ -79,7 +80,11 @@ export function BotDialog(props: Props) {
   const before = useApp((state) =>
     chief && crew?.leadBotId ? state.bots[crew.leadBotId]?.name : undefined,
   );
-  const [model, setModel] = useState<BotModel>(editing?.model ?? "default");
+  const models = useModelChoices(editing);
+  // What the select shows until the owner picks another.
+  const modelNow = editing ? chosenModel(models, editing) : "default";
+  const [pickedModel, setModel] = useState<BotModel | null>(null);
+  const model = pickedModel ?? modelNow;
   // One command prefix per line, for a bot whose agent cannot ask (spec 30).
   const [commands, setCommands] = useState((editing?.allowedCommands ?? []).join("\n"));
   const [planFirst, setPlanFirst] = useState(editing?.planFirst ?? false);
@@ -114,7 +119,7 @@ export function BotDialog(props: Props) {
               allowedCommands: commands.split("\n"),
             }),
         });
-        if (model !== editing.model) {
+        if (model !== modelNow) {
           // The bot restarts on it once nothing is in progress.
           bot = await api.call("bots.setModel", { botId: editing.id, model });
         }
@@ -289,8 +294,8 @@ export function BotDialog(props: Props) {
           <SelectField
             label={t.chat.model.title}
             value={model}
-            onChange={(event) => setModel(event.target.value as BotModel)}
-            options={MODELS.map((value) => ({ value, label: t.chat.model.names[value] }))}
+            onChange={(event) => setModel(event.target.value)}
+            options={modelOptions(models, t.chat.model)}
             hint={t.chat.model.cost}
           />
         )}

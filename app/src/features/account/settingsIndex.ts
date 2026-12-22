@@ -69,6 +69,7 @@ export function settingsIndex(t: ReturnType<typeof useT>): Entry[] {
       t.instructions.label,
       s.followBot,
       s.sleepAfter,
+      t.models.updates.label,
       s.experimentalAgents,
       s.showExperimental,
       s.defaultAgent,

@@ -46,6 +46,8 @@ fn bot(crew: &CrewId, handle: &str, created_at: i64) -> BotRecord {
         allowed_commands: Vec::new(),
         plan_first: false,
         model: BotModel::Default,
+        model_version: None,
+        model_declined: None,
         model_in_use: None,
         effort: BotEffort::Default,
         effort_default: None,
@@ -141,6 +143,30 @@ fn what_claude_code_reports_is_saved_apart_from_the_owners_choices() {
     store.set_effort_default(&writer.id, None).expect("forget");
     let saved = store.bot(&writer.id).expect("get").expect("bot");
     assert_eq!(saved.effort_default, None);
+}
+
+#[test]
+fn a_bot_keeps_the_version_of_its_model_and_the_one_it_was_not_moved_to() {
+    let (store, crew) = setup();
+    let mut writer = bot(&crew, "writer", 1);
+    writer.model = BotModel::Opus;
+    writer.model_version = Some("claude-opus-5-5".to_owned());
+    store.insert_bot(&writer).expect("insert");
+    writer.model_declined = Some("claude-opus-5-6".to_owned());
+    store.update_bot(&writer).expect("update");
+    assert_eq!(store.bot(&writer.id).expect("get"), Some(writer.clone()));
+
+    // A version's own id is a choice too, and text no model can have does
+    // not keep the bot from being read.
+    writer.model = "claude-opus-5-5".parse().expect("id");
+    store.update_bot(&writer).expect("update");
+    let read = |store: &Store| store.bot(&writer.id).expect("get").expect("bot").model;
+    assert_eq!(read(&store).as_str(), "claude-opus-5-5");
+    store
+        .conn
+        .execute("UPDATE bots SET model = '--not a model'", [])
+        .expect("broken");
+    assert_eq!(read(&store), BotModel::Default);
 }
 
 #[test]

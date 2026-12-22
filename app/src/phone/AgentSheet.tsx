@@ -5,17 +5,18 @@
 import { SlidersHorizontal } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { useT } from "../i18n";
-import { modelName } from "../lib/models";
-import type { BotEffort, BotModel, PhoneAgent } from "../lib/protocol.gen";
-import type { AgentChange } from "./agentTalk";
+import { modelLabel } from "../lib/modelChoices";
+import { modelName, runningVersion } from "../lib/models";
+import type { BotEffort, PhoneAgent } from "../lib/protocol.gen";
+import { type AgentChange, afterChange } from "./agentTalk";
 import { Choice } from "./Choice";
 import { ModeChoices } from "./ModeChoices";
+import { ModelSection } from "./ModelSection";
 import { PhoneButton } from "./parts";
 import type { PhoneApi } from "./phoneApi";
 import { Sheet } from "./shell/Sheet";
 import { Skeleton } from "./shell/Skeleton";
 
-const MODELS: BotModel[] = ["default", "fable", "opus", "sonnet", "haiku"];
 /** The groups of the sheet; what a change says goes under its own. */
 type Place = "pause" | "mode" | "model" | "effort";
 const LEVELS = ["low", "medium", "high", "xhigh", "max"] as const;
@@ -63,7 +64,6 @@ function AgentSheet({
 }) {
   const t = useT();
   const a = t.phoneAgent;
-  const m = t.chat.model;
   const e = t.chat.effort;
   const [agent, setAgent] = useState<PhoneAgent | null | "loading">("loading");
   const [busy, setBusy] = useState(false);
@@ -88,7 +88,7 @@ function AgentSheet({
       setSaid({ place, text, alert: true });
       return;
     }
-    setAgent((now) => (now && now !== "loading" ? { ...now, ...next } : now));
+    setAgent((now) => (now && now !== "loading" ? afterChange(now, next) : now));
     if (working && later) {
       setSaid({ place, text: later, alert: false });
     }
@@ -120,13 +120,14 @@ function AgentSheet({
       </div>
     );
   } else {
-    const inUse = agent.modelInUse ? modelName(agent.modelInUse) : null;
+    const version = runningVersion(agent);
+    const inUse = version && modelName(version);
     const recommended =
       agent.effortDefault && agent.effortDefault !== "none" ? agent.effortDefault : null;
     const effortHint = (level: BotEffort) =>
       level === "default"
         ? recommended
-          ? e.recommendedFor(inUse ?? m.names[agent.model])
+          ? e.recommendedFor(inUse ?? modelLabel(agent.model, t.chat.model))
           : e.unknown(name)
         : e.hints[level](name);
     body = (
@@ -160,22 +161,13 @@ function AgentSheet({
         />
         {agent.agent === "claude" ? (
           <>
-            <fieldset className="flex flex-col">
-              <legend className="mb-1 font-semibold">{m.title}</legend>
-              {MODELS.map((model) => (
-                <Choice
-                  key={model}
-                  group="agent-model"
-                  checked={agent.model === model}
-                  disabled={busy}
-                  label={m.names[model]}
-                  hint={model === "default" ? m.hints.default(name, inUse) : m.hints[model](name)}
-                  onPick={() => void change({ model }, m.later(name, m.names[model]))}
-                />
-              ))}
-              <p className="px-3 pt-1 text-muted text-xs">{m.cost}</p>
-              {saidAt("model")}
-            </fieldset>
+            <ModelSection
+              agent={agent}
+              name={name}
+              busy={busy}
+              pick={(model, called) => void change({ model }, t.chat.model.later(name, called))}
+              said={saidAt("model")}
+            />
             {agent.effortDefault === "none" ? (
               <p className="text-muted text-sm">{e.none(name, inUse ?? e.thisModel)}</p>
             ) : (

@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
 import { crewOpened, openBot, renderApp } from "../../test/app";
+import { AFTER, BEFORE } from "../../test/models";
 
 afterEach(cleanup);
 
@@ -52,6 +53,45 @@ describe("models", () => {
     expect(picker().getAttribute("aria-label")).toBe("Model: Opus 5.5");
     fireEvent.click(picker());
     expect(screen.getByText("Scout uses your plan's default model, now Opus 5.5")).toBeDefined();
+  });
+
+  test("a model that just arrived is there to choose, by its version", async () => {
+    const { fake, scout } = await openScout((fake) => fake.models.set(BEFORE));
+    act(() => fake.models.set(AFTER));
+    choose(/^Opus 5\.6/);
+    await screen.findByRole("button", { name: "Model: Opus 5.6" });
+    expect(modelCalls(fake).at(-1)?.params).toEqual({ botId: scout.id, model: "opus" });
+
+    // Held to one version, with the older ones folded.
+    fireEvent.click(picker());
+    const menu = screen.getByRole("menu", { name: "Model" });
+    expect(within(menu).queryByRole("menuitemradio", { name: /Opus 4\.8/ })).toBeNull();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Previous versions" }));
+    expect(
+      within(menu).getAllByText("Scout stays on this version until you change it"),
+    ).toHaveLength(3);
+    fireEvent.click(within(menu).getByRole("menuitemradio", { name: /Opus 4\.8/ }));
+    await screen.findByRole("button", { name: "Model: Opus 4.8" });
+    expect(fake.bot(scout.id)).toMatchObject({ model: "claude-opus-4-8", modelVersion: null });
+  });
+
+  test("an agent that stayed behind shows its version, and picking the family moves it", async () => {
+    const { fake, scout } = await openScout((fake, botId) => {
+      fake.bot(botId).model = "sonnet";
+      fake.models.set(BEFORE);
+      fake.models.set(AFTER);
+    });
+    expect(picker().getAttribute("aria-label")).toBe("Model: Sonnet 5.5");
+    fireEvent.click(picker());
+    const menu = screen.getByRole("menu", { name: "Model" });
+    const stayed = within(menu).getByRole("menuitemradio", { name: /Sonnet 5\.5/ });
+    expect(stayed.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(within(menu).getByRole("menuitemradio", { name: /Sonnet 5\.6/ }));
+    await screen.findByRole("button", { name: "Model: Sonnet 5.6" });
+    expect(fake.bot(scout.id)).toMatchObject({
+      model: "sonnet",
+      modelVersion: "claude-sonnet-5-6",
+    });
   });
 
   test("a busy agent changes model when it finishes what it is doing", async () => {

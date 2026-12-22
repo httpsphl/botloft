@@ -178,6 +178,9 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
 - **Choose per agent.** Which engine and model it uses, how hard it thinks and how much it asks
   before acting. Its details read like a profile: role, instructions, folder and what it may do
   without asking.
+- **New Claude models come by themselves.** Botloft updates Claude Code once a day, when no agent is
+  working, and shows the models your account has. Agents stay on the version they are on until you
+  say so: Botloft tells you when a new one arrives. You can turn the update off in Settings > Agents.
 - **See the plan first.** Turn on "Show the plan before long tasks" for an agent and it shows its
   steps before long work. It starts by itself unless you change or cancel it.
 - **See inside an agent.** The overview, beside the chat when the window has room, shows what fills
@@ -524,10 +527,10 @@ The full design, from the protocol to the states of an agent, lives in [`docs/sp
   holds only light copies of your crews and agents, sealed with your account's key, which stays on
   your computers, in your own Google Drive or in a recovery code you keep: the server cannot open
   them. It also passes along what a connected phone and your computer say to each other, sealed end
-  to end (see the FAQ). Beyond that, Botloft uses the network for updates and your agents' work:
-  what they send to the engine's provider, and the websites and connected tools they use. A problem
-  report or a message to support is sent only when you click Send: you can read the whole text
-  first, and Botloft adds no chat, file or key to it.
+  to end (see the FAQ). Beyond that, Botloft uses the network for updates (its own and
+  Claude Code's) and your agents' work: what they send to the engine's provider, and the websites
+  and connected tools they use. A problem report or a message to support is sent only when you
+  click Send: you can read the whole text first, and Botloft adds no chat, file or key to it.
 - **You decide what agents may do.** Per agent: ask before anything, accept edits, plan only, or
   decide on its own what needs your OK. Unless it decides on its own, an agent also asks before its
   first visit to each website.

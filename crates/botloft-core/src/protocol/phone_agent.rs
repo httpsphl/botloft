@@ -5,7 +5,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::ids::BotId;
-use crate::protocol::{AgentKind, BotEffort, BotModel, ModelEffort, PermissionMode};
+use crate::protocol::{AgentKind, BotEffort, BotModel, ClaudeModel, ModelEffort, PermissionMode};
 
 /// One agent's settings, for the sheet the phone opens from its chat.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -21,6 +21,16 @@ pub struct PhoneAgent {
     /// which only the computer does.
     pub crew_paused: bool,
     pub model: BotModel,
+    /// The version `model` is held at (spec 53.4); absent from a computer
+    /// older than that, or when `model` is a version itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub model_version: Option<String>,
+    /// The models to choose from (spec 53.3); empty from an older computer
+    /// or before the first reading.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(test, ts(as = "Option<Vec<ClaudeModel>>", optional))]
+    pub models: Vec<ClaudeModel>,
     /// The model it runs on, as Claude Code names it ("claude-opus-5-5");
     /// absent until it has run.
     #[serde(default, skip_serializing_if = "Option::is_none")]

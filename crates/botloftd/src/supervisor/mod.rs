@@ -9,6 +9,7 @@ mod forget;
 mod hold;
 mod limit;
 mod place;
+mod program;
 mod quiet;
 mod reconcile;
 mod relaunch;

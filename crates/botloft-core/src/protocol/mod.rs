@@ -59,6 +59,7 @@ mod catalog;
 mod changes;
 mod chat;
 mod chrome;
+mod claude_models;
 mod cloud;
 mod cloud_key;
 mod cloud_profile;
@@ -135,6 +136,7 @@ pub use catalog::*;
 pub use changes::*;
 pub use chat::*;
 pub use chrome::*;
+pub use claude_models::*;
 pub use cloud::*;
 pub use cloud_key::*;
 pub use cloud_profile::*;
@@ -264,6 +266,10 @@ pub mod method {
     pub const BOTS_SET_MODEL: &str = "bots.setModel";
     pub const BOTS_SET_AGENT_MODEL: &str = "bots.setAgentModel";
     pub const AGENTS_MODELS: &str = "agents.models";
+    /// The Claude models of the owner's account, and the answer about a
+    /// new version (spec 53).
+    pub const MODELS_LIST: &str = "models.list";
+    pub const MODELS_ANSWER: &str = "models.answer";
     pub const BOTS_SET_EFFORT: &str = "bots.setEffort";
     pub const BOTS_COMPACT: &str = "bots.compact";
     pub const BOTS_STOP_TASK: &str = "bots.stopTask";
@@ -509,6 +515,8 @@ pub mod notification {
     pub const CHROME_TURN: &str = "chrome.turn";
     pub const MCP_SERVERS: &str = "mcp.servers";
     pub const BOT_MCP: &str = "bot.mcp";
+    /// The Claude models, or what is new in them, changed (spec 53).
+    pub const MODELS_CHANGED: &str = "models.changed";
     /// The shared site logins changed (spec 35).
     pub const LOGINS_CHANGED: &str = "logins.changed";
     pub const DESKTOP_CHANGED: &str = "desktop.changed";

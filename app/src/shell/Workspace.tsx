@@ -20,6 +20,7 @@ import { PendingProvider } from "../features/home/pending";
 import { LibraryPage } from "../features/library/LibraryPage";
 import { LinksPage } from "../features/links/LinksPage";
 import { FailedDeliveries } from "../features/messages/FailedDeliveries";
+import { ModelNews } from "../features/models/ModelNews";
 import { ClaudeCodeHelp } from "../features/onboarding/ClaudeCodeHelp";
 import { Welcome } from "../features/onboarding/Welcome";
 import { RoutinesPage } from "../features/routines/RoutinesPage";
@@ -154,6 +155,7 @@ export function Workspace() {
           )}
           <MissedNotice />
           <AwayNotice />
+          <ModelNews />
           <Selection />
         </main>
       </div>

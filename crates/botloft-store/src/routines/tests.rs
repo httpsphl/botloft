@@ -276,7 +276,10 @@ fn old_runs_learn_who_asked_from_what_they_kept() {
     fx.store
         .conn
         .execute_batch(
-            "DROP TABLE memory_forgets; \
+            "ALTER TABLE bots DROP COLUMN model_version; \
+             ALTER TABLE bots DROP COLUMN model_declined; \
+             ALTER TABLE turn_costs DROP COLUMN unpriced; \
+             DROP TABLE memory_forgets; \
              ALTER TABLE questions DROP COLUMN recommended; \
              ALTER TABLE questions DROP COLUMN meanwhile; \
              ALTER TABLE questions DROP COLUMN lesson; \

@@ -75,6 +75,8 @@ export function botHandlers(fake: FakeBotloft): Pick<Handlers, BotMethods> {
         allowedCommands: [],
         planFirst: false,
         model: model ?? "default",
+        modelVersion:
+          (agent ?? "claude") === "claude" ? fake.models.standsFor(model ?? "default") : null,
         modelInUse: null,
         effort: "default",
         effortDefault: null,
@@ -139,8 +141,9 @@ export function botHandlers(fake: FakeBotloft): Pick<Handlers, BotMethods> {
     },
     "bots.setModel": ({ botId, model }) => {
       const bot = fake.bot(botId);
-      if (bot.model !== model) {
-        bot.model = model;
+      // Choosing the same again takes it to the version it runs on today.
+      if (bot.model !== model || bot.modelVersion !== fake.models.standsFor(model)) {
+        fake.models.chosen(bot, model);
         // What a model does by itself is asked again of the new one.
         bot.effortDefault = null;
       }

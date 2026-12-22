@@ -147,6 +147,11 @@ pub(crate) fn insert(
             || (!crew.is_solo() && daemon.paths.bot_workspace(crew, candidate).exists()))
     })?;
 
+    // It stays on the version its model stands for today (spec 53.4).
+    let model_version = match new.agent {
+        AgentKind::Claude => crate::claude_models::stands_for(daemon, &new.model),
+        _ => None,
+    };
     let record = BotRecord {
         id,
         crew_id: crew.id.clone(),
@@ -169,6 +174,8 @@ pub(crate) fn insert(
         allowed_commands: Vec::new(),
         plan_first: false,
         model: new.model,
+        model_version,
+        model_declined: None,
         model_in_use: None,
         effort: new.effort,
         effort_default: None,
@@ -407,6 +414,7 @@ pub(crate) fn to_protocol(daemon: &Daemon, store: &Store, crew: &Crew, record: B
         allowed_commands: record.allowed_commands,
         plan_first: record.plan_first,
         model: record.model,
+        model_version: record.model_version,
         model_in_use: record.model_in_use,
         effort: record.effort,
         effort_default: record.effort_default,
@@ -427,7 +435,7 @@ pub(crate) fn to_protocol(daemon: &Daemon, store: &Store, crew: &Crew, record: B
 
 pub(crate) fn changed(daemon: &Daemon, store: &Store, crew: &Crew, record: BotRecord) -> Bot {
     let bot = to_protocol(daemon, store, crew, record);
-    daemon.emit(Event::BotChanged(bot.clone()));
+    daemon.emit(Event::BotChanged(Box::new(bot.clone())));
     bot
 }
 

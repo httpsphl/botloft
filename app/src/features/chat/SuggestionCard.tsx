@@ -5,15 +5,16 @@
 import { Ban, Check, TimerOff, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { useT } from "../../i18n";
+import { modelLabel, modelOptions } from "../../lib/modelChoices";
 import type { ApprovalItem, Bot, BotEffort, BotModel } from "../../lib/protocol.gen";
 import { Button } from "../../ui/Button";
 import { NoteArea, SectionCard, SettledLine } from "../../ui/ChatCard";
 import { SelectField, TextArea, TextField } from "../../ui/Field";
+import { useSuggestedModel } from "../models/useModelChoices";
 import { useAnswer } from "./useAnswer";
 
 export const SUGGEST_TOOL = "mcp__botloft__suggest_bot";
 
-const MODELS: BotModel[] = ["default", "fable", "opus", "sonnet", "haiku"];
 const EFFORTS: BotEffort[] = ["default", "low", "medium", "high", "xhigh", "max"];
 
 interface Suggestion {
@@ -51,7 +52,9 @@ export function SuggestionCard({ approval, bot }: { approval: ApprovalItem; bot:
     allow: s.createFailed,
     deny: s.declineFailed,
   });
-  if (approval.status !== "pending") {
+  const pending = approval.status === "pending";
+  const { choices, model } = useSuggestedModel(edited.model, pending);
+  if (!pending) {
     return <Answered approval={approval} />;
   }
   const changed = JSON.stringify(edited) !== JSON.stringify(asked);
@@ -104,9 +107,9 @@ export function SuggestionCard({ approval, bot }: { approval: ApprovalItem; bot:
         <div className="grid grid-cols-2 gap-3">
           <SelectField
             label={s.model}
-            value={edited.model ?? "default"}
+            value={model}
             onChange={(event) => set("model")(event.target.value)}
-            options={MODELS.map((value) => ({ value, label: t.chat.model.names[value] }))}
+            options={modelOptions(choices, t.chat.model)}
           />
           <SelectField
             label={t.chat.effort.title}
@@ -155,7 +158,7 @@ function Answered({ approval }: { approval: ApprovalItem }) {
           <dt className="text-muted">{s.role}</dt>
           <dd>{suggestion.role}</dd>
           <dt className="text-muted">{s.model}</dt>
-          <dd>{t.chat.model.names[suggestion.model ?? "default"]}</dd>
+          <dd>{modelLabel(suggestion.model ?? "default", t.chat.model)}</dd>
           {suggestion.effort && suggestion.effort !== "default" && (
             <>
               <dt className="text-muted">{t.chat.effort.title}</dt>

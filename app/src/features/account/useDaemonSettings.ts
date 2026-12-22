@@ -31,6 +31,7 @@ export function useDaemonSettings(): {
           update.makerBuildsWithoutAsking ?? before.makerBuildsWithoutAsking,
         historyDays: update.historyDays ?? before.historyDays,
         maxRunning: update.maxRunning ?? before.maxRunning,
+        updateClaude: update.updateClaude ?? before.updateClaude,
       });
     }
     attempt(failed, async () => {

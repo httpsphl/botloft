@@ -176,10 +176,10 @@ fn roster(daemon: &Daemon, bot: &BotId) -> Outcome {
                 "state": other.state,
                 "model": other.model,
                 "effort": other.effort,
-                "week_cost_usd": (other.agent == AgentKind::Claude).then(|| {
-                    let cost = week.get(&other.id).copied().unwrap_or_default();
-                    (cost * 100.0).round() / 100.0
-                }),
+                // No number when part of it ran on a model with no known price.
+                "week_cost_usd": Some(week.get(&other.id).copied().unwrap_or_default())
+                    .filter(|week| other.agent == AgentKind::Claude && !week.unpriced)
+                    .map(|week| (week.cost * 100.0).round() / 100.0),
                 "chief": lead::is_lead(&crew, &other.id),
             })
         })

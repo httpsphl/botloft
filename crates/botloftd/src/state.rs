@@ -46,7 +46,7 @@ pub enum Event {
     CrewFolds(CrewFolds),
     /// The owner chose another main assistant, or none (spec 49.1).
     MainAssistant(botloft_core::protocol::MainAssistant),
-    BotChanged(Bot),
+    BotChanged(Box<Bot>),
     BotDeleted(BotDeleted),
     FolderRecycled(FolderRecycled),
     BotState(BotStateChanged),
@@ -64,6 +64,7 @@ pub enum Event {
     McpServers(McpOverview),
     BotMcp(BotMcp),
     LoginsChanged(botloft_core::protocol::LoginsChanged),
+    ModelsChanged(botloft_core::protocol::ClaudeModels),
     DesktopChanged(DesktopState),
     DesktopAway(Vec<DesktopAwayUse>),
     ChatItem(ChatItemChanged),
@@ -199,6 +200,8 @@ pub struct Daemon {
     pub costs: crate::service::costs::CostMeter,
     /// Reads the plan from the owner's Claude account (spec 8.13).
     pub plan_reader: crate::plan_usage::PlanReader,
+    /// The Claude models of the owner's account (spec 53).
+    pub models: crate::claude_models::Models,
     pub trash: Arc<dyn Trash>,
     pub contexts: Contexts,
     pub background: crate::background::Backgrounds,
@@ -275,6 +278,7 @@ impl Daemon {
             crew_access: Default::default(),
             costs: Default::default(),
             plan_reader: Default::default(),
+            models: Default::default(),
             trash: options.trash,
             contexts: Contexts::default(),
             background: Default::default(),

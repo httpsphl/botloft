@@ -7,6 +7,7 @@
 import { FolderOpen, History, Pencil, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useT } from "../../i18n";
+import { modelName, runningVersion } from "../../lib/models";
 import type { Bot, VersionKind } from "../../lib/protocol.gen";
 import { useHost } from "../../store/context";
 import { Button } from "../../ui/Button";
@@ -113,12 +114,13 @@ export function Details({ bot, onClose }: { bot: Bot; onClose(): void }) {
   const foldersHere = useFoldersHere();
   const [editing, setEditing] = useState(false);
   const [history, setHistory] = useState<VersionKind | null>(null);
+  const version = runningVersion(bot);
   const model =
-    bot.agent === "claude"
-      ? bot.model === "default" && bot.modelInUse
-        ? `${t.chat.model.names.default} (${bot.modelInUse})`
-        : t.chat.model.names[bot.model]
-      : null;
+    bot.agent !== "claude"
+      ? null
+      : bot.model === "default"
+        ? `${t.chat.model.planDefault}${version ? ` (${modelName(version)})` : ""}`
+        : modelName(version ?? bot.model);
   return (
     <SidePanel label={words.title(bot.name)} name="details" defaultWidth={340}>
       <header className="flex h-11 shrink-0 items-center justify-between pr-1.5 pl-4">

@@ -21,6 +21,7 @@ pub mod catalog;
 pub mod changes;
 pub mod chat;
 pub mod chrome;
+pub mod claude_models;
 pub mod clock;
 pub mod cloud;
 pub mod config;

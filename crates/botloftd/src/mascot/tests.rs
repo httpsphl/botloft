@@ -46,6 +46,8 @@ fn bot(crew: &CrewId, handle: &str, created_at: i64) -> BotRecord {
         allowed_commands: Vec::new(),
         plan_first: false,
         model: BotModel::Default,
+        model_version: None,
+        model_declined: None,
         model_in_use: None,
         effort: BotEffort::Default,
         effort_default: None,
