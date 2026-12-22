@@ -4,6 +4,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Child;
+use std::time::Duration;
 
 use botloft_core::ids::BotId;
 use serde_json::{Value, json};
@@ -14,6 +15,11 @@ use crate::platform::ProcessJob;
 
 /// The profile folder the owner signs in to sites with, for the agents.
 pub(crate) const LOGINS: &str = "logins";
+
+/// How long a change waits for a call the agent makes with its browser
+/// closed. Most open it within seconds; one waiting for the owner to allow
+/// a site may hold it for hours.
+const CALL_WAIT: Duration = Duration::from_secs(20);
 
 /// What `Storage.setCookies` takes of what `Storage.getCookies` gives.
 const KEPT: [&str; 10] = [
@@ -141,21 +147,23 @@ impl Browsers {
             }
             let all = cdp.call(None, "Storage.getCookies", json!({})).await?;
             let _ = tokio::time::timeout(
-                std::time::Duration::from_secs(5),
+                Duration::from_secs(5),
                 cdp.call(None, "Browser.close", json!({})),
             )
             .await;
             Ok::<_, BrowserError>(all["cookies"].as_array().cloned().unwrap_or_default())
         }
         .await;
-        process.ended(std::time::Duration::from_secs(5)).await;
+        process.ended(Duration::from_secs(5)).await;
         process.kill();
         read
     }
 
-    /// Changes the cookies of the agent's browser, which waits for the call
-    /// before it. A closed browser opens without a window just for that,
-    /// without waking the agent, and closes again as a person would.
+    /// Changes the cookies of the agent's browser. A running one takes them
+    /// at once, in the middle of a call too: an agent waiting for the
+    /// owner's help holds its browser all along, often for this very login.
+    /// A closed one opens without a window just for that, without waking
+    /// the agent, and closes again as a person would.
     pub async fn agent_cookies(
         &self,
         bot: &BotId,
@@ -163,11 +171,19 @@ impl Browsers {
         change: CookieChange,
     ) -> Result<(), BrowserError> {
         if self.in_window(bot) {
-            return Err(BrowserError::Page(
-                "the agent's browser is open in a window".to_owned(),
-            ));
+            return Err(BrowserError::InWindow);
         }
-        let call = self.begin(bot).await;
+        if let Some(session) = self.running(bot) {
+            match apply(&session.cdp, &change).await {
+                // It closed meanwhile: the profile takes the change below.
+                Err(CdpError::Closed) => {}
+                written => return written.map_err(Into::into),
+            }
+        }
+        let call = self
+            .begin_within(bot, CALL_WAIT)
+            .await
+            .ok_or(BrowserError::Busy)?;
         let opened = call.running().is_none();
         let session = call.session(downloads).await?;
         let written = apply(&session.cdp, &change).await;
@@ -187,9 +203,33 @@ impl Browsers {
 
 #[cfg(test)]
 mod tests {
-    use serde_json::json;
+    use std::sync::Arc;
 
-    use super::{expired, of_site};
+    use serde_json::json;
+    use tokio::sync::broadcast;
+
+    use super::{BrowserError, Browsers, CookieChange, expired, of_site};
+    use crate::browser::BrowserSettings;
+    use crate::clock::SystemClock;
+
+    /// A call that waits for the owner may never end: the change says so
+    /// instead of waiting with it.
+    #[tokio::test(start_paused = true)]
+    async fn a_change_does_not_wait_forever_for_the_agents_call() {
+        let home = tempfile::tempdir().expect("tempdir");
+        let browsers = Browsers::new(
+            BrowserSettings::default(),
+            home.path(),
+            broadcast::channel(8).0,
+            Arc::new(SystemClock),
+        );
+        let bot = "bot_01ARZ3NDEKTSV4RRFFQ69G5FAV".parse().expect("id");
+        let call = browsers.begin(&bot).await;
+        let change = CookieChange::Clear("reddit.com".to_owned());
+        let refused = browsers.agent_cookies(&bot, home.path(), change).await;
+        assert!(matches!(refused, Err(BrowserError::Busy)), "{refused:?}");
+        drop(call);
+    }
 
     #[test]
     fn a_sites_cookies_are_its_own_and_its_subdomains() {

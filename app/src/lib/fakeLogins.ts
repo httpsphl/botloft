@@ -4,7 +4,7 @@
 
 import type { FakeBotloft, Handlers } from "./fake";
 import { conflict, invalid, notFound } from "./fakeRules";
-import type { LoginList, SiteLogin } from "./protocol.gen";
+import type { LoginList, LoginRefusal, SiteLogin } from "./protocol.gen";
 
 type LoginMethods = Extract<keyof Handlers, `logins.${string}`>;
 
@@ -20,6 +20,8 @@ function siteOf(address: string): string | null {
 export class FakeLogins {
   private logins: SiteLogin[] = [];
   private window: string | null = null;
+  /** The agents whose browser takes no login now, and why. */
+  readonly refuses = new Map<string, LoginRefusal>();
 
   constructor(private readonly fake: FakeBotloft) {}
 
@@ -76,14 +78,20 @@ export class FakeLogins {
         this.emit();
         return { site };
       },
-      "logins.share": ({ site, botIds }) => {
+      "logins.share": ({ site, give, take }) => {
         const login = this.find(site);
-        for (const id of botIds) {
+        for (const id of give) {
           this.fake.bot(id);
         }
-        login.botIds = [...new Set(botIds)];
+        const refused = [...give, ...take].flatMap((botId) => {
+          const why = this.refuses.get(botId);
+          return why ? [{ botId, why }] : [];
+        });
+        const free = (id: string) => !this.refuses.has(id);
+        const left = login.botIds.filter((id) => !(take.includes(id) && free(id)));
+        login.botIds = [...new Set([...left, ...give.filter(free)])];
         this.emit();
-        return structuredClone(login);
+        return { login: structuredClone(login), refused };
       },
       "logins.remove": ({ site }) => {
         const login = this.find(site);

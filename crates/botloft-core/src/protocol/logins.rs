@@ -58,8 +58,45 @@ pub struct LoginsOpenResult {
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct LoginsShareParams {
     pub site: String,
-    /// Every agent that should have the login; the others lose it.
-    pub bot_ids: Vec<BotId>,
+    /// The agents to give the login to. Only what changes is sent, so two
+    /// changes one after the other never undo each other.
+    #[serde(default)]
+    pub give: Vec<BotId>,
+    /// The agents to take it from; the ones in neither list stay as they are.
+    #[serde(default)]
+    pub take: Vec<BotId>,
+}
+
+/// What `logins.share` answers: the login as it is now, and the agents it
+/// could not be given to or taken from, which stay as they were.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct LoginsShareResult {
+    pub login: SiteLogin,
+    pub refused: Vec<LoginRefused>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct LoginRefused {
+    pub bot_id: BotId,
+    pub why: LoginRefusal,
+}
+
+/// Why an agent's browser did not take a login.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum LoginRefusal {
+    /// It is open in a window of its own (spec 21.11).
+    Window,
+    /// The agent is in the middle of something with it closed, such as
+    /// waiting for the owner to allow a site.
+    Busy,
+    /// It did not open, or did not answer.
+    Browser,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

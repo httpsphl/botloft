@@ -25,6 +25,7 @@ export function AgentSwitches({
   uses,
   onChange,
   label,
+  note,
   empty,
   locked,
 }: {
@@ -34,6 +35,8 @@ export function AgentSwitches({
   onChange(bot: Bot, on: boolean): unknown;
   /** The switch's name for screen readers: "Scout can use it". */
   label(bot: Bot): string;
+  /** A line under the agent's name: its change on the way, or refused. */
+  note?(bot: Bot): ReactNode;
   empty: string;
   /** Shown but not changed one by one: given to every agent. */
   locked?: boolean;
@@ -79,7 +82,10 @@ export function AgentSwitches({
           {mine.map((bot) => (
             <li key={bot.id} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5">
               <BotAvatar color={bot.color} botId={bot.id} size={24} still />
-              <span className="min-w-0 flex-1 break-words text-sm">{bot.name}</span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="break-words text-sm">{bot.name}</span>
+                {note?.(bot)}
+              </span>
               <Switch
                 checked={uses(bot)}
                 disabled={locked}

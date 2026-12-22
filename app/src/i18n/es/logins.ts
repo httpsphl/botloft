@@ -24,6 +24,21 @@ export const logins: typeof en = {
     "Quien elijas abre el sitio ya dentro de tu cuenta. Lee con libertad y te pregunta antes de publicar, enviar, comprar o cambiar un ajuste.",
   canUse: (bot) => `${bot} puede usarlo`,
   noAgents: "Aún no hay agentes.",
+  giving: "Dando el inicio de sesión…",
+  taking: "Quitando el inicio de sesión…",
+  refusals: {
+    window: "Su navegador está abierto en una ventana. Ciérrala y haz clic de nuevo.",
+    busy: "Te espera en su chat o está usando el navegador. Respóndele allí y haz clic de nuevo.",
+    browser: "Su navegador no se abrió. Haz clic para intentarlo de nuevo.",
+  },
+  reasons: {
+    login_window: "hay una ventana de inicio de sesión abierta. Ciérrala primero",
+    logins_busy: "otro inicio de sesión aún se está copiando. Inténtalo de nuevo en un momento",
+    login_gone: "este inicio de sesión ya no está guardado. Usa Iniciar sesión de nuevo",
+    agent_window: "el navegador de un agente está abierto en una ventana. Ciérrala primero",
+    agent_busy: "un agente te espera en su chat. Respóndele primero",
+    agent_browser: "el navegador de un agente no se abrió. Inténtalo de nuevo",
+  },
   again: "Iniciar sesión de nuevo",
   remove: "Quitar inicio de sesión",
   removing: {

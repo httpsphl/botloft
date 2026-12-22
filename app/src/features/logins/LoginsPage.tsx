@@ -12,6 +12,7 @@ import { Button } from "../../ui/Button";
 import { LoadError } from "../../ui/LoadError";
 import { attempt } from "../../ui/toast";
 import { LoginDialog } from "./LoginDialog";
+import { reworded } from "./reworded";
 import { SiteTile } from "./SiteTile";
 import { useLogins } from "./useLogins";
 
@@ -21,7 +22,7 @@ const CARD =
 export function LoginsPage() {
   const t = useT().logins;
   const api = useApi();
-  const { list, closed, error, retry } = useLogins();
+  const { list, closed, error, put, retry } = useLogins();
   const [address, setAddress] = useState("");
   const [opened, setOpened] = useState<string | null>(null);
   const open = (event: React.FormEvent) => {
@@ -31,7 +32,7 @@ export function LoginsPage() {
       return;
     }
     void attempt(t.openFailed, async () => {
-      await api.call("logins.open", { address: typed });
+      await api.call("logins.open", { address: typed }).catch(reworded(t.reasons));
       setAddress("");
     });
   };
@@ -108,7 +109,7 @@ export function LoginsPage() {
           </ul>
         ))}
 
-      {login && <LoginDialog login={login} onClose={() => setOpened(null)} />}
+      {login && <LoginDialog login={login} onShared={put} onClose={() => setOpened(null)} />}
     </div>
   );
 }

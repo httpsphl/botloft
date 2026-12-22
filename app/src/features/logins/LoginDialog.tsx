@@ -1,7 +1,7 @@
 // One site login, opened from Settings > Logins (spec 35.4): who may use
 // it, an agent per switch crew by crew, signing in again, and removing it.
 
-import { LogIn, Trash2 } from "lucide-react";
+import { LoaderCircle, LogIn, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../../i18n";
@@ -13,9 +13,20 @@ import { Confirm } from "../../ui/Confirm";
 import { Dialog } from "../../ui/Dialog";
 import { attempt } from "../../ui/toast";
 import { AgentSwitches } from "../connections/AgentSwitches";
+import { reworded } from "./reworded";
 import { SiteTile } from "./SiteTile";
+import { useLoginShare } from "./useLoginShare";
 
-export function LoginDialog({ login, onClose }: { login: SiteLogin; onClose(): void }) {
+export function LoginDialog({
+  login,
+  onShared,
+  onClose,
+}: {
+  login: SiteLogin;
+  /** The login after a change of who has it. */
+  onShared(login: SiteLogin): void;
+  onClose(): void;
+}) {
   const t = useT().logins;
   const api = useApi();
   const bots = useApp(
@@ -23,9 +34,24 @@ export function LoginDialog({ login, onClose }: { login: SiteLogin; onClose(): v
   );
   const [removing, setRemoving] = useState(false);
   const site = login.site;
-  const set = (bot: Bot, on: boolean) => {
-    const botIds = on ? [...login.botIds, bot.id] : login.botIds.filter((id) => id !== bot.id);
-    return attempt(t.failed, () => api.call("logins.share", { site, botIds }));
+  const share = useLoginShare(login, onShared);
+  const note = (bot: Bot) => {
+    const refused = share.refused(bot.id);
+    if (share.changing(bot.id)) {
+      return (
+        <span role="status" className="flex items-center gap-1.5 text-muted text-xs">
+          <LoaderCircle aria-hidden size={12} className="shrink-0 animate-spin" />
+          {share.uses(bot.id) ? t.giving : t.taking}
+        </span>
+      );
+    }
+    return (
+      refused && (
+        <span role="alert" className="text-warn text-xs leading-relaxed">
+          {t.refusals[refused]}
+        </span>
+      )
+    );
   };
 
   return (
@@ -38,7 +64,7 @@ export function LoginDialog({ login, onClose }: { login: SiteLogin; onClose(): v
             icon={LogIn}
             onClick={() =>
               attempt(t.openFailed, async () => {
-                await api.call("logins.open", { address: site });
+                await api.call("logins.open", { address: site }).catch(reworded(t.reasons));
                 onClose();
               })
             }
@@ -63,9 +89,10 @@ export function LoginDialog({ login, onClose }: { login: SiteLogin; onClose(): v
           <h3 className="font-semibold text-sm">{t.who}</h3>
           <AgentSwitches
             bots={bots}
-            uses={(bot) => login.botIds.includes(bot.id)}
-            onChange={set}
+            uses={(bot) => share.uses(bot.id)}
+            onChange={(bot, on) => share.set(bot.id, on)}
             label={(bot) => t.canUse(bot.name)}
+            note={note}
             empty={t.noAgents}
           />
         </section>
@@ -77,7 +104,7 @@ export function LoginDialog({ login, onClose }: { login: SiteLogin; onClose(): v
           onClose={() => setRemoving(false)}
           onConfirm={() =>
             attempt(t.removeFailed, async () => {
-              await api.call("logins.remove", { site });
+              await api.call("logins.remove", { site }).catch(reworded(t.reasons));
               onClose();
             })
           }

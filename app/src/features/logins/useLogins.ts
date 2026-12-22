@@ -1,8 +1,8 @@
 // The shared site logins (spec 35), read when shown and kept current by
 // `logins.changed`, with what the last window to close found.
 
-import { useEffect, useState } from "react";
-import type { LoginList } from "../../lib/protocol.gen";
+import { useCallback, useEffect, useState } from "react";
+import type { LoginList, SiteLogin } from "../../lib/protocol.gen";
 import { noneOn } from "../../lib/rpcErrors";
 import { useRead } from "../../lib/useRead";
 import { useApi } from "../../store/context";
@@ -20,6 +20,8 @@ export function useLogins(): {
   closed: Closed | null;
   /** Why the logins could not be read. */
   error: unknown | null;
+  /** A login as an answer has it, which may come before its notification. */
+  put(login: SiteLogin): void;
   retry(): Promise<void>;
 } {
   const api = useApi();
@@ -41,5 +43,16 @@ export function useLogins(): {
     });
     return stop;
   }, [api, setList]);
-  return { list: read.value, closed, error: read.error, retry: read.retry };
+  const put = useCallback(
+    (login: SiteLogin) =>
+      setList(
+        (list) =>
+          list && {
+            ...list,
+            logins: list.logins.map((each) => (each.site === login.site ? login : each)),
+          },
+      ),
+    [setList],
+  );
+  return { list: read.value, closed, error: read.error, put, retry: read.retry };
 }

@@ -29,11 +29,14 @@ export * from "./rpcTypes";
  * Measuring Botloft's disk space walks every agent's folder and browser, and
  * cleaning it rewrites the conversations' file. A message to support waits
  * on the account server for up to 30 s (spec 52.5), so the app waits longer.
+ * A login goes to one agent's browser after the other (spec 35.2).
  */
 const SLOW_MS: Partial<Record<Method, number>> = {
   "agents.models": 60_000,
   "connectors.list": 60_000,
   "cloud.support": 60_000,
+  "logins.share": 10 * 60_000,
+  "logins.remove": 10 * 60_000,
   "storage.usage": 10 * 60_000,
   "storage.clean": 10 * 60_000,
   "imports.scan": 10 * 60_000,

@@ -8,6 +8,7 @@ mod rules;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use botloft_core::ids::BotId;
 use botloft_core::protocol::{
@@ -24,7 +25,8 @@ use crate::state::{Daemon, Event};
 pub use manage::{remove, share};
 pub use rules::write_rules;
 
-const BUSY: &str = "a login window is open, or a login is being copied: try again when it ends";
+/// How long a change of who has a login waits for the one before it.
+const TURN_WAIT: Duration = Duration::from_secs(60);
 
 /// The logins profile in use: its window, and one use of it at a time.
 #[derive(Default)]
@@ -52,7 +54,33 @@ impl Logins {
     fn take(&self) -> ApiResult<tokio::sync::OwnedMutexGuard<()>> {
         Arc::clone(&self.profile)
             .try_lock_owned()
-            .map_err(|_| ApiError::Conflict(BUSY.to_owned()))
+            .map_err(|_| self.in_use())
+    }
+
+    /// The logins profile, once the change before this one is over. A login
+    /// window stays open as long as the owner likes: it is not waited for.
+    async fn turn(&self) -> ApiResult<tokio::sync::OwnedMutexGuard<()>> {
+        if self.window().is_some() {
+            return Err(self.in_use());
+        }
+        tokio::time::timeout(TURN_WAIT, Arc::clone(&self.profile).lock_owned())
+            .await
+            .map_err(|_| self.in_use())
+    }
+
+    /// Why the profile cannot be used now, which the app words itself.
+    fn in_use(&self) -> ApiError {
+        if self.window().is_some() {
+            ApiError::Rule {
+                reason: "login_window",
+                message: "a login window is open: close it first".to_owned(),
+            }
+        } else {
+            ApiError::Rule {
+                reason: "logins_busy",
+                message: "a login is being copied: try again when it ends".to_owned(),
+            }
+        }
     }
 
     /// Holds the logins profile, for clearing its temporary files, unless
@@ -177,8 +205,10 @@ async fn after_window(daemon: &Daemon, site: &str) -> ApiResult<bool> {
         .save_site_login(site, daemon.clock.now_ms())?;
     let bots = daemon.store().site_login_bots(site)?;
     for bot in bots {
-        if let Err(err) = change(daemon, &bot, CookieChange::Set(cookies.clone())).await {
-            warn!(bot = %bot, "logins: could not copy a login again: {err}");
+        match change(daemon, &bot, CookieChange::Set(cookies.clone())).await {
+            Ok(Ok(())) => {}
+            Ok(Err(err)) => warn!(bot = %bot, "logins: could not copy a login again: {err}"),
+            Err(err) => warn!(bot = %bot, "logins: could not copy a login again: {err}"),
         }
     }
     Ok(true)
@@ -203,13 +233,15 @@ fn downloads(daemon: &Daemon, bot: &BotId) -> ApiResult<PathBuf> {
         .join("downloads"))
 }
 
-async fn change(daemon: &Daemon, bot: &BotId, change: CookieChange) -> ApiResult<()> {
+/// Changes the login in the agent's browser; the inner error is the
+/// browser's, which stops only this agent.
+async fn change(
+    daemon: &Daemon,
+    bot: &BotId,
+    change: CookieChange,
+) -> ApiResult<Result<(), BrowserError>> {
     let downloads = downloads(daemon, bot)?;
-    daemon
-        .browsers
-        .agent_cookies(bot, &downloads, change)
-        .await
-        .map_err(browser_error)
+    Ok(daemon.browsers.agent_cookies(bot, &downloads, change).await)
 }
 
 fn saved(daemon: &Daemon, site: &str) -> ApiResult<String> {

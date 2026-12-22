@@ -166,6 +166,9 @@ const ASIDE: &[&str] = &[
     method::CHAT_SEARCH,
     // It waits for a browser to start and print (spec 48.6).
     method::DOCUMENTS_PDF,
+    // They open a browser for each agent, some of them busy (spec 35.2).
+    method::LOGINS_SHARE,
+    method::LOGINS_REMOVE,
     // It waits for the agent to stop and its folder to move (spec 46.8).
     method::BOTS_MOVE,
     // Reading the owner's whole history takes a while (spec 36.7).
