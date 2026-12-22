@@ -151,7 +151,7 @@ export function botHandlers(fake: FakeBotloft): Pick<Handlers, BotMethods> {
     },
     "bots.setAgentModel": ({ botId, model }) => {
       const bot = fake.bot(botId);
-      bot.agentModel = model;
+      fake.models.engines.chosen(bot, model);
       return fake.changedBot(bot);
     },
     "bots.setEffort": ({ botId, effort }) => {

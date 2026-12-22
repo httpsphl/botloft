@@ -125,6 +125,7 @@ pub(super) fn news(store: &Store, models: &[ClaudeModel]) -> ApiResult<Vec<Model
         let bot = ModelNewsBot {
             bot_id: bot.id,
             from,
+            from_name: None,
         };
         match news.iter_mut().find(|each| each.id == id) {
             Some(each) => {
@@ -132,7 +133,9 @@ pub(super) fn news(store: &Store, models: &[ClaudeModel]) -> ApiResult<Vec<Model
                 each.bots.push(bot);
             }
             None => news.push(ModelNews {
+                agent: AgentKind::Claude,
                 id,
+                name: None,
                 newer,
                 bots: vec![bot],
             }),
@@ -144,42 +147,50 @@ pub(super) fn news(store: &Store, models: &[ClaudeModel]) -> ApiResult<Vec<Model
 /// `models.answer`: moves the chosen agents to the new version, each when
 /// nothing is in progress, and leaves the others where they are.
 pub fn answer(daemon: &Daemon, params: ModelsAnswerParams) -> ApiResult<ClaudeModels> {
-    let models = known(daemon);
-    let mut moved: Vec<BotId> = Vec::new();
-    {
-        let store = daemon.store();
-        let asked = news(&store, &models)?
-            .into_iter()
-            .find(|each| each.id == params.id);
-        // Answered by another screen already: nothing left to do.
-        for each in asked.into_iter().flat_map(|news| news.bots) {
-            let (crew, mut bot) = crate::service::bots::active(&store, &each.bot_id)?;
-            if !params.bot_ids.contains(&bot.id) {
-                bot.model_declined = Some(params.id.clone());
-                store.update_bot(&bot)?;
-                continue;
-            }
-            bot.model_version = Some(params.id.clone());
-            bot.model_declined = None;
-            store.update_bot(&bot)?;
-            // The effort a model uses by itself is that model's.
-            store.set_effort_default(&bot.id, None)?;
-            bot.effort_default = None;
-            moved.push(bot.id.clone());
-            changed(daemon, &store, &crew, bot);
-        }
-    }
-    info!(
-        model = params.id,
-        moved = moved.len(),
-        "a new model was answered"
-    );
+    let moved = match params.agent {
+        AgentKind::Claude => move_to(daemon, &params)?,
+        AgentKind::Codex | AgentKind::Agy => crate::engine_models::answer(daemon, &params)?,
+    };
     for bot in &moved {
         daemon.supervisor.launch_settings_changed(bot);
     }
     let now = view(daemon)?;
     daemon.emit(Event::ModelsChanged(now.clone()));
     Ok(now)
+}
+
+/// Holds the chosen Claude agents at the new version. Returns the ones to
+/// start again on it.
+fn move_to(daemon: &Daemon, params: &ModelsAnswerParams) -> ApiResult<Vec<BotId>> {
+    let models = known(daemon);
+    let mut moved: Vec<BotId> = Vec::new();
+    let store = daemon.store();
+    let asked = news(&store, &models)?
+        .into_iter()
+        .find(|each| each.id == params.id);
+    // Answered by another screen already: nothing left to do.
+    for each in asked.into_iter().flat_map(|news| news.bots) {
+        let (crew, mut bot) = crate::service::bots::active(&store, &each.bot_id)?;
+        if !params.bot_ids.contains(&bot.id) {
+            bot.model_declined = Some(params.id.clone());
+            store.update_bot(&bot)?;
+            continue;
+        }
+        bot.model_version = Some(params.id.clone());
+        bot.model_declined = None;
+        store.update_bot(&bot)?;
+        // The effort a model uses by itself is that model's.
+        store.set_effort_default(&bot.id, None)?;
+        bot.effort_default = None;
+        moved.push(bot.id.clone());
+        changed(daemon, &store, &crew, bot);
+    }
+    info!(
+        model = params.id,
+        moved = moved.len(),
+        "a new model was answered"
+    );
+    Ok(moved)
 }
 
 /// The model an agent named in a tool's argument (spec 53.3): a family's

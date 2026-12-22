@@ -64,6 +64,7 @@ describe("settings", () => {
         historyDays: 0,
         maxRunning: 0,
         updateClaude: true,
+        updateCodex: true,
       }),
     );
     expect(
@@ -125,7 +126,7 @@ describe("settings", () => {
     fake.system = {
       ...fake.system,
       enabledAgents: ["claude", "codex"],
-      agentChecks: [{ agent: "codex", version: null, path: null }],
+      agentChecks: [{ agent: "codex", version: null, path: null, updatable: false }],
     };
     renderApp(fake);
     const dialog = await openSettings();

@@ -13,8 +13,8 @@ pub(crate) use held::{launch_model, stands_for};
 use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::{Duration, UNIX_EPOCH};
+use std::sync::Arc;
+use std::time::Duration;
 
 use botloft_core::protocol::{ClaudeModel, ClaudeModels};
 use serde::{Deserialize, Serialize};
@@ -22,7 +22,9 @@ use tokio::sync::Notify;
 use tokio::time::Instant;
 use tracing::{debug, info, warn};
 
+use crate::kept::{KeptFile, is_old, stamp};
 use crate::platform;
+use crate::self_update::Wait;
 use crate::service::ApiResult;
 use crate::state::{Daemon, Event};
 
@@ -37,7 +39,7 @@ const RETRY: Duration = Duration::from_secs(10 * 60);
 
 #[derive(Default)]
 pub struct Models {
-    kept: Mutex<Option<Kept>>,
+    kept: KeptFile<Kept>,
     /// Someone opened a list of models: look again if it is time.
     wanted: Notify,
 }
@@ -55,10 +57,6 @@ struct Kept {
     update_error: Option<String>,
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
 fn file(daemon: &Daemon) -> PathBuf {
     daemon.paths.home.join("models").join("known.json")
 }
@@ -66,36 +64,11 @@ fn file(daemon: &Daemon) -> PathBuf {
 /// The list as last read, by this daemon or an earlier one. Safe to call
 /// with the store locked: nothing here locks it.
 fn kept(daemon: &Daemon) -> Kept {
-    lock(&daemon.models.kept)
-        .get_or_insert_with(|| read(&file(daemon)))
-        .clone()
-}
-
-/// A file that is missing or cannot be read is a list not read yet.
-fn read(file: &Path) -> Kept {
-    std::fs::read(file)
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default()
+    daemon.models.kept.get(&file(daemon))
 }
 
 fn change(daemon: &Daemon, change: impl FnOnce(&mut Kept)) {
-    let file = file(daemon);
-    let mut kept = lock(&daemon.models.kept);
-    let kept = kept.get_or_insert_with(|| read(&file));
-    change(kept);
-    if let Err(err) = write(&file, kept) {
-        warn!("could not keep the list of models: {err}");
-    }
-}
-
-fn write(file: &Path, kept: &Kept) -> io::Result<()> {
-    if let Some(dir) = file.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    let staged = file.with_extension("json.new");
-    std::fs::write(&staged, serde_json::to_vec(kept)?)?;
-    std::fs::rename(&staged, file)
+    daemon.models.kept.change(&file(daemon), change);
 }
 
 /// The models the last reading found; empty before the first.
@@ -112,12 +85,18 @@ pub fn list(daemon: &Daemon) -> ApiResult<ClaudeModels> {
 
 fn view(daemon: &Daemon) -> ApiResult<ClaudeModels> {
     let kept = kept(daemon);
-    let news = held::news(&daemon.store(), &kept.models)?;
+    let news = {
+        let store = daemon.store();
+        let mut news = held::news(&store, &kept.models)?;
+        news.extend(crate::engine_models::news(daemon, &store)?);
+        news
+    };
     Ok(ClaudeModels {
         models: kept.models,
         checked_at: kept.checked_at,
         news,
         update_error: kept.update_error,
+        codex_update_error: crate::engine_models::codex_update_error(daemon),
     })
 }
 
@@ -149,7 +128,7 @@ pub fn learned(daemon: &Daemon, models: Vec<ClaudeModel>) {
 }
 
 /// The environment Claude Code gets, as an agent's but for its own keys.
-fn environment() -> io::Result<Vec<(OsString, OsString)>> {
+pub(crate) fn environment() -> io::Result<Vec<(OsString, OsString)>> {
     let mut env = platform::user_environment()?;
     env.retain(|(name, _)| {
         !name
@@ -169,18 +148,6 @@ fn look(daemon: &Daemon, program: &Path, stamp: String) -> io::Result<()> {
     Ok(())
 }
 
-/// Tells one build of the program from another without running it.
-fn stamp(program: &Path) -> String {
-    let about = std::fs::metadata(program).ok();
-    let changed = about
-        .as_ref()
-        .and_then(|about| about.modified().ok())
-        .and_then(|at| at.duration_since(UNIX_EPOCH).ok())
-        .map_or(0, |at| at.as_millis());
-    let size = about.map_or(0, |about| about.len());
-    format!("{size}:{changed}:{}", program.display())
-}
-
 /// What the loop remembers from one look to the next.
 #[derive(Default)]
 struct Watch {
@@ -189,7 +156,7 @@ struct Watch {
     /// Whether Claude Code was signed in then.
     signed_in: bool,
     failed_at: Option<Instant>,
-    update: update::Wait,
+    update: Wait,
 }
 
 /// Keeps the list and Claude Code itself up to date, for the daemon's life.
@@ -250,11 +217,7 @@ async fn tick(daemon: &Arc<Daemon>, watch: &mut Watch, program: PathBuf, asked: 
 /// program, or no longer fresh.
 fn wants_look(kept: &Kept, program: &str, now: i64, asked: bool) -> bool {
     let fresh = if asked { STALE_SEEN_MS } else { STALE_MS };
-    kept.program.as_deref() != Some(program)
-        || kept
-            .checked_at
-            // A clock set back makes any age negative: look again.
-            .is_none_or(|at| !(0..fresh).contains(&(now - at)))
+    kept.program.as_deref() != Some(program) || is_old(kept.checked_at, now, fresh)
 }
 
 /// The supervisor learns the version of the program that is there now.
@@ -282,26 +245,5 @@ mod tests {
         assert!(wants_look(&kept, "b", 100 * hour, false), "it was updated");
         assert!(wants_look(&kept, "a", 99 * hour, false), "the clock moved");
         assert!(wants_look(&Kept::default(), "a", 0, false), "never read");
-    }
-
-    #[test]
-    fn what_is_kept_survives_and_a_broken_file_is_no_list() {
-        let dir = tempfile::tempdir().expect("dir");
-        let file = dir.path().join("models").join("known.json");
-        assert_eq!(read(&file), Kept::default());
-        let kept = Kept {
-            models: vec![ClaudeModel {
-                value: "opus".parse().expect("model"),
-                id: Some("claude-opus-5-6".to_owned()),
-                name: "Opus 5.6".to_owned(),
-                older: false,
-            }],
-            checked_at: Some(5),
-            ..Kept::default()
-        };
-        write(&file, &kept).expect("write");
-        assert_eq!(read(&file), kept);
-        std::fs::write(&file, "{ not json").expect("break");
-        assert_eq!(read(&file), Kept::default());
     }
 }

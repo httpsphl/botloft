@@ -1,6 +1,6 @@
-// A new Claude model (spec 53.5), above the content: the agents stay on the
-// version they are on until the owner moves them all, picks who moves or
-// leaves them. One model at a time.
+// A new model (spec 53.5), of Claude, Codex or Antigravity (spec 53.8), above
+// the content: the agents stay on the version they are on until the owner
+// moves them all, picks who moves or leaves them. One model at a time.
 
 import { useState } from "react";
 import { useT } from "../../i18n";
@@ -27,14 +27,15 @@ export function ModelNews() {
   if (!news) {
     return null;
   }
-  const here = news.bots.flatMap(({ botId, from }) => {
+  const here = news.bots.flatMap(({ botId, from, fromName }) => {
     const bot = seen(botId) ? bots[botId] : undefined;
-    return bot ? [{ bot, from }] : [];
+    return bot ? [{ bot, from: fromName ?? modelName(from) }] : [];
   });
   // A new one starts afresh, without the dialog of the one before.
-  return <Notice key={news.id} news={news} here={here} />;
+  return <Notice key={`${news.agent}:${news.id}`} news={news} here={here} />;
 }
 
+/** `from` is the name of the version each agent is on. */
 function Notice({ news, here }: { news: News; here: { bot: Bot; from: string }[] }) {
   const n = useT().models.news;
   const api = useApi();
@@ -48,14 +49,14 @@ function Notice({ news, here }: { news: News; here: { bot: Bot; from: string }[]
   const answer = async (botIds: BotId[]) => {
     setBusy(true);
     const done = await attempt(n.failed, async () => {
-      putModels(await api.call("models.answer", { id: news.id, botIds }));
+      putModels(await api.call("models.answer", { agent: news.agent, id: news.id, botIds }));
     });
     setBusy(false);
     return done;
   };
-  const model = modelName(news.id);
+  const model = news.name ?? modelName(news.id);
   const alone = here.length === 1;
-  const from = modelName(first.from);
+  const { from } = first;
   // The Maker too, when it is out of sight.
   const everyone = news.bots.map(({ botId }) => botId);
   return (
@@ -63,7 +64,7 @@ function Notice({ news, here }: { news: News; here: { bot: Bot; from: string }[]
       <Callout title={news.newer ? n.arrived(model) : n.newDefault(model)}>
         {alone
           ? n.one(first.bot.name, from)
-          : here.every((each) => each.from === first.from)
+          : here.every((each) => each.from === from)
             ? n.same(here.length, from)
             : n.mixed(here.length)}
         <div className="mt-2.5 flex flex-wrap gap-2">

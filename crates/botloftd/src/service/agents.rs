@@ -78,7 +78,7 @@ pub(super) fn checks(daemon: &Daemon) -> Vec<AgentCheck> {
 }
 
 /// Asked again at the next status, after the program changed.
-pub(super) fn forget_checks() {
+pub(crate) fn forget_checks() {
     *CACHE
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
@@ -93,9 +93,14 @@ fn check_of(daemon: &Daemon, kind: AgentKind) -> AgentCheck {
             .filter(|program| program.is_file())
     });
     let version = program.as_deref().and_then(crate::agent::program_version);
+    let updatable = kind == AgentKind::Codex
+        && program
+            .as_deref()
+            .is_some_and(|program| crate::engine_models::is_updatable(daemon, program));
     AgentCheck {
         agent: kind,
         version,
         path: program.map(|path| path.display().to_string()),
+        updatable,
     }
 }

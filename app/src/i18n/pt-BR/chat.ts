@@ -232,6 +232,8 @@ export const chat: Messages["chat"] = {
     listFailed: "Não foi possível carregar a lista de modelos",
     failed: "Não foi possível trocar o modelo",
     defaultHint: (bot: string) => `${bot} usa o modelo padrão do próprio motor`,
+    defaultHeld: (bot: string, model: string) =>
+      `${bot} fica no ${model}, o padrão de quando começou. Escolha de novo para usar o padrão de hoje.`,
     later: (bot: string, model: string) => `${bot} troca para ${model}.`,
   },
   effort: {

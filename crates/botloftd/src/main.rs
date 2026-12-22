@@ -295,6 +295,11 @@ fn run(paths: Paths, config: Config, config_path: PathBuf, scheduled: bool) -> a
             "claude models",
             botloftd::claude_models::run(Arc::clone(&daemon)),
         );
+        // The models of Codex and Antigravity, and Codex itself (spec 53.8).
+        loops.spawn(
+            "engine models",
+            botloftd::engine_models::run(Arc::clone(&daemon)),
+        );
         // The outline around the window a bot uses (spec 24.9).
         if !daemon.server {
             loops.spawn(

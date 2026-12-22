@@ -9,6 +9,7 @@ import { useApi, useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { TextField } from "../../ui/Field";
 import { attempt } from "../../ui/toast";
+import { CodexUpdates } from "./CodexUpdates";
 
 const NO_CHECKS: AgentCheck[] = [];
 
@@ -87,6 +88,7 @@ function Program({ check }: { check: AgentCheck }) {
         </Button>
       </div>
       <p className="text-muted text-xs leading-relaxed">{s.programHint}</p>
+      {check.agent === "codex" && check.updatable && <CodexUpdates />}
     </div>
   );
 }

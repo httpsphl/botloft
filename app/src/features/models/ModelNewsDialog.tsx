@@ -1,9 +1,8 @@
-// Who moves to a new Claude model (spec 53.5): every agent it is about,
+// Who moves to a new model (spec 53.5): every agent it is about,
 // with its crew and the version it is on, all of them checked at first.
 
 import { useState } from "react";
 import { useT } from "../../i18n";
-import { modelName } from "../../lib/models";
 import type { Bot, BotId } from "../../lib/protocol.gen";
 import { isSolo } from "../../store/assistants";
 import { useApp } from "../../store/context";
@@ -19,6 +18,7 @@ export function ModelNewsDialog({
   onClose,
 }: {
   model: string;
+  /** Each with the name of the version it is on. */
   agents: { bot: Bot; from: string }[];
   busy: boolean;
   /** The agents that move; the others stay. */
@@ -71,7 +71,7 @@ export function ModelNewsDialog({
                     <span className="ml-2 text-muted text-xs">{crew.name}</span>
                   )}
                 </span>
-                <span className="shrink-0 text-muted text-xs">{modelName(from)}</span>
+                <span className="shrink-0 text-muted text-xs">{from}</span>
               </label>
             </li>
           );

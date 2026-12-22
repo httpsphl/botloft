@@ -55,7 +55,7 @@ describe("an agent whose program is not on the computer", () => {
     fake.system = {
       ...fake.system,
       enabledAgents: ["claude", "codex"],
-      agentChecks: [{ agent: "codex", version: null, path: null }],
+      agentChecks: [{ agent: "codex", version: null, path: null, updatable: false }],
     };
     const crew = fake.addCrew("Ops");
     const bot = fake.addBot(crew.id, "Cody");

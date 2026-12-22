@@ -8,7 +8,8 @@ use std::time::Duration;
 
 use botloft_core::ids::BotId;
 use botloft_core::protocol::{
-    Bot, BotModel, BotState, BotsCreateParams, BotsSetModelParams, ClaudeModel, ModelsAnswerParams,
+    AgentKind, Bot, BotModel, BotState, BotsCreateParams, BotsSetModelParams, ClaudeModel,
+    ModelsAnswerParams,
 };
 use botloftd::claude_models::{answer, choose, learned, list};
 use botloftd::service::{bots, models};
@@ -117,6 +118,7 @@ async fn an_agent_stays_on_its_version_until_the_owner_moves_it() {
 
     // The owner moves it: it restarts on the new version.
     let params = ModelsAnswerParams {
+        agent: AgentKind::Claude,
         id: OPUS_56.to_owned(),
         bot_ids: vec![s.bot.clone()],
     };
@@ -145,6 +147,7 @@ async fn who_is_left_out_stays_and_is_not_asked_again_about_that_version() {
     assert_eq!(id, OPUS_56);
     assert_eq!(waiting.len(), 2, "not the one on an exact version");
     let params = |id: &str, bots: Vec<BotId>| ModelsAnswerParams {
+        agent: AgentKind::Claude,
         id: id.to_owned(),
         bot_ids: bots,
     };

@@ -55,6 +55,10 @@ listens on `127.0.0.1` only. What goes over the network:
 - **Update check.** When the app opens, and every 6 hours while it is open, it asks GitHub for the
   latest release's `latest.json`. It downloads an update only when you click **Update now**. No
   information about you or your bots is sent.
+- **The engines' updates.** Once a day, when no agent is working, Botloft runs Claude Code's own
+  updater, which downloads the new version from Anthropic. If an agent uses a Codex that came from
+  OpenAI's own installer, it runs Codex's updater too, which downloads and runs that installer from
+  OpenAI (Windows). Settings > Agents turns each of them off.
 - **Your bots.** Each bot is Claude Code running on your computer with your own Claude account. What
   it sends to Anthropic, and the websites it opens when its work needs them, are the same as when
   you use Claude Code yourself. So is what it sends to a tool you connect and turn on for it

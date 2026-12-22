@@ -32,6 +32,7 @@ export function useDaemonSettings(): {
         historyDays: update.historyDays ?? before.historyDays,
         maxRunning: update.maxRunning ?? before.maxRunning,
         updateClaude: update.updateClaude ?? before.updateClaude,
+        updateCodex: update.updateCodex ?? before.updateCodex,
       });
     }
     attempt(failed, async () => {
