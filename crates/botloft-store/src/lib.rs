@@ -38,9 +38,11 @@ mod light;
 mod main_assistant;
 mod mascot;
 mod mcp_servers;
+mod memory_forgets;
 mod messages;
 mod migrate;
 mod moves;
+mod outside;
 #[cfg(test)]
 mod plans;
 mod posts;
@@ -71,13 +73,14 @@ pub use before_update::CopiesBefore;
 pub use bots::BotRecord;
 pub use conversations::ConversationRecord;
 pub use copier::Copier;
-pub use costs::TurnCost;
+pub use costs::{Spent, TurnCost};
 pub use crew_access::{AccessKinds, CrewAccessRecord};
 pub use crew_logos::LogoPictures;
 pub use deliveries::DeliveryOutcome;
 pub use error::{Result, StoreError};
 pub use history::Pruned;
 pub use key_scan::{Pasted, pasted_id};
+pub use memory_forgets::MemoryForget;
 pub use messages::MessageFilter;
 pub use migrate::LATEST_VERSION;
 pub use posts::NewsFeedRecord;
@@ -270,6 +273,8 @@ pub(crate) mod tests {
                         allowed_commands: Vec::new(),
                         plan_first: false,
                         model: botloft_core::protocol::BotModel::Default,
+                        model_version: None,
+                        model_declined: None,
                         model_in_use: None,
                         effort: botloft_core::protocol::BotEffort::Default,
                         effort_default: None,

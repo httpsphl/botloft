@@ -35,6 +35,11 @@ pub struct BotRecord {
     /// Shows its plan before a long task (spec 10.5).
     pub plan_first: bool,
     pub model: BotModel,
+    /// The version `model` is held at (spec 53.4); `None` when it is a
+    /// version itself, and until the first list of models.
+    pub model_version: Option<String>,
+    /// The newer version the owner chose not to move it to.
+    pub model_declined: Option<String>,
     /// What Claude Code last reported; written by [`Store::set_model_in_use`]
     /// and left alone by [`Store::update_bot`].
     pub model_in_use: Option<String>,
@@ -48,7 +53,7 @@ pub struct BotRecord {
 
 const COLUMNS: &str = "id, crew_id, name, handle, slug, role, instructions, color, paused, created_at, archived_at, \
      permission_mode, model, model_in_use, effort, effort_default, agent, agent_model, allowed_commands, plan_first, \
-     shape, wear";
+     shape, wear, model_version, model_declined";
 
 fn from_row(row: &Row<'_>) -> rusqlite::Result<BotRecord> {
     Ok(BotRecord {
@@ -66,7 +71,13 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<BotRecord> {
         created_at: row.get(9)?,
         archived_at: row.get(10)?,
         permission_mode: parse_column(row, 11)?,
-        model: parse_column(row, 12)?,
+        // Text no model can have reads as the plan's default.
+        model: row
+            .get::<_, String>(12)?
+            .parse()
+            .unwrap_or(BotModel::Default),
+        model_version: row.get(22)?,
+        model_declined: row.get(23)?,
         model_in_use: row.get(13)?,
         effort: parse_column(row, 14)?,
         // A level this build does not know reads as not known.
@@ -90,7 +101,8 @@ impl Store {
             .execute(
                 &format!(
                     "INSERT INTO bots ({COLUMNS}) \
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)"
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, \
+                     ?23, ?24)"
                 ),
                 params![
                     bot.id.as_str(),
@@ -114,7 +126,9 @@ impl Store {
                     commands_json(&bot.allowed_commands),
                     bot.plan_first,
                     bot.shape.map(BotShape::as_str),
-                    bot.wear.as_ref().map(wear_json)
+                    bot.wear.as_ref().map(wear_json),
+                    bot.model_version,
+                    bot.model_declined
                 ],
             )
             .map_err(|err| unique_as_duplicate(err, "bot handle or slug"))?;
@@ -185,7 +199,9 @@ impl Store {
             .execute(
                 "UPDATE bots SET name = ?2, handle = ?3, role = ?4, instructions = ?5, \
                  color = ?6, paused = ?7, archived_at = ?8, permission_mode = ?9, model = ?10, \
-                 effort = ?11, agent_model = ?12, allowed_commands = ?13, \n                 plan_first = ?14, shape = ?15, wear = ?16 WHERE id = ?1",
+                 effort = ?11, agent_model = ?12, allowed_commands = ?13, \
+                 plan_first = ?14, shape = ?15, wear = ?16, model_version = ?17, \
+                 model_declined = ?18 WHERE id = ?1",
                 params![
                     bot.id.as_str(),
                     bot.name,
@@ -202,7 +218,9 @@ impl Store {
                     commands_json(&bot.allowed_commands),
                     bot.plan_first,
                     bot.shape.map(BotShape::as_str),
-                    bot.wear.as_ref().map(wear_json)
+                    bot.wear.as_ref().map(wear_json),
+                    bot.model_version,
+                    bot.model_declined
                 ],
             )
             .map_err(|err| unique_as_duplicate(err, "bot handle"))?;

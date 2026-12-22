@@ -3,12 +3,12 @@
 
 import type { ReactNode } from "react";
 import { useT } from "../../i18n";
+import { modelOptions } from "../../lib/modelChoices";
 import type { BotModel } from "../../lib/protocol.gen";
 import { SelectField, TextArea, TextField } from "../../ui/Field";
+import { useSuggestedModel } from "../models/useModelChoices";
 import { describeSchedule } from "../routines/describe";
 import type { CrewStep, Plan, Step } from "./plan";
-
-const MODELS: BotModel[] = ["default", "fable", "opus", "sonnet", "haiku"];
 
 interface Props {
   plan: Plan;
@@ -84,12 +84,7 @@ export function BuildCrew({ plan, index, out, kept, toggle, edit }: Props) {
                       value={step.name}
                       onChange={(event) => edit(at, { name: event.target.value })}
                     />
-                    <SelectField
-                      label={t.chat.suggestion.model}
-                      value={step.model ?? "default"}
-                      onChange={(event) => edit(at, { model: event.target.value as BotModel })}
-                      options={MODELS.map((value) => ({ value, label: t.chat.model.names[value] }))}
-                    />
+                    <AgentModel model={step.model} onChange={(model) => edit(at, { model })} />
                   </div>
                 )}
               </div>
@@ -117,6 +112,26 @@ export function BuildCrew({ plan, index, out, kept, toggle, edit }: Props) {
         </div>
       )}
     </fieldset>
+  );
+}
+
+/** The model of an agent of the plan, among the ones the account has. */
+function AgentModel({
+  model: asked,
+  onChange,
+}: {
+  model: BotModel | undefined;
+  onChange(model: BotModel): void;
+}) {
+  const t = useT();
+  const { choices, model } = useSuggestedModel(asked, false);
+  return (
+    <SelectField
+      label={t.chat.suggestion.model}
+      value={model}
+      onChange={(event) => onChange(event.target.value)}
+      options={modelOptions(choices, t.chat.model)}
+    />
   );
 }
 

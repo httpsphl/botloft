@@ -30,11 +30,13 @@ impl Store {
                 WHERE kind = 'turn' AND created_at >= ?1 \
                   AND json_type(data, '$.tokens') = 'object' \
                 GROUP BY bot_id), \
-             k AS (SELECT bot_id, SUM(cost) AS cost FROM turn_costs WHERE at >= ?1 GROUP BY bot_id) \
+             k AS (SELECT bot_id, SUM(cost) AS cost, MAX(unpriced) AS unpriced \
+                   FROM turn_costs WHERE at >= ?1 GROUP BY bot_id) \
              SELECT b.id, b.name, b.color, b.archived_at IS NOT NULL, COALESCE(t.turns, 0), \
                     COALESCE(t.input, 0), COALESCE(t.cache_write, 0), COALESCE(t.cache_read, 0), \
                     COALESCE(t.output, 0), COALESCE(t.reloaded, 0), w.name, \
-                    CASE WHEN b.agent = 'claude' THEN COALESCE(k.cost, 0) ELSE k.cost END AS cost \
+                    CASE WHEN b.agent = 'claude' THEN COALESCE(k.cost, 0) ELSE k.cost END AS cost, \
+                    COALESCE(k.unpriced, 0) \
              FROM bots b JOIN crews w ON w.id = b.crew_id \
              LEFT JOIN t ON t.bot_id = b.id LEFT JOIN k ON k.bot_id = b.id \
              WHERE t.bot_id IS NOT NULL OR k.bot_id IS NOT NULL \
@@ -57,6 +59,7 @@ impl Store {
                     output: count(row, 8)?,
                 },
                 cost: row.get(11)?,
+                unpriced: row.get(12)?,
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
@@ -151,7 +154,7 @@ mod tests {
                 .add_turn_cost(&crate::TurnCost {
                     bot,
                     at: 10,
-                    cost,
+                    cost: Some(cost),
                     model: None,
                     run: None,
                 })

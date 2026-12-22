@@ -117,7 +117,7 @@ impl Agent for ClaudeAgent {
             args.push(dir.as_os_str().to_owned());
         }
         // Without the flag, Claude Code uses the default of the owner's plan.
-        if let Some(model) = plan.model.cli_value() {
+        if let Some(model) = plan.model {
             args.push("--model".into());
             args.push(model.into());
         }
@@ -196,12 +196,12 @@ impl OutputDecoder for ClaudeDecoder {
 mod tests {
     use std::path::Path;
 
-    use botloft_core::protocol::{BotEffort, BotModel, PermissionMode};
+    use botloft_core::protocol::{BotEffort, PermissionMode};
 
     use super::*;
     use crate::agent::TurnImage;
 
-    fn plan(resumed: bool, model: BotModel, effort: BotEffort) -> LaunchPlan<'static> {
+    fn plan(resumed: bool, model: Option<&'static str>, effort: BotEffort) -> LaunchPlan<'static> {
         LaunchPlan {
             session: "abc",
             resumed,
@@ -226,7 +226,7 @@ mod tests {
 
     #[test]
     fn a_new_bot_gets_a_session_id_and_the_defaults_leave_model_and_effort_out() {
-        let args = strings(ClaudeAgent.args(&plan(false, BotModel::Default, BotEffort::Default)));
+        let args = strings(ClaudeAgent.args(&plan(false, None, BotEffort::Default)));
         let at = args.iter().position(|a| a == "--session-id").expect("flag");
         assert_eq!(args[at + 1], "abc");
         assert!(!args.contains(&"--resume".to_owned()));
@@ -246,7 +246,7 @@ mod tests {
         ];
         let args = strings(ClaudeAgent.args(&LaunchPlan {
             plugin_dirs: &dirs,
-            ..plan(false, BotModel::Default, BotEffort::Default)
+            ..plan(false, None, BotEffort::Default)
         }));
         let given: Vec<_> = args
             .iter()
@@ -264,19 +264,20 @@ mod tests {
     fn an_assistant_in_its_own_folder_adds_no_folder() {
         let args = strings(ClaudeAgent.args(&LaunchPlan {
             work_folder: None,
-            ..plan(false, BotModel::Default, BotEffort::Default)
+            ..plan(false, None, BotEffort::Default)
         }));
         assert!(!args.iter().any(|arg| arg == "--add-dir"));
-        let crew = strings(ClaudeAgent.args(&plan(false, BotModel::Default, BotEffort::Default)));
+        let crew = strings(ClaudeAgent.args(&plan(false, None, BotEffort::Default)));
         assert!(crew.iter().any(|arg| arg == "--add-dir"));
     }
 
     #[test]
     fn a_resumed_bot_with_a_model_and_effort_passes_them() {
-        let args = strings(ClaudeAgent.args(&plan(true, BotModel::Sonnet, BotEffort::High)));
+        let args =
+            strings(ClaudeAgent.args(&plan(true, Some("claude-sonnet-5-5"), BotEffort::High)));
         assert!(args.contains(&"--resume".to_owned()));
         let at = args.iter().position(|a| a == "--model").expect("model");
-        assert_eq!(args[at + 1], "sonnet");
+        assert_eq!(args[at + 1], "claude-sonnet-5-5");
         let at = args.iter().position(|a| a == "--effort").expect("effort");
         assert_eq!(args[at + 1], "high");
     }

@@ -3,7 +3,7 @@
 // and a pause comes back on its line as the real computer sends it.
 
 import type { PhoneAgent, ToPhone } from "../lib/protocol.gen";
-import type { AgentChange } from "./agentTalk";
+import { type AgentChange, afterChange } from "./agentTalk";
 import type { PhoneState } from "./phoneApi";
 import type { Acted } from "./turnTalk";
 
@@ -47,7 +47,7 @@ export class FakeAgents {
     if (!this.answer.ok) {
       return this.answer;
     }
-    this.of[botId] = { ...this.settingsOf(botId), ...change };
+    this.of[botId] = afterChange(this.settingsOf(botId), change);
     const line = this.get().chats.find((one) => one.botId === botId);
     if ("paused" in change && line) {
       this.receive({ t: "line", bot: { ...line, paused: change.paused } });

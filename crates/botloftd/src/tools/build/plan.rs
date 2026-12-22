@@ -104,17 +104,13 @@ pub(crate) struct NewRoutine {
 
 impl NewAgent {
     /// The bot for gent, the owner's default, as catalog.add makes one.
-    pub(crate) fn new_bot(&self, agent: AgentKind) -> Result<NewBot, String> {
+    pub(crate) fn new_bot(&self, daemon: &Daemon, agent: AgentKind) -> Result<NewBot, String> {
         let model = self
             .model
             .as_deref()
             .map(|model| {
-                model.parse::<BotModel>().map_err(|_| {
-                    format!(
-                        "{}: model must be \"default\", \"fable\", \"opus\", \"sonnet\" or \"haiku\"",
-                        self.name
-                    )
-                })
+                crate::claude_models::choose(daemon, model)
+                    .map_err(|err| format!("{}: {}", self.name, explain(err)))
             })
             .transpose()?;
         let mut new = NewBot::check(
@@ -140,13 +136,12 @@ pub(crate) fn effort(effort: Option<&str>) -> Result<BotEffort, String> {
     })
 }
 
-pub(crate) fn lead_model(crew: &NewCrew) -> Result<Option<BotModel>, String> {
+pub(crate) fn lead_model(daemon: &Daemon, crew: &NewCrew) -> Result<Option<BotModel>, String> {
     crew.lead_model
         .as_deref()
         .map(|model| {
-            model
-                .parse::<BotModel>()
-                .map_err(|_| format!("{}: lead_model is not a model", crew.name))
+            crate::claude_models::choose(daemon, model)
+                .map_err(|err| format!("{}: lead_model: {}", crew.name, explain(err)))
         })
         .transpose()
 }
@@ -255,7 +250,7 @@ pub(crate) fn check(daemon: &Daemon, plan: &Plan) -> Result<(), String> {
             MEMORY_MAX,
             false,
         )?;
-        lead_model(crew)?;
+        lead_model(daemon, crew)?;
         effort(crew.lead_effort.as_deref())?;
         let lead = crew.lead_name.as_deref().unwrap_or_default();
         NewBot::check(
@@ -279,7 +274,7 @@ pub(crate) fn check(daemon: &Daemon, plan: &Plan) -> Result<(), String> {
         if let Some(why) = &agent.why {
             within("why", why, STEP_WHY_MAX, false)?;
         }
-        agent.new_bot(crate::service::bots::default_agent(daemon))?;
+        agent.new_bot(daemon, crate::service::bots::default_agent(daemon))?;
         let handles = match crews.entry(agent.crew.as_str()) {
             Entry::Occupied(entry) => entry.into_mut(),
             Entry::Vacant(entry) => entry.insert(existing::handles(daemon, &agent.crew)?),

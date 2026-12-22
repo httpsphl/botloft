@@ -4,6 +4,7 @@
 
 import type { ReactNode } from "react";
 import { useT } from "../../i18n";
+import { modelLabel } from "../../lib/modelChoices";
 import type { BotEffort, BotModel } from "../../lib/protocol.gen";
 import { describeSchedule } from "../routines/describe";
 import { Include } from "./BuildCrew";
@@ -78,7 +79,7 @@ export function BuildChanges({ plan, kept, toggle }: Props) {
 function Details({ step }: { step: Step }) {
   const t = useT();
   const c = t.maker.card;
-  const model = (value?: BotModel) => (value ? t.chat.model.names[value] : "");
+  const model = (value?: BotModel) => (value ? modelLabel(value, t.chat.model) : "");
   const effort = (value?: BotEffort) =>
     !value || value === "default" ? c.effortDefault : t.chat.effort.names[value];
   const when = (step: Step) =>

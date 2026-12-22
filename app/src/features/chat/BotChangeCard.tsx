@@ -6,6 +6,7 @@ import { Ban, Check, TimerOff, UserPen } from "lucide-react";
 import { useState } from "react";
 import { useT } from "../../i18n";
 import { errorText } from "../../lib/api";
+import { modelLabel } from "../../lib/modelChoices";
 import type { ApprovalItem, Bot, BotEffort, BotModel } from "../../lib/protocol.gen";
 import { useApi } from "../../store/context";
 import { Button } from "../../ui/Button";
@@ -81,7 +82,7 @@ export function BotChangeCard({ approval, bot }: { approval: ApprovalItem; bot: 
   const rows: [string, string, string][] = [];
   if (before.name !== after.name) rows.push([d.name, before.name, after.name]);
   if (before.role !== after.role) rows.push([d.role, before.role, after.role]);
-  const model = (name: BotModel) => t.chat.model.names[name];
+  const model = (name: BotModel) => modelLabel(name, t.chat.model);
   const effort = (level: BotEffort) =>
     level === "default" ? t.chat.effort.recommended : t.chat.effort.names[level];
   if (before.model && after.model && before.model !== after.model) {

@@ -7,6 +7,7 @@ import { prefs, usePref } from "../../shell/prefs";
 import { useApp } from "../../store/context";
 import { Select } from "../../ui/Select";
 import { AgentPrograms } from "./AgentPrograms";
+import { ClaudeUpdates } from "./ClaudeUpdates";
 import { InstructionsSettings } from "./InstructionsSettings";
 import { Field, Section, Toggle } from "./settingsParts";
 import { useDaemonSettings } from "./useDaemonSettings";
@@ -45,6 +46,7 @@ export function AgentsSettings() {
           </div>
         </Field>
       </Section>
+      <ClaudeUpdates />
       <Section title={s.experimentalAgents}>
         <Toggle
           label={s.showExperimental}

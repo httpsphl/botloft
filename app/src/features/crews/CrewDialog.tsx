@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { useT } from "../../i18n";
 import { errorText } from "../../lib/api";
 import { NO_WEAR } from "../../lib/mascot";
+import { modelOptions } from "../../lib/modelChoices";
 import {
   type AgentColors,
   type BotModel,
@@ -16,6 +17,7 @@ import { Dialog } from "../../ui/Dialog";
 import { SelectField, TextArea, TextField } from "../../ui/Field";
 import { notifyError } from "../../ui/toast";
 import { useCatalog } from "../catalog/useCatalog";
+import { useModelChoices } from "../models/useModelChoices";
 import { AutoModeSwitch } from "./AutoModeSwitch";
 import { addTemplateBots } from "./addTemplateBots";
 import { useChiefChoice } from "./ChiefChoice";
@@ -27,8 +29,6 @@ import type { CrewTemplate } from "./crewTemplates";
 import { logoError } from "./logoFile";
 import { PickedTemplate, TemplatePicker } from "./TemplatePicker";
 import { WorkFolderField } from "./WorkFolderField";
-
-const MODELS: BotModel[] = ["default", "fable", "opus", "sonnet", "haiku"];
 
 /**
  * Creates a crew with its chief, or edits `crew`'s name, color and logo
@@ -63,6 +63,7 @@ export function CrewDialog({
   const [autoMode, setAutoMode] = useState(false);
   const [goal, setGoal] = useState(start ? t.crewTemplates.items[start.id].goal : "");
   const [chiefModel, setChiefModel] = useState<BotModel>("default");
+  const models = useModelChoices(undefined, !crew);
   const selectBot = useApp((state) => state.selectBot);
   const putBot = useApp((state) => state.putBot);
   const [error, setError] = useState<string | null>(null);
@@ -287,8 +288,8 @@ export function CrewDialog({
             <SelectField
               label={t.crews.dialog.chiefModel}
               value={chiefModel}
-              onChange={(event) => setChiefModel(event.target.value as BotModel)}
-              options={MODELS.map((value) => ({ value, label: t.chat.model.names[value] }))}
+              onChange={(event) => setChiefModel(event.target.value)}
+              options={modelOptions(models, t.chat.model)}
             />
           </>
         )}

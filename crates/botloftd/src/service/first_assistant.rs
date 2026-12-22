@@ -40,7 +40,7 @@ const SPANISH: Words = Words {
 };
 
 /// The model and effort a main assistant starts on, by the owner's choice
-/// (2026-12-06): Opus, the newest of it (Opus 5.5), at medium.
+/// (2026-12-06): Opus, the newest of it that day, at medium.
 pub const MODEL: BotModel = BotModel::Opus;
 pub const EFFORT: BotEffort = BotEffort::Medium;
 
@@ -109,6 +109,7 @@ pub fn opus_once(daemon: &Daemon) -> ApiResult<bool> {
                 && record.effort == BotEffort::Default =>
         {
             record.model = MODEL;
+            record.model_version = crate::claude_models::stands_for(daemon, &MODEL);
             record.effort = EFFORT;
             store.update_bot(&record)?;
             store.set_effort_default(&record.id, None)?;

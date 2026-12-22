@@ -49,6 +49,7 @@ macro_rules! text_enum {
     };
 }
 
+mod approval_origin;
 mod backup;
 mod browser;
 mod browser_input;
@@ -58,6 +59,7 @@ mod catalog;
 mod changes;
 mod chat;
 mod chrome;
+mod claude_models;
 mod cloud;
 mod cloud_key;
 mod cloud_profile;
@@ -87,12 +89,14 @@ mod main_assistant;
 mod mascot;
 mod mcp;
 mod mcp_claude;
+mod memory_notes;
 mod messaging;
 mod methods;
 mod mobile;
 mod mobile_pair;
 mod model;
 mod moves;
+mod outside_actions;
 mod permissions;
 mod phone_agent;
 mod phone_create;
@@ -122,6 +126,7 @@ mod transfer;
 mod usage;
 mod versions;
 
+pub use approval_origin::*;
 pub use backup::*;
 pub use browser::*;
 pub use browser_input::*;
@@ -131,6 +136,7 @@ pub use catalog::*;
 pub use changes::*;
 pub use chat::*;
 pub use chrome::*;
+pub use claude_models::*;
 pub use cloud::*;
 pub use cloud_key::*;
 pub use cloud_profile::*;
@@ -158,12 +164,14 @@ pub use main_assistant::*;
 pub use mascot::*;
 pub use mcp::*;
 pub use mcp_claude::*;
+pub use memory_notes::*;
 pub use messaging::*;
 pub use methods::*;
 pub use mobile::*;
 pub use mobile_pair::*;
 pub use model::*;
 pub use moves::*;
+pub use outside_actions::*;
 pub use permissions::*;
 pub use phone_agent::*;
 pub use phone_create::*;
@@ -258,12 +266,18 @@ pub mod method {
     pub const BOTS_SET_MODEL: &str = "bots.setModel";
     pub const BOTS_SET_AGENT_MODEL: &str = "bots.setAgentModel";
     pub const AGENTS_MODELS: &str = "agents.models";
+    /// The Claude models of the owner's account, and the answer about a
+    /// new version (spec 53).
+    pub const MODELS_LIST: &str = "models.list";
+    pub const MODELS_ANSWER: &str = "models.answer";
     pub const BOTS_SET_EFFORT: &str = "bots.setEffort";
     pub const BOTS_COMPACT: &str = "bots.compact";
     pub const BOTS_STOP_TASK: &str = "bots.stopTask";
     /// Stops what the bot is doing now (spec 9.2).
     pub const BOTS_INTERRUPT: &str = "bots.interrupt";
     pub const OVERVIEW_CHANGES: &str = "overview.changes";
+    /// What an agent did outside its folders (spec 33.11).
+    pub const OVERVIEW_ACTIONS: &str = "overview.actions";
     pub const CONNECTORS_LIST: &str = "connectors.list";
     pub const BOTS_SET_CONNECTORS: &str = "bots.setConnectors";
     pub const CHROME_SET: &str = "chrome.set";
@@ -454,6 +468,9 @@ pub mod method {
     /// The history of a bot's memory or instructions (spec 8.10).
     pub const VERSIONS_LIST: &str = "versions.list";
     pub const VERSIONS_RESTORE: &str = "versions.restore";
+    /// The notes of a bot's memory, one by one (spec 8.14).
+    pub const MEMORY_NOTES: &str = "memory.notes";
+    pub const MEMORY_FORGET: &str = "memory.forget";
     pub const SETTINGS_GET: &str = "settings.get";
     pub const SETTINGS_UPDATE: &str = "settings.update";
     pub const INSTRUCTIONS_GET: &str = "instructions.get";
@@ -498,6 +515,8 @@ pub mod notification {
     pub const CHROME_TURN: &str = "chrome.turn";
     pub const MCP_SERVERS: &str = "mcp.servers";
     pub const BOT_MCP: &str = "bot.mcp";
+    /// The Claude models, or what is new in them, changed (spec 53).
+    pub const MODELS_CHANGED: &str = "models.changed";
     /// The shared site logins changed (spec 35).
     pub const LOGINS_CHANGED: &str = "logins.changed";
     pub const DESKTOP_CHANGED: &str = "desktop.changed";

@@ -18,6 +18,7 @@ const DELETE_BOT: &[&str] = &[
     "DELETE FROM questions WHERE bot_id = ?1",
     // Reactions point at chat items and at the messages that took them.
     "DELETE FROM reactions WHERE bot_id = ?1",
+    "DELETE FROM memory_forgets WHERE bot_id = ?1",
     "DELETE FROM approvals WHERE bot_id = ?1",
     "DELETE FROM chat_items WHERE bot_id = ?1",
     "DELETE FROM browser_sites WHERE bot_id = ?1",

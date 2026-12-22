@@ -290,6 +290,11 @@ fn run(paths: Paths, config: Config, config_path: PathBuf, scheduled: bool) -> a
         loops.spawn("browser", browser::run(Arc::clone(&daemon)));
         // The plan read from the owner's Claude account (spec 8.13).
         loops.spawn("plan usage", botloftd::plan_usage::run(Arc::clone(&daemon)));
+        // The Claude models of the account, and Claude Code itself (spec 53).
+        loops.spawn(
+            "claude models",
+            botloftd::claude_models::run(Arc::clone(&daemon)),
+        );
         // The outline around the window a bot uses (spec 24.9).
         if !daemon.server {
             loops.spawn(

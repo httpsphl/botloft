@@ -179,6 +179,7 @@ mod tests {
                 note: None,
                 always: None,
                 once: None,
+                origin: None,
             }),
             created_at: 10,
             updated_at: 10,

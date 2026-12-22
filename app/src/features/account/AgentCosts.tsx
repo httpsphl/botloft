@@ -13,7 +13,7 @@ import { useApi } from "../../store/context";
 import { Callout } from "../../ui/Callout";
 import { Choices } from "../../ui/Choices";
 import { BotAvatar } from "../bots/BotAvatar";
-import { agentRows, type CostRow, type CostView, groupRows, totalCost } from "./costRows";
+import { agentRows, type CostRow, type CostView, costText, groupRows, totalCost } from "./costRows";
 import { Section } from "./settingsParts";
 
 type Period = "hour" | "today" | "week" | "month" | "all";
@@ -86,6 +86,7 @@ export function AgentCosts() {
         ? agentRows(found.bots, u)
         : groupRows(found.view, found.groups, u);
   const total = totalCost(rows ?? []);
+  const unpriced = rows?.some((row) => row.unpriced) ?? false;
   const faces = found?.view === "agents" || found?.view === "routines";
 
   return (
@@ -104,16 +105,21 @@ export function AgentCosts() {
           <>
             <ul aria-label={u.title} className="flex flex-col gap-3">
               {rows.map((row) => (
-                <Row key={row.key} row={row} total={total} faces={faces} />
+                <Row key={row.key} row={row} total={unpriced ? null : total} faces={faces} />
               ))}
               {rows.length > 1 && (
                 <li className="flex items-baseline justify-between gap-3 border-line border-t pt-3 font-semibold">
                   <span>{u.total}</span>
-                  <span className="tabular-nums">{dollars(total)}</span>
+                  <span className="tabular-nums">
+                    {unpriced ? u.atLeast(dollars(total)) : dollars(total)}
+                  </span>
                 </li>
               )}
             </ul>
-            <p className="text-muted text-xs leading-relaxed">{u.note}</p>
+            <p className="text-muted text-xs leading-relaxed">
+              {u.note}
+              {unpriced && ` ${u.unknownNote}`}
+            </p>
           </>
         )}
       </div>
@@ -121,9 +127,18 @@ export function AgentCosts() {
   );
 }
 
-function Row({ row, total, faces }: { row: CostRow; total: number; faces: boolean }) {
+function Row({
+  row,
+  total,
+  faces,
+}: {
+  row: CostRow;
+  /** `null` when it is not all known: there is no part of it to tell. */
+  total: number | null;
+  faces: boolean;
+}) {
   const u = useT().account.usage.costs;
-  const share = row.cost !== null && total > 0 ? row.cost / total : null;
+  const share = row.cost !== null && total ? row.cost / total : null;
   return (
     <li className="flex items-center gap-3">
       {faces &&
@@ -138,9 +153,7 @@ function Row({ row, total, faces }: { row: CostRow; total: number; faces: boolea
             {row.label}
             {row.archived && <span className="ml-1.5 text-muted text-xs">{u.archived}</span>}
           </span>
-          <span className="shrink-0 tabular-nums">
-            {row.cost === null ? u.noPrice(row.tokens) : dollars(row.cost)}
-          </span>
+          <span className="shrink-0 tabular-nums">{costText(row, u)}</span>
         </div>
         {share !== null && (
           <div aria-hidden className="h-1 w-full bg-sunken">

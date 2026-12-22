@@ -6,6 +6,7 @@ import { useT } from "../../i18n";
 import type { ApprovalItem, Bot } from "../../lib/protocol.gen";
 import { Button } from "../../ui/Button";
 import { RequestCard, SettledLine } from "../../ui/ChatCard";
+import { OriginLine } from "../chat/OriginLine";
 import { RequestAnswers } from "../chat/RequestAnswers";
 import { useAnswer } from "../chat/useAnswer";
 
@@ -66,6 +67,7 @@ export function SiteCard({ approval, bot }: { approval: ApprovalItem; bot: Bot }
         </span>
       }
     >
+      <OriginLine origin={approval.origin} bot={bot.name} />
       {url && (
         <p className="mt-2 break-all font-mono text-ink-soft text-xs" data-selectable>
           {url}

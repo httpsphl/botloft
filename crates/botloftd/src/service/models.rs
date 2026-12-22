@@ -11,16 +11,22 @@ use tracing::{info, warn};
 
 use super::bots::{active, changed, to_protocol};
 use super::{ApiError, ApiResult};
+use crate::claude_models;
 use crate::state::Daemon;
 
-/// Saves the model; the bot restarts on it when nothing is in progress.
+/// Saves the model, with the version it stands for today (spec 53.4); the
+/// bot restarts on it when nothing is in progress. The same choice again
+/// moves a bot held at an earlier version.
 pub fn set_model(daemon: &Daemon, params: BotsSetModelParams) -> ApiResult<Bot> {
     let store = daemon.store();
     let (crew, mut record) = active(&store, &params.bot_id)?;
-    if record.model == params.model {
+    let version = claude_models::stands_for(daemon, &params.model);
+    if record.model == params.model && (version.is_none() || record.model_version == version) {
         return Ok(to_protocol(daemon, &store, &crew, record));
     }
     record.model = params.model;
+    record.model_version = version;
+    record.model_declined = None;
     store.update_bot(&record)?;
     // The effort a model uses by itself is that model's: not known again
     // until the bot runs on the new one.
@@ -28,8 +34,10 @@ pub fn set_model(daemon: &Daemon, params: BotsSetModelParams) -> ApiResult<Bot> 
     record.effort_default = None;
     let bot = changed(daemon, &store, &crew, record);
     drop(store);
-    info!(bot = %params.bot_id, model = params.model.as_str(), "model changed");
+    info!(bot = %params.bot_id, model = bot.model.as_str(), "model changed");
     daemon.supervisor.launch_settings_changed(&params.bot_id);
+    // It may have been one of those a new version waits for.
+    claude_models::tell(daemon);
     Ok(bot)
 }
 
@@ -156,7 +164,7 @@ pub fn agent_models(daemon: &Daemon, params: AgentsModelsParams) -> ApiResult<Ve
         AgentKind::Codex => 1,
         AgentKind::Claude => {
             return Err(ApiError::validation(
-                "Claude Code's models are fixed; only the other agents list theirs",
+                "Claude Code's models come from models.list",
             ));
         }
     };

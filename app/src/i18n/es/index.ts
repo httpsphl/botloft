@@ -28,7 +28,9 @@ import { library } from "./library";
 import { links } from "./links";
 import { logins } from "./logins";
 import { maker } from "./maker";
+import { memoryNotes } from "./memoryNotes";
 import { messages } from "./messages";
+import { models } from "./models";
 import { news } from "./news";
 import { onboarding } from "./onboarding";
 import { overview } from "./overview";
@@ -44,6 +46,7 @@ import { phoneTurn } from "./phoneTurn";
 import { places } from "./places";
 import { plugins } from "./plugins";
 import { questions } from "./questions";
+import { requestOrigin } from "./requestOrigin";
 import { routines } from "./routines";
 import { screens } from "./screens";
 import { search } from "./search";
@@ -92,9 +95,11 @@ export const es: Messages = {
   gate,
   instructions,
   versions,
+  memoryNotes,
   agentCards,
   keys,
   messages,
+  models,
   news,
   overview,
   permissions,
@@ -109,6 +114,7 @@ export const es: Messages = {
   places,
   plugins,
   questions,
+  requestOrigin,
   routines,
   screens,
   search,

@@ -172,7 +172,7 @@ pub(super) fn launch_spec(
         mcp_config: &mcp,
         work_folder: extra_folder,
         permission_mode: bot.permission_mode,
-        model: bot.model,
+        model: crate::claude_models::launch_model(bot),
         effort: bot.effort,
         agent_model: bot.agent_model.as_deref(),
         connectors: &connectors.chosen,

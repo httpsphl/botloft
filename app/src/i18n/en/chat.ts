@@ -220,23 +220,25 @@ export const chat = {
   model: {
     title: "Model",
     button: (model: string) => `Model: ${model}`,
-    names: {
-      default: "Plan default",
-      fable: "Fable",
-      opus: "Opus",
-      sonnet: "Sonnet",
-      haiku: "Haiku",
-    },
+    planDefault: "Plan default",
+    older: "Previous versions",
     short: "Default",
     hints: {
       default: (bot: string, inUse: string | null) =>
         inUse
           ? `${bot} uses your plan's default model, now ${inUse}`
           : `${bot} uses your plan's default model`,
-      fable: (bot: string) => `${bot} is at its most capable, for the hardest work`,
-      opus: (bot: string) => `${bot} handles long, complex tasks well`,
-      sonnet: (bot: string) => `${bot} is fast and capable, good for most work`,
-      haiku: (bot: string) => `${bot} is quickest and uses less of your plan, for simple tasks`,
+      /** It follows the default, which became another model since. */
+      defaultStayed: (bot: string, version: string, now: string) =>
+        `${bot} stays on ${version}. Your plan's default is now ${now}: pick it again to move.`,
+      version: (bot: string) => `${bot} stays on this version until you change it`,
+      other: (bot: string, model: string) => `${bot} runs on ${model}`,
+      families: {
+        fable: (bot: string) => `${bot} is at its most capable, for the hardest work`,
+        opus: (bot: string) => `${bot} handles long, complex tasks well`,
+        sonnet: (bot: string) => `${bot} is fast and capable, good for most work`,
+        haiku: (bot: string) => `${bot} is quickest and uses less of your plan, for simple tasks`,
+      },
     },
     cost: "More capable models use up your plan's limit faster.",
     failed: "Could not change the model",

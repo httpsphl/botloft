@@ -428,7 +428,7 @@ mod tests {
             mcp_config: Path::new("m.json"),
             work_folder: Some(Path::new("w")),
             permission_mode: botloft_core::protocol::PermissionMode::Default,
-            model: botloft_core::protocol::BotModel::Default,
+            model: None,
             effort: botloft_core::protocol::BotEffort::Default,
             agent_model: Some("gemini-3.8-flash-low"),
             connectors: &[],

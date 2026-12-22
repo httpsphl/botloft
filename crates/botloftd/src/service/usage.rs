@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use botloft_core::protocol::{BotTokens, CostBy, CostGroup, UsageCostsParams, UsageTokensParams};
+use botloft_store::Spent;
 use jiff::tz::TimeZone;
 
 use super::{ApiError, ApiResult};
@@ -31,20 +32,23 @@ pub fn costs(daemon: &Daemon, params: UsageCostsParams) -> ApiResult<Vec<CostGro
 }
 
 /// The costs summed per day in `zone`, the newest day first.
-fn by_day(costs: &[(i64, f64)], zone: &TimeZone) -> Vec<CostGroup> {
-    let mut days: BTreeMap<String, f64> = BTreeMap::new();
-    for (at, cost) in costs {
+fn by_day(costs: &[(i64, Spent)], zone: &TimeZone) -> Vec<CostGroup> {
+    let mut days: BTreeMap<String, Spent> = BTreeMap::new();
+    for (at, spent) in costs {
         let Ok(time) = jiff::Timestamp::from_millisecond(*at) else {
             continue;
         };
         let day = time.to_zoned(zone.clone()).date().to_string();
-        *days.entry(day).or_default() += cost;
+        let day = days.entry(day).or_default();
+        day.cost += spent.cost;
+        day.unpriced |= spent.unpriced;
     }
     days.into_iter()
         .rev()
-        .map(|(key, cost)| CostGroup {
+        .map(|(key, spent)| CostGroup {
             key,
-            cost,
+            cost: spent.cost,
+            unpriced: spent.unpriced,
             name: None,
             bot_name: None,
             color: None,
@@ -60,11 +64,16 @@ mod tests {
     fn days_follow_the_time_zone() {
         // 2026-11-14 01:30 UTC is still the 13th in São Paulo (UTC-3).
         let late = 1_794_619_800_000;
-        let costs = [(late, 0.5), (late + 3 * 3_600_000, 0.25)];
+        let spent = |cost, unpriced| Spent { cost, unpriced };
+        let costs = [
+            (late, spent(0.5, true)),
+            (late + 3 * 3_600_000, spent(0.25, false)),
+        ];
         let zone = TimeZone::get("America/Sao_Paulo").expect("zone");
         let days = by_day(&costs, &zone);
         let keys: Vec<_> = days.iter().map(|day| day.key.as_str()).collect();
         assert_eq!(keys, ["2026-11-14", "2026-11-13"]);
+        assert!(days[1].unpriced && !days[0].unpriced);
         let utc = by_day(&costs, &TimeZone::UTC);
         assert_eq!(utc.len(), 1);
         assert!((utc[0].cost - 0.75).abs() < 1e-9);

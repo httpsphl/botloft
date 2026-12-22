@@ -28,7 +28,7 @@ pub fn add(daemon: &Daemon, params: CatalogAddParams) -> ApiResult<Bot> {
         &params.role,
         &template.instructions,
         None,
-        Some(template.model),
+        Some(template.model.clone()),
         Some(bots::default_agent(daemon)),
     )?;
     new.effort = template.effort;

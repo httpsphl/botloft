@@ -1,6 +1,7 @@
 // The overview beside an agent's chat (spec 33): what fills its
 // conversation now, what it left running in the background, what changed
-// in its git folders with its pull requests, and its connected tools.
+// in its git folders with its pull requests, what it did outside its
+// folders and its connected tools.
 
 import { X } from "lucide-react";
 import { useT } from "../../i18n";
@@ -10,6 +11,7 @@ import { SidePanel } from "../../ui/SidePanel";
 import { OVERVIEW_WIDTH } from "../bots/usePanel";
 import { SeatContext } from "../chat/seat";
 import { useSeat } from "../chat/useSeat";
+import { ActionsSection } from "./ActionsSection";
 import { BackgroundSection } from "./BackgroundSection";
 import { ChangesSection } from "./ChangesSection";
 import { ContextSection } from "./ContextSection";
@@ -30,6 +32,7 @@ export function OverviewPanel({ bot: agent, onClose }: { bot: Bot; onClose(): vo
           <ContextSection bot={bot} />
           <BackgroundSection bot={bot} />
           <ChangesSection bot={bot} />
+          <ActionsSection bot={bot} />
           <ToolsSection bot={bot} />
         </div>
       </SidePanel>

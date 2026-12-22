@@ -115,22 +115,39 @@ export function TextArea({
   );
 }
 
+interface SelectOption {
+  value: string;
+  label: string;
+  /** Options of a group show together under its name, after the others. */
+  group?: string;
+}
+
 export function SelectField({
   label,
   hint,
   options,
   ...select
 }: Framing & {
-  options: { value: string; label: string }[];
+  options: SelectOption[];
 } & SelectHTMLAttributes<HTMLSelectElement>) {
   const id = useId();
+  const groups = [...new Set(options.flatMap(({ group }) => group ?? []))];
+  const list = (of: string | undefined) =>
+    options
+      .filter(({ group }) => group === of)
+      .map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ));
   return (
     <Frame id={id} label={label} hint={hint}>
       <select id={id} className={`${control} h-9`} {...select}>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
+        {list(undefined)}
+        {groups.map((group) => (
+          <optgroup key={group} label={group}>
+            {list(group)}
+          </optgroup>
         ))}
       </select>
     </Frame>

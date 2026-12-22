@@ -2,6 +2,7 @@
 //! serves the app over JSON-RPC on 127.0.0.1. The binary in `main.rs` only
 //! parses the command line and wires these modules together.
 
+pub mod actions;
 pub mod agent;
 pub mod agent_keys;
 pub mod approvals;
@@ -20,6 +21,7 @@ pub mod catalog;
 pub mod changes;
 pub mod chat;
 pub mod chrome;
+pub mod claude_models;
 pub mod clock;
 pub mod cloud;
 pub mod config;
@@ -42,6 +44,7 @@ pub mod mascot;
 pub mod mcp_secrets;
 pub mod media;
 pub mod memory;
+pub mod memory_notes;
 pub mod mobile;
 pub mod pair;
 pub mod paths;

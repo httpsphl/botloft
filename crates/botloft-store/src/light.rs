@@ -15,6 +15,7 @@ use crate::{Result, Store};
 /// the devices that reach this computer (spec 42.6).
 const EMPTIED: &[&str] = &[
     "reactions",
+    "memory_forgets",
     "questions",
     "approvals",
     "attachments",

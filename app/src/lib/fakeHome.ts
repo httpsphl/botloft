@@ -78,6 +78,7 @@ export function homeHandlers(fake: FakeBotloft): Pick<Handlers, "cards.list" | "
           ...(item.body.explanation !== null && { explanation: item.body.explanation }),
           ...textOf(item.body.input),
           atComputer: !MAY_ALLOW.has(item.body.toolName),
+          ...(item.body.origin && { origin: item.body.origin }),
         });
       }
       const questions: QuestionCard[] = fake.questions.asked

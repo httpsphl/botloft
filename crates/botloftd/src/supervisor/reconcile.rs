@@ -11,12 +11,7 @@ use tracing::warn;
 use super::sleep::Rest;
 use super::slot::{Backoff, Slot, StopIntent};
 use super::start::Start;
-use super::{
-    CONVERSATIONS_AWAKE, ClaudeSource, ClaudeStatus, Inner, OTHER_CONVERSATIONS_NAP, REPROBE_AFTER,
-    Supervisor, SupervisorSettings,
-};
-use crate::platform;
-use crate::runtime::claude::{self, Claude, ClaudeError};
+use super::{CONVERSATIONS_AWAKE, Inner, OTHER_CONVERSATIONS_NAP, Supervisor, SupervisorSettings};
 
 impl Supervisor {
     /// Starts bots that should run and stops those that should not.
@@ -260,58 +255,6 @@ impl Supervisor {
             .filter(|slot| slot.running.is_some() && slot.state == BotState::Idle)
             .filter_map(|slot| Some(slot.idle_since? + sleep_after?));
         restarts.chain(naps).min()
-    }
-
-    /// Finds and checks Claude Code when it is unknown or failed a while ago.
-    async fn ensure_claude(&self) {
-        let (due, previous) = match &self.lock().claude {
-            ClaudeStatus::Unknown => (true, None),
-            ClaudeStatus::Ready(_) => (false, None),
-            ClaudeStatus::Failed { error, at } => {
-                (at.elapsed() >= REPROBE_AFTER, Some(error.clone()))
-            }
-        };
-        if !due {
-            return;
-        }
-        let source = self.settings.claude.clone();
-        let probed = match source {
-            ClaudeSource::Fixed(claude) => Ok(Ok(claude)),
-            // Runs `claude --version`; keep it off the async workers.
-            source @ ClaudeSource::Discover { .. } => {
-                tokio::task::spawn_blocking(move || probe(&source)).await
-            }
-        };
-        let status = match probed {
-            Ok(Ok(claude)) => ClaudeStatus::Ready(claude),
-            Ok(Err(err)) => failed(err.to_string(), previous.as_deref()),
-            Err(err) => failed(
-                format!("the Claude Code check crashed: {err}"),
-                previous.as_deref(),
-            ),
-        };
-        self.lock().claude = status;
-    }
-}
-
-fn failed(error: String, previous: Option<&str>) -> ClaudeStatus {
-    if previous != Some(error.as_str()) {
-        warn!("bots cannot start: {error}");
-    }
-    ClaudeStatus::Failed {
-        error,
-        at: Instant::now(),
-    }
-}
-
-fn probe(source: &ClaudeSource) -> Result<Claude, ClaudeError> {
-    match source {
-        ClaudeSource::Fixed(claude) => Ok(claude.clone()),
-        ClaudeSource::Discover { configured } => {
-            let env = platform::user_environment().map_err(ClaudeError::Environment)?;
-            let path = claude::locate(configured, &env)?;
-            claude::probe(&path, &env)
-        }
     }
 }
 

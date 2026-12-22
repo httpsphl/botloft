@@ -5,6 +5,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type { ChatLine } from "../lib/protocol.gen";
+import { AFTER } from "../test/models";
 import { FakePhone } from "./fake";
 import { PAGE_CAPS } from "./hello";
 import { PhoneApp } from "./PhoneApp";
@@ -80,9 +81,9 @@ describe("an agent's settings from its chat", () => {
       true,
     );
 
-    fireEvent.click(within(model).getByRole("radio", { name: /Opus/ }));
+    fireEvent.click(within(model).getByRole("radio", { name: /^Opus/ }));
     await waitFor(() =>
-      expect(within(model).getByRole("radio", { name: /Opus/ })).toHaveProperty("checked", true),
+      expect(within(model).getByRole("radio", { name: /^Opus/ })).toHaveProperty("checked", true),
     );
     fireEvent.click(within(effort).getByRole("radio", { name: /High/ }));
     await waitFor(() =>
@@ -95,6 +96,32 @@ describe("an agent's settings from its chat", () => {
     expect(phone.agents.of.bot_1).toMatchObject({ model: "opus", effort: "high" });
     // Idle, the change needs no word on when it takes hold.
     expect(within(dialog).queryByRole("status")).toBeNull();
+  });
+
+  test("lists the account's models, with the version it stayed on", async () => {
+    const phone = await chat((fake) => {
+      fake.agents.of.bot_1 = {
+        ...fake.agents.settingsOf("bot_1"),
+        model: "opus",
+        modelVersion: "claude-opus-5-5",
+        models: AFTER,
+      };
+    });
+    const dialog = await sheet();
+    const model = within(dialog).getByRole("group", { name: "Model" });
+    expect(within(model).getByRole("radio", { name: /^Opus 5\.5/ })).toHaveProperty(
+      "checked",
+      true,
+    );
+    expect(within(model).getByText("Previous versions")).toBeTruthy();
+    fireEvent.click(within(model).getByRole("radio", { name: /^Opus 5\.6/ }));
+    await waitFor(() =>
+      expect(within(model).getByRole("radio", { name: /^Opus 5\.6/ })).toHaveProperty(
+        "checked",
+        true,
+      ),
+    );
+    expect(changes(phone)).toEqual([["bot_1", { model: "opus" }]]);
   });
 
   test("while it works, says the model changes when it finishes", async () => {

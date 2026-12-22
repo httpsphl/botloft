@@ -36,7 +36,9 @@ import { mainAssistantHandlers } from "./fakeMainAssistant";
 import { FakeMaker } from "./fakeMaker";
 import { mascotHandlers } from "./fakeMascot";
 import { FakeMcp } from "./fakeMcp";
+import { FakeMemoryNotes } from "./fakeMemoryNotes";
 import { mobileHandlers } from "./fakeMobile";
+import { FakeModels } from "./fakeModels";
 import { FakeSites } from "./fakePermissions";
 import { FakePlugins } from "./fakePlugins";
 import { FakePosts } from "./fakePosts";
@@ -120,6 +122,7 @@ export class FakeBotloft implements BotloftApi {
     makerBuildsWithoutAsking: false,
     historyDays: 0,
     maxRunning: 0,
+    updateClaude: true,
   };
   /** What the server lets Botloft take (spec 42.4). */
   limits: MachineLimits = { cpus: 4, agentsAwake: 0, agentsMax: 0, changeable: false };
@@ -152,6 +155,8 @@ export class FakeBotloft implements BotloftApi {
   readonly posts = new FakePosts(this);
   /** The history of each bot's memory and instructions (spec 8.10). */
   readonly versions = new FakeVersions(this);
+  readonly memoryNotes = new FakeMemoryNotes(this);
+  readonly models = new FakeModels(this);
   readonly files = new FakeFiles(this);
   readonly browser = new FakeBrowser(this);
   readonly screens = new FakeScreens(this);
@@ -383,6 +388,7 @@ export class FakeBotloft implements BotloftApi {
           change.makerBuildsWithoutAsking ?? this.settings.makerBuildsWithoutAsking,
         historyDays: change.historyDays ?? this.settings.historyDays,
         maxRunning: change.maxRunning ?? this.settings.maxRunning,
+        updateClaude: change.updateClaude ?? this.settings.updateClaude,
       };
       if (change.showExperimentalAgents !== undefined) {
         this.system = {
@@ -434,6 +440,8 @@ export class FakeBotloft implements BotloftApi {
     ...usageHandlers(this),
     ...instructionsHandlers(this),
     ...this.versions.handlers(),
+    ...this.memoryNotes.handlers(),
+    ...this.models.handlers(),
     ...homeHandlers(this),
     ...backupHandlers(this),
     ...cloudHandlers(this),

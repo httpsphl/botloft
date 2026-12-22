@@ -36,6 +36,14 @@ pub struct Settings {
     /// Most agents awake at once; 0 no limit, which is the default
     /// (spec 7.8, 42.4).
     pub max_running: u32,
+    /// Botloft updates Claude Code once a day, so new models come by
+    /// themselves (spec 53.6).
+    #[serde(default = "on")]
+    pub update_claude: bool,
+}
+
+fn on() -> bool {
+    true
 }
 
 /// The settings to change; the ones left out stay as they are.
@@ -74,6 +82,9 @@ pub struct SettingsUpdateParams {
     #[serde(default)]
     #[cfg_attr(test, ts(optional))]
     pub max_running: Option<u32>,
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub update_claude: Option<bool>,
 }
 
 /// What the owner wrote for every agent to follow, in Settings (spec 7.10):

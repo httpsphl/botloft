@@ -4,7 +4,7 @@
 use botloft_core::validate::{NAME_MAX_CHARS, ROLE_MAX_CHARS};
 use serde_json::{Value, json};
 
-use super::schema::{EFFORTS, MODELS, why};
+use super::schema::{EFFORTS, why};
 use crate::tools::catalog::schedule_schema;
 use crate::tools::routine::PROMPT_MAX;
 use crate::tools::suggest::INSTRUCTIONS_MAX;
@@ -43,7 +43,7 @@ pub(super) fn change_agent() -> Value {
                 "description": "Instead of `instructions`: text added after the bot's \
                     instructions, under \"From the Maker:\".",
             },
-            "model": { "type": "string", "enum": MODELS },
+            "model": crate::tools::model::schema(""),
             "effort": { "type": "string", "enum": EFFORTS },
             "why": why(),
         },

@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Activity, BackgroundTask, BotEffort, BotShape, ContextUsage, CrewIcon, CrewLogo,
+    Activity, BackgroundTask, BotEffort, BotModel, BotShape, ContextUsage, CrewIcon, CrewLogo,
     LogoBackground, ModelEffort, TodoItem, Wear,
 };
 use crate::ids::{BotId, CrewId};
@@ -144,32 +144,6 @@ text_enum!(
     }
 );
 
-text_enum!(
-    /// Which Claude model a bot runs on (spec 7.4): Claude Code's `--model`
-    /// aliases, or the account's default.
-    BotModel, "model" {
-        /// No `--model`: the default of the owner's Claude plan.
-        Default => "default",
-        Fable => "fable",
-        Opus => "opus",
-        Sonnet => "sonnet",
-        Haiku => "haiku",
-    }
-);
-
-impl BotModel {
-    /// The value of Claude Code's `--model`; `None` leaves the flag out.
-    pub fn cli_value(self) -> Option<&'static str> {
-        match self {
-            Self::Default => None,
-            Self::Fable => Some("fable"),
-            Self::Opus => Some("opus"),
-            Self::Sonnet => Some("sonnet"),
-            Self::Haiku => Some("haiku"),
-        }
-    }
-}
-
 /// A persistent Claude Code session with a name, a role and instructions.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -207,6 +181,11 @@ pub struct Bot {
     /// seconds (spec 10.5).
     pub plan_first: bool,
     pub model: BotModel,
+    /// The version its choice ("opus", the plan's default) is held at until
+    /// the owner moves it to a newer one (spec 53.4); `null` for a choice
+    /// that is a version itself, and before the first start.
+    #[serde(default)]
+    pub model_version: Option<String>,
     /// The model id Claude Code reported when the bot last started a turn
     /// (`claude-opus-5-5`); `null` before its first turn.
     pub model_in_use: Option<String>,

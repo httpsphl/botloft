@@ -18,6 +18,16 @@ export type AgentChange =
   | { effort: BotEffort }
   | { mode: PermissionMode };
 
+/** The settings once a change took hold; a model comes with the version it runs on. */
+export function afterChange(agent: PhoneAgent, change: AgentChange): PhoneAgent {
+  if (!("model" in change)) {
+    return { ...agent, ...change };
+  }
+  const { modelVersion: _before, ...rest } = agent;
+  const id = agent.models?.find((model) => model.value === change.model)?.id;
+  return { ...rest, ...change, ...(id && id !== change.model && { modelVersion: id }) };
+}
+
 export class AgentTalk {
   private counter = 0;
   private readonly answers = new Waiting<PhoneAgent | false>();

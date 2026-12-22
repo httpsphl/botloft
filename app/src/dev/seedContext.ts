@@ -4,6 +4,7 @@
 
 import type { FakeBotloft } from "../lib/fake";
 import type { BotId, ContextPart, ContextUsage } from "../lib/protocol.gen";
+import { seedActions } from "./seedActions";
 
 const COMPACTION_MS = 2500;
 
@@ -204,6 +205,8 @@ export function seedContext(
       },
     ],
   });
+
+  seedActions(fake, bots.scout);
 
   fake.subscribe((event) => {
     if (event.name !== "bot.context" || !event.params.context?.compacting) {

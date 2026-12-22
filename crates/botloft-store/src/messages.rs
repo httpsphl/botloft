@@ -151,6 +151,8 @@ impl Store {
         if message.from_kind == SenderKind::Owner {
             Self::send_reactions_in(conn, &message.to_bot_id, &message.id)?;
         }
+        // Every message to the bot takes the notes it was made to forget.
+        Self::send_memory_forgets_in(conn, &message.to_bot_id, &message.id)?;
         let item = ChatItem {
             id: ChatItemId::generate(),
             bot_id: message.to_bot_id.clone(),

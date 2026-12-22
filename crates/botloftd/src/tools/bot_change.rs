@@ -52,7 +52,7 @@ impl Profile {
             name: record.name.clone(),
             role: record.role.clone(),
             instructions: record.instructions.clone(),
-            model: record.model,
+            model: record.model.clone(),
             effort: record.effort,
         }
     }
@@ -92,13 +92,8 @@ pub(super) fn tool() -> Value {
                     "description": "The whole new instructions, written to the bot. They \
                         replace the old ones.",
                 },
-                "model": {
-                    "type": "string",
-                    "enum": ["default", "fable", "opus", "sonnet", "haiku"],
-                    "description": "\"haiku\" for simple, repetitive work; \"sonnet\" for most \
-                        work; \"opus\" or \"fable\" for the hardest reasoning; \"default\" for \
-                        the owner's plan default.",
-                },
+                "model": super::model::schema("\"haiku\" for simple, repetitive work; \
+                    \"sonnet\" for most work; \"opus\" or \"fable\" for the hardest reasoning."),
                 "effort": {
                     "type": "string",
                     "enum": ["default", "low", "medium", "high", "xhigh", "max"],
@@ -196,11 +191,7 @@ pub(super) fn changed_profile(
         next.instructions = validate::instructions(instructions)?;
     }
     if let Some(model) = args.model {
-        next.model = model.parse().map_err(|_| {
-            ApiError::validation(
-                "model must be \"default\", \"fable\", \"opus\", \"sonnet\" or \"haiku\"",
-            )
-        })?;
+        next.model = crate::claude_models::choose(daemon, model)?;
     }
     if let Some(effort) = args.effort {
         next.effort = effort.parse().map_err(|_| {
@@ -239,7 +230,7 @@ pub(super) fn apply(
             daemon,
             BotsSetModelParams {
                 bot_id: id.clone(),
-                model: next.model,
+                model: next.model.clone(),
             },
         )?;
     }

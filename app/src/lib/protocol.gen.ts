@@ -416,10 +416,91 @@ export type PermissionMode = "default" | "accept_edits" | "plan" | "auto" | "byp
 export type AgentKind = "claude" | "codex" | "agy";
 
 /**
- * Which Claude model a bot runs on (spec 7.4): Claude Code's `--model`
- * aliases, or the account's default.
+ * Which Claude model a bot runs on (spec 7.4): the account's default, one
+ * of Claude Code's `--model` aliases, or any other name Claude Code lists,
+ * such as the id of one version (`claude-opus-5-5`).
  */
-export type BotModel = "default" | "fable" | "opus" | "sonnet" | "haiku";
+export type BotModel = string;
+
+/**
+ * One model Claude Code offers on the owner's account (spec 53.2).
+ */
+export type ClaudeModel = { 
+/**
+ * What a bot's `model` takes to run on it.
+ */
+value: BotModel, 
+/**
+ * The version `value` runs on today, as Claude Code names it
+ * (`claude-opus-5-6`); the same as `value` for a version's own id.
+ * `null` when Claude Code does not say.
+ */
+id: string | null, 
+/**
+ * The name Claude Code shows ("Opus 5.6").
+ */
+name: string, 
+/**
+ * One of the versions Claude Code keeps at the end of its own list.
+ */
+older: boolean, };
+
+/**
+ * A bot that stays where it is until the owner says so.
+ */
+export type ModelNewsBot = { botId: BotId, 
+/**
+ * The version it is on.
+ */
+from: string, };
+
+/**
+ * A version that is not the one some bots run on, though it is what their
+ * choice ("opus") stands for now.
+ */
+export type ModelNews = { id: string, 
+/**
+ * Whether it is a later version of the family those bots are on;
+ * otherwise the plan's default became another family.
+ */
+newer: boolean, bots: Array<ModelNewsBot>, };
+
+/**
+ * What `models.list` returns and `models.changed` tells (spec 53).
+ */
+export type ClaudeModels = { 
+/**
+ * In Claude Code's order; empty before the first reading.
+ */
+models: Array<ClaudeModel>, 
+/**
+ * When the list was last read, in Unix milliseconds.
+ */
+checkedAt: number | null, 
+/**
+ * The new versions some bots could move to and the owner has not
+ * answered about (spec 53.5).
+ */
+news: Array<ModelNews>, 
+/**
+ * Why Claude Code could not be updated the last time Botloft tried, as
+ * it said it (spec 53.6); `null` when that worked.
+ */
+updateError: string | null, };
+
+/**
+ * Params of `models.answer`: the owner's answer about a new version.
+ */
+export type ModelsAnswerParams = { 
+/**
+ * The `id` of the [`ModelNews`].
+ */
+id: string, 
+/**
+ * The bots that move to it; the others of the news stay, and it is not
+ * told again.
+ */
+botIds: Array<BotId>, };
 
 /**
  * What the conversation-list line shows; the app words it.
@@ -639,6 +720,12 @@ allowedCommands: Array<string>,
  * seconds (spec 10.5).
  */
 planFirst: boolean, model: BotModel, 
+/**
+ * The version its choice ("opus", the plan's default) is held at until
+ * the owner moves it to a newer one (spec 53.4); `null` for a choice
+ * that is a version itself, and before the first start.
+ */
+modelVersion: string | null, 
 /**
  * The model id Claude Code reported when the bot last started a turn
  * (`claude-opus-5-5`); `null` before its first turn.
@@ -1561,6 +1648,28 @@ export type TasksListParams = { crewId?: CrewId, status?: TaskStatus, };
 export type ToolStatus = "running" | "done" | "failed";
 
 export type ApprovalStatus = "pending" | "allowed" | "denied" | "expired";
+
+/**
+ * Who sent the message a bot was working on when it asked.
+ */
+export type OriginFrom = "owner" | "note" | "task" | "result" | "routine" | "botloft";
+
+/**
+ * The message a bot's conversation took up last when the bot asked: the
+ * daemon finds it, the model does not write it (spec 10.7).
+ */
+export type ApprovalOrigin = { from: OriginFrom, 
+/**
+ * The bot's or routine's name as it was; absent for the owner and
+ * Botloft, and when the bot or routine is gone.
+ */
+name?: string, 
+/**
+ * The message's words on one line, up to [`ORIGIN_TEXT_MAX`]
+ * characters; absent for a notice of Botloft and a message of
+ * attachments alone.
+ */
+text?: string, messageId: MessageId, };
 
 export type NoticeLevel = "info" | "warning" | "error";
 
@@ -2947,7 +3056,11 @@ always?: AllowScope,
 /**
  * It may be allowed only for the agent's turn (spec 24.2, 21.5).
  */
-once?: boolean, };
+once?: boolean, 
+/**
+ * The message the agent was working on when it asked (spec 10.7).
+ */
+origin?: ApprovalOrigin, };
 
 /**
  * A question or a note waiting for the owner, as the phone shows it.
@@ -3033,6 +3146,16 @@ agent: AgentKind, paused: boolean,
  * which only the computer does.
  */
 crewPaused: boolean, model: BotModel, 
+/**
+ * The version `model` is held at (spec 53.4); absent from a computer
+ * older than that, or when `model` is a version itself.
+ */
+modelVersion?: string, 
+/**
+ * The models to choose from (spec 53.3); empty from an older computer
+ * or before the first reading.
+ */
+models?: Array<ClaudeModel>, 
 /**
  * The model it runs on, as Claude Code names it ("claude-opus-5-5");
  * absent until it has run.
@@ -3704,6 +3827,50 @@ prs: Array<PullRequest>,
 github: GithubAccess | null, };
 
 /**
+ * What kind of thing an action did.
+ */
+export type ActionKind = "command" | "file" | "browser" | "desktop" | "chrome" | "connector";
+
+/**
+ * How an action came to run.
+ */
+export type ActionAllowed = "owner" | "already";
+
+/**
+ * One thing an agent did outside its folders.
+ */
+export type OutsideAction = { 
+/**
+ * The tool item in the chat.
+ */
+itemId: ChatItemId, conversationId: ConversationId, kind: ActionKind, toolName: string, 
+/**
+ * The tool item's summary: the command, the file, the tool's input.
+ */
+summary: string, 
+/**
+ * What the agent said a command is for (spec 10.1).
+ */
+explanation?: string, 
+/**
+ * The call ended with an error: it may have done part of it.
+ */
+failed: boolean, allowed: ActionAllowed, 
+/**
+ * The message its conversation was working on when it ran (10.7).
+ */
+origin?: ApprovalOrigin, at: number, };
+
+/**
+ * What `overview.actions` answers.
+ */
+export type OverviewActions = { 
+/**
+ * Newest first, at most [`OUTSIDE_ACTIONS_MAX`].
+ */
+actions: Array<OutsideAction>, };
+
+/**
  * How a connector stands, as Claude Code reports it.
  */
 export type ConnectorState = "connected" | "needs_auth" | "pending" | "failed";
@@ -3803,7 +3970,13 @@ always: AllowScope | null,
  * Allowed only for the bot's turn, not saved (spec 24.2, 21.5).
  * Kept only here, like the explanation.
  */
-once?: boolean, };
+once?: boolean, 
+/**
+ * The message the bot was working on when it asked (spec 10.7);
+ * absent when there was none and on older items. Kept only here, like
+ * the explanation.
+ */
+origin?: ApprovalOrigin, };
 
 /**
  * `storage.usage`: the measurement.
@@ -3991,7 +4164,12 @@ turns: number, tokens: TokenUsage,
  * `null` when its engine does not say (spec 8.7). The owner's plan
  * does not charge it.
  */
-cost: number | null, };
+cost: number | null, 
+/**
+ * Part of it ran on a model whose price Claude Code does not know,
+ * left out of `cost`.
+ */
+unpriced: boolean, };
 
 /**
  * How `usage.costs` groups the cost (spec 8.7).
@@ -4018,6 +4196,11 @@ key: string,
  * At API list prices, in US dollars.
  */
 cost: number, 
+/**
+ * Part of it ran on a model whose price Claude Code does not know,
+ * left out of `cost` (spec 8.7).
+ */
+unpriced: boolean, 
 /**
  * The routine's name; absent elsewhere and for a deleted routine.
  */
@@ -4057,6 +4240,77 @@ export type VersionsListParams = { botId: BotId, kind: VersionKind, };
  * Puts the bot's memory or instructions back as `version_id` had them.
  */
 export type VersionsRestoreParams = { versionId: VersionId, };
+
+/**
+ * Who a note says it came from, as the memory's rules write it (8.12).
+ */
+export type NoteFrom = "owner" | "me" | "agent" | "page" | "other";
+
+/**
+ * Where the history says a note came in (spec 8.14): the version that
+ * first had the line as it is now.
+ */
+export type NoteCame = { author: VersionAuthor, 
+/**
+ * When that version was saved, Unix time in milliseconds.
+ */
+at: number, 
+/**
+ * For the bot's own version: the message it had taken up last by then.
+ */
+origin?: ApprovalOrigin, };
+
+/**
+ * One note of the memory.
+ */
+export type MemoryNote = { 
+/**
+ * The line as it is in the file, with no line break: what
+ * `memory.forget` looks for.
+ */
+line: string, 
+/**
+ * The day it starts with, `YYYY-MM-DD`.
+ */
+day: string, 
+/**
+ * The day it stops being true, `YYYY-MM-DD`.
+ */
+until?: string, from: NoteFrom, 
+/**
+ * The bot that told it, without the `@`, for [`NoteFrom::Agent`].
+ */
+handle?: string, 
+/**
+ * What the note says.
+ */
+text: string, came?: NoteCame, };
+
+/**
+ * What `memory.notes` and `memory.forget` answer.
+ */
+export type MemoryNotes = { 
+/**
+ * In the order of the file.
+ */
+notes: Array<MemoryNote>, 
+/**
+ * Lines with text that are not notes: headings, paragraphs.
+ */
+otherLines: number, 
+/**
+ * False when the file is too big to read or cannot be read.
+ */
+readable: boolean, };
+
+/**
+ * Takes one note out of the bot's memory.
+ */
+export type MemoryForgetParams = { botId: BotId, 
+/**
+ * [`MemoryNote::line`], as `memory.notes` gave it.
+ */
+line: string, };
 
 export type QuestionKind = "question" | "note";
 
@@ -4568,7 +4822,12 @@ historyDays: number,
  * Most agents awake at once; 0 no limit, which is the default
  * (spec 7.8, 42.4).
  */
-maxRunning: number, };
+maxRunning: number, 
+/**
+ * Botloft updates Claude Code once a day, so new models come by
+ * themselves (spec 53.6).
+ */
+updateClaude: boolean, };
 
 /**
  * The settings to change; the ones left out stay as they are.
@@ -4589,7 +4848,7 @@ historyDays?: number,
 /**
  * From 0 (no limit) to [`MAX_RUNNING_MAX`](super::MAX_RUNNING_MAX).
  */
-maxRunning?: number, };
+maxRunning?: number, updateClaude?: boolean, };
 
 /**
  * What the owner wrote for every agent to follow, in Settings (spec 7.10):
@@ -5266,6 +5525,8 @@ export interface RpcMethods {
   "usage.costs": { params: UsageCostsParams; result: Array<CostGroup> };
   "versions.list": { params: VersionsListParams; result: Array<TextVersion> };
   "versions.restore": { params: VersionsRestoreParams; result: TextVersion };
+  "memory.notes": { params: BotIdParams; result: MemoryNotes };
+  "memory.forget": { params: MemoryForgetParams; result: MemoryNotes };
   "chat.act": { params: ChatActParams; result: ChatItem };
   "documents.pdf": { params: DocumentPdfParams; result: DocumentPdf };
   "documents.list": { params: DocumentsListParams; result: Array<ChatItem> };
@@ -5365,8 +5626,11 @@ export interface RpcMethods {
   "keys.scan": { params: undefined; result: Array<KeyHit> };
   "keys.scrub": { params: KeysScrubParams; result: Array<KeyHit> };
   "overview.changes": { params: BotIdParams; result: OverviewChanges };
+  "overview.actions": { params: BotIdParams; result: OverviewActions };
   "connectors.list": { params: ConnectorsListParams; result: ConnectorList };
   "bots.setConnectors": { params: BotsSetConnectorsParams; result: Bot };
+  "models.list": { params: undefined; result: ClaudeModels };
+  "models.answer": { params: ModelsAnswerParams; result: ClaudeModels };
   "logins.list": { params: undefined; result: LoginList };
   "logins.open": { params: LoginsOpenParams; result: LoginsOpenResult };
   "logins.share": { params: LoginsShareParams; result: SiteLogin };
@@ -5459,6 +5723,7 @@ export interface RpcNotifications {
   "mcp.servers": McpOverview;
   "bot.mcp": BotMcp;
   "logins.changed": LoginsChanged;
+  "models.changed": ClaudeModels;
   "cloud.signed_in": CloudSignedIn;
   "cloud.progress": CloudProgress;
   "cloud.signin_expired": null;

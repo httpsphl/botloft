@@ -15,6 +15,8 @@ use crate::ids::{
     RoutineId, RoutineRunId, RuleId, TaskId, TrackerId, TrackerUpdateId, VersionId,
 };
 
+#[path = "export_actions.rs"]
+mod actions;
 #[path = "export_backup.rs"]
 mod backup;
 #[path = "export_browser.rs"]
@@ -27,6 +29,8 @@ mod catalog;
 mod changes;
 #[path = "export_chrome.rs"]
 mod chrome;
+#[path = "export_claude_models.rs"]
+mod claude_models;
 #[path = "export_cloud.rs"]
 mod cloud;
 #[path = "export_connectors.rs"]
@@ -59,6 +63,8 @@ mod main_assistant;
 mod mascot;
 #[path = "export_mcp.rs"]
 mod mcp;
+#[path = "export_memory.rs"]
+mod memory;
 #[path = "export_mobile.rs"]
 mod mobile;
 #[path = "export_moves.rs"]
@@ -193,6 +199,7 @@ fn export_bindings() {
     out.decl::<PermissionMode>();
     out.decl::<AgentKind>();
     out.decl::<BotModel>();
+    claude_models::decls(&mut out);
     out.decl::<ActivityKind>();
     out.decl::<Activity>();
     session::decls(&mut out);
@@ -265,6 +272,8 @@ fn export_bindings() {
     out.decl::<TasksListParams>();
     out.decl::<ToolStatus>();
     out.decl::<ApprovalStatus>();
+    out.decl::<OriginFrom>();
+    out.decl::<ApprovalOrigin>();
     out.decl::<NoticeLevel>();
     out.decl::<NoticeCode>();
     out.decl::<InboundItem>();
@@ -288,12 +297,14 @@ fn export_bindings() {
     home::decls(&mut out);
     keys::decls(&mut out);
     changes::decls(&mut out);
+    actions::decls(&mut out);
     connectors::decls(&mut out);
     logins::decls(&mut out);
     out.decl::<ApprovalItem>();
     storage::decls(&mut out);
     usage::decls(&mut out);
     versions::decls(&mut out);
+    memory::decls(&mut out);
     questions::decls(&mut out);
     reactions::decls(&mut out);
     out.decl::<TurnItem>();
@@ -529,6 +540,7 @@ fn export_bindings() {
     storage::methods(&mut out);
     usage::methods(&mut out);
     versions::methods(&mut out);
+    memory::methods(&mut out);
     cards::methods(&mut out);
     rules::methods(&mut out);
     desktop::methods(&mut out);
@@ -547,7 +559,9 @@ fn export_bindings() {
     home::methods(&mut out);
     keys::methods(&mut out);
     changes::methods(&mut out);
+    actions::methods(&mut out);
     connectors::methods(&mut out);
+    claude_models::methods(&mut out);
     logins::methods(&mut out);
     routines::methods(&mut out);
     trackers::methods(&mut out);
@@ -616,6 +630,7 @@ fn export_bindings() {
     chrome::notifications(&mut out);
     mcp::notifications(&mut out);
     logins::notifications(&mut out);
+    claude_models::notifications(&mut out);
     cloud::notifications(&mut out);
     mobile::notifications(&mut out);
     devices::notifications(&mut out);
