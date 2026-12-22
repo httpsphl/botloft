@@ -55,6 +55,8 @@ What goes over the network:
   latest release's `latest.json`. It downloads an update only when you click **Update now**. No
   information about you or your agents is sent. On a Linux server, `botloftd update` asks the same
   every hour.
+- **Claude Code's update.** Once a day, when no agent is working, Botloft runs Claude Code's own
+  updater, which downloads the new version from Anthropic. Settings > Agents turns it off.
 - **Your account.** Botloft asks you to sign in, with Google or a link sent to your e-mail, so your
   agents come back on any computer. The account server keeps your e-mail, the name and photo you
   chose, the computers you signed in on and light copies of your crews, your agents' memory and
