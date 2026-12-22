@@ -8,9 +8,8 @@ use std::sync::Arc;
 
 use botloft_core::ids::BotId;
 use botloft_core::protocol::{
-    ApprovalsAnswerParams, BrowserControlParams, BrowserInputParams, BrowserOpenParams,
-    BrowserResizeParams, BrowserTabParams, BrowserTeachParams, BrowserWatchParams, error_code,
-    method, notification,
+    BrowserControlParams, BrowserInputParams, BrowserOpenParams, BrowserResizeParams,
+    BrowserTabParams, BrowserTeachParams, BrowserWatchParams, error_code, method, notification,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -260,16 +259,7 @@ impl Watch {
 /// The owner gave the browser back: an open request for help is done.
 fn helped(daemon: &Daemon, bot: &BotId) {
     if let Some(approval_id) = daemon.browsers.take_ask(bot) {
-        let done = ApprovalsAnswerParams {
-            approval_id,
-            allow: true,
-            note: None,
-            input: None,
-            always: None,
-            once: None,
-        };
-        // It may have been answered in the chat a moment before.
-        let _ = approvals::answer(daemon, done);
+        approvals::done(daemon, approval_id);
     }
 }
 

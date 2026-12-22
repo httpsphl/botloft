@@ -101,7 +101,7 @@ export function seedHands(fake: FakeBotloft, crewId: CrewId): void {
   fake.chat.tool(clerk.id, "mcp__botloft__browser_open", { summary: login, status: "done" });
   const task = "Sign in to Flour Co. with the bakery's account";
   fake.chat.tool(clerk.id, "mcp__botloft__browser_ask_owner", { summary: task, status: "running" });
-  fake.browser.ask(clerk.id, task);
+  fake.browser.ask(clerk.id, task, "flour.example");
   fake.browser.onInput(clerk.id, (input) => {
     if (form.signedIn || !onSite()) {
       return;

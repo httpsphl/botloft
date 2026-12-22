@@ -44,6 +44,11 @@ pub struct LoginsChanged {
 pub struct LoginsOpenParams {
     /// The page to sign in on: "reddit.com" or "https://www.reddit.com/login".
     pub address: String,
+    /// The agent that needs the login, which gets it once the owner signed
+    /// in; its open request to sign in there is then done (spec 35.7).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub bot_id: Option<BotId>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

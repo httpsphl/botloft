@@ -10,7 +10,7 @@ use botloft_core::ids::BotId;
 use serde_json::{Value, json};
 
 use super::cdp::{Cdp, CdpError};
-use super::{BrowserError, Browsers, launch, lock, program};
+use super::{BrowserError, Browsers, launch, lock, program, sites};
 use crate::platform::ProcessJob;
 
 /// The profile folder the owner signs in to sites with, for the agents.
@@ -38,13 +38,12 @@ const KEPT: [&str; 10] = [
 /// The cookies of `site` in `cookies`, as `Storage.setCookies` takes them:
 /// those whose domain is the site or ends with `.<site>`.
 pub fn of_site(cookies: &[Value], site: &str) -> Vec<Value> {
-    let suffix = format!(".{site}");
     cookies
         .iter()
         .filter(|cookie| {
             let domain = cookie["domain"].as_str().unwrap_or_default();
             let domain = domain.trim_start_matches('.').to_ascii_lowercase();
-            domain == site || domain.ends_with(&suffix)
+            sites::covers(site, &domain)
         })
         .map(|cookie| {
             let mut param = serde_json::Map::new();

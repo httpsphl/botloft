@@ -1,6 +1,20 @@
 use super::*;
 
 #[test]
+fn a_site_is_named_or_given_by_its_address() {
+    for (text, site) in [
+        ("reddit.com", Some("reddit.com")),
+        (" https://www.Reddit.com/login ", Some("reddit.com")),
+        ("localhost:3000", Some("localhost")),
+        ("Reddit", None),
+        ("my shop.com", None),
+        ("", None),
+    ] {
+        assert_eq!(site_named(text).as_deref(), site, "{text:?}");
+    }
+}
+
+#[test]
 fn a_site_is_the_host_without_www() {
     assert_eq!(
         site_of("https://www.Wikipedia.org/wiki/X").as_deref(),

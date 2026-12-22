@@ -3961,7 +3961,12 @@ export type LoginsOpenParams = {
 /**
  * The page to sign in on: "reddit.com" or "https://www.reddit.com/login".
  */
-address: string, };
+address: string, 
+/**
+ * The agent that needs the login, which gets it once the owner signed
+ * in; its open request to sign in there is then done (spec 35.7).
+ */
+botId?: BotId, };
 
 export type LoginsOpenResult = { site: string, };
 

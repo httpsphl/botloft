@@ -23,7 +23,7 @@ function OwnerMessage({ message, bot, last }: { message: Message; bot: Bot; last
   const delivery = useApp((state) => state.deliveries[message.id]);
   const arrival = useArrival(message.createdAt);
   return (
-    <li className={`flex flex-col items-end gap-1 pl-14 lg:pl-32 ${arrival}`}>
+    <li className={`flex flex-col items-end gap-1 pl-4 @md/chat:pl-14 @3xl/chat:pl-32 ${arrival}`}>
       {message.replyTo && <ReplyQuote botId={bot.id} reply={message.replyTo} />}
       <AttachmentList attachments={message.attachments} workspace={bot.workspace} align="end" />
       {message.body && (
@@ -110,7 +110,7 @@ function OtherMessage({ message, itemId }: { message: Message; itemId: string })
   const routine = message.kind === "routine";
   const [open, setOpen] = useState(false);
   return (
-    <li className={`flex pr-14 lg:pr-32 ${arrival}`}>
+    <li className={`flex pr-4 @md/chat:pr-14 @3xl/chat:pr-32 ${arrival}`}>
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 pl-1 text-xs">
           {system ? (

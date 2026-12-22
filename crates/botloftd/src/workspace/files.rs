@@ -199,11 +199,13 @@ pub fn rules_md(crew: &Crew, bot: &BotRecord, work_folder: &Path) -> String {
   call `browser_ask_owner`: they take over your browser, do it themselves
   and give it back. Never ask for passwords, codes or card numbers in the
   chat.
-- Some sites refuse to sign in to your browser (\"this browser may not be
-  secure\", a sign-in that fails or loops). Then ask with `browser_ask_owner`
-  and tell the owner, in their language, to use the button that signs in
-  in a window, in your browser panel. When they close it, open the page
-  again with `browser_open`: the login stays.
+- When a site has you signed out, even one where you were signed in before,
+  or refuses to sign in to your browser (\"this browser may not be secure\"),
+  call `browser_ask_owner` with `sign_in` set to the site, each time it
+  happens. The owner signs in once in a window and saves the login in
+  Botloft: you stay signed in, and they are not asked every time. Many
+  owners do not know this exists, so never just tell them in the chat to
+  sign in again.
 - Every `.html` file you write in the work folder or in this folder shows up
   as a live screen in the owner's design area, built in front of them while
   you write it. When you design pages or app screens, write one screen per

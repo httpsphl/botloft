@@ -26,6 +26,25 @@ export const logins = {
     "Whoever you choose opens the site already in your account. They read freely and ask you before they post, send, buy or change a setting.",
   canUse: (bot: string) => `${bot} can use it`,
   noAgents: "No agents yet.",
+  /** An agent signed out of a site, in its chat (spec 35.7). */
+  request: {
+    title: (bot: string, site: string) => `${bot} needs to be signed in to ${site}`,
+    why: (bot: string) =>
+      `Sign in once and Botloft saves the login. ${bot} goes on by itself, and doesn't ask again for as long as the site remembers you.`,
+    saved: (bot: string, site: string) =>
+      `You already saved a login to ${site} in Botloft. Give it to ${bot}, who goes on by itself.`,
+    expired: (bot: string, site: string) =>
+      `The saved login to ${site} stopped working. Sign in once more: it goes back to ${bot} and to every other agent that uses it.`,
+    keptOut: (bot: string, site: string) =>
+      `The login to ${site} was saved just now and the site asked to sign in again: it doesn't take a copied login. Sign in in ${bot}'s own browser, which stays signed in.`,
+    signIn: "Sign in and save the login",
+    useSaved: "Use the saved login",
+    justOnce: "Sign in just this once",
+    inBrowser: (bot: string) => `Sign in in ${bot}'s browser`,
+    inWindow: (bot: string, site: string) =>
+      `Sign in to ${site} in the window that opened, then close it. ${bot} goes on by itself.`,
+    nothing: (site: string) => `The window closed without a login to ${site}. Try again.`,
+  },
   giving: "Giving the login…",
   taking: "Taking the login back…",
   /** Under an agent whose browser did not take the change. */

@@ -225,6 +225,21 @@ async fn settle_after(
     })
 }
 
+/// The owner did what the bot asked for, somewhere else than on its card
+/// (spec 21.10, 35.7): the request is done. It may have been answered in the
+/// chat a moment before.
+pub fn done(daemon: &Daemon, approval_id: ApprovalId) {
+    let allowed = ApprovalsAnswerParams {
+        approval_id,
+        allow: true,
+        note: None,
+        input: None,
+        always: None,
+        once: None,
+    };
+    let _ = answer(daemon, allowed);
+}
+
 /// The owner's answer (`approvals.answer`).
 pub fn answer(daemon: &Daemon, params: ApprovalsAnswerParams) -> ApiResult<Approval> {
     let note = params

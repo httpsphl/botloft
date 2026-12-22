@@ -12,12 +12,24 @@ import { Button } from "../../ui/Button";
 import { Callout } from "../../ui/Callout";
 import { BotAvatar, moodOf } from "../bots/BotAvatar";
 import type { Lesson } from "./Lesson";
+import { SaveLoginButton, useSaveable } from "./SaveLogin";
 import type { Hands } from "./useHands";
 import { WindowButton } from "./WindowBar";
 
 /** The bot asked for a hand and the owner has not taken the browser yet. */
-export function AskCallout({ bot, task, hands }: { bot: Bot; task: string; hands: Hands }) {
+export function AskCallout({
+  bot,
+  task,
+  url,
+  hands,
+}: {
+  bot: Bot;
+  task: string;
+  url: string | null;
+  hands: Hands;
+}) {
   const t = useT().browser;
+  const saveable = useSaveable(url);
   return (
     <div className="mb-3">
       <Callout tone="warn" title={t.help.needs(bot.name)}>
@@ -32,9 +44,12 @@ export function AskCallout({ bot, task, hands }: { bot: Bot; task: string; hands
           >
             {t.hands.take}
           </Button>
+          {saveable && <SaveLoginButton bot={bot} url={saveable} />}
           <WindowButton hands={hands} />
         </div>
-        <p className="mt-2 text-muted text-xs">{t.window.hint}</p>
+        <p className="mt-2 text-muted text-xs">
+          {saveable ? t.saveLogin.why(bot.name) : t.window.hint}
+        </p>
       </Callout>
     </div>
   );
@@ -95,21 +110,29 @@ export function ControlPill({
  * above keeps the room.
  */
 function WindowAndWhy({
+  bot,
+  url,
   hands,
   why,
   children,
 }: {
+  bot: Bot;
+  /** The page the browser shows. */
+  url: string | null;
   hands: Hands;
   why: ReactNode;
   /** More buttons, before the window's. */
   children?: ReactNode;
 }) {
-  const t = useT().browser.hands;
+  const words = useT().browser;
+  const t = words.hands;
+  const saveable = useSaveable(url);
   const [open, setOpen] = useState(false);
   return (
     <>
       <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
         {children}
+        {saveable && <SaveLoginButton bot={bot} url={saveable} />}
         <WindowButton hands={hands} />
         <button
           type="button"
@@ -126,18 +149,23 @@ function WindowAndWhy({
         </button>
       </div>
       {open && (
-        <div className="flex max-w-md animate-rise flex-col gap-1 text-muted text-xs">{why}</div>
+        <div className="flex max-w-md animate-rise flex-col gap-1 text-muted text-xs">
+          {saveable && <p>{words.saveLogin.why(bot.name)}</p>}
+          {why}
+        </div>
       )}
     </>
   );
 }
 
 /** Under the pill, while the bot has the browser: how to take it. */
-export function TakeNotes({ bot, hands }: { bot: Bot; hands: Hands }) {
+export function TakeNotes({ bot, url, hands }: { bot: Bot; url: string | null; hands: Hands }) {
   const t = useT().browser;
   return (
     <div className="mt-2 flex flex-col items-center gap-2 text-center">
       <WindowAndWhy
+        bot={bot}
+        url={url}
         hands={hands}
         why={<p>{`${t.hands.takeWhy(bot.name)} ${t.window.why(bot.name)}`}</p>}
       />
@@ -152,6 +180,7 @@ export function TakeNotes({ bot, hands }: { bot: Bot; hands: Hands }) {
 export function HeldNotes({
   bot,
   task,
+  url,
   tabs,
   focused,
   hands,
@@ -159,6 +188,7 @@ export function HeldNotes({
 }: {
   bot: Bot;
   task: string | null;
+  url: string | null;
   /** How many tabs are open: with more than one, where the bot goes on. */
   tabs: number;
   focused: boolean;
@@ -167,6 +197,7 @@ export function HeldNotes({
   onTeach(): void;
 }) {
   const t = useT().browser;
+  const saveable = useSaveable(url);
   const Hint = focused ? Keyboard : MousePointerClick;
   return (
     <div className="mt-2 flex flex-col items-center gap-1.5 text-center text-xs">
@@ -176,6 +207,8 @@ export function HeldNotes({
         </p>
       )}
       <WindowAndWhy
+        bot={bot}
+        url={url}
         hands={hands}
         why={
           <>
@@ -186,7 +219,7 @@ export function HeldNotes({
             {!task && <p>{t.hands.waits(bot.name)}</p>}
             {tabs > 1 && <p>{t.hands.leaves(bot.name)}</p>}
             <p>{t.lesson.teachWhy(bot.name)}</p>
-            <p>{t.window.hint}</p>
+            {!saveable && <p>{t.window.hint}</p>}
           </>
         }
       >

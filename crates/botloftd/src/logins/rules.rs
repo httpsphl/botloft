@@ -30,9 +30,9 @@ fn write(workspace: &Path, sites: &[String]) -> io::Result<()> {
     text.push_str(
         "\nYou act there as the owner. Read and search freely; before you post, send, buy, \
          delete or change a setting of the account, ask the owner, unless they already asked \
-         you to. If a site asks you to sign in again, tell the owner to sign in again in \
-         Botloft under Settings > Logins. For a site you have no login to, ask the owner to \
-         sign in and give it to you there; never ask for a password.\n",
+         you to. If one of them asks you to sign in again, or you need a site that is not \
+         here, call `browser_ask_owner` with `sign_in` set to the site: the owner signs in \
+         once and you have the login. Never ask for a password.\n",
     );
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;

@@ -4,7 +4,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::calls::parse;
-use crate::browser::{Key, Scroll, find_key, key_names};
+use crate::browser::{Key, Scroll, find_key, key_names, sites};
 
 pub(super) const PREFIX: &str = "browser_";
 
@@ -39,6 +39,8 @@ pub(super) enum Tool {
     Close,
     AskOwner {
         task: String,
+        /// The site to sign in to, when that is the task (spec 35.7).
+        sign_in: Option<String>,
     },
 }
 
@@ -118,6 +120,8 @@ struct ScrollArgs {
 #[serde(deny_unknown_fields)]
 struct AskOwner {
     task: String,
+    #[serde(default)]
+    sign_in: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -174,14 +178,24 @@ impl Tool {
             "screenshot" => parse::<Nothing>(arguments).map(|_| Self::Screenshot)?,
             "close" => parse::<Nothing>(arguments).map(|_| Self::Close)?,
             "ask_owner" => {
-                let task = parse::<AskOwner>(arguments)?.task.trim().to_owned();
+                let args = parse::<AskOwner>(arguments)?;
+                let task = args.task.trim().to_owned();
                 if task.is_empty() || task.chars().count() > TASK_MAX {
                     return Err(format!(
                         "task must say in one sentence, up to {TASK_MAX} characters, what the \
                          owner should do"
                     ));
                 }
-                Self::AskOwner { task }
+                let sign_in = args
+                    .sign_in
+                    .filter(|site| !site.trim().is_empty())
+                    .map(|site| {
+                        sites::site_named(&site).ok_or_else(|| {
+                            format!("sign_in must be the site, like \"reddit.com\", not {site:?}")
+                        })
+                    })
+                    .transpose()?;
+                Self::AskOwner { task, sign_in }
             }
             other => return Err(format!("{PREFIX}{other} is not a browser tool")),
         };

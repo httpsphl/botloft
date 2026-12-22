@@ -18,6 +18,7 @@ use botloft_store::Store;
 use serde_json::Value;
 use tracing::warn;
 
+use crate::approvals;
 use crate::browser::{BrowserError, CookieChange, cookies_of_site, sites};
 use crate::service::{ApiError, ApiResult, bots};
 use crate::state::{Daemon, Event};
@@ -155,6 +156,9 @@ fn address(text: &str) -> ApiResult<(String, String)> {
 /// `logins.changed` says so.
 pub fn open(daemon: &Arc<Daemon>, params: LoginsOpenParams) -> ApiResult<LoginsOpenResult> {
     let (site, url) = address(&params.address)?;
+    if let Some(bot) = &params.bot_id {
+        bots::active(&daemon.store(), bot)?;
+    }
     let hold = daemon.logins.take()?;
     let (mut child, job) = daemon
         .browsers
@@ -173,7 +177,7 @@ pub fn open(daemon: &Arc<Daemon>, params: LoginsOpenParams) -> ApiResult<LoginsO
         let _ = closed.await;
         // What the window left behind goes with it.
         drop(job);
-        let found = match after_window(&daemon, &at).await {
+        let found = match after_window(&daemon, &at, params.bot_id.as_ref()).await {
             Ok(found) => found,
             Err(err) => {
                 warn!("logins: could not read the login just made: {err}");
@@ -189,13 +193,14 @@ pub fn open(daemon: &Arc<Daemon>, params: LoginsOpenParams) -> ApiResult<LoginsO
 
 /// What `logins.open` does once the owner closed its window: saves the
 /// login of `site` when the profile has cookies of it, and copies it again
-/// to every agent that has it. Tests call it after writing the cookies.
-pub async fn signed_in(daemon: &Daemon, site: &str) -> ApiResult<bool> {
+/// to every agent that has it and to `needs`, the agent the owner signed in
+/// for. Tests call it after writing the cookies.
+pub async fn signed_in(daemon: &Daemon, site: &str, needs: Option<&BotId>) -> ApiResult<bool> {
     let _hold = daemon.logins.take()?;
-    after_window(daemon, site).await
+    after_window(daemon, site, needs).await
 }
 
-async fn after_window(daemon: &Daemon, site: &str) -> ApiResult<bool> {
+async fn after_window(daemon: &Daemon, site: &str, needs: Option<&BotId>) -> ApiResult<bool> {
     let cookies = logins_cookies(daemon, site).await?;
     if cookies.is_empty() {
         return Ok(false);
@@ -203,15 +208,37 @@ async fn after_window(daemon: &Daemon, site: &str) -> ApiResult<bool> {
     daemon
         .store()
         .save_site_login(site, daemon.clock.now_ms())?;
-    let bots = daemon.store().site_login_bots(site)?;
-    for bot in bots {
-        match change(daemon, &bot, CookieChange::Set(cookies.clone())).await {
-            Ok(Ok(())) => {}
-            Ok(Err(err)) => warn!(bot = %bot, "logins: could not copy a login again: {err}"),
-            Err(err) => warn!(bot = %bot, "logins: could not copy a login again: {err}"),
+    let had = daemon.store().site_login_bots(site)?;
+    let new = needs.filter(|bot| !had.contains(bot));
+    for bot in had.iter().chain(new) {
+        let copied = match change(daemon, bot, CookieChange::Set(cookies.clone())).await {
+            Ok(copied) => copied.map_err(|err| err.to_string()),
+            Err(err) => Err(err.to_string()),
+        };
+        if let Err(err) = copied {
+            warn!(bot = %bot, "logins: could not copy the login just made: {err}");
+            continue;
+        }
+        if new == Some(bot) {
+            manage::gave(daemon, bot, site)?;
+        }
+        // The page the owner signed in for still shows the way in.
+        if !arrived(daemon, bot, site) && needs == Some(bot) {
+            daemon.browsers.reload(bot);
         }
     }
     Ok(true)
+}
+
+/// The agent's browser has the login of `site`: its open request to sign in
+/// there is done (spec 35.7). Whether there was one.
+fn arrived(daemon: &Daemon, bot: &BotId, site: &str) -> bool {
+    let asked = daemon.browsers.take_sign_in(bot, site);
+    let had_one = asked.is_some();
+    if let Some(approval) = asked {
+        approvals::done(daemon, approval);
+    }
+    had_one
 }
 
 async fn logins_cookies(daemon: &Daemon, site: &str) -> ApiResult<Vec<Value>> {

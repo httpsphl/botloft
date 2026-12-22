@@ -4,6 +4,7 @@
 
 mod common;
 
+use botloft_core::ids::BotId;
 use botloft_core::protocol::BotState;
 use botloftd::browser::CookieChange;
 use common::TestDaemon;
@@ -31,8 +32,14 @@ async fn cookies_seen(b: &mut common::browsing::Browsing) -> String {
 /// The local site's name.
 const SITE: &str = "127.0.0.1";
 
-/// The owner signed in: the site left its cookie in the logins profile.
-async fn owner_signs_in(daemon: &botloftd::state::Daemon) {
+/// What a request for help says about signing in.
+fn sign_in(asked: &Value) -> Value {
+    let input = asked["input"].as_str().expect("input");
+    serde_json::from_str::<Value>(input).expect("json")["signIn"].clone()
+}
+
+/// The owner signed in in the window: the site left its cookie there.
+async fn owner_cookie(daemon: &botloftd::state::Daemon) {
     let owner = json!({ "name": "session", "value": "owner", "domain": SITE, "path": "/",
         "expires": 4_000_000_000_u64 });
     let profile = daemon.browsers.logins_profile();
@@ -41,15 +48,22 @@ async fn owner_signs_in(daemon: &botloftd::state::Daemon) {
         .profile_cookies(&profile, Some(CookieChange::Set(vec![owner])))
         .await
         .expect("seed");
+}
+
+/// The owner signed in and the login is saved, for no agent yet.
+async fn owner_signs_in(daemon: &botloftd::state::Daemon) {
+    owner_cookie(daemon).await;
     assert!(
-        botloftd::logins::signed_in(daemon, SITE)
+        botloftd::logins::signed_in(daemon, SITE, None)
             .await
             .expect("saved")
     );
 }
 
 /// An agent waiting for the owner's help holds its browser for as long as
-/// the owner takes, often because it is signed out of this very site.
+/// the owner takes, often because it is signed out of this very site. The
+/// page has a password field, so the request is one to sign in, and giving
+/// the login in Settings answers it (spec 35.7).
 #[tokio::test(flavor = "multi_thread")]
 async fn an_agent_waiting_for_the_owner_gets_the_login_at_once() {
     let Some(mut b) = setup().await else { return };
@@ -62,17 +76,53 @@ async fn an_agent_waiting_for_the_owner_gets_the_login_at_once() {
     let task = json!({ "task": "Sign in to your account" });
     let asking = call(&b.mcp, "browser_ask_owner", task);
     let asked = pending_approval(&mut b.app).await;
+    let expected = json!({ "site": SITE, "address": url, "keptOut": false });
+    assert_eq!(sign_in(&asked), expected);
 
     let share = json!({ "site": SITE, "give": [b.bot["id"]] });
     let given = b.app.call("logins.share", share).await.expect("share");
     assert_eq!(given["login"]["botIds"], json!([b.bot["id"]]));
     assert_eq!(given["refused"], json!([]));
 
-    assert!(!asking.is_finished(), "the agent still waits for the owner");
+    let page = asking.await.expect("task").expect("done");
+    assert!(page.contains("saved the login in Botloft"), "{page}");
+    assert!(cookies_seen(&mut b).await.contains("session=owner"));
+}
+
+/// The owner signs in from the agent's request: the agent gets the login
+/// and goes on. A site that asks again right away takes no copy, and the
+/// next request says so.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_login_saved_from_the_agents_request_answers_it() {
+    let Some(mut b) = setup().await else { return };
+    let daemon = std::sync::Arc::clone(&b.t.daemon);
+    let bot: BotId = serde_json::from_value(b.bot["id"].clone()).expect("id");
+    let url = format!("{}/whoami", b.site);
+    let opening = call(&b.mcp, "browser_open", json!({ "url": url }));
+    answer_site(&mut b.app, true, None).await;
+    opening.await.expect("task").expect("page");
+    let task = json!({ "task": "Sign in to your account", "sign_in": SITE });
+    let asking = call(&b.mcp, "browser_ask_owner", task.clone());
+    pending_approval(&mut b.app).await;
+
+    owner_cookie(&daemon).await;
+    let found = botloftd::logins::signed_in(&daemon, SITE, Some(&bot)).await;
+    assert!(found.expect("saved"));
+    let page = asking.await.expect("task").expect("done");
+    assert!(page.contains("saved the login in Botloft"), "{page}");
+    assert!(page.contains("session=owner"), "not opened again: {page}");
+    let list = b.app.call("logins.list", Value::Null).await.expect("list");
+    assert_eq!(list["logins"][0]["botIds"], json!([b.bot["id"]]));
+
+    restarted(&mut b, 1).await;
+    cookies_seen(&mut b).await;
+    let asking = call(&b.mcp, "browser_ask_owner", task);
+    let asked = pending_approval(&mut b.app).await;
+    assert_eq!(sign_in(&asked)["keptOut"], true);
     let done = json!({ "approvalId": asked["approvalId"], "allow": true });
     b.app.call("approvals.answer", done).await.expect("answer");
-    asking.await.expect("task").expect("done");
-    assert!(cookies_seen(&mut b).await.contains("session=owner"));
+    let page = asking.await.expect("task").expect("done");
+    assert!(page.contains("gave your browser back"), "{page}");
 }
 
 /// With its browser closed, the agent in the middle of a call is waited for,
@@ -117,7 +167,7 @@ async fn a_login_made_once_is_given_to_an_agent_and_taken_back() {
     owner_signs_in(&daemon).await;
     // A site the profile has nothing of is not a login.
     assert!(
-        !botloftd::logins::signed_in(&daemon, "example.com")
+        !botloftd::logins::signed_in(&daemon, "example.com", None)
             .await
             .expect("none")
     );

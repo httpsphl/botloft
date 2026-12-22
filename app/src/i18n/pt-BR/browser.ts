@@ -127,6 +127,12 @@ export const browser: Messages["browser"] = {
       `Entre na conta na janela que abriu e depois feche-a. ${bot} espera enquanto isso e fica com o login.`,
     hint: "O site não deixa entrar aqui? Use Entrar numa janela e feche a janela quando terminar.",
   },
+  saveLogin: {
+    open: "Entrar e salvar",
+    waiting: "Entre na janela aberta",
+    why: (bot) =>
+      `Cansou de entrar toda vez, ou o site não deixa entrar aqui? Use Entrar e salvar: você entra uma vez numa janela e o login fica guardado para ${bot} e para os outros agentes que você escolher.`,
+  },
   help: {
     needs: (bot) => `${bot} precisa de você no navegador`,
     asks: (bot, task) => `${bot} pede: ${task}`,

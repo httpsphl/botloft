@@ -152,7 +152,9 @@ export function BrowserPanel({
           )
         ) : (
           <>
-            {live && ask && !hands.held && <AskCallout bot={bot} task={ask} hands={hands} />}
+            {live && ask && !hands.held && (
+              <AskCallout bot={bot} task={ask} url={state?.url ?? null} hands={hands} />
+            )}
             <div
               className="bot-stage flex min-h-40 flex-1 flex-col"
               data-dim={status === "closed" || undefined}
@@ -226,13 +228,16 @@ export function BrowserPanel({
               <HeldNotes
                 bot={bot}
                 task={ask}
+                url={state?.url ?? null}
                 tabs={state?.tabs.length ?? 0}
                 focused={focused}
                 hands={hands}
                 onTeach={() => void lesson.start()}
               />
             )}
-            {live && !hands.held && !ask && <TakeNotes bot={bot} hands={hands} />}
+            {live && !hands.held && !ask && (
+              <TakeNotes bot={bot} url={state?.url ?? null} hands={hands} />
+            )}
           </>
         )}
       </div>
