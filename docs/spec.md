@@ -151,6 +151,7 @@ port = 45710                  # só 127.0.0.1 no MVP
 workspaces_root = ""          # vazio = %USERPROFILE%\Botloft
 claude_path = ""              # vazio = resolver pelo PATH
 update_claude = true          # atualiza o Claude Code uma vez por dia (53.6); a tela de Configurações escreve isto
+update_codex = true           # o mesmo com um Codex avulso, se algum agente o usa (53.8); a tela de Configurações escreve isto
 agy_path = ""                 # vazio = %LOCALAPPDATA%\agy\bin e o PATH (seção 30)
 experimental_agents = []      # ["agy", "codex"] liga os agentes experimentais (seção 30); a tela de Configurações escreve isto
 default_agent = "claude"       # o agente dos bots novos; muda nas Configurações (seção 30)
@@ -1004,7 +1005,7 @@ Endpoint: `ws://127.0.0.1:45710/rpc`. Mensagens seguem JSON-RPC 2.0: requests co
 | `bots.list` | `crewId?` | `Bot[]` |
 | `archive.list` | | `{crews, bots}`: o que está arquivado, que `crews.list` e `bots.list` deixam de fora, do arquivado mais recente ao mais antigo. `bots` traz todos os bots arquivados, também os das crews arquivadas (7.6) |
 | `bots.setAgentModel` | `botId, model` (um id de `agents.models`, ou `null` para o padrão do agente) | `Bot`; o bot reinicia quando nada estiver em andamento (30.3) |
-| `agents.models` | `agent` | `{id, name}[]` com o que o agente lista (`agy models`); guardado por 10 minutos |
+| `agents.models` | `agent` | `{id, name}[]` com o que o motor lista (`model/list` do Codex, `agy models`); a última lista fica em disco e vale quando a leitura falha (53.8). Corre por fora da fila da conexão (`ASIDE`, 11.1) |
 | `bots.create` | `crewId?, name, role, instructions, color?, shape?, model?, agent?, lead?` | `Bot` (`agent` é `claude`, `codex` ou `agy`; só `claude` roda por enquanto, os outros dão `-32004`: seção 30). Com `lead: true` o bot nasce chefe da crew e o chefe de antes, se havia, deixa de ser (10.2). Sem `crewId`, cria um assistente, com a crew escondida dele (46.3) |
 | `catalog.list` | `category?` | `BotTemplate[]`: os modelos de bot do catálogo, sem as instruções (26.4) |
 | `catalog.get` | `id` | `BotTemplateFull`: o modelo com `instructions`, `model` e `effort` (26.4) |
@@ -1014,8 +1015,8 @@ Endpoint: `ws://127.0.0.1:45710/rpc`. Mensagens seguem JSON-RPC 2.0: requests co
 | `bots.setPaused` | `botId, paused` | `Bot` |
 | `bots.setPermissionMode` | `botId, mode` (`default`, `accept_edits`, `plan`, `auto`, `bypass_permissions`) | `Bot`; o bot reinicia no novo modo quando nada estiver em andamento (7.4) |
 | `bots.setModel` | `botId, model` (um `value` de `models.list`) | `Bot`; o bot reinicia no novo modelo quando nada estiver em andamento (7.4). A mesma família de novo passa o bot para a versão atual dela (53.4) |
-| `models.list` | nenhum | `ClaudeModels`: os modelos do Claude na conta do dono e os avisos de versão nova (53) |
-| `models.answer` | `id, botIds` | `ClaudeModels`; os bots escolhidos passam para a versão `id`, os outros do aviso ficam (53.5) |
+| `models.list` | nenhum | `ClaudeModels`: os modelos do Claude na conta do dono e os avisos de versão nova dos três motores (53) |
+| `models.answer` | `agent?, id, botIds` | `ClaudeModels`; os bots escolhidos passam para a versão `id`, os outros do aviso ficam (53.5) |
 | `bots.setEffort` | `botId, effort` (`default`, `low`, `medium`, `high`, `xhigh`, `max`) | `Bot`; o bot reinicia no novo esforço quando nada estiver em andamento (7.4) |
 | `bots.compact` | `botId, conversationId?` | `Bot`, com `context.compacting`; compacta a conversa depois do turno em andamento (8.6); um bot dormindo acorda para isso (7.7). Sem `conversationId`, a principal (40.5). `conflict` se o bot está pausado ou parado |
 | `bots.interrupt` | `botId, conversationId?` | `Bot`; para o que a conversa está fazendo agora e nega os pedidos de permissão abertos dela (9.2). Sem `conversationId`, a principal (40.5). Sem nada rodando, não faz nada. `validation` para um agente que não é o Claude Code |
@@ -1073,7 +1074,7 @@ Endpoint: `ws://127.0.0.1:45710/rpc`. Mensagens seguem JSON-RPC 2.0: requests co
 | `instructions.get` | | `OwnerInstructions`: `text`, vazio sem instruções (7.10) |
 | `instructions.set` | `text` (até 32.000 caracteres; vazio tira) | `OwnerInstructions` com o texto como ficou, sem espaço nas pontas; se mudou, os agentes que rodam reiniciam quando nada estiver em andamento (7.10) |
 
-`Crew` traz `workFolder`, o caminho da pasta de trabalho (a escolhida ou a `shared\`), `workFolderChosen` e `leadBotId`, o chefe (10.2). `Bot` traz também `permissionMode`, `model`, `modelVersion` (53.4), `modelInUse`, `effort` e `effortDefault` (7.4), `context` (8.6; `null` enquanto o Claude Code não disse o tamanho da conversa) e `lastActivity`: o último item do chat resumido em uma linha, para a lista de conversas: `kind` (`owner`, `message`, `reply`, `tool`, `approval`, `question`, `notice`), `text`, `tool` e `at`. O `text` não tem palavras do daemon: a mensagem do dono vem sem "You:", e uma ferramenta ou um pedido vêm só com o resumo (num comando, com a explicação do bot, se ele deu uma, 10.1), com a ferramenta à parte em `tool`; o app completa no idioma do dono ("Mandar uma mensagem · @writer", "Aguardando aprovação: rodar um comando"). `lastReplyAt` é quando o bot terminou a última resposta (`null` antes da primeira), lido à parte porque a linha da conversa pode já ser outra coisa (uma ferramenta, a mensagem de outro bot); o app marca a conversa como não lida com ele (15.1).
+`Crew` traz `workFolder`, o caminho da pasta de trabalho (a escolhida ou a `shared\`), `workFolderChosen` e `leadBotId`, o chefe (10.2). `Bot` traz também `permissionMode`, `model`, `modelVersion` (53.4, 53.8), `modelInUse`, `effort` e `effortDefault` (7.4), `context` (8.6; `null` enquanto o Claude Code não disse o tamanho da conversa) e `lastActivity`: o último item do chat resumido em uma linha, para a lista de conversas: `kind` (`owner`, `message`, `reply`, `tool`, `approval`, `question`, `notice`), `text`, `tool` e `at`. O `text` não tem palavras do daemon: a mensagem do dono vem sem "You:", e uma ferramenta ou um pedido vêm só com o resumo (num comando, com a explicação do bot, se ele deu uma, 10.1), com a ferramenta à parte em `tool`; o app completa no idioma do dono ("Mandar uma mensagem · @writer", "Aguardando aprovação: rodar um comando"). `lastReplyAt` é quando o bot terminou a última resposta (`null` antes da primeira), lido à parte porque a linha da conversa pode já ser outra coisa (uma ferramenta, a mensagem de outro bot); o app marca a conversa como não lida com ele (15.1).
 
 ### 11.3 Notificações do servidor
 
@@ -1552,6 +1553,8 @@ Conferência na documentação oficial (code.claude.com/docs) em 2026-09-28; esf
 | Um modelo novo chegando a um agente que já existe | 53.4, 53.5 | **Testado** (2026-12-21, daemon de teste em pasta própria): com o 2.1.331, um agente criado em `opus` ficou em `claude-opus-5-5` e respondeu nele; o mesmo daemon, reiniciado com o 2.1.354, leu a lista nova em 2 s, deixou o agente no 5.5 e mostrou o aviso; depois de `models.answer`, o agente retomou a conversa em `claude-opus-5-6`, com o custo de cada turno no modelo certo. A atualização diária rodada pelo próprio daemon ainda não foi vista ao vivo, só o comando dela (linha de `claude update`) | manual (PR) |
 | `costBasis` em `modelUsage` | 8.7 | Documentado (`agent-sdk/typescript`, desde a 2.1.246): `list`, `managed` ou `unknown`, este quando nenhuma tabela de preços tem o modelo. `unknown` ainda não foi visto com um modelo de verdade: o teste usa um evento montado | manual |
 | `claude update` com agentes rodando | 53.6 | Documentado (`setup`): `claude update` atualiza na hora; `DISABLE_AUTOUPDATER` desliga só a verificação de fundo e `DISABLE_UPDATES` desliga tudo. **Testado** (2026-12-21, Windows, instalador nativo numa pasta separada): de 2.1.331 para 2.1.354 em 74 s, código 0; o `claude.exe` em uso é renomeado (`claude.exe.old.<ts>.<pid>`) e o processo que rodava continuou respondendo; de novo, "up to date", código 0, em 8 s. Falta ver no Linux e no macOS | parcial |
+| `codex update` com agentes rodando | 53.8 | Documentado (`learn.chatgpt.com/docs/developer-commands`): atualiza quando a instalação sabe se atualizar; `check_for_update_on_startup` no `config.toml` desliga a verificação ao abrir. **Testado** (2026-12-21, Windows, instalação avulsa numa pasta separada): de 0.178.0 para 0.179.0 em 24 s, código 0, com um `app-server` da 0.178.0 aberto, que seguiu vivo e respondeu `model/list`; um processo novo abriu na 0.179.0. Ele roda o instalador da OpenAI sem perguntar, também sem versão nova (código 0). Cada versão fica numa pasta em `CODEX_HOME\packages\standalone\releases`, e a antiga não é apagada; o que está no `PATH` é uma junção. Se a entrada dele faltar no `PATH` do usuário, o instalador a põe de volta e regrava o valor como `REG_SZ`, com as variáveis já expandidas. O Codex do aplicativo de desktop diz `install method: other` no `codex doctor`, e o comando não foi rodado nele. Falta ver npm, Homebrew, winget, Linux, macOS e a atualização rodada pelo próprio daemon | parcial |
+| `agy update` | 53.8 | Documentado (`antigravity.google/docs/cli/reference`), sem opções nem um jeito de desligar a atualização automática. **Visto** (2026-12-21, Windows): o `agy` abre o próprio atualizador em segundo plano quando roda, até num `agy models` sem login, se a última verificação tem mais de 15 minutos, e troca o executável renomeando o antigo para `.old`. Não visto: uma conversa seguir de pé durante a troca. O Botloft não roda o comando | parcial |
 | `--add-dir` em `-p` | 5, 7.4 | Confirmado (`cli-reference`, `memory`): pastas a mais que o Claude Code trata como de trabalho; o `CLAUDE.md` delas só carrega com `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`. **Testado com 2.1.284** (`--setting-sources project,local`, `acceptEdits`): com a flag e a variável, o bot citou o `CLAUDE.md` da pasta sem abrir arquivo e gravou nela sem pedir; sem a flag, o `Write` na mesma pasta foi negado (`permission_denials`). A flag aceita vários valores: a linha de comando do daemon não tem prompt posicional, então nada é engolido | feito |
 | Chefe e `suggest_bot` com o Claude Code real | 10.2 | **Testado com 2.1.284** (daemon e app de dev): a crew criada pelo app subiu o chefe com `--model sonnet` e `--add-dir` na pasta da crew. Pedido um site, o chefe carregou `crew_roster`, `suggest_bot` e `send_message` pelo `ToolSearch` e sugeriu um Designer com papel, instruções, modelo e porquê; a chamada esperou o cartão. Com o modelo trocado para `haiku` no cartão, o bot subiu com `--model haiku`, e o chefe citou a troca. O chefe mandou uma task, o Designer entregou com `complete_task`, e o chefe conferiu o resultado e corrigiu o HTML. O log de `debug` não teve texto de mensagem | feito |
 | Rotinas com o Claude Code real | 20 | **Testado com 2.1.284** (daemon e app de dev): uma rotina "a cada 5 minutos" criada pelo app, num chefe em Haiku, rodou às 09:10 e às 09:15, contadas a partir da criação; cada message chegou com o envelope da rotina, apareceu no chat com "Rotina · <nome>" e fechou como `done` com o `result` do turno. Desligada, não rodou às 09:20. O log de `debug` só teve ids | feito |
@@ -3413,7 +3416,7 @@ Decisão e contexto: `docs/adr/0003-agentes.md`. Um bot tem um **agente**, `Bot.
 | **A3a** | Codex, **experimental** (`experimental_agents = ["codex"]`): um `codex app-server` por bot, a conversa por JSON-RPC, texto ao vivo, ferramentas, MCP do Botloft por conversa, contexto exato, retomada. Sandbox `read-only` e `approvalPolicy: never`: o bot lê e responde, não muda arquivos nem roda comandos que escrevam | feito |
 | **A3b** | Codex: `approvalPolicy: on-request` (`never` num bot em modo plano). Os pedidos de aprovação de comando e de alteração de arquivo viram os cartões do Botloft, com "sempre permitir" e as regras do bot, como no Claude; o modo do bot vale (`bypass` e `accept_edits` para edições); um pedido que nomeia uma pasta cercada é recusado sem perguntar | feito |
 | **A3d** | Codex: login e limite (`account/read` ao subir e `codexErrorInfo` `unauthorized` e `usageLimitExceeded` no fim do turno viram o aviso, o estado `auth_error` ou `rate_limited` com a hora de renovar de `account/rateLimits/updated`), compactar (`thread/compact/start`, que roda como um turno com um item `contextCompaction`; o Botloft mostra o aviso e nenhuma linha de turno) e as ferramentas conectadas do dono (no `mcp_servers` da conversa, com os segredos no lugar) | feito |
-| **A3c** | Codex: lista de modelos (`agents.models` com `codex`, que roda `model/list` num `app-server` curto, guardada por 10 minutos), esforço (o mesmo controle do Claude, enviado como `effort` em cada `turn/start`) e imagens (blocos `image` com URL de dados). **Falta:** o uso do plano (`account/rateLimits/updated`), que é de outra conta e entra com as contas por agente | feito |
+| **A3c** | Codex: lista de modelos (`agents.models` com `codex`, que roda `model/list` num `app-server` curto; hoje guardada em disco, 53.8), esforço (o mesmo controle do Claude, enviado como `effort` em cada `turn/start`) e imagens (blocos `image` com URL de dados). **Falta:** o uso do plano (`account/rateLimits/updated`), que é de outra conta e entra com as contas por agente | feito |
 | **A5** | **Lacunas do AGY**: comandos liberados por bot, bot AGY sobe sem o Claude Code, retomada conferida com o `agy` real (30.3, 30.4) | feito |
 | **A4** | Seletor de agente no app (**feito**: na criação do bot, aparece quando há mais de um agente em `enabledAgents`, com o aviso de experimental e sem a escolha de modelo; o medidor de contexto, o esforço e o modelo do campo de mensagem só aparecem para bots Claude). **Falta:** conta e login de cada agente, paridade de rotinas, navegador, desktop e perguntas | em andamento |
 
@@ -3432,7 +3435,7 @@ Descoberta e saúde (binário, versão mínima, login, comando de entrar); lanç
 - **Acesso total:** na edição de um bot que não é Claude, um interruptor "Rodar qualquer comando sem perguntar" põe `*` na lista de comandos (`command(*)`, que o `agy` real aceitou). O aviso diz que um comando pode ler ou mudar o que o dono pode.
 - **Boas-vindas:** `system.status.agentChecks` diz, para cada agente experimental ligado, a versão achada pelo `--version` (guardada por um minuto) ou `null`. A tela mostra uma linha por agente, e o Claude Code ausente deixa de ser um erro quando outro agente está pronto.
 - **Sem o Claude Code:** um bot que não roda nele sobe mesmo sem o Claude Code instalado; o supervisor só o exige dos bots Claude. O app mostra o aviso "bots não sobem" e o de login do Claude só quando há um bot Claude (ou nenhum bot ainda).
-- **Modelo:** `Bot.agentModel` (`bots.agent_model`, migration 0027) é um id de `agy models`, passado como `--model`; o esforço faz parte do id (`...-high`), então não há seletor de esforço. O app lista os modelos por `agents.models` e troca por `bots.setAgentModel`.
+- **Modelo:** `Bot.agentModel` (`bots.agent_model`, migration 0027) é um id de `agy models`, passado como `--model`; o esforço faz parte do id (`...-high`), então não há seletor de esforço. O app lista os modelos por `agents.models` e troca por `bots.setAgentModel`. A lista guardada, o agente que fica no modelo em que está e o aviso de versão nova estão em 53.8.
 - **Contexto:** o `agy` não responde ao pedido de uso. O Botloft usa o `usage` do último `step_update` de resposta (`input_tokens + cache_read_tokens + output_tokens`) como o que a conversa guarda, e a janela vem da família do modelo (`gemini` 1.000.000, `claude` 200.000, outros 128.000): é uma estimativa e o painel diz isso. Não há compactação nem limite para compactar sozinho.
 - **Imagens:** a entrada do `agy` só aceita blocos de texto (outro tipo falha o turno inteiro). A imagem anexada vai como o caminho que o courier já lista no texto, e o bot a abre com `view_file`.
 - **Não faz:** pedidos de controle (`get_settings`, `get_context_usage`, `mcp_status`, `/compact`): o `agy` recusa o formato; por isso "Compactar" não existe para esses bots. Também não há cartão de plano, uso do plano nem ferramentas conectadas do dono.
@@ -3451,7 +3454,7 @@ Descoberta e saúde (binário, versão mínima, login, comando de entrar); lanç
 - **Ferramentas conectadas:** cada servidor do dono entra no `mcp_servers` do `thread/start` (`url` e `http_headers`, ou `command`, `args` e `env`) com o valor dos segredos; o servidor `botloft` nunca é substituído.
 - **Verificado com o Codex real:** um comando que escreve um arquivo chegou como cartão `Bash` (estado `needs_approval`); permitido, o arquivo foi criado; negado, o bot disse que a permissão foi negada e nada foi criado.
 - **Compactar com o Codex real:** a conversa tinha 17.930 tokens de 258.400; `bots.compact` gerou "compactando", o aviso, nenhuma linha de turno, e o bot ainda lembrou da palavra combinada.
-- **Limites:** a leitura não é limitada (`read-only` lê tudo, e um comando só de leitura roda sem perguntar, então uma pasta cercada não é protegida contra leitura por comando); o `AGENTS.md` global e as skills da pasta pessoal do dono continuam visíveis; o modelo vem da lista do próprio Codex (`Bot.agentModel`, `-c`/`model` da thread) e o esforço de `Bot.effort`; as imagens vão como `image` com URL de dados.
+- **Limites:** a leitura não é limitada (`read-only` lê tudo, e um comando só de leitura roda sem perguntar, então uma pasta cercada não é protegida contra leitura por comando); o `AGENTS.md` global e as skills da pasta pessoal do dono continuam visíveis; o modelo vem da lista do próprio Codex (`Bot.agentModel`, `-c`/`model` da thread; 53.8) e o esforço de `Bot.effort`; as imagens vão como `image` com URL de dados.
 
 ### 30.3.1 Isolamento dos agentes
 
@@ -3475,7 +3478,8 @@ Um agente só roda bots quando o Botloft impõe o que a seção 7.5 impõe no Cl
 | `agy`: `--conversation` | **Testado com 1.3.1**, mesma casa (`USERPROFILE`) nos dois processos: a segunda execução com o id da primeira lembrou a palavra combinada; sem o id, uma conversa nova não lembrou. Com um id que não existe, o `agy` imprime `warning: conversation "<id>" not found` (linha que não é JSON) e **segue numa conversa nova**, que o Botloft grava no primeiro `user_input` | feito: 1.3.1 |
 | `agy`: `conversation_id` | Vem no nível de cima do `init` (`{"event":"init","conversation_id":...,"init":{...}}`) e em cada `step_update` | feito: 1.3.1 |
 | `agy`: erros de login, limite de uso | **Não visto**: um bot sem login ou no limite aparece como turno com erro | a fazer |
-| `agy models` | Lista `gemini-3.8-flash-{high,medium,low}`, `gemini-3.7-...`, `gemini-3.1-pro-{high,low}` e `claude-opus-5-5-{low,medium,high}`, entre outros: o nível de esforço faz parte do id do modelo | feito |
+| `agy models` | Lista `gemini-3.8-flash-{high,medium,low}`, `gemini-3.7-...`, `gemini-3.1-pro-{high,low}` e `claude-opus-5-5-{low,medium,high}`, entre outros: o nível de esforço faz parte do id do modelo. Sem login, responde só com o pedido de entrar e sai com 1 (2026-12-21) | feito |
+| `codex` `model/list` | Cada modelo traz `id`, `displayName`, `isDefault`, `hidden` e `upgrade`. Sem login ele lista mesmo assim (0.178.0: doze modelos, de `gpt-5.5` a `gpt-6.3-astra`); com a conta do dono, no Codex do aplicativo, só `gpt-6-luna` e `gpt-5.6-luna`. `account/read` diz se há conta (`account`, `requiresOpenaiAuth`) | feito: 2026-12-21 |
 | `codex` 0.148.0-alpha.9: `exec --json` | Um turno por processo: `thread.started`, `turn.started`, `item.completed` (`agent_message`), `turn.completed` com `usage` (`input_tokens`, `cached_input_tokens`, `output_tokens`, `reasoning_output_tokens`). Não serve para um bot que fica ligado | feito: um turno, `read-only` |
 | `codex app-server` | Experimental, JSON-RPC. `app-server generate-json-schema` gera o esquema, que traz pedidos de aprovação (`CommandExecutionRequestApprovalParams`, `FileChangeRequestApprovalParams`, `PermissionsRequestApprovalParams`, `McpServerElicitationRequestParams`) e `DynamicToolCallParams` | esquema gerado e lido; conversa **não vista** (A3) |
 | `codex` 0.148.0-alpha.9: `app-server` por stdio | **Testado**: `initialize` (`clientInfo`) e a notificação `initialized`; `thread/start { cwd, approvalPolicy, sandbox, config, model }` devolve `thread.id`, `model`, `sandbox`, `approvalPolicy`; `turn/start { threadId, input: [{type:"text",text}, {type:"localImage",path}] }`. Notificações: `turn/started`, `item/started` e `item/completed` (`userMessage`, `reasoning`, `agentMessage` com `text` e `phase`, `commandExecution` com `command`, `cwd` e `status`, `fileChange` com `changes[{path,kind,diff}]`, `mcpToolCall` com `server`, `tool`, `arguments`, `result`), `item/agentMessage/delta` (texto ao vivo), `turn/completed` (`status`, `durationMs`, `error`), `thread/tokenUsage/updated` (`total` e `last` com `inputTokens`, `cachedInputTokens`, `outputTokens`, `reasoningOutputTokens` e **`modelContextWindow`**: 258400 com `gpt-5.5`) e `account/rateLimits/updated` (`usedPercent`, `windowDurationMins`, `resetsAt`, `planType`) | feito: uma conversa de vários itens |
@@ -5531,9 +5535,11 @@ O app escreve a frase de cada `reason` (`offline`, `rate_limited`, `mail_failed`
 
 A conferir com o servidor de verdade, depois de publicá-lo com `[support]`: um relatório e uma mensagem chegando na caixa de quem atende, com Responder indo para o e-mail da conta. No app instalado: as telas de 52.4, que até aqui foram vistas no preview do navegador.
 
-## 53. Modelos novos do Claude
+## 53. Modelos novos
 
 ### 53.1 O que é
+
+Esta seção fala do Claude até 53.7; o que muda no Codex e no Antigravity está em 53.8.
 
 Quando a Anthropic lança um modelo, ele aparece no Botloft sem versão nova do Botloft, com nome legível, e funciona. Até a 0.27.0 os modelos eram cinco nomes escritos no código (`default`, `fable`, `opus`, `sonnet`, `haiku`): uma versão nova só chegava por baixo do apelido, no dia em que o Claude Code do dono fosse atualizado, sem o dono saber e sem poder ficar na anterior.
 
@@ -5590,19 +5596,51 @@ Um modelo novo só entra na lista de um Claude Code que o conhece: em 2026-12-21
 
 ### 53.7 Protocolo
 
-- `models.list` → `ClaudeModels {models, checkedAt, news, updateError}`; `news` é `ModelNews[] {id, newer, bots: [{botId, from}]}`.
-- `models.answer {id, botIds}` → `ClaudeModels`. Uma resposta sobre uma versão que já não é a atual não muda ninguém.
+- `models.list` → `ClaudeModels {models, checkedAt, news, updateError, codexUpdateError}`; `news` é `ModelNews[] {agent, id, name, newer, bots: [{botId, from, fromName}]}`, dos três motores. `name` e `fromName` são os nomes que o motor dá, e vêm nulos no Claude, cujo nome sai do id.
+- `models.answer {agent, id, botIds}` → `ClaudeModels`; sem `agent`, é o Claude. Uma resposta sobre uma versão que já não é a atual não muda ninguém.
 - `models.changed` (notificação) → `ClaudeModels`, quando a lista, o aviso ou o erro da atualização mudam.
-- `Bot` ganha `modelVersion`; `Settings` e `settings.update` ganham `updateClaude`; `PhoneAgent` ganha `modelVersion` e `models`.
+- `Bot` ganha `modelVersion`; `Settings` e `settings.update` ganham `updateClaude` e `updateCodex`; `AgentCheck` ganha `updatable` (53.8); `PhoneAgent` ganha `modelVersion` e `models`.
 - `CostGroup` e `BotTokens` ganham `unpriced`: parte do gasto é de um modelo sem preço conhecido (8.7).
 
 ### 53.8 Codex e Antigravity
 
-Não têm o mesmo problema: a lista deles já vem do programa de cada um (`agents.models`, 30), sem nomes escritos no código, e um agente neles guarda o id exato, então ninguém é trocado de modelo. Ficou para depois, para os dois: guardar a última lista em disco quando a leitura falha, avisar de um modelo novo e atualizar o programa.
+A lista deles também vem do programa de cada um (`agents.models`, 30), sem nomes escritos no código, e o dono escolhe um id exato ou o padrão do motor. O que muda em relação ao Claude vem daí.
+
+**A decisão do dono (2026-12-21):** o Botloft atualiza o Codex uma vez por dia, **só na instalação avulsa** (a do instalador da própria OpenAI), com um interruptor nas Configurações para desligar. O Codex que vem com o aplicativo de desktop da OpenAI não é tocado: quem o atualiza é o aplicativo. Ele aceitou que o comando baixa e roda o instalador da OpenAI todo dia, mesmo sem versão nova (19).
+
+**A lista guardada**
+
+- Cada motor tem o seu arquivo, `<BOTLOFT_HOME>\models\codex.json` e `agy.json`, com a lista, quando foi lida e de qual programa.
+- **Quando lê:** a cada 6 horas e quando o programa muda, só enquanto houver um agente (não arquivado) naquele motor; e quando alguém abre a lista e a última leitura tem mais de 10 minutos. Quem abre espera a leitura, de até 30 segundos, com a lista de antes na tela.
+- **Falhou** (sem internet, programa ocupado, sem login): a última lista continua valendo, também depois de reiniciar, e outra tentativa vem em 10 minutos, ou em 1 minuto quando alguém abre a lista. `agents.models` só dá erro quando nunca houve uma leitura. Uma lista vazia conta como falha, e o Codex sem login também: ele lista modelos mesmo assim, mas não são os da conta.
+- **`agy models` pode atualizar o `agy`:** ele procura versão nova sozinho sempre que roda (19). O Botloft não tem como impedir, e por isso só o roda quando há um agente nele ou o dono abre a lista.
+
+**O modelo de cada agente**
+
+- **Escolhido pelo dono** (`Bot.agentModel`): é o que vai no início, e nada o troca.
+- **No padrão do motor** (`agentModel` nulo): o agente fica no modelo que o motor disse usar (`thread/start` do Codex, `init` do `agy`), guardado em `Bot.modelVersion`, e os próximos inícios pedem esse. Assim uma versão nova do programa, com outro padrão, não troca ninguém. Se ele sair da lista, o agente sobe sem pedir modelo e fica no que o motor disser. Escolher "Padrão" de novo solta o agente e o leva ao padrão de hoje; é também como uma mudança de `model` no `config.toml` do Codex chega a ele.
+- **Agentes de antes, na primeira lista:** ficam onde rodaram por último (`modelInUse`), se ele estiver na lista. Ninguém reinicia.
+
+**O aviso**
+
+- É o de 53.5, com a mesma faixa, o mesmo diálogo e as mesmas respostas, e os nomes que o motor dá.
+- **Quando:** a lista tem uma versão mais nova da família em que o agente está. Família e versão saem do id: o primeiro trecho de números é a versão, e o resto é a família (`gpt-6.2-sol` é `gpt-sol` 6.2; `gemini-3.8-flash-high` é `gemini-flash-high` 3.8, com o esforço na família). Um id sem versão não gera aviso.
+- **Vale também para um modelo escolhido à mão**, ao contrário do Claude: aqui toda escolha é um id exato, então ela não quer dizer "prenda aqui". "Deixar como está" cala só aquela versão.
+- **Não há aviso** quando a versão mais nova já estava na lista na hora em que o dono escolheu a anterior, nem quando o padrão do motor vira um modelo de outra família. O campo `upgrade` do `model/list` do Codex não é usado: ele troca de família e nem sempre aponta para a mais nova.
+- Quem passa de modelo continua do mesmo jeito: um agente no padrão segue no padrão, agora na versão nova.
+
+**Atualizar o Codex**
+
+- Uma vez por dia, o daemon roda `codex update` pelas regras de 53.6: 5 minutos depois de subir, num momento em que ninguém esteja trabalhando ou depois de um dia de espera, limite de 20 minutos, nova tentativa em uma hora se falhar. O que ele escreve vai para `<BOTLOFT_HOME>\models\codex-update.log`. Os agentes usam o programa novo a partir do próximo início.
+- **Só roda** quando tudo isto vale: há um agente no Codex; o programa achado está dentro de `CODEX_HOME\packages\standalone\releases`, onde o instalador da OpenAI o põe; `codex_path` está vazio; `update_codex` está ligado (6); o `config.toml` do dono não tem `check_for_update_on_startup = false`; e o sistema é Windows, o único em que foi testado (19).
+- **Nas Configurações > Agentes**, "Manter o Codex atualizado" aparece embaixo de onde o Codex está, só para uma instalação que o Botloft pode atualizar (`AgentCheck.updatable`). Se a última atualização falhou, o motivo aparece ali.
+- **O Antigravity não é atualizado pelo Botloft.** Ele tem um comando oficial (`agy update`), mas já se atualiza sozinho quando roda.
+
+**Fica de fora:** o aviso no celular e os modelos destes motores nas ferramentas dos agentes (`change_bot`, `suggest_bot`).
 
 ### 53.9 Privacidade
 
-Nada novo sai do computador para o Botloft. A leitura da lista e a atualização são conversas do Claude Code do dono com a Anthropic, como já acontece quando ele é usado. O log diz a versão do Claude Code e quantos modelos há, sem conta nem conteúdo.
+Nada novo sai do computador para o Botloft. A leitura da lista e a atualização são conversas do Claude Code do dono com a Anthropic, como já acontece quando ele é usado. No Codex e no Antigravity é igual, com a OpenAI e o Google: a leitura do Codex pergunta ao próprio programa se há uma conta, e o que ele responde não é guardado nem registrado. O log diz a versão do Claude Code e quantos modelos há, sem conta nem conteúdo.
 
 ### 53.10 Testes
 
@@ -5612,7 +5650,11 @@ Nada novo sai do computador para o Botloft. A leitura da lista e a atualização
 | A resposta do Claude Code lida; a mesma leitura com o programa real, rodada à mão | testes de `claude_models/discover.rs` |
 | Quando lê de novo, o arquivo que sobrevive e o que está quebrado; o que desliga a atualização | testes de `claude_models/mod.rs` e `update.rs` |
 | O agente fica na versão até o dono passar, quem fica de fora, `default`, lista mais velha, primeira lista, modelo desconhecido, nome recusado | `crates/botloftd/tests/claude_models.rs` |
+| Codex e Antigravity: família e versão de um id; a resposta de cada programa; qual Codex pode ser atualizado e o que desliga | testes de `protocol/model_line.rs` (core), `agent/codex_models.rs`, `agent/agy_models.rs`, `engine_models/*.rs`, `kept.rs`, `self_update.rs` |
+| A última lista depois de uma leitura que falha e de reiniciar, o aviso e a resposta, o agente no padrão que não troca, a versão que o dono já viu | `crates/botloftd/tests/engine_models.rs` |
 | Modelo sem preço: no turno, por agente e por modelo | testes de `service/costs.rs`, `crates/botloftd/tests/usage_cost.rs` |
 | A lista, o aviso, o diálogo e a configuração no app | `lib/models.test.ts`, `features/models/*.test.tsx`, `features/account/*.test.tsx` |
 
 **À mão, com o Claude Code real:** a lista da conta com `BOTLOFT_TEST_CLAUDE=<claude.exe> cargo test -p botloftd real_claude_code -- --ignored --nocapture`; no app, escolher Opus 5.6 e Sonnet 5.6 num agente e ver a resposta e o custo no chat.
+
+**À mão, com os outros motores:** a lista da conta no Codex com `BOTLOFT_TEST_CODEX=<codex.exe> cargo test -p botloftd real_codex -- --ignored --nocapture` (feito em 2026-12-21); com um Codex avulso, a atualização diária rodada pelo próprio daemon; com o `agy` logado, abrir a lista e trocar de modelo.

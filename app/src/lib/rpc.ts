@@ -24,12 +24,14 @@ export * from "./rpcTypes";
  * history with a cold disk took over 30 s (spec 36.7). Sealing or opening a
  * backup of big crew folders takes as long (spec 14.2), and a full backup in
  * the Drive is sealed and then sent, or brought down (spec 47.11). The first
- * look for the claude.ai tools can take the usual 30 s itself (spec 34.3).
+ * look for the claude.ai tools can take the usual 30 s itself (spec 34.3),
+ * and so can Codex or Antigravity asked for their models (spec 53.8).
  * Measuring Botloft's disk space walks every agent's folder and browser, and
  * cleaning it rewrites the conversations' file. A message to support waits
  * on the account server for up to 30 s (spec 52.5), so the app waits longer.
  */
 const SLOW_MS: Partial<Record<Method, number>> = {
+  "agents.models": 60_000,
   "connectors.list": 60_000,
   "cloud.support": 60_000,
   "storage.usage": 10 * 60_000,

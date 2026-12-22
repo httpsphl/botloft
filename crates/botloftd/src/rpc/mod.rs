@@ -171,6 +171,8 @@ const ASIDE: &[&str] = &[
     // Reading the owner's whole history takes a while (spec 36.7).
     method::IMPORTS_SCAN,
     method::IMPORTS_CREATE,
+    // It waits for the engine's program to answer (spec 53.8).
+    method::AGENTS_MODELS,
     // Sealing or opening a backup of big crew folders takes minutes: in the
     // queue, the connection could not answer the app's ping meanwhile, and
     // the app dropped it, and the request with it (spec 14.2).

@@ -49,6 +49,7 @@ impl LiveSettings {
             show_experimental_agents: !config.experimental_agents.is_empty(),
             maker_builds_without_asking: config.maker_builds_without_asking,
             update_claude: config.update_claude,
+            update_codex: config.update_codex,
             history_days: history,
             max_running,
         };
@@ -168,6 +169,9 @@ impl LiveSettings {
         if let Some(update_claude) = update.update_claude {
             current.settings.update_claude = update_claude;
         }
+        if let Some(update_codex) = update.update_codex {
+            current.settings.update_codex = update_codex;
+        }
         if let Some(days) = update.history_days {
             current.settings.history_days = days;
         }
@@ -238,6 +242,9 @@ fn write(file: &Path, update: SettingsUpdateParams) -> io::Result<()> {
     }
     if let Some(update_claude) = update.update_claude {
         set(config.as_table_mut(), "update_claude", update_claude);
+    }
+    if let Some(update_codex) = update.update_codex {
+        set(config.as_table_mut(), "update_codex", update_codex);
     }
     if let Some(show) = update.show_experimental_agents {
         let mut names = toml_edit::Array::new();
@@ -335,6 +342,7 @@ mod tests {
                 show_experimental_agents: false,
                 maker_builds_without_asking: false,
                 update_claude: true,
+                update_codex: true,
                 history_days: 0,
                 max_running: 0,
             }
@@ -358,6 +366,7 @@ mod tests {
                 show_experimental_agents: None,
                 maker_builds_without_asking: Some(true),
                 update_claude: Some(false),
+                update_codex: Some(false),
                 history_days: Some(90),
                 max_running: Some(6),
             })
@@ -370,7 +379,8 @@ mod tests {
         assert!(text.contains("approval_timeout_minutes = 240 # half an hour"));
         let config = Config::parse(&text).expect("parse");
         assert!(config.keep_awake && !config.start_with_windows);
-        assert!(config.maker_builds_without_asking && !config.update_claude);
+        assert!(config.maker_builds_without_asking);
+        assert!(!config.update_claude && !config.update_codex);
         assert_eq!(config.bots.approval_timeout_minutes, 240);
         // 0 is never: agents stay up (spec 7.7).
         assert_eq!(config.bots.sleep_after_minutes, 0);
@@ -389,6 +399,7 @@ mod tests {
                 show_experimental_agents: false,
                 maker_builds_without_asking: true,
                 update_claude: false,
+                update_codex: false,
                 history_days: 90,
                 max_running: 6,
             }

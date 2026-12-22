@@ -1,5 +1,5 @@
-// New Claude models (spec 53): the notice that one arrived, who moves to
-// it, and keeping Claude Code up to date.
+// New models (spec 53): the notice that one arrived, who moves to it, and
+// keeping Claude Code and Codex up to date.
 
 export const models = {
   news: {
@@ -27,5 +27,11 @@ export const models = {
     on: "Once a day Botloft gets the latest Claude Code, which brings the new models, without interrupting anyone.",
     off: "Off: a new model only shows up here after you update Claude Code yourself.",
     failed: "The last update of Claude Code did not work. Botloft tries again by itself.",
+  },
+  codexUpdates: {
+    label: "Keep Codex up to date",
+    on: "Once a day, if any agent uses Codex, Botloft downloads and runs OpenAI's own installer, without interrupting anyone.",
+    off: "Off: a new model only shows up here after you update Codex yourself.",
+    failed: "The last update of Codex did not work. Botloft tries again by itself.",
   },
 };

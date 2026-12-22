@@ -202,6 +202,8 @@ pub struct Daemon {
     pub plan_reader: crate::plan_usage::PlanReader,
     /// The Claude models of the owner's account (spec 53).
     pub models: crate::claude_models::Models,
+    /// The models of the other engines (spec 53.8).
+    pub engine_models: crate::engine_models::EngineModels,
     pub trash: Arc<dyn Trash>,
     pub contexts: Contexts,
     pub background: crate::background::Backgrounds,
@@ -279,6 +281,7 @@ impl Daemon {
             costs: Default::default(),
             plan_reader: Default::default(),
             models: Default::default(),
+            engine_models: Default::default(),
             trash: options.trash,
             contexts: Contexts::default(),
             background: Default::default(),

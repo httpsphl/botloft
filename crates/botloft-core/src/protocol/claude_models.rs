@@ -6,7 +6,7 @@ use std::str::FromStr;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use super::UnknownVariant;
+use super::{AgentKind, UnknownVariant};
 use crate::ids::BotId;
 
 /// The longest model name taken; the longest seen, an inference profile of
@@ -157,15 +157,23 @@ pub struct ClaudeModels {
     /// Why Claude Code could not be updated the last time Botloft tried, as
     /// it said it (spec 53.6); `null` when that worked.
     pub update_error: Option<String>,
+    /// The same for Codex (spec 53.8).
+    pub codex_update_error: Option<String>,
 }
 
 /// A version that is not the one some bots run on, though it is what their
-/// choice ("opus") stands for now.
+/// choice ("opus") stands for now. For Codex and Antigravity, whose models
+/// go by exact ids, a later version of the family they are on (spec 53.8).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct ModelNews {
+    /// The engine whose model it is, which all of those bots run on.
+    pub agent: AgentKind,
     pub id: String,
+    /// How the engine names it for people; `null` for Claude, whose names
+    /// come from the id.
+    pub name: Option<String>,
     /// Whether it is a later version of the family those bots are on;
     /// otherwise the plan's default became another family.
     pub newer: bool,
@@ -180,6 +188,12 @@ pub struct ModelNewsBot {
     pub bot_id: BotId,
     /// The version it is on.
     pub from: String,
+    /// How the engine names that one, as in [`ModelNews`].
+    pub from_name: Option<String>,
+}
+
+fn claude() -> AgentKind {
+    AgentKind::Claude
 }
 
 /// Params of `models.answer`: the owner's answer about a new version.
@@ -187,7 +201,10 @@ pub struct ModelNewsBot {
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct ModelsAnswerParams {
-    /// The `id` of the [`ModelNews`].
+    /// The `agent` and the `id` of the [`ModelNews`]; an app from before
+    /// the other engines had news asks about Claude's.
+    #[serde(default = "claude")]
+    pub agent: AgentKind,
     pub id: String,
     /// The bots that move to it; the others of the news stay, and it is not
     /// told again.

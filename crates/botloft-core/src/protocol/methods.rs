@@ -137,6 +137,10 @@ pub struct AgentCheck {
     pub version: Option<String>,
     /// The program Botloft would run for it; `null` when none was found.
     pub path: Option<String>,
+    /// Botloft can keep this program up to date (spec 53.8): Codex, when it
+    /// is the one OpenAI's own installer put there.
+    #[serde(default)]
+    pub updatable: bool,
 }
 
 /// The program of an agent, set by the owner.
