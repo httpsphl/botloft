@@ -91,9 +91,9 @@ pub fn unarchive_crew(daemon: &Daemon, params: CrewIdParams) -> ApiResult<Crew> 
     for bot in back {
         routines::unarchive_of(daemon, &store, &bot.id, at);
         if let Some(bot) = store.bot(&bot.id)? {
-            daemon.emit(Event::BotChanged(bots::to_protocol(
+            daemon.emit(Event::BotChanged(Box::new(bots::to_protocol(
                 daemon, &store, &crew, bot,
-            )));
+            ))));
         }
     }
     let crew = crews::changed(daemon, crew);

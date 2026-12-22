@@ -29,6 +29,7 @@ import { logins } from "./logins";
 import { maker } from "./maker";
 import { memoryNotes } from "./memoryNotes";
 import { messages } from "./messages";
+import { models } from "./models";
 import { news } from "./news";
 import { onboarding } from "./onboarding";
 import { overview } from "./overview";
@@ -97,6 +98,7 @@ export const en = {
   agentCards,
   keys,
   messages,
+  models,
   news,
   overview,
   permissions,

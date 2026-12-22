@@ -9,7 +9,6 @@ use crate::tools::catalog::{schedule_schema, template_ids};
 use crate::tools::routine::PROMPT_MAX;
 use crate::tools::suggest::INSTRUCTIONS_MAX;
 
-pub(super) const MODELS: [&str; 5] = ["default", "fable", "opus", "sonnet", "haiku"];
 pub(super) const EFFORTS: [&str; 6] = ["default", "low", "medium", "high", "xhigh", "max"];
 
 pub(crate) fn tool() -> Value {
@@ -91,7 +90,7 @@ fn create_crew() -> Value {
             },
             "lead_name": { "type": "string", "maxLength": NAME_MAX_CHARS, "description": "The chief's name; \"Chief\" in the owner's language when absent." },
             "lead_role": { "type": "string", "maxLength": ROLE_MAX_CHARS },
-            "lead_model": { "type": "string", "enum": MODELS },
+            "lead_model": crate::tools::model::schema(""),
             "lead_effort": { "type": "string", "enum": EFFORTS },
             "why": why(),
         },
@@ -116,7 +115,7 @@ fn add_agent() -> Value {
             },
             "role": { "type": "string", "maxLength": ROLE_MAX_CHARS },
             "instructions": { "type": "string", "maxLength": INSTRUCTIONS_MAX },
-            "model": { "type": "string", "enum": MODELS },
+            "model": crate::tools::model::schema(""),
             "effort": { "type": "string", "enum": EFFORTS },
             "why": why(),
         },

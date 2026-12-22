@@ -30,6 +30,7 @@ pub(super) fn to_notification(event: &Event) -> Option<String> {
         Event::McpServers(overview) => note(notification::MCP_SERVERS, overview),
         Event::BotMcp(bot) => note(notification::BOT_MCP, bot),
         Event::LoginsChanged(changed) => note(notification::LOGINS_CHANGED, changed),
+        Event::ModelsChanged(models) => note(notification::MODELS_CHANGED, models),
         Event::DesktopChanged(state) => note(notification::DESKTOP_CHANGED, state),
         Event::DesktopAway(uses) => note(notification::DESKTOP_AWAY, uses),
         Event::ChatItem(item) => note(notification::CHAT_ITEM, item),

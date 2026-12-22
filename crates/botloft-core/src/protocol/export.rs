@@ -29,6 +29,8 @@ mod catalog;
 mod changes;
 #[path = "export_chrome.rs"]
 mod chrome;
+#[path = "export_claude_models.rs"]
+mod claude_models;
 #[path = "export_cloud.rs"]
 mod cloud;
 #[path = "export_connectors.rs"]
@@ -197,6 +199,7 @@ fn export_bindings() {
     out.decl::<PermissionMode>();
     out.decl::<AgentKind>();
     out.decl::<BotModel>();
+    claude_models::decls(&mut out);
     out.decl::<ActivityKind>();
     out.decl::<Activity>();
     session::decls(&mut out);
@@ -558,6 +561,7 @@ fn export_bindings() {
     changes::methods(&mut out);
     actions::methods(&mut out);
     connectors::methods(&mut out);
+    claude_models::methods(&mut out);
     logins::methods(&mut out);
     routines::methods(&mut out);
     trackers::methods(&mut out);
@@ -626,6 +630,7 @@ fn export_bindings() {
     chrome::notifications(&mut out);
     mcp::notifications(&mut out);
     logins::notifications(&mut out);
+    claude_models::notifications(&mut out);
     cloud::notifications(&mut out);
     mobile::notifications(&mut out);
     devices::notifications(&mut out);

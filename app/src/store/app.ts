@@ -13,6 +13,7 @@ import type {
   BotId,
   BrowserState,
   ChatItemId,
+  ClaudeModels,
   Conversation,
   ConversationId,
   Crew,
@@ -82,6 +83,11 @@ export interface AppState {
   system: SystemStatus | null;
   /** The daemon's part of Settings (spec 11.2); null until read, or from an older daemon. */
   settings: Settings | null;
+  /**
+   * The Claude models of the owner's account and the new ones to answer
+   * about (spec 53); null until read, or from an older daemon.
+   */
+  models: ClaudeModels | null;
   crews: Record<CrewId, Crew>;
   bots: Record<BotId, Bot>;
   /**
@@ -203,6 +209,7 @@ export interface AppState {
   putBrowser(browser: BrowserState): void;
   putSettings(settings: Settings | null): void;
   putSystem(system: SystemStatus): void;
+  putModels(models: ClaudeModels): void;
 }
 
 export type AppStore = StoreApi<AppState>;
@@ -300,6 +307,7 @@ export function createAppStore(api: BotloftApi): AppStore {
       reload: () => Promise.resolve(),
       system: null,
       settings: null,
+      models: null,
       crews: {},
       bots: {},
       activity: {},
@@ -384,6 +392,7 @@ export function createAppStore(api: BotloftApi): AppStore {
       putBrowser: (browser) => set((state) => withBrowser(state, browser)),
       putSettings: (settings) => set({ settings }),
       putSystem: (system) => set({ system }),
+      putModels: (models) => set({ models }),
       putDelivery: (delivery) =>
         set((state) => ({ deliveries: { ...state.deliveries, [delivery.messageId]: delivery } })),
     };
@@ -483,6 +492,8 @@ export function applyEvent(state: AppState, event: ServerEvent): Partial<AppStat
       return { crewOrder: event.params.crewIds };
     case "crews.folded":
       return { foldedCrews: event.params.crewIds };
+    case "models.changed":
+      return { models: event.params };
     case "assistants.mainChanged":
       return { mainAssistantId: event.params.botId, knowsMain: true };
     case "bot.changed":

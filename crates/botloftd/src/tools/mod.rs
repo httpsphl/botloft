@@ -35,6 +35,7 @@ mod era;
 mod history;
 mod history_text;
 mod key;
+mod model;
 mod news;
 mod nothing_new;
 mod overview;

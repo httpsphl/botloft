@@ -2,7 +2,7 @@
 // or routine, from what the daemon sums, with each one's part of the total.
 
 import type { Messages } from "../../i18n";
-import { shortDay, tokens, usedTokens } from "../../lib/format";
+import { dollars, shortDay, tokens, usedTokens } from "../../lib/format";
 import { modelName } from "../../lib/models";
 import type { BotTokens, CostGroup } from "../../lib/protocol.gen";
 
@@ -20,6 +20,8 @@ export interface CostRow {
   archived: boolean;
   /** US dollars at API prices; `null` when the agent's engine gives none. */
   cost: number | null;
+  /** Part of it ran on a model with no known price, left out of `cost`. */
+  unpriced: boolean;
   /** The tokens, written for an agent with no price. */
   tokens: string;
 }
@@ -36,6 +38,7 @@ export function agentRows(bots: BotTokens[], u: Strings): CostRow[] {
     color: bot.color,
     archived: bot.archived,
     cost: bot.cost,
+    unpriced: bot.unpriced === true,
     tokens: tokens(usedTokens(bot.tokens)),
   }));
 }
@@ -48,6 +51,7 @@ export function groupRows(view: CostView, groups: CostGroup[], u: Strings): Cost
     color: view === "routines" ? (group.color ?? null) : null,
     archived: false,
     cost: group.cost,
+    unpriced: group.unpriced === true,
     tokens: "",
   }));
 }
@@ -61,6 +65,17 @@ function groupLabel(view: CostView, group: CostGroup, u: Strings): string {
     default:
       return group.name ?? (group.key === "" ? u.notRoutine : u.deletedRoutine);
   }
+}
+
+/** What a row costs, in words when its price is not known, or not all of it. */
+export function costText(row: CostRow, u: Strings): string {
+  if (row.cost === null) {
+    return u.noPrice(row.tokens);
+  }
+  if (!row.unpriced) {
+    return dollars(row.cost);
+  }
+  return row.cost > 0 ? u.atLeast(dollars(row.cost)) : u.unknownPrice;
 }
 
 /** What the rows with a price add up to. */

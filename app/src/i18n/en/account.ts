@@ -67,6 +67,11 @@ export const account = {
       total: "Total",
       share: (percent: string) => `${percent} of the total`,
       noPrice: (count: string) => `${count} tokens · no price`,
+      /** Its model is newer than the prices known. */
+      unknownPrice: "price unknown",
+      atLeast: (cost: string) => `${cost} or more`,
+      unknownNote:
+        "Part of the work was on a model whose price is not known yet, so it is not in the total.",
       noModel: "Model not recorded (older work)",
       notRoutine: "Chats and requests",
       deletedRoutine: "A deleted routine",

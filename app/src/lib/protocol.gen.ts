@@ -416,10 +416,91 @@ export type PermissionMode = "default" | "accept_edits" | "plan" | "auto" | "byp
 export type AgentKind = "claude" | "codex" | "agy";
 
 /**
- * Which Claude model a bot runs on (spec 7.4): Claude Code's `--model`
- * aliases, or the account's default.
+ * Which Claude model a bot runs on (spec 7.4): the account's default, one
+ * of Claude Code's `--model` aliases, or any other name Claude Code lists,
+ * such as the id of one version (`claude-opus-5-5`).
  */
-export type BotModel = "default" | "fable" | "opus" | "sonnet" | "haiku";
+export type BotModel = string;
+
+/**
+ * One model Claude Code offers on the owner's account (spec 53.2).
+ */
+export type ClaudeModel = { 
+/**
+ * What a bot's `model` takes to run on it.
+ */
+value: BotModel, 
+/**
+ * The version `value` runs on today, as Claude Code names it
+ * (`claude-opus-5-6`); the same as `value` for a version's own id.
+ * `null` when Claude Code does not say.
+ */
+id: string | null, 
+/**
+ * The name Claude Code shows ("Opus 5.6").
+ */
+name: string, 
+/**
+ * One of the versions Claude Code keeps at the end of its own list.
+ */
+older: boolean, };
+
+/**
+ * A bot that stays where it is until the owner says so.
+ */
+export type ModelNewsBot = { botId: BotId, 
+/**
+ * The version it is on.
+ */
+from: string, };
+
+/**
+ * A version that is not the one some bots run on, though it is what their
+ * choice ("opus") stands for now.
+ */
+export type ModelNews = { id: string, 
+/**
+ * Whether it is a later version of the family those bots are on;
+ * otherwise the plan's default became another family.
+ */
+newer: boolean, bots: Array<ModelNewsBot>, };
+
+/**
+ * What `models.list` returns and `models.changed` tells (spec 53).
+ */
+export type ClaudeModels = { 
+/**
+ * In Claude Code's order; empty before the first reading.
+ */
+models: Array<ClaudeModel>, 
+/**
+ * When the list was last read, in Unix milliseconds.
+ */
+checkedAt: number | null, 
+/**
+ * The new versions some bots could move to and the owner has not
+ * answered about (spec 53.5).
+ */
+news: Array<ModelNews>, 
+/**
+ * Why Claude Code could not be updated the last time Botloft tried, as
+ * it said it (spec 53.6); `null` when that worked.
+ */
+updateError: string | null, };
+
+/**
+ * Params of `models.answer`: the owner's answer about a new version.
+ */
+export type ModelsAnswerParams = { 
+/**
+ * The `id` of the [`ModelNews`].
+ */
+id: string, 
+/**
+ * The bots that move to it; the others of the news stay, and it is not
+ * told again.
+ */
+botIds: Array<BotId>, };
 
 /**
  * What the conversation-list line shows; the app words it.
@@ -639,6 +720,12 @@ allowedCommands: Array<string>,
  * seconds (spec 10.5).
  */
 planFirst: boolean, model: BotModel, 
+/**
+ * The version its choice ("opus", the plan's default) is held at until
+ * the owner moves it to a newer one (spec 53.4); `null` for a choice
+ * that is a version itself, and before the first start.
+ */
+modelVersion: string | null, 
 /**
  * The model id Claude Code reported when the bot last started a turn
  * (`claude-opus-5-5`); `null` before its first turn.
@@ -3060,6 +3147,16 @@ agent: AgentKind, paused: boolean,
  */
 crewPaused: boolean, model: BotModel, 
 /**
+ * The version `model` is held at (spec 53.4); absent from a computer
+ * older than that, or when `model` is a version itself.
+ */
+modelVersion?: string, 
+/**
+ * The models to choose from (spec 53.3); empty from an older computer
+ * or before the first reading.
+ */
+models?: Array<ClaudeModel>, 
+/**
  * The model it runs on, as Claude Code names it ("claude-opus-5-5");
  * absent until it has run.
  */
@@ -4067,7 +4164,12 @@ turns: number, tokens: TokenUsage,
  * `null` when its engine does not say (spec 8.7). The owner's plan
  * does not charge it.
  */
-cost: number | null, };
+cost: number | null, 
+/**
+ * Part of it ran on a model whose price Claude Code does not know,
+ * left out of `cost`.
+ */
+unpriced: boolean, };
 
 /**
  * How `usage.costs` groups the cost (spec 8.7).
@@ -4094,6 +4196,11 @@ key: string,
  * At API list prices, in US dollars.
  */
 cost: number, 
+/**
+ * Part of it ran on a model whose price Claude Code does not know,
+ * left out of `cost` (spec 8.7).
+ */
+unpriced: boolean, 
 /**
  * The routine's name; absent elsewhere and for a deleted routine.
  */
@@ -4715,7 +4822,12 @@ historyDays: number,
  * Most agents awake at once; 0 no limit, which is the default
  * (spec 7.8, 42.4).
  */
-maxRunning: number, };
+maxRunning: number, 
+/**
+ * Botloft updates Claude Code once a day, so new models come by
+ * themselves (spec 53.6).
+ */
+updateClaude: boolean, };
 
 /**
  * The settings to change; the ones left out stay as they are.
@@ -4736,7 +4848,7 @@ historyDays?: number,
 /**
  * From 0 (no limit) to [`MAX_RUNNING_MAX`](super::MAX_RUNNING_MAX).
  */
-maxRunning?: number, };
+maxRunning?: number, updateClaude?: boolean, };
 
 /**
  * What the owner wrote for every agent to follow, in Settings (spec 7.10):
@@ -5517,6 +5629,8 @@ export interface RpcMethods {
   "overview.actions": { params: BotIdParams; result: OverviewActions };
   "connectors.list": { params: ConnectorsListParams; result: ConnectorList };
   "bots.setConnectors": { params: BotsSetConnectorsParams; result: Bot };
+  "models.list": { params: undefined; result: ClaudeModels };
+  "models.answer": { params: ModelsAnswerParams; result: ClaudeModels };
   "logins.list": { params: undefined; result: LoginList };
   "logins.open": { params: LoginsOpenParams; result: LoginsOpenResult };
   "logins.share": { params: LoginsShareParams; result: SiteLogin };
@@ -5609,6 +5723,7 @@ export interface RpcNotifications {
   "mcp.servers": McpOverview;
   "bot.mcp": BotMcp;
   "logins.changed": LoginsChanged;
+  "models.changed": ClaudeModels;
   "cloud.signed_in": CloudSignedIn;
   "cloud.progress": CloudProgress;
   "cloud.signin_expired": null;

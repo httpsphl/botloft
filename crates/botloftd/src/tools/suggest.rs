@@ -6,9 +6,7 @@
 
 use botloft_core::chat::SUGGEST_TOOL;
 use botloft_core::ids::BotId;
-use botloft_core::protocol::{
-    AgentKind, Bot, BotEffort, BotModel, BotsSetEffortParams, PermissionMode,
-};
+use botloft_core::protocol::{AgentKind, Bot, BotEffort, BotsSetEffortParams, PermissionMode};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -61,7 +59,7 @@ async fn run(
     let mut suggestion: Suggestion = parse(arguments)?;
     let alone = assistants::is_assistant(&daemon.store(), bot).map_err(explain)?;
     resolve(&mut suggestion, alone)?;
-    let new = check(&suggestion, bots::default_agent(daemon))?;
+    let new = check(daemon, &suggestion, bots::default_agent(daemon))?;
     // Nothing impossible goes to the owner.
     lead::check_suggestion(daemon, bot, &new).map_err(explain)?;
     let mode = bots::find(&daemon.store(), bot)
@@ -91,7 +89,7 @@ async fn run(
             let created = create(
                 daemon,
                 bot,
-                check(&changed, bots::default_agent(daemon))?,
+                check(daemon, &changed, bots::default_agent(daemon))?,
                 &changed,
             )?;
             Ok(created_note(
@@ -192,7 +190,7 @@ fn effort_of(suggestion: &Suggestion) -> Result<BotEffort, String> {
 
 /// The suggestion as a new bot, with the limits of this tool on top of a
 /// bot's own.
-fn check(suggestion: &Suggestion, agent: AgentKind) -> Result<NewBot, String> {
+fn check(daemon: &Daemon, suggestion: &Suggestion, agent: AgentKind) -> Result<NewBot, String> {
     effort_of(suggestion)?;
     if suggestion.instructions.chars().count() > INSTRUCTIONS_MAX {
         return Err(format!(
@@ -205,12 +203,11 @@ fn check(suggestion: &Suggestion, agent: AgentKind) -> Result<NewBot, String> {
             "reason must say, in at most {REASON_MAX} characters, why the crew needs this bot"
         ));
     }
-    let model = match suggestion.model.as_deref() {
-        None => None,
-        Some(model) => Some(model.parse::<BotModel>().map_err(|_| {
-            "model must be \"default\", \"fable\", \"opus\", \"sonnet\" or \"haiku\"".to_owned()
-        })?),
-    };
+    let model = suggestion
+        .model
+        .as_deref()
+        .map(|model| crate::claude_models::choose(daemon, model).map_err(explain))
+        .transpose()?;
     NewBot::check(
         &suggestion.name,
         &suggestion.role,

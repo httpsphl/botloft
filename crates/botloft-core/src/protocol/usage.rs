@@ -64,6 +64,10 @@ pub struct BotTokens {
     /// `null` when its engine does not say (spec 8.7). The owner's plan
     /// does not charge it.
     pub cost: Option<f64>,
+    /// Part of it ran on a model whose price Claude Code does not know,
+    /// left out of `cost`.
+    #[serde(default)]
+    pub unpriced: bool,
 }
 
 text_enum!(
@@ -96,6 +100,10 @@ pub struct CostGroup {
     pub key: String,
     /// At API list prices, in US dollars.
     pub cost: f64,
+    /// Part of it ran on a model whose price Claude Code does not know,
+    /// left out of `cost` (spec 8.7).
+    #[serde(default)]
+    pub unpriced: bool,
     /// The routine's name; absent elsewhere and for a deleted routine.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]

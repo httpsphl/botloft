@@ -226,13 +226,9 @@ fn crew_tools() -> Value {
                         "description": "Written to the new bot: what it works on, how, what it \
                             hands back and when to ask.",
                     },
-                    "model": {
-                        "type": "string",
-                        "enum": ["default", "fable", "opus", "sonnet", "haiku"],
-                        "description": "\"haiku\" for simple, repetitive work; \"sonnet\" for most \
-                            work; \"opus\" or \"fable\" for the hardest reasoning. The owner's \
-                            plan default when absent.",
-                    },
+                    "model": super::model::schema("\"haiku\" for simple, repetitive work; \
+                        \"sonnet\" for most work; \"opus\" or \"fable\" for the hardest \
+                        reasoning. The owner's plan default when absent."),
                     "effort": {
                         "type": "string",
                         "enum": ["default", "low", "medium", "high", "xhigh", "max"],

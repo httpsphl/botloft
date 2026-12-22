@@ -205,24 +205,25 @@ export const chat: Messages["chat"] = {
   model: {
     title: "Modelo",
     button: (model: string) => `Modelo: ${model}`,
-    names: {
-      default: "Predeterminado del plan",
-      fable: "Fable",
-      opus: "Opus",
-      sonnet: "Sonnet",
-      haiku: "Haiku",
-    },
+    planDefault: "Predeterminado del plan",
+    older: "Versiones anteriores",
     short: "Predeterminado",
     hints: {
       default: (bot: string, inUse: string | null) =>
         inUse
           ? `${bot} usa el modelo predeterminado de tu plan, ahora ${inUse}`
           : `${bot} usa el modelo predeterminado de tu plan`,
-      fable: (bot: string) => `${bot} rinde al máximo, para el trabajo más difícil`,
-      opus: (bot: string) => `${bot} maneja bien tareas largas y complejas`,
-      sonnet: (bot: string) => `${bot} es rápido y capaz, bueno para casi todo`,
-      haiku: (bot: string) =>
-        `${bot} es el más rápido y gasta menos de tu plan, para tareas simples`,
+      defaultStayed: (bot: string, version: string, now: string) =>
+        `${bot} sigue en ${version}. El predeterminado de tu plan ahora es ${now}: elígelo de nuevo para pasar.`,
+      version: (bot: string) => `${bot} se queda en esta versión hasta que la cambies`,
+      other: (bot: string, model: string) => `${bot} usa ${model}`,
+      families: {
+        fable: (bot: string) => `${bot} rinde al máximo, para el trabajo más difícil`,
+        opus: (bot: string) => `${bot} maneja bien tareas largas y complejas`,
+        sonnet: (bot: string) => `${bot} es rápido y capaz, bueno para casi todo`,
+        haiku: (bot: string) =>
+          `${bot} es el más rápido y gasta menos de tu plan, para tareas simples`,
+      },
     },
     cost: "Los modelos más capaces gastan el límite de tu plan más rápido.",
     failed: "No se pudo cambiar el modelo",

@@ -317,6 +317,8 @@ mod tests {
             allowed_commands: Vec::new(),
             plan_first: false,
             model: botloft_core::protocol::BotModel::Default,
+            model_version: None,
+            model_declined: None,
             model_in_use: None,
             effort: botloft_core::protocol::BotEffort::Default,
             effort_default: None,

@@ -199,24 +199,25 @@ export const chat: Messages["chat"] = {
   model: {
     title: "Modelo",
     button: (model: string) => `Modelo: ${model}`,
-    names: {
-      default: "Padrão do plano",
-      fable: "Fable",
-      opus: "Opus",
-      sonnet: "Sonnet",
-      haiku: "Haiku",
-    },
+    planDefault: "Padrão do plano",
+    older: "Versões anteriores",
     short: "Padrão",
     hints: {
       default: (bot: string, inUse: string | null) =>
         inUse
           ? `${bot} usa o modelo padrão do seu plano, hoje o ${inUse}`
           : `${bot} usa o modelo padrão do seu plano`,
-      fable: (bot: string) => `${bot} fica no máximo, para o trabalho mais difícil`,
-      opus: (bot: string) => `${bot} vai bem em tarefas longas e complexas`,
-      sonnet: (bot: string) => `${bot} fica rápido e capaz, bom para quase tudo`,
-      haiku: (bot: string) =>
-        `${bot} fica mais rápido e gasta menos do seu plano, para tarefas simples`,
+      defaultStayed: (bot: string, version: string, now: string) =>
+        `${bot} continua no ${version}. O padrão do seu plano agora é o ${now}: escolha de novo para passar.`,
+      version: (bot: string) => `${bot} fica nesta versão até você mudar`,
+      other: (bot: string, model: string) => `${bot} usa o ${model}`,
+      families: {
+        fable: (bot: string) => `${bot} fica no máximo, para o trabalho mais difícil`,
+        opus: (bot: string) => `${bot} vai bem em tarefas longas e complexas`,
+        sonnet: (bot: string) => `${bot} fica rápido e capaz, bom para quase tudo`,
+        haiku: (bot: string) =>
+          `${bot} fica mais rápido e gasta menos do seu plano, para tarefas simples`,
+      },
     },
     cost: "Modelos mais capazes gastam o limite do seu plano mais rápido.",
     failed: "Não foi possível trocar o modelo",

@@ -64,6 +64,10 @@ export const account: Messages["account"] = {
       total: "Total",
       share: (percent) => `${percent} del total`,
       noPrice: (count) => `${count} tokens · sin precio`,
+      unknownPrice: "precio desconocido",
+      atLeast: (cost) => `${cost} o más`,
+      unknownNote:
+        "Parte del trabajo fue en un modelo cuyo precio aún no se conoce, por eso no entra en la suma.",
       noModel: "Modelo no registrado (trabajo anterior)",
       notRoutine: "Conversaciones y pedidos",
       deletedRoutine: "Una rutina eliminada",

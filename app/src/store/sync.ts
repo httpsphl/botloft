@@ -87,6 +87,8 @@ export function syncStore(store: AppStore, api: BotloftApi): () => void {
     parts.push(
       part("settings.get", api.call("settings.get"), (settings) => store.setState({ settings })),
     );
+    // An older daemon lists no models: the app shows the families it knows.
+    parts.push(part("models.list", api.call("models.list"), store.getState().putModels));
     // The crews' order is the daemon's (spec 15.1). The first app to find
     // it empty hands over the order this computer kept by itself before.
     api.call("crews.order").then(

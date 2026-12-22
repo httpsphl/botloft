@@ -140,7 +140,7 @@ fn make_crew(daemon: &Daemon, new: &plan::NewCrew) -> Result<Made, String> {
                 name: new.lead_name.clone().unwrap_or_default(),
                 role: new.lead_role.clone().unwrap_or_default(),
                 instructions: new.goal.clone(),
-                model: plan::lead_model(new)?,
+                model: plan::lead_model(daemon, new)?,
             }),
             auto_mode: None,
         },
@@ -186,7 +186,7 @@ pub(super) fn add_bot(
     crew: &Crew,
     agent: &plan::NewAgent,
 ) -> Result<(BotId, String), String> {
-    let new = agent.new_bot(bots::default_agent(daemon))?;
+    let new = agent.new_bot(daemon, bots::default_agent(daemon))?;
     let effort = new.effort;
     let store = daemon.store();
     let record = bots::insert(daemon, &store, crew, BotId::generate(), new)

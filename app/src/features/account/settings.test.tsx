@@ -63,6 +63,7 @@ describe("settings", () => {
         makerBuildsWithoutAsking: false,
         historyDays: 0,
         maxRunning: 0,
+        updateClaude: true,
       }),
     );
     expect(

@@ -29,6 +29,8 @@ fn agent_of(daemon: &Daemon, bot: &BotId) -> Option<PhoneAgent> {
         paused: bot.paused,
         crew_paused,
         model: bot.model,
+        model_version: bot.model_version,
+        models: crate::claude_models::known(daemon),
         model_in_use: bot.model_in_use,
         effort: bot.effort,
         effort_default: bot.effort_default,

@@ -223,9 +223,9 @@ pub fn archive(daemon: &Daemon, params: CrewIdParams) -> ApiResult<Crew> {
     }
     for bot in bots {
         if let Some(bot) = store.bot(&bot.id)? {
-            daemon.emit(Event::BotChanged(bots::to_protocol(
+            daemon.emit(Event::BotChanged(Box::new(bots::to_protocol(
                 daemon, &store, &crew, bot,
-            )));
+            ))));
         }
     }
     let crew = changed(daemon, crew);

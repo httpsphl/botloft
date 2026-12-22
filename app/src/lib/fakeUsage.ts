@@ -10,7 +10,8 @@ import type { BotId, BotTokens, CostGroup, RoutineId } from "./protocol.gen";
 export interface FakeCostPart {
   botId: BotId;
   at: number;
-  cost: number;
+  /** `null` when the model's price is not known. */
+  cost: number | null;
   model: string | null;
   routineId: RoutineId | null;
 }
@@ -38,6 +39,7 @@ export function usageHandlers(fake: FakeBotloft): Pick<Handlers, "usage.tokens" 
         tokens: { input: 0, cacheWrite: 0, reloaded: 0, cacheRead: 0, output: 0 },
         // A bot on Claude always has a price; the other engines give none.
         cost: bot.agent === "claude" ? 0 : null,
+        unpriced: false,
       };
       byBot.set(botId, found);
     }
@@ -63,7 +65,8 @@ export function usageHandlers(fake: FakeBotloft): Pick<Handlers, "usage.tokens" 
       }
       for (const part of parts(since)) {
         const bot = entry(byBot, part.botId);
-        bot.cost = (bot.cost ?? 0) + part.cost;
+        bot.cost = (bot.cost ?? 0) + (part.cost ?? 0);
+        bot.unpriced ||= part.cost === null;
       }
       return [...byBot.values()].sort(
         (a, b) =>
@@ -85,7 +88,7 @@ export function usageHandlers(fake: FakeBotloft): Pick<Handlers, "usage.tokens" 
               : (part.routineId ?? "");
         let group = groups.get(key);
         if (!group) {
-          group = { key, cost: 0 };
+          group = { key, cost: 0, unpriced: false };
           const routine =
             by === "routine" && part.routineId
               ? fake.routines.routines.get(part.routineId)
@@ -96,7 +99,8 @@ export function usageHandlers(fake: FakeBotloft): Pick<Handlers, "usage.tokens" 
           }
           groups.set(key, group);
         }
-        group.cost += part.cost;
+        group.cost += part.cost ?? 0;
+        group.unpriced ||= part.cost === null;
       }
       const list = [...groups.values()];
       return by === "day"
