@@ -74,6 +74,10 @@ pub enum BrowserError {
     Cdp(#[from] cdp::CdpError),
     #[error("the browser has no page open")]
     NoPage,
+    #[error("the agent's browser is open in a window")]
+    InWindow,
+    #[error("the agent is in the middle of something in its browser")]
+    Busy,
     #[error("{0} is not on the page anymore; call browser_look to read the page again")]
     Stale(String),
     #[error("the page did not open: {0}")]
@@ -203,11 +207,23 @@ impl Browsers {
     /// Waits for the bot's browser to be free and holds it for one call,
     /// awake.
     pub async fn begin(&self, bot: &BotId) -> Call<'_> {
-        let calls = {
-            let mut slots = lock(&self.slots);
-            Arc::clone(&self.slot(&mut slots, bot).calls)
-        };
-        let guard = calls.lock_owned().await;
+        let guard = self.calls(bot).lock_owned().await;
+        self.hold(bot, guard).await
+    }
+
+    /// [`Self::begin`], but no longer than `limit`: the call before it may
+    /// be waiting for the owner.
+    async fn begin_within(&self, bot: &BotId, limit: Duration) -> Option<Call<'_>> {
+        let waited = tokio::time::timeout(limit, self.calls(bot).lock_owned()).await;
+        Some(self.hold(bot, waited.ok()?).await)
+    }
+
+    fn calls(&self, bot: &BotId) -> Arc<tokio::sync::Mutex<()>> {
+        let mut slots = lock(&self.slots);
+        Arc::clone(&self.slot(&mut slots, bot).calls)
+    }
+
+    async fn hold(&self, bot: &BotId, guard: tokio::sync::OwnedMutexGuard<()>) -> Call<'_> {
         self.touch(bot);
         self.wake(bot).await;
         Call {

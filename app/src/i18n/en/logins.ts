@@ -1,6 +1,8 @@
 // Shared site logins (spec 35): the owner signs in to a site once and
 // chooses which agents use the login. Plain words: "sign in", "login".
 
+import type { LoginRefusal } from "../../lib/protocol.gen";
+
 export const logins = {
   title: "Logins",
   intro:
@@ -24,6 +26,23 @@ export const logins = {
     "Whoever you choose opens the site already in your account. They read freely and ask you before they post, send, buy or change a setting.",
   canUse: (bot: string) => `${bot} can use it`,
   noAgents: "No agents yet.",
+  giving: "Giving the login…",
+  taking: "Taking the login back…",
+  /** Under an agent whose browser did not take the change. */
+  refusals: {
+    window: "Its browser is open in a window. Close that window and click again.",
+    busy: "It is waiting for you in its chat, or using the browser. Answer it there and click again.",
+    browser: "Its browser did not open. Click to try again.",
+  } satisfies Record<LoginRefusal, string>,
+  /** What a refused change says after its first words, by the reason given. */
+  reasons: {
+    login_window: "a login window is open. Close it first",
+    logins_busy: "another login is still being copied. Try again in a moment",
+    login_gone: "this login is gone. Use Sign in again",
+    agent_window: "an agent's browser is open in a window. Close it first",
+    agent_busy: "an agent is waiting for you in its chat. Answer it first",
+    agent_browser: "an agent's browser did not open. Try again",
+  } as Readonly<Record<string, string>>,
   again: "Sign in again",
   remove: "Remove login",
   removing: {

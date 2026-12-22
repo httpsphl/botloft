@@ -12,6 +12,9 @@ pub(super) fn decls(out: &mut Out) {
     out.decl::<LoginsOpenParams>();
     out.decl::<LoginsOpenResult>();
     out.decl::<LoginsShareParams>();
+    out.decl::<LoginRefusal>();
+    out.decl::<LoginRefused>();
+    out.decl::<LoginsShareResult>();
     out.decl::<LoginsSiteParams>();
 }
 
@@ -25,7 +28,7 @@ pub(super) fn methods(out: &mut Out) {
     out.method(
         method::LOGINS_SHARE,
         &out.name::<LoginsShareParams>(),
-        &out.name::<SiteLogin>(),
+        &out.name::<LoginsShareResult>(),
     );
     out.method(
         method::LOGINS_REMOVE,

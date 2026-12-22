@@ -3967,9 +3967,27 @@ export type LoginsOpenResult = { site: string, };
 
 export type LoginsShareParams = { site: string, 
 /**
- * Every agent that should have the login; the others lose it.
+ * The agents to give the login to. Only what changes is sent, so two
+ * changes one after the other never undo each other.
  */
-botIds: Array<BotId>, };
+give: Array<BotId>, 
+/**
+ * The agents to take it from; the ones in neither list stay as they are.
+ */
+take: Array<BotId>, };
+
+/**
+ * Why an agent's browser did not take a login.
+ */
+export type LoginRefusal = "window" | "busy" | "browser";
+
+export type LoginRefused = { botId: BotId, why: LoginRefusal, };
+
+/**
+ * What `logins.share` answers: the login as it is now, and the agents it
+ * could not be given to or taken from, which stay as they were.
+ */
+export type LoginsShareResult = { login: SiteLogin, refused: Array<LoginRefused>, };
 
 export type LoginsSiteParams = { site: string, };
 
@@ -5662,7 +5680,7 @@ export interface RpcMethods {
   "models.answer": { params: ModelsAnswerParams; result: ClaudeModels };
   "logins.list": { params: undefined; result: LoginList };
   "logins.open": { params: LoginsOpenParams; result: LoginsOpenResult };
-  "logins.share": { params: LoginsShareParams; result: SiteLogin };
+  "logins.share": { params: LoginsShareParams; result: LoginsShareResult };
   "logins.remove": { params: LoginsSiteParams; result: LoginList };
   "routines.list": { params: RoutinesListParams; result: Array<Routine> };
   "routines.create": { params: RoutinesCreateParams; result: Routine };

@@ -7,7 +7,7 @@ mod common;
 use botloft_core::protocol::BotState;
 use botloftd::browser::CookieChange;
 use common::TestDaemon;
-use common::browsing::setup;
+use common::browsing::{answer_site, call, pending_approval, setup};
 use common::mcp::Mcp;
 use serde_json::{Value, json};
 
@@ -28,25 +28,93 @@ async fn cookies_seen(b: &mut common::browsing::Browsing) -> String {
         .expect("page")
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn a_login_made_once_is_given_to_an_agent_and_taken_back() {
-    let Some(mut b) = setup().await else { return };
-    let daemon = std::sync::Arc::clone(&b.t.daemon);
-    // The owner signed in: the site left its cookie in the logins profile.
-    let site = "127.0.0.1";
-    let profile = daemon.browsers.logins_profile();
-    let owner = json!({ "name": "session", "value": "owner", "domain": site, "path": "/",
+/// The local site's name.
+const SITE: &str = "127.0.0.1";
+
+/// The owner signed in: the site left its cookie in the logins profile.
+async fn owner_signs_in(daemon: &botloftd::state::Daemon) {
+    let owner = json!({ "name": "session", "value": "owner", "domain": SITE, "path": "/",
         "expires": 4_000_000_000_u64 });
+    let profile = daemon.browsers.logins_profile();
     daemon
         .browsers
         .profile_cookies(&profile, Some(CookieChange::Set(vec![owner])))
         .await
         .expect("seed");
     assert!(
-        botloftd::logins::signed_in(&daemon, site)
+        botloftd::logins::signed_in(daemon, SITE)
             .await
             .expect("saved")
     );
+}
+
+/// An agent waiting for the owner's help holds its browser for as long as
+/// the owner takes, often because it is signed out of this very site.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_agent_waiting_for_the_owner_gets_the_login_at_once() {
+    let Some(mut b) = setup().await else { return };
+    let daemon = std::sync::Arc::clone(&b.t.daemon);
+    owner_signs_in(&daemon).await;
+    let url = format!("{}/login", b.site);
+    let opening = call(&b.mcp, "browser_open", json!({ "url": url }));
+    answer_site(&mut b.app, true, None).await;
+    opening.await.expect("task").expect("page");
+    let task = json!({ "task": "Sign in to your account" });
+    let asking = call(&b.mcp, "browser_ask_owner", task);
+    let asked = pending_approval(&mut b.app).await;
+
+    let share = json!({ "site": SITE, "give": [b.bot["id"]] });
+    let given = b.app.call("logins.share", share).await.expect("share");
+    assert_eq!(given["login"]["botIds"], json!([b.bot["id"]]));
+    assert_eq!(given["refused"], json!([]));
+
+    assert!(!asking.is_finished(), "the agent still waits for the owner");
+    let done = json!({ "approvalId": asked["approvalId"], "allow": true });
+    b.app.call("approvals.answer", done).await.expect("answer");
+    asking.await.expect("task").expect("done");
+    assert!(cookies_seen(&mut b).await.contains("session=owner"));
+}
+
+/// With its browser closed, the agent in the middle of a call is waited for,
+/// and the connection goes on answering meanwhile: the app takes a quiet one
+/// as lost.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_app_is_answered_while_a_login_waits_for_an_agent() {
+    let Some(mut b) = setup().await else { return };
+    let daemon = std::sync::Arc::clone(&b.t.daemon);
+    owner_signs_in(&daemon).await;
+    let url = format!("{}/login", b.site);
+    let opening = call(&b.mcp, "browser_open", json!({ "url": url }));
+    let asked = pending_approval(&mut b.app).await;
+
+    let share = json!({ "jsonrpc": "2.0", "id": 9001, "method": "logins.share",
+        "params": { "site": SITE, "give": [b.bot["id"]] } });
+    b.app.send_raw(&share.to_string()).await;
+    // It would fail on the answer to the share, had it come first.
+    b.app
+        .call("system.status", Value::Null)
+        .await
+        .expect("status");
+    let mut other = b.t.session().await;
+    let yes = json!({ "approvalId": asked["approvalId"], "allow": true });
+    other.call("approvals.answer", yes).await.expect("answer");
+    opening.await.expect("task").expect("page");
+    let given = loop {
+        let frame = b.app.recv().await.expect("open connection");
+        if frame["id"] == 9001 {
+            break frame["result"].clone();
+        }
+    };
+    assert_eq!(given["login"]["botIds"], json!([b.bot["id"]]), "{given}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_login_made_once_is_given_to_an_agent_and_taken_back() {
+    let Some(mut b) = setup().await else { return };
+    let daemon = std::sync::Arc::clone(&b.t.daemon);
+    let site = SITE;
+    let profile = daemon.browsers.logins_profile();
+    owner_signs_in(&daemon).await;
     // A site the profile has nothing of is not a login.
     assert!(
         !botloftd::logins::signed_in(&daemon, "example.com")
@@ -63,11 +131,12 @@ async fn a_login_made_once_is_given_to_an_agent_and_taken_back() {
         .app
         .call(
             "logins.share",
-            json!({ "site": site, "botIds": [b.bot["id"]] }),
+            json!({ "site": site, "give": [b.bot["id"]] }),
         )
         .await
         .expect("share");
-    assert_eq!(given["botIds"], json!([b.bot["id"]]));
+    assert_eq!(given["login"]["botIds"], json!([b.bot["id"]]));
+    assert_eq!(given["refused"], json!([]));
     restarted(&mut b, 2).await;
     // The browser was closed: it opened for the copy and closed again,
     // keeping the cookie, and the site needs no approval now.
@@ -81,7 +150,10 @@ async fn a_login_made_once_is_given_to_an_agent_and_taken_back() {
 
     // Taken back from the open browser: the site gets nothing.
     b.app
-        .call("logins.share", json!({ "site": site, "botIds": [] }))
+        .call(
+            "logins.share",
+            json!({ "site": site, "take": [b.bot["id"]] }),
+        )
         .await
         .expect("take");
     restarted(&mut b, 3).await;
@@ -119,10 +191,7 @@ async fn a_bad_address_or_an_unknown_login_is_refused() {
         .expect_err("not the web");
     assert!(bad.message.contains("not a web address"), "{bad:?}");
     let unknown = app
-        .call(
-            "logins.share",
-            json!({ "site": "reddit.com", "botIds": [] }),
-        )
+        .call("logins.share", json!({ "site": "reddit.com" }))
         .await
         .expect_err("no such login");
     assert!(unknown.message.contains("reddit.com"), "{unknown:?}");

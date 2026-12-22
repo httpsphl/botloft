@@ -3802,10 +3802,12 @@ O dono entra num site uma vez, numa janela do Botloft, e escolhe quais agentes u
   - **Os cookies do site** são os de domínio igual ao site ou terminado em `.<site>`, sem o ponto do começo. Um perfil novo do Edge ganha cookies do Bing sozinho (visto com o Edge 156): o filtro os deixa de fora.
   - Com algum cookie do site, o login fica gravado (`site_logins`) com a hora (`signedAt`). Sem nenhum, nada é gravado, e o app diz que não achou um login nesse site.
   - Num login que já existe, entrar de novo faz o mesmo e depois copia outra vez para cada agente que o tem.
-- **Dar a um agente** (`logins.share {site, botIds}`): para cada agente que entra na lista, o daemon lê os cookies do site no perfil dos logins e os grava no navegador do agente (`Storage.setCookies`). Se o navegador do agente está fechado, ele abre sem janela só para isso e fecha de novo, sem acordar o agente, como uma pessoa fecharia (`Browser.close`, esperando até 5 s): morto logo depois da cópia, o Edge perde o cookie (19). Num navegador aberto, a cópia vale na hora. O site fica liberado no navegador dele (`browser_sites`, 21.5): o dono já disse que ele pode usá-lo.
+- **Dar a um agente** (`logins.share {site, give, take}`): para cada agente de `give`, o daemon lê os cookies do site no perfil dos logins e os grava no navegador do agente (`Storage.setCookies`). Se o navegador do agente está fechado, ele abre sem janela só para isso e fecha de novo, sem acordar o agente, como uma pessoa fecharia (`Browser.close`, esperando até 5 s): morto logo depois da cópia, o Edge perde o cookie (19). Num navegador aberto, a cópia vale na hora, mesmo no meio de um uso: um agente que pediu a mão do dono (21.10) segura o navegador até a resposta, muitas vezes por estar fora da conta desse mesmo site. Com o navegador fechado e o agente no meio de um uso (esperando o dono liberar um site, por exemplo), a cópia espera até 20 s e desiste só dele. O site fica liberado no navegador dele (`browser_sites`, 21.5): o dono já disse que ele pode usá-lo.
 - **Tirar de um agente:** os cookies do site no perfil dele vencem (`Storage.setCookies` com a data de validade no passado), e ele sai da conta nesse site. O site continua liberado no navegador; o dono o tira em Permissões (21.5) se quiser.
 - **Uma cópia, não um perfil comum:** um perfil do Edge abre num navegador por vez, e os agentes trabalham ao mesmo tempo. Depois da cópia, cada perfil segue sozinho: um site que renova a sessão o faz em cada agente. Se um login para de valer, **Entrar de novo** renova todos.
-- **Navegador numa janela:** com o navegador do agente aberto numa janela (21.11), o perfil está em uso; dar ou tirar o login dele responde com erro, e o app pede para fechar a janela antes.
+- **Navegador numa janela:** com o navegador do agente aberto numa janela (21.11), o perfil está em uso; dar ou tirar o login dele é recusado, e o app pede para fechar a janela antes.
+- **Um agente recusado não para os outros:** a resposta traz `refused` com cada agente que ficou como estava e o porquê (`window`, `busy` ou `browser`), e os outros recebem o login. `logins.changed` sai depois de cada agente.
+- **Uma mudança por vez:** outra mudança espera a anterior (até 60 s); com a janela de login aberta, é recusada na hora. O pedido leva só o que muda, então dois seguidos não desfazem um ao outro. Dar e remover um login respondem fora da fila da conexão (11.1): na fila, um agente ocupado calava a conexão, o app a dava por perdida e todo o resto parava junto (visto em 2026-12-22).
 - **Remover o login** (`logins.remove {site}`): os cookies do site vencem em cada agente que o tinha e no perfil dos logins, e as linhas saem.
 - **Agente arquivado ou excluído:** as linhas dele saem; o perfil já vai embora (21.2).
 - **Todos os motores:** o navegador é do Botloft (21), e Claude Code, Codex e Antigravity o usam do mesmo jeito.
@@ -3826,7 +3828,7 @@ Sem nenhum login, o arquivo sai. Mudar os logins de um agente o reinicia com `--
 - Configurações > Agentes > **Logins**, depois de Ferramentas. Uma linha explica: "Entre uma vez num site e escolha quais agentes usam esse login. Quem você escolher age no site como você."
 - **Entrar num site:** um campo para o endereço e "Abrir janela". Com a janela aberta, uma faixa diz para entrar na conta e fechar a janela quando terminar. Ao fechar, o login aparece na lista, ou o aviso de que nenhum login foi achado.
 - **A lista:** um cartão por site, com o quadrado (o ícone oficial de 34.7 quando o site é de uma ferramenta conhecida; senão a inicial), o site, quando o dono entrou e quantos agentes o usam.
-- **O cartão aberto:** "Quem pode usar", uma chave por agente agrupada por crew, de todos os motores; **Entrar de novo**; **Remover login**, com confirmação.
+- **O cartão aberto:** "Quem pode usar", uma chave por agente agrupada por crew, de todos os motores. A chave vira no clique, com "Dando o login…" ou "Tirando o login…" embaixo do nome até o navegador do agente aceitar; os cliques feitos nesse meio tempo vão juntos no pedido seguinte. Se o navegador dele recusa, a chave volta e o porquê fica embaixo do nome. No mesmo cartão, **Entrar de novo**; **Remover login**, com confirmação.
 - Textos nos três idiomas (15.6).
 
 ### 35.5 Privacidade (13)
@@ -3840,8 +3842,8 @@ Sem nenhum login, o arquivo sai. Mudar os logins de um agente o reinicia com `--
 - Migration 0036: `site_logins (site, signed_at)` e `bot_site_logins (bot_id, site, given_at)`, esta apagada com o agente (7.6).
 - `logins.list` → `{logins: [{site, signedAt, botIds}], window: site | null}`.
 - `logins.open {address}` → `{site}`: abre a janela; a notificação `logins.changed` traz a lista nova quando ela fecha, com `found: false` quando não achou login.
-- `logins.share {site, botIds}` → o login; `logins.remove {site}`.
-- Erros: `validation` para um endereço que não é `http` ou `https`; `not_found` para um site sem login; `conflict` com uma janela aberta ou uma cópia em andamento (o perfil dos logins abre num navegador por vez), ou com o navegador de um agente numa janela.
+- `logins.share {site, give, take}` → `{login, refused: [{botId, why}]}`; `logins.remove {site}`.
+- Erros: `validation` para um endereço que não é `http` ou `https`; `not_found` para um site sem login; `validation` com um `reason` que o app escreve no idioma do dono: `login_window` (há uma janela de login aberta), `logins_busy` (uma cópia que não acaba), `login_gone` (o perfil não tem mais o login) e, ao remover, `agent_window`, `agent_busy` ou `agent_browser` (o navegador de um agente não soltou o login, que continua na lista).
 - `logins::signed_in` faz o que o fechamento da janela faz; os testes o chamam depois de gravar o cookie no perfil dos logins, porque a janela pede uma pessoa.
 
 ### 35.7 Marcos
