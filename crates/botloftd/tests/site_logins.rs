@@ -8,20 +8,30 @@ use botloft_core::ids::BotId;
 use botloft_core::protocol::BotState;
 use botloftd::browser::CookieChange;
 use common::TestDaemon;
-use common::browsing::{answer_site, call, pending_approval, setup};
+use common::browsing::{Browsing, answer_site, call, pending_approval};
 use common::mcp::Mcp;
 use serde_json::{Value, json};
+use tokio::sync::{Mutex, MutexGuard};
+
+/// One of these tests at a time: each opens a browser after another, for the
+/// logins and for the agent, and three of them together went past the 30 s a
+/// browser has to answer on a macOS CI runner.
+async fn setup() -> Option<(MutexGuard<'static, ()>, Browsing)> {
+    static TURN: Mutex<()> = Mutex::const_new(());
+    let turn = TURN.lock().await;
+    Some((turn, common::browsing::setup().await?))
+}
 
 /// The agent starts again with its new logins (spec 35.3), as its
 /// `number`th process, with a new token.
-async fn restarted(b: &mut common::browsing::Browsing, number: usize) {
+async fn restarted(b: &mut Browsing, number: usize) {
     let process = b.t.runtime.process(number).await;
     b.t.until_state(&b.bot, BotState::Idle).await;
     b.mcp = Mcp::new(b.t.addr, process.env("BOTLOFT_BOT_TOKEN").expect("token"));
 }
 
 /// What the agent's browser sends to the site's `/whoami`.
-async fn cookies_seen(b: &mut common::browsing::Browsing) -> String {
+async fn cookies_seen(b: &mut Browsing) -> String {
     let url = format!("{}/whoami", b.site);
     b.mcp
         .tool_text("browser_open", json!({ "url": url }))
@@ -66,7 +76,9 @@ async fn owner_signs_in(daemon: &botloftd::state::Daemon) {
 /// the login in Settings answers it (spec 35.7).
 #[tokio::test(flavor = "multi_thread")]
 async fn an_agent_waiting_for_the_owner_gets_the_login_at_once() {
-    let Some(mut b) = setup().await else { return };
+    let Some((_turn, mut b)) = setup().await else {
+        return;
+    };
     let daemon = std::sync::Arc::clone(&b.t.daemon);
     owner_signs_in(&daemon).await;
     let url = format!("{}/login", b.site);
@@ -94,7 +106,9 @@ async fn an_agent_waiting_for_the_owner_gets_the_login_at_once() {
 /// next request says so.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_login_saved_from_the_agents_request_answers_it() {
-    let Some(mut b) = setup().await else { return };
+    let Some((_turn, mut b)) = setup().await else {
+        return;
+    };
     let daemon = std::sync::Arc::clone(&b.t.daemon);
     let bot: BotId = serde_json::from_value(b.bot["id"].clone()).expect("id");
     let url = format!("{}/whoami", b.site);
@@ -130,7 +144,9 @@ async fn a_login_saved_from_the_agents_request_answers_it() {
 /// as lost.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_app_is_answered_while_a_login_waits_for_an_agent() {
-    let Some(mut b) = setup().await else { return };
+    let Some((_turn, mut b)) = setup().await else {
+        return;
+    };
     let daemon = std::sync::Arc::clone(&b.t.daemon);
     owner_signs_in(&daemon).await;
     let url = format!("{}/login", b.site);
@@ -160,7 +176,9 @@ async fn the_app_is_answered_while_a_login_waits_for_an_agent() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_login_made_once_is_given_to_an_agent_and_taken_back() {
-    let Some(mut b) = setup().await else { return };
+    let Some((_turn, mut b)) = setup().await else {
+        return;
+    };
     let daemon = std::sync::Arc::clone(&b.t.daemon);
     let site = SITE;
     let profile = daemon.browsers.logins_profile();
