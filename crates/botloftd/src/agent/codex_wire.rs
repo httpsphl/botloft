@@ -9,6 +9,7 @@ use std::collections::{HashMap, VecDeque};
 use std::io;
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use botloft_core::protocol::PermissionMode;
 use bytes::Bytes;
 use serde_json::{Value, json};
 
@@ -114,7 +115,11 @@ impl Shared {
             "cwd": self.input.workspace,
             // A plan only reads; otherwise whatever needs more than reading
             // is asked, and Botloft asks the owner (spec 30).
-            "approvalPolicy": if self.input.may_ask { "on-request" } else { "never" },
+            "approvalPolicy": if self.input.permission_mode == PermissionMode::Plan {
+                "never"
+            } else {
+                "on-request"
+            },
             "sandbox": "read-only",
             "config": {
                 "mcp_servers": {
@@ -383,7 +388,7 @@ mod tests {
             model: Some("gpt-5.5".into()),
             effort: None,
             fenced: Vec::new(),
-            may_ask: true,
+            permission_mode: PermissionMode::Default,
             connected: Vec::new(),
         }
     }

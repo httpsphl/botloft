@@ -61,6 +61,13 @@ async fn claude_sign_in(path: String) -> Result<bool, String> {
     blocking(move || claude::sign_in(Path::new(&path))).await
 }
 
+/// Opens Antigravity's sign-in in its own window and waits for it to end.
+/// Returns whether it signed in.
+#[tauri::command]
+async fn agy_sign_in(path: String) -> Result<bool, String> {
+    blocking(move || claude::sign_in_to_agy(Path::new(&path))).await
+}
+
 /// Installs Claude Code with its official installer in its own window.
 /// Returns whether it finished.
 #[tauri::command]
@@ -199,6 +206,7 @@ pub fn run() {
             daemon_restart,
             daemon_stop,
             claude_sign_in,
+            agy_sign_in,
             claude_install,
             read_owner_token,
             open_path,

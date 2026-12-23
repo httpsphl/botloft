@@ -180,10 +180,6 @@ function CompactNow({ bot, compacting }: { bot: Bot; compacting: boolean }) {
   const api = useApi();
   const putBot = useApp((state) => state.putBot);
   const m = useT().chat.context;
-  // Claude Code and Codex answer a request to compact (spec 30).
-  if (bot.agent !== "claude" && bot.agent !== "codex") {
-    return null;
-  }
   const running = bot.state === "idle" || bot.state === "busy" || bot.state === "needs_approval";
   return (
     <Button

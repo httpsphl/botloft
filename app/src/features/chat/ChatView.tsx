@@ -293,7 +293,7 @@ export const ChatView = memo(function ChatView({
                   <ol
                     ref={listRef}
                     aria-label={t.chat.view.messages}
-                    className="offscreen-rows flex flex-col gap-4"
+                    className="@container/chat offscreen-rows flex flex-col gap-4"
                   >
                     {list}
                   </ol>

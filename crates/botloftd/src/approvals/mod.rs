@@ -84,16 +84,22 @@ impl Approvals {
     }
 }
 
-/// How a request of an agent that asks in its own protocol ended (spec 30).
-pub(crate) enum Verdict {
-    Allow,
-    /// Denied, or never answered; the agent is told no.
-    Deny,
+/// Why the request does not go on, in words for the agent; `None` when it
+/// does.
+fn refusal(answer: Option<Answer>) -> Option<String> {
+    match answer {
+        Some(Answer::Allowed { .. }) => None,
+        Some(Answer::Denied { note: Some(note) }) => Some(format!("The owner denied this: {note}")),
+        Some(Answer::Denied { note: None }) => Some("The owner denied this.".to_owned()),
+        Some(Answer::Expired) => Some("The owner did not answer in time.".to_owned()),
+        None => Some("Botloft could not ask the owner.".to_owned()),
+    }
 }
 
 /// A request of an agent for the owner: a rule of the bot may already allow
 /// it, and otherwise the owner is asked in the chat like for Claude Code.
-/// `tool_use_id` is the id of the item the agent shows for it.
+/// `tool_use_id` is the id of the item the agent shows for it. An error is
+/// why it does not go on, in words for the agent.
 pub(crate) async fn agent_request(
     daemon: &Daemon,
     bot: &BotId,
@@ -101,14 +107,12 @@ pub(crate) async fn agent_request(
     tool_name: &str,
     input: &Value,
     tool_use_id: &str,
-) -> Verdict {
+) -> Result<(), String> {
     if always::allowed(daemon, bot, tool_name, input) {
-        return Verdict::Allow;
+        return Ok(());
     }
-    match ask(daemon, bot, generation, tool_name, input, tool_use_id).await {
-        Some(Answer::Allowed { .. }) => Verdict::Allow,
-        _ => Verdict::Deny,
-    }
+    let answer = ask(daemon, bot, generation, tool_name, input, tool_use_id).await;
+    refusal(answer).map_or(Ok(()), Err)
 }
 
 /// Puts a request in the bot's chat and waits for the owner. `None` if it
@@ -223,6 +227,21 @@ async fn settle_after(
             Answer::Expired
         }
     })
+}
+
+/// The owner did what the bot asked for, somewhere else than on its card
+/// (spec 21.10, 35.7): the request is done. It may have been answered in the
+/// chat a moment before.
+pub fn done(daemon: &Daemon, approval_id: ApprovalId) {
+    let allowed = ApprovalsAnswerParams {
+        approval_id,
+        allow: true,
+        note: None,
+        input: None,
+        always: None,
+        once: None,
+    };
+    let _ = answer(daemon, allowed);
 }
 
 /// The owner's answer (`approvals.answer`).

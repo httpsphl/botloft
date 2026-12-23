@@ -39,6 +39,7 @@ export const account = {
     /** The windows came from what an agent saw. */
     fromAgents: (relative: string) => `Updated ${relative}, when an agent worked`,
     modelWeek: (model: string) => `This week, ${model}`,
+    modelFiveHours: (model: string) => `5-hour window, ${model}`,
     costs: {
       title: "What the agents cost",
       intro:

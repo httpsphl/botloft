@@ -35,6 +35,7 @@ export const account: Messages["account"] = {
     fromAccount: (relative: string) => `Da sua conta Claude, ${relative}`,
     fromAgents: (relative: string) => `Atualizado ${relative}, quando um agente trabalhou`,
     modelWeek: (model: string) => `Esta semana, ${model}`,
+    modelFiveHours: (model: string) => `Janela de 5 horas, ${model}`,
     costs: {
       title: "Gasto dos agentes",
       intro:

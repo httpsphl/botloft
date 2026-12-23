@@ -123,6 +123,12 @@ export const browser: Messages["browser"] = {
       `Inicia sesión en la ventana que se abrió y luego ciérrala. ${bot} espera mientras tanto y conserva la sesión.`,
     hint: "¿El sitio no te deja iniciar sesión aquí? Usa Iniciar sesión en una ventana y ciérrala al terminar.",
   },
+  saveLogin: {
+    open: "Iniciar sesión y guardar",
+    waiting: "Inicia sesión en la ventana",
+    why: (bot) =>
+      `¿Cansado de iniciar sesión cada vez, o el sitio no te deja entrar aquí? Usa Iniciar sesión y guardar: lo haces una vez en una ventana y la sesión queda guardada para ${bot} y los demás agentes que elijas.`,
+  },
   help: {
     needs: (bot) => `${bot} te necesita en el navegador`,
     asks: (bot, task) => `${bot} pide: ${task}`,

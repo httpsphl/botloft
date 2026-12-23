@@ -31,6 +31,7 @@ export function ContextMeter({ bot, onLater }: { bot: Bot; onLater(text: string)
   const pop = usePresence(open);
   const [asking, setAsking] = useState(false);
   const bots = useT().bots.header;
+  const engines = useT().bots.dialog.agent.engine;
   const root = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(open, root, close);
@@ -47,9 +48,6 @@ export function ContextMeter({ bot, onLater }: { bot: Bot; onLater(text: string)
   const limit = autoCompactTokens ?? windowTokens;
   const near = usedTokens >= limit * NEAR;
   const left = autoCompactTokens === null ? null : autoCompactTokens - usedTokens;
-  const claude = bot.agent === "claude";
-  // Claude Code and Codex answer a request to compact (spec 30).
-  const compactable = claude || bot.agent === "codex";
   const running = bot.state === "idle" || bot.state === "busy" || bot.state === "needs_approval";
   // A sleeping bot wakes up to compact (spec 7.7).
   const asleep = bot.state === "sleeping" && !bot.paused;
@@ -109,37 +107,32 @@ export function ContextMeter({ bot, onLater }: { bot: Bot; onLater(text: string)
             )}
           </div>
           <p className="mt-2 text-ink-soft text-sm">
-            {!compactable
-              ? m.estimate
-              : bot.agent === "codex"
-                ? m.byItself
-                : left === null
-                  ? m.noAuto
-                  : left > 0
-                    ? m.autoLeft(tokens(left), tokens(autoCompactTokens ?? 0))
-                    : m.autoNow}
+            {bot.agent !== "claude"
+              ? m.byItself(engines[bot.agent])
+              : left === null
+                ? m.noAuto
+                : left > 0
+                  ? m.autoLeft(tokens(left), tokens(autoCompactTokens ?? 0))
+                  : m.autoNow}
           </p>
           <p className="mt-1.5 text-muted text-xs">{m.about(bot.name)}</p>
-          {/* Only Claude Code answers a request to compact (spec 30). */}
-          {compactable && (
-            <div className="mt-3 border-line border-t pt-3">
-              <Button
-                size="sm"
-                disabled={compacting || !(running || asleep)}
-                aria-busy={compacting}
-                onClick={compact}
-              >
-                {compacting ? m.compacting : m.compact}
-              </Button>
-              <p className="mt-1.5 text-muted text-xs">
-                {running || compacting
-                  ? m.compactHint(bot.name)
-                  : asleep
-                    ? m.asleep(bot.name)
-                    : m.notRunning(bot.name)}
-              </p>
-            </div>
-          )}
+          <div className="mt-3 border-line border-t pt-3">
+            <Button
+              size="sm"
+              disabled={compacting || !(running || asleep)}
+              aria-busy={compacting}
+              onClick={compact}
+            >
+              {compacting ? m.compacting : m.compact}
+            </Button>
+            <p className="mt-1.5 text-muted text-xs">
+              {running || compacting
+                ? m.compactHint(bot.name)
+                : asleep
+                  ? m.asleep(bot.name)
+                  : m.notRunning(bot.name)}
+            </p>
+          </div>
           {!bot.paused && (
             <div className="mt-3 border-line border-t pt-3">
               <Button size="sm" disabled={compacting} onClick={() => setAsking(true)}>

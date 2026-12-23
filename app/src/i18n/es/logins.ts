@@ -24,6 +24,39 @@ export const logins: typeof en = {
     "Quien elijas abre el sitio ya dentro de tu cuenta. Lee con libertad y te pregunta antes de publicar, enviar, comprar o cambiar un ajuste.",
   canUse: (bot) => `${bot} puede usarlo`,
   noAgents: "Aún no hay agentes.",
+  request: {
+    title: (bot, site) => `${bot} necesita estar en tu cuenta de ${site}`,
+    why: (bot) =>
+      `Inicia sesión una vez y Botloft la guarda. ${bot} sigue por su cuenta y no vuelve a pedirla mientras el sitio te recuerde.`,
+    saved: (bot, site) =>
+      `Ya guardaste un inicio de sesión de ${site} en Botloft. Dáselo a ${bot}, que sigue por su cuenta.`,
+    expired: (bot, site) =>
+      `El inicio de sesión guardado de ${site} dejó de valer. Inicia sesión una vez más: vuelve a ${bot} y a los demás agentes que lo usan.`,
+    keptOut: (bot, site) =>
+      `El inicio de sesión de ${site} se acaba de guardar y el sitio lo pidió otra vez: no acepta uno copiado. Inicia sesión en el navegador de ${bot}, que sigue dentro de la cuenta.`,
+    signIn: "Iniciar sesión y guardarla",
+    useSaved: "Usar la sesión guardada",
+    justOnce: "Iniciar sesión solo esta vez",
+    inBrowser: (bot) => `Iniciar sesión en el navegador de ${bot}`,
+    inWindow: (bot, site) =>
+      `Inicia sesión en ${site} en la ventana que se abrió y luego ciérrala. ${bot} sigue por su cuenta.`,
+    nothing: (site) => `La ventana se cerró sin una sesión en ${site}. Inténtalo de nuevo.`,
+  },
+  giving: "Dando el inicio de sesión…",
+  taking: "Quitando el inicio de sesión…",
+  refusals: {
+    window: "Su navegador está abierto en una ventana. Ciérrala y haz clic de nuevo.",
+    busy: "Te espera en su chat o está usando el navegador. Respóndele allí y haz clic de nuevo.",
+    browser: "Su navegador no se abrió. Haz clic para intentarlo de nuevo.",
+  },
+  reasons: {
+    login_window: "hay una ventana de inicio de sesión abierta. Ciérrala primero",
+    logins_busy: "otro inicio de sesión aún se está copiando. Inténtalo de nuevo en un momento",
+    login_gone: "este inicio de sesión ya no está guardado. Usa Iniciar sesión de nuevo",
+    agent_window: "el navegador de un agente está abierto en una ventana. Ciérrala primero",
+    agent_busy: "un agente te espera en su chat. Respóndele primero",
+    agent_browser: "el navegador de un agente no se abrió. Inténtalo de nuevo",
+  },
   again: "Iniciar sesión de nuevo",
   remove: "Quitar inicio de sesión",
   removing: {

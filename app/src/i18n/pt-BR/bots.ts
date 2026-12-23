@@ -120,23 +120,24 @@ export const bots: Messages["bots"] = {
     },
     fullAccess: {
       title: "Rodar qualquer comando sem perguntar",
-      off: "Desligado: ele só roda os comandos da lista abaixo.",
+      off: "Desligado: ele pergunta a você antes de rodar um comando que não está na lista abaixo.",
       on: "Ligado: ele roda qualquer comando sem perguntar a você, e um comando pode ler ou mudar tudo o que você pode. Só para um agente em que você confia.",
     },
     commands: {
-      title: "Comandos que este agente pode rodar",
+      title: "Comandos que ele roda sem perguntar",
       placeholder: "git status\nnpm test",
-      hint: "Um comando por linha; ele pode rodar estes e o que começar com eles, sem perguntar a você. Ele não consegue perguntar, então todo o resto é recusado. Um * sozinho deixa rodar qualquer coisa. O agente reinicia para usar a lista.",
+      hint: "Um comando por linha; ele roda estes e o que começar com eles sem perguntar a você. Para todo o resto, ele pergunta antes. Um * sozinho deixa rodar qualquer coisa. O agente reinicia para usar a lista.",
     },
     agent: {
       title: "Roda em",
+      engine: { claude: "Claude Code", agy: "Antigravity", codex: "Codex" },
       names: {
         claude: "Claude Code",
         agy: "Antigravity (experimental)",
         codex: "Codex",
       },
       experimental:
-        "Experimental. Este agente não consegue perguntar a você antes de agir. Ele trabalha com arquivos das próprias pastas e usa as ferramentas da equipe, mas não roda comandos, e não tem medidor de uso nem escolha de modelo.",
+        "Experimental. Este agente pergunta a você antes de mudar um arquivo ou rodar um comando, como o Claude Code.",
       experimentalCodex:
         "Experimental. Este agente pergunta a você antes de mudar um arquivo ou rodar um comando, como o Claude Code. Ele ainda pode ler qualquer arquivo.",
     },
@@ -160,6 +161,10 @@ export const bots: Messages["bots"] = {
     crewPaused: (crew: string) => `A equipe ${crew} está pausada`,
     crewPausedBody: "Os agentes dela ficam parados até você retomar a equipe.",
     programMissing: (name: string) => `${name} não foi encontrado`,
+    engineSignedOut: (engine) =>
+      `O ${engine} não está conectado à sua conta. Entre no ${engine} e depois reinicie o agente.`,
+    agySignedOut:
+      "O Antigravity não está conectado à sua conta. Entre nele e o agente volta a iniciar sozinho.",
     programMissingBody: "Instale ou diga ao Botloft onde ele está, em Configurações.",
     apiKey: "Uma chave salva no Windows está atrapalhando",
     apiKeyBody:

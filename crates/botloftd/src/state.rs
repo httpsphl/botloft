@@ -2,6 +2,7 @@
 //! courier, the event bus and what the daemon knows about itself.
 
 use crate::desktop::{Desktop, OwnerIdle};
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, TryLockError};
 use std::time::Instant;
 
@@ -234,6 +235,8 @@ pub struct Daemon {
     usage: Mutex<Option<AccountUsage>>,
     /// The usage the other agents last reported, one per agent.
     agent_usage: Mutex<Vec<AgentUsage>>,
+    /// When the usage of Antigravity was last asked for, in Unix ms.
+    agy_usage_at: AtomicI64,
     started: Instant,
     /// Rung by `system.restart` (spec 42.7).
     restart: tokio::sync::Notify,
@@ -303,6 +306,7 @@ impl Daemon {
             events,
             usage: Mutex::new(None),
             agent_usage: Mutex::new(Vec::new()),
+            agy_usage_at: AtomicI64::new(0),
             started: Instant::now(),
             restart: tokio::sync::Notify::new(),
         })
@@ -393,7 +397,17 @@ impl Daemon {
             .clone()
     }
 
-    pub(crate) fn set_agent_usage(&self, usage: AgentUsage) {
+    /// Whether the usage of Antigravity is to be asked for at `now`, `every`
+    /// ms at most: only one of those who ask at the same time is told so.
+    pub(crate) fn agy_usage_due(&self, now: i64, every: i64) -> bool {
+        self.agy_usage_at
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |last| {
+                crate::kept::is_old(Some(last), now, every).then_some(now)
+            })
+            .is_ok()
+    }
+
+    pub fn set_agent_usage(&self, usage: AgentUsage) {
         let mut all = self
             .agent_usage
             .lock()

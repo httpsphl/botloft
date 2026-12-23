@@ -96,6 +96,9 @@ export const onboarding: Messages["onboarding"] = {
     waiting: "Esperando a que inicies sesión…",
     waitingNote:
       "Se abrió una ventana con el inicio de sesión de Claude. Termínalo en el navegador; Botloft continúa solo.",
+    agyButton: "Iniciar sesión en Antigravity",
+    agyWaitingNote:
+      "Se abrió una ventana con el inicio de sesión de Antigravity. Termínalo en el navegador; Botloft continúa solo.",
     failedTitle: "El inicio de sesión no terminó",
     failedBody:
       "Vuelve a intentarlo y termina el inicio de sesión en el navegador antes de cerrar su ventana.",

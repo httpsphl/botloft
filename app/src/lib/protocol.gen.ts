@@ -1700,7 +1700,7 @@ export type NoticeLevel = "info" | "warning" | "error";
 /**
  * What a notice is about, so the app can say it in the owner's language.
  */
-export type NoticeCode = "signed_out" | "api_key_failed" | "usage_limit" | "turn_failed" | "model_unavailable" | "compacted" | "auto_compacted" | "compact_failed" | "fresh_start" | "stuck_turn" | "welcome" | "start_failed";
+export type NoticeCode = "signed_out" | "api_key_failed" | "usage_limit" | "turn_failed" | "model_unavailable" | "compacted" | "auto_compacted" | "compact_failed" | "fresh_start" | "stuck_turn" | "welcome" | "start_failed" | "engine_signed_out" | "engine_limit";
 
 export type InboundItem = { message: Message, };
 
@@ -3961,15 +3961,38 @@ export type LoginsOpenParams = {
 /**
  * The page to sign in on: "reddit.com" or "https://www.reddit.com/login".
  */
-address: string, };
+address: string, 
+/**
+ * The agent that needs the login, which gets it once the owner signed
+ * in; its open request to sign in there is then done (spec 35.7).
+ */
+botId?: BotId, };
 
 export type LoginsOpenResult = { site: string, };
 
 export type LoginsShareParams = { site: string, 
 /**
- * Every agent that should have the login; the others lose it.
+ * The agents to give the login to. Only what changes is sent, so two
+ * changes one after the other never undo each other.
  */
-botIds: Array<BotId>, };
+give: Array<BotId>, 
+/**
+ * The agents to take it from; the ones in neither list stay as they are.
+ */
+take: Array<BotId>, };
+
+/**
+ * Why an agent's browser did not take a login.
+ */
+export type LoginRefusal = "window" | "busy" | "browser";
+
+export type LoginRefused = { botId: BotId, why: LoginRefusal, };
+
+/**
+ * What `logins.share` answers: the login as it is now, and the agents it
+ * could not be given to or taken from, which stay as they were.
+ */
+export type LoginsShareResult = { login: SiteLogin, refused: Array<LoginRefused>, };
 
 export type LoginsSiteParams = { site: string, };
 
@@ -5662,7 +5685,7 @@ export interface RpcMethods {
   "models.answer": { params: ModelsAnswerParams; result: ClaudeModels };
   "logins.list": { params: undefined; result: LoginList };
   "logins.open": { params: LoginsOpenParams; result: LoginsOpenResult };
-  "logins.share": { params: LoginsShareParams; result: SiteLogin };
+  "logins.share": { params: LoginsShareParams; result: LoginsShareResult };
   "logins.remove": { params: LoginsSiteParams; result: LoginList };
   "routines.list": { params: RoutinesListParams; result: Array<Routine> };
   "routines.create": { params: RoutinesCreateParams; result: Routine };

@@ -13,8 +13,8 @@ import { useSeatParam } from "./seat";
 
 /** Whether the owner can stop `bot` now: it works, and its agent can be stopped. */
 export function canStop(bot: Bot): boolean {
-  // Only Claude Code answers a request to stop a turn (spec 30).
-  return bot.agent === "claude" && (bot.state === "busy" || bot.state === "needs_approval");
+  // Codex has no way to stop a turn here yet (spec 30).
+  return bot.agent !== "codex" && (bot.state === "busy" || bot.state === "needs_approval");
 }
 
 function StopButton({ bot }: { bot: Bot }) {

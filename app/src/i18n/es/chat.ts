@@ -286,9 +286,7 @@ export const chat: Messages["chat"] = {
     autoLeft: (left: string, at: string) => `Faltan ${left} para que se compacte sola, en ${at}.`,
     autoNow: "Ya está lo bastante llena para compactarse sola en el próximo mensaje.",
     noAuto: "No se compacta sola.",
-    byItself: "Codex la compacta solo cuando se acerca a llenarse.",
-    estimate:
-      "Una estimación: este motor no dice el tamaño de su ventana, así que el tamaño sale de la familia del modelo.",
+    byItself: (engine) => `${engine} la compacta solo cuando se acerca a llenarse.`,
     compact: "Compactar ahora",
     compactHint: (bot: string) =>
       `Cambia lo anterior por un resumen: ${bot} vuelve a tener espacio y cada mensaje gasta menos.`,
@@ -433,6 +431,10 @@ export const chat: Messages["chat"] = {
       "Claude Code no tiene una sesión iniciada, o la cuenta no se puede usar ahora. Inicia sesión en Claude o revisa tu plan de Claude.",
     usageLimit:
       "Tu plan de Claude alcanzó su límite de uso. Los mensajes esperarán hasta que se restablezca, y entonces el agente seguirá donde se quedó.",
+    engineSignedOut:
+      "El motor de este agente no tiene la sesión iniciada en tu cuenta. Los mensajes esperan hasta que la inicies.",
+    engineLimit:
+      "La cuenta del motor de este agente alcanzó su límite de uso. Los mensajes esperarán hasta que se restablezca, y entonces el agente seguirá donde se quedó.",
     modelUnavailable:
       "El modelo de este agente no está disponible: quizá no esté en tu plan de Claude. Elige otro modelo debajo del chat.",
     turnFailed: (detail: string) => `El agente no pudo terminar esto: ${detail}`,

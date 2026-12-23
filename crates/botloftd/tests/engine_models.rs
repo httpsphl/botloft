@@ -18,6 +18,7 @@ use botloftd::runtime::fake::{FakeProcess, FakeRuntime};
 use botloftd::service::{ApiError, bots, crews, models};
 use botloftd::state::{Daemon, Event};
 use botloftd::supervisor;
+use common::agy::{initialize, session};
 use common::{new_daemon, test_settings};
 use serde_json::{Value, json};
 
@@ -122,6 +123,18 @@ fn listed(ids: &[&str]) -> Vec<AgentModel> {
             name: id.to_uppercase(),
         })
         .collect()
+}
+
+/// Antigravity's handshake up to its session, which starts on `model` and
+/// can go to those of `others`.
+async fn session_on(process: &FakeProcess, model: &str, others: &[&str]) {
+    initialize(process, "1.6.3").await;
+    let new = sent(process, "session/new").await;
+    let mut session = session("s-1");
+    session["models"]["currentModelId"] = json!(model);
+    session["models"]["availableModels"] =
+        others.iter().map(|id| json!({ "modelId": id })).collect();
+    common::agy::answer(process, &new, session).await;
 }
 
 /// Codex's handshake up to its thread, which it says runs on `model`.
@@ -290,10 +303,8 @@ async fn the_first_list_holds_an_antigravity_agent_where_it_last_ran() {
     let s = setup();
     let bot = s.agent("Zed", AgentKind::Agy);
     let process = s.runtime.process(1).await;
+    session_on(&process, "gemini-3.8-flash-low", &[]).await;
     s.until(&bot, BotState::Idle).await;
-    let init = json!({ "conversation_id": "c-1", "model": "gemini-3.8-flash-low" });
-    process.emit(json!({ "event": "init", "init": init })).await;
-    tokio::time::sleep(Duration::from_millis(50)).await;
     assert_eq!(s.bot(&bot).model_version, None, "no list yet");
 
     let flash = |version: &str| {
@@ -309,7 +320,8 @@ async fn the_first_list_holds_an_antigravity_agent_where_it_last_ran() {
     );
     assert_eq!(s.news()[0].id, "gemini-3.9-flash-low", "the effort it has");
     s.answer(AgentKind::Agy, "gemini-3.9-flash-low", &[&bot]);
-    let args = s.runtime.process(2).await.args();
-    let at = args.iter().position(|arg| arg == "--model").expect("flag");
-    assert_eq!(args[at + 1], "gemini-3.9-flash-low");
+    let second = s.runtime.process(2).await;
+    session_on(&second, "gemini-3.8-flash-low", &ids).await;
+    let asked = sent(&second, "session/set_model").await;
+    assert_eq!(asked["params"]["modelId"], "gemini-3.9-flash-low");
 }

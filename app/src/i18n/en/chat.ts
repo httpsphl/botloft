@@ -302,9 +302,7 @@ export const chat = {
     autoLeft: (left: string, at: string) => `${left} left before it compacts by itself, at ${at}.`,
     autoNow: "It is full enough to compact by itself on the next message.",
     noAuto: "It does not compact by itself.",
-    byItself: "Codex compacts it by itself when it gets close to full.",
-    estimate:
-      "An estimate: this engine does not say how large its window is, so the size comes from its model family.",
+    byItself: (engine: string) => `${engine} compacts it by itself when it gets close to full.`,
     compact: "Compact now",
     compactHint: (bot: string) =>
       `Replaces what came before with a summary, so ${bot} has room again and each message uses less.`,
@@ -455,6 +453,10 @@ export const chat = {
       "Claude Code is not signed in, or the account can't be used right now. Sign in to Claude, or check your Claude plan.",
     usageLimit:
       "Your Claude plan reached its usage limit. Messages wait until it resets, and then the agent carries on where it stopped.",
+    engineSignedOut:
+      "The engine this agent runs on is not signed in to your account. Messages wait until you sign in to it.",
+    engineLimit:
+      "The account of the engine this agent runs on reached its usage limit. Messages wait until it resets, and then the agent carries on where it stopped.",
     modelUnavailable:
       "This agent's model isn't available: it may not be on your Claude plan. Pick another model below the chat.",
     turnFailed: (detail: string) => `The agent couldn't finish this: ${detail}`,

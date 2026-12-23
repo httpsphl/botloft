@@ -132,7 +132,7 @@ describe("the overview's conversation space (spec 33.3)", () => {
     expect(
       within(panel).getByText("This engine only gives the total, not what fills it."),
     ).toBeTruthy();
-    expect(within(panel).queryByRole("button", { name: "Compact now" })).toBeNull();
+    expect(within(panel).getByRole("button", { name: "Compact now" })).toBeTruthy();
   });
 
   test("before the first answer it says the size is not known yet", async () => {

@@ -107,6 +107,18 @@ pub fn site_of(url: &str) -> Option<String> {
     (!host.is_empty()).then(|| host.to_owned())
 }
 
+/// The site someone wrote by its name ("reddit.com") or its address.
+pub fn site_named(text: &str) -> Option<String> {
+    let text = text.trim();
+    let site = if text.contains("://") {
+        site_of(text)
+    } else {
+        site_of(&format!("https://{text}"))
+    }?;
+    let a_host = site.contains(['.', ':']) || site == "localhost";
+    (a_host && !site.contains(char::is_whitespace)).then_some(site)
+}
+
 /// The port of a loopback address (`localhost`, `127.x.x.x`, `[::1]` or
 /// `0.0.0.0`), or the scheme's own when none is written. `None` for any
 /// other address.

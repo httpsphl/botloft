@@ -5,7 +5,9 @@
 //! failures, not once for each try.
 
 use botloft_core::protocol::{ChatBody, NoticeCode, NoticeItem, NoticeLevel};
+use tracing::warn;
 
+use super::Supervisor;
 use crate::chat::items;
 use crate::seat::Seat;
 use crate::state::Daemon;
@@ -31,6 +33,8 @@ pub(super) struct StartTrouble {
     kind: Option<Kind>,
     count: u32,
     told: bool,
+    /// The process that runs was refused: its end is no news of its own.
+    refused: bool,
 }
 
 impl StartTrouble {
@@ -59,6 +63,19 @@ impl StartTrouble {
         )))
     }
 
+    /// The process came up and cannot be used, for `reason`: it is about to
+    /// be stopped. Returns what to tell the owner, the first time in a row.
+    pub(super) fn refused(&mut self, reason: &str) -> Option<NoticeItem> {
+        let told = self.launch_failed(reason);
+        self.refused = true;
+        told
+    }
+
+    /// Whether the process that is ending was refused.
+    pub(super) fn was_refused(&self) -> bool {
+        self.refused
+    }
+
     /// A process ended. `asked`: Botloft or the owner stopped it; `early`:
     /// it ended on its own right after it started, with `code`. Returns
     /// what to tell the owner once that happens again and again. Any other
@@ -69,6 +86,9 @@ impl StartTrouble {
         early: bool,
         code: Option<u32>,
     ) -> Option<NoticeItem> {
+        if std::mem::take(&mut self.refused) && !asked {
+            return None;
+        }
         if asked || !early {
             self.clear();
             return None;
@@ -90,6 +110,33 @@ impl StartTrouble {
     /// The owner asked for a new start: what goes wrong next is news.
     pub(super) fn clear(&mut self) {
         *self = Self::default();
+    }
+}
+
+impl Supervisor {
+    /// The process of `generation` came up and cannot be used, for `reason`:
+    /// it is stopped and tried again later, and the owner is told once
+    /// (spec 7.3).
+    pub(crate) fn start_refused(
+        &self,
+        daemon: &Daemon,
+        seat: &Seat,
+        generation: u64,
+        reason: &str,
+    ) {
+        warn!(bot = %seat, "the bot's process cannot be used: {reason}");
+        let mut told = None;
+        self.with_current(&seat.bot, generation, |_, slot| {
+            told = slot.trouble.refused(reason);
+            if let Some(running) = &slot.running
+                && let Err(err) = running.control.kill()
+            {
+                warn!(bot = %seat, "could not stop it: {err}");
+            }
+        });
+        if let Some(notice) = told {
+            tell(daemon, seat, notice);
+        }
     }
 }
 
@@ -145,6 +192,20 @@ mod tests {
         // Asked to start again, the owner hears of the next one.
         trouble.clear();
         assert!(trouble.launch_failed("agy was not found").is_some());
+    }
+
+    #[test]
+    fn a_process_that_is_refused_is_told_once_and_its_end_is_not() {
+        let mut trouble = StartTrouble::default();
+        assert!(trouble.refused("Antigravity 1.3.1 is too old").is_some());
+        assert!(trouble.was_refused());
+        assert_eq!(trouble.after_exit(false, true, Some(1)), None);
+        assert!(!trouble.was_refused());
+        assert_eq!(trouble.refused("Antigravity 1.3.1 is too old"), None);
+        assert_eq!(trouble.after_exit(false, true, Some(1)), None);
+        // One that stays up makes the next one news.
+        assert_eq!(trouble.after_exit(false, false, Some(0)), None);
+        assert!(trouble.refused("Antigravity 1.3.1 is too old").is_some());
     }
 
     #[test]

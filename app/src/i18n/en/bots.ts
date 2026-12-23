@@ -129,23 +129,25 @@ export const bots = {
     },
     fullAccess: {
       title: "Run any command without asking",
-      off: "Off: it may run only the commands listed below.",
+      off: "Off: it asks you before it runs a command that is not on the list below.",
       on: "On: it runs any command without asking you, and a command can read or change anything you can. Only for an agent you trust.",
     },
     commands: {
-      title: "Commands this agent may run",
+      title: "Commands it runs without asking",
       placeholder: "git status\nnpm test",
-      hint: "One command per line; it may run these and anything that starts with them, without asking you. It cannot ask, so everything else is refused. A single * lets it run anything. The agent restarts to use the list.",
+      hint: "One command per line; it runs these and anything that starts with them without asking you. For everything else it asks you first. A single * lets it run anything. The agent restarts to use the list.",
     },
     agent: {
       title: "Runs on",
+      /** The engines in a sentence. */
+      engine: { claude: "Claude Code", agy: "Antigravity", codex: "Codex" },
       names: {
         claude: "Claude Code",
         agy: "Antigravity (experimental)",
         codex: "Codex",
       },
       experimental:
-        "Experimental. This agent cannot ask you before it acts. It can work with files in its own folders and use the crew's tools, but it cannot run commands, and it has no usage meter or model choice.",
+        "Experimental. This agent asks you before it changes a file or runs a command, like Claude Code.",
       experimentalCodex:
         "Experimental. This agent asks you before it changes a file or runs a command, like Claude Code. It can still read any file.",
     },
@@ -169,6 +171,11 @@ export const bots = {
     crewPaused: (crew: string) => `${crew} is paused`,
     crewPausedBody: "Its agents stay stopped until you resume the crew.",
     programMissing: (name: string) => `${name} was not found`,
+    /** An agent whose engine is not Claude Code and has no sign-in. */
+    engineSignedOut: (engine: string) =>
+      `${engine} is not signed in to your account. Sign in to ${engine}, then restart the agent.`,
+    agySignedOut:
+      "Antigravity is not signed in to your account. Sign in and the agent starts again by itself.",
     programMissingBody: "Install it, or tell Botloft where it is in Settings.",
     /** In `auth_error` with a key in the environment (spec 7.4). */
     apiKey: "A key saved in Windows is in the way",

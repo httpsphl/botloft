@@ -251,8 +251,14 @@
     };
   };
 
+  const passwords = () =>
+    [...document.querySelectorAll("input[type=password]")].filter(
+      (el) => el.getClientRects().length > 0,
+    ).length;
+
   const api = {
     read,
+    passwords,
     ...actions({ get, clean, styleOf, roleOf, nameOf, token, isTextField, next: () => next }),
   };
   Object.defineProperty(window, "__botloft", { value: api });

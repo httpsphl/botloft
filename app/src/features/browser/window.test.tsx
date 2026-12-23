@@ -64,7 +64,7 @@ describe("the browser in a window of its own", () => {
     });
     const asking = await within(panel()).findByText("Sign in to your Google account");
     expect(asking).toBeDefined();
-    const hint = /won't let you sign in here\? Use Sign in in a window/;
+    const hint = /won't let you sign in here\? Use Sign in and save/;
     expect(within(panel()).getByText(hint)).toBeDefined();
     expect(screen.getByText(/won't let you sign in there, use Sign in in a window/)).toBeDefined();
     fireEvent.click(within(panel()).getByRole("button", { name: "Sign in in a window" }));

@@ -34,6 +34,8 @@ export class FakeBrowser {
   private readonly painters = new Map<BotId, (size: PageSize) => string>();
   /** Each bot's open request for help. */
   private readonly asks = new Map<BotId, ApprovalId>();
+  /** The site each of them is signed out of, when that is why (spec 35.7). */
+  private readonly signIns = new Map<BotId, string>();
   /** Pages that answer the owner's hands, for the preview. */
   private readonly pages = new Map<BotId, (input: BrowserInput) => void>();
 
@@ -110,9 +112,17 @@ export class FakeBrowser {
   }
 
   /** The bot asks the owner for a hand: a request in the chat and in the panel. */
-  ask(botId: BotId, task: string): ApprovalId {
+  ask(botId: BotId, task: string, signIn?: string, keptOut = false): ApprovalId {
     const url = this.state(botId).url;
-    const input = JSON.stringify({ task, url, site: url ? new URL(url).hostname : null });
+    const input = JSON.stringify({
+      task,
+      url,
+      site: url ? new URL(url).hostname : null,
+      signIn: signIn ? { site: signIn, address: url, keptOut } : null,
+    });
+    if (signIn) {
+      this.signIns.set(botId, signIn);
+    }
     const item = this.fake.chat.ask(botId, "mcp__botloft__browser_help", task, input);
     const approvalId = item.body.kind === "approval" ? item.body.approvalId : "";
     this.asks.set(botId, approvalId);
@@ -128,7 +138,16 @@ export class FakeBrowser {
   /** The request for help was answered: the browser goes back to the bot. */
   helped(botId: BotId): void {
     this.asks.delete(botId);
+    this.signIns.delete(botId);
     this.set(botId, { ask: null, control: "bot" });
+  }
+
+  /** The bot got the login of `site`: its request to sign in there is done. */
+  signedIn(botId: BotId, site: string): void {
+    const [asked, approvalId] = [this.signIns.get(botId), this.asks.get(botId)];
+    if (approvalId && (asked === site || asked?.endsWith(`.${site}`))) {
+      void this.fake.call("approvals.answer", { approvalId, allow: true });
+    }
   }
 
   /** The owner closed the window of the bot's browser: it is the bot's again. */

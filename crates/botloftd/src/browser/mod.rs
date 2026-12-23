@@ -4,6 +4,7 @@
 //! live frames to the app connection that watches it.
 
 mod agent;
+mod asking;
 mod call;
 mod cdp;
 mod cookies;
@@ -36,17 +37,18 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use botloft_core::ids::{ApprovalId, BotId};
+use botloft_core::ids::BotId;
 use botloft_core::protocol::{
     BrowserAction, BrowserControl, BrowserFrame, BrowserState, BrowserStatus, BrowserView,
 };
 use tokio::sync::broadcast;
 use tracing::{debug, warn};
 
+pub use self::asking::Asking;
 pub use self::call::Call;
 pub(crate) use self::cookies::LOGINS as LOGINS_PROFILE;
 pub use self::cookies::{CookieChange, of_site as cookies_of_site};
-pub use self::hands::{Asking, Hands, InputError, OWNER_WAIT, TakeError};
+pub use self::hands::{Hands, InputError, OWNER_WAIT, TakeError};
 pub use self::in_use::ProfileHold;
 pub use self::keys::{Key, find as find_key, names as key_names};
 pub use self::page::{Aim, Done, Scroll};
@@ -74,6 +76,10 @@ pub enum BrowserError {
     Cdp(#[from] cdp::CdpError),
     #[error("the browser has no page open")]
     NoPage,
+    #[error("the agent's browser is open in a window")]
+    InWindow,
+    #[error("the agent is in the middle of something in its browser")]
+    Busy,
     #[error("{0} is not on the page anymore; call browser_look to read the page again")]
     Stale(String),
     #[error("the page did not open: {0}")]
@@ -124,7 +130,7 @@ struct Slot {
     used: Instant,
     held: Held,
     /// The bot's open request for the owner's help.
-    asking: Option<ApprovalId>,
+    asking: Option<asking::Ask>,
     /// The owner has the profile open in a window of its own.
     window: Option<window::Window>,
     /// The page it showed last, to open again for the owner.
@@ -203,11 +209,23 @@ impl Browsers {
     /// Waits for the bot's browser to be free and holds it for one call,
     /// awake.
     pub async fn begin(&self, bot: &BotId) -> Call<'_> {
-        let calls = {
-            let mut slots = lock(&self.slots);
-            Arc::clone(&self.slot(&mut slots, bot).calls)
-        };
-        let guard = calls.lock_owned().await;
+        let guard = self.calls(bot).lock_owned().await;
+        self.hold(bot, guard).await
+    }
+
+    /// [`Self::begin`], but no longer than `limit`: the call before it may
+    /// be waiting for the owner.
+    async fn begin_within(&self, bot: &BotId, limit: Duration) -> Option<Call<'_>> {
+        let waited = tokio::time::timeout(limit, self.calls(bot).lock_owned()).await;
+        Some(self.hold(bot, waited.ok()?).await)
+    }
+
+    fn calls(&self, bot: &BotId) -> Arc<tokio::sync::Mutex<()>> {
+        let mut slots = lock(&self.slots);
+        Arc::clone(&self.slot(&mut slots, bot).calls)
+    }
+
+    async fn hold(&self, bot: &BotId, guard: tokio::sync::OwnedMutexGuard<()>) -> Call<'_> {
         self.touch(bot);
         self.wake(bot).await;
         Call {

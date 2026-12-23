@@ -127,6 +127,13 @@ export const browser = {
       `Sign in in the window that opened, then close it. ${bot} waits meanwhile and keeps the login.`,
     hint: "Site won't let you sign in here? Use Sign in in a window, and close the window when you're done.",
   },
+  /** Keeping the login to the page's site (spec 35.7). */
+  saveLogin: {
+    open: "Sign in and save",
+    waiting: "Sign in in the window",
+    why: (bot: string) =>
+      `Tired of signing in again, or the site won't let you sign in here? Use Sign in and save: you sign in once in a window and the login is kept for ${bot} and any other agent you choose.`,
+  },
   help: {
     needs: (bot: string) => `${bot} needs you in the browser`,
     asks: (bot: string, task: string) => `${bot} asks: ${task}`,
