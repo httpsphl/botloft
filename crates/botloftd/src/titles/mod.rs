@@ -1,21 +1,26 @@
 //! Titles made by AI (spec 40.6). A conversation that is not the main one
 //! is called by the start of the owner's first message until its first
-//! reply; then Claude Code is asked, once, for a few words that name it. A
-//! title the owner gave is never changed, and one that could not be made
-//! leaves the start of the message.
+//! reply; then the agent's own engine is asked, once, for a few words that name
+//! it, or names it by itself. A title the owner gave is never changed, and one
+//! that could not be made leaves the start of the message.
 
 mod claude;
+mod codex;
 
 use std::collections::HashSet;
+use std::ffi::OsString;
 use std::io;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use botloft_core::ids::ConversationId;
-use botloft_core::protocol::{ChatBody, ChatItem, SenderKind};
+use botloft_core::protocol::{AgentKind, ChatBody, ChatItem, SenderKind};
+use botloft_store::BotRecord;
 use tokio::sync::broadcast::error::RecvError;
 use tracing::{debug, warn};
 
-pub use self::claude::ClaudeTitles;
+use crate::platform;
+use crate::seat::Seat;
 use crate::service::conversations::changed;
 use crate::state::{Daemon, Event};
 
@@ -29,6 +34,9 @@ const PROVISIONAL_CHARS: usize = 40;
 pub const FIRST_CHARS: usize = 1_000;
 pub const REPLY_CHARS: usize = 500;
 
+const SYSTEM: &str = "You name conversations. Answer with a short title only: at most six \
+                      words, no quotes, no final punctuation.";
+
 /// What a title is made from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TitleAsk {
@@ -36,9 +44,51 @@ pub struct TitleAsk {
     pub reply: String,
 }
 
-/// Makes a title; tests put a fake one in place of Claude Code.
+/// Makes the title of a conversation with `bot`; tests put a fake one in
+/// place of the engines.
 pub trait TitleMaker: Send + Sync {
-    fn make(&self, daemon: &Daemon, ask: &TitleAsk) -> io::Result<String>;
+    fn make(&self, daemon: &Daemon, bot: &BotRecord, ask: &TitleAsk) -> io::Result<String>;
+}
+
+/// The engine the agent runs on: the conversation goes to no other account.
+struct EngineTitles;
+
+impl TitleMaker for EngineTitles {
+    fn make(&self, daemon: &Daemon, bot: &BotRecord, ask: &TitleAsk) -> io::Result<String> {
+        match bot.agent {
+            AgentKind::Claude => claude::make(daemon, ask),
+            AgentKind::Codex => codex::make(daemon, bot, ask),
+            AgentKind::Agy => Err(io::Error::other("Antigravity gives its own")),
+        }
+    }
+}
+
+/// What the model reads: the start of the conversation.
+fn prompt(ask: &TitleAsk) -> String {
+    format!(
+        "Name this conversation in at most 6 words, in the language the owner wrote in. \
+         Answer with the name only.\n\nThe owner wrote:\n{}\n\nThe agent answered:\n{}",
+        ask.first, ask.reply
+    )
+}
+
+/// An empty folder to do it in, away from every agent's.
+fn folder(daemon: &Daemon) -> io::Result<PathBuf> {
+    let folder = daemon.paths.agents_scratch("titles");
+    std::fs::create_dir_all(&folder)?;
+    Ok(folder)
+}
+
+/// The owner's environment, as the bots get it, not the daemon's.
+fn environment() -> io::Result<Vec<(OsString, OsString)>> {
+    let mut env = platform::user_environment()?;
+    env.retain(|(name, _)| {
+        !name
+            .to_string_lossy()
+            .to_ascii_uppercase()
+            .starts_with("BOTLOFT_")
+    });
+    Ok(env)
 }
 
 #[derive(Default)]
@@ -62,7 +112,7 @@ impl Titles {
     fn maker(&self) -> Arc<dyn TitleMaker> {
         lock(&self.maker)
             .clone()
-            .unwrap_or_else(|| Arc::new(ClaudeTitles))
+            .unwrap_or_else(|| Arc::new(EngineTitles))
     }
 
     /// True the first time `conversation` is asked for.
@@ -118,9 +168,18 @@ fn provisional(daemon: &Daemon, id: &ConversationId, text: &str) {
     changed(daemon, id);
 }
 
-/// After the first reply, Claude Code names the conversation once.
+/// The agent's engine named the conversation of `seat` by itself.
+pub(crate) fn told(daemon: &Daemon, seat: &Seat, title: &str) {
+    if !seat.is_main()
+        && let Some(title) = clean(title)
+    {
+        named(daemon, &seat.conversation, &title);
+    }
+}
+
+/// After the first reply, the agent's engine names the conversation once.
 fn ask(daemon: &Arc<Daemon>, id: &ConversationId) {
-    let ask = {
+    let (bot, ask) = {
         let store = daemon.store();
         let Ok(Some(record)) = store.conversation(id) else {
             return;
@@ -128,6 +187,9 @@ fn ask(daemon: &Arc<Daemon>, id: &ConversationId) {
         if record.title_by.is_some() || !daemon.titles.first_ask(id) {
             return;
         }
+        let Ok(Some(bot)) = store.bot(&record.bot_id) else {
+            return;
+        };
         let Ok(mut items) = store.chat_history_in(id, None, 50) else {
             return;
         };
@@ -143,7 +205,7 @@ fn ask(daemon: &Arc<Daemon>, id: &ConversationId) {
             _ => None,
         });
         match (first, reply) {
-            (Some(first), Some(reply)) => TitleAsk { first, reply },
+            (Some(first), Some(reply)) => (bot, TitleAsk { first, reply }),
             // Nothing the owner wrote: the start of a message stays empty.
             _ => return,
         }
@@ -151,7 +213,7 @@ fn ask(daemon: &Arc<Daemon>, id: &ConversationId) {
     let daemon = Arc::clone(daemon);
     let id = id.clone();
     tokio::task::spawn_blocking(move || {
-        let made = daemon.titles.maker().make(&daemon, &ask);
+        let made = daemon.titles.maker().make(&daemon, &bot, &ask);
         // The text is the owner's: never in the log (spec 40.6).
         match made.map(|raw| clean(&raw)) {
             Ok(Some(title)) => named(&daemon, &id, &title),

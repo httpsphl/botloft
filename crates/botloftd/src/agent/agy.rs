@@ -20,6 +20,7 @@ use super::agy_decoder::AgyDecoder;
 use super::agy_wire::{AgyControl, Shared};
 use super::{Agent, AttachInput, LaunchFiles, LaunchPlan, OutputDecoder, Turn};
 use crate::runtime::ProcessControl;
+use crate::workspace;
 
 /// What `agy` takes for the owner's `~/.gemini`.
 fn gemini_dir(workspace: &Path) -> PathBuf {
@@ -107,17 +108,11 @@ impl Agent for AgyAgent {
             &own_settings(files.workspace),
             files.allowed_commands,
         );
-        std::fs::write(
-            &settings_file,
-            serde_json::to_string_pretty(&settings).unwrap_or_default(),
-        )?;
-        super::copy_rules_to_agents_md(files.workspace)?;
-        let rules = files.workspace.join("AGENTS.md");
-        if let Ok(mut text) = std::fs::read_to_string(&rules) {
-            text.push_str(RULES);
-            std::fs::write(rules, text)?;
-        }
-        Ok(())
+        // Whole at every moment: another conversation of the bot may be
+        // reading them, and the fence is in the first.
+        let settings = serde_json::to_vec_pretty(&settings)?;
+        workspace::write_atomic(&settings_file, &settings)?;
+        super::write_agents_md(files.workspace, RULES)
     }
 
     fn speaks_control(&self) -> bool {

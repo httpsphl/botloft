@@ -3,11 +3,12 @@
 //! leaves a note in its queue that the courier sends when the bot takes
 //! messages again, as it does with the owner's messages that waited.
 
-use botloft_core::ids::{BotId, MessageId};
+use botloft_core::ids::MessageId;
 use botloft_core::protocol::{Message, MessageKind, SenderKind};
 use tracing::warn;
 
 use super::{bots, messages};
+use crate::seat::Seat;
 use crate::state::Daemon;
 
 /// How long a limit lasts when the agent gives no reset time, or one that
@@ -32,18 +33,18 @@ pub(crate) fn until(daemon: &Daemon, resets_at: Option<i64>) -> i64 {
 
 /// The usage limit cut the bot's turn short: it waits until the limit
 /// resets, then carries on.
-pub(crate) fn cut_turn(daemon: &Daemon, bot: &BotId, generation: u64, resets_at: Option<i64>) {
+pub(crate) fn cut_turn(daemon: &Daemon, bot: &Seat, generation: u64, resets_at: Option<i64>) {
     daemon
         .supervisor
         .rate_limited(bot, generation, until(daemon, resets_at));
     leave_note(daemon, bot);
 }
 
-/// One note waiting is enough: a turn the limit cuts again before the bot
-/// begins the first adds nothing.
-fn leave_note(daemon: &Daemon, bot: &BotId) {
+/// The note goes to the conversation that was cut. One waiting is enough: a
+/// turn the limit cuts again before the bot begins the first adds nothing.
+fn leave_note(daemon: &Daemon, bot: &Seat) {
     let store = daemon.store();
-    match store.unread_note(bot, NOTE) {
+    match store.unread_note(&bot.conversation, NOTE) {
         Ok(false) => {}
         Ok(true) => return,
         Err(err) => {
@@ -59,7 +60,7 @@ fn leave_note(daemon: &Daemon, bot: &BotId) {
         crew_id: crew.id,
         from_kind: SenderKind::System,
         from_bot_id: None,
-        to_bot_id: bot.clone(),
+        to_bot_id: bot.bot.clone(),
         kind: MessageKind::System,
         body: NOTE.to_owned(),
         task_id: None,
@@ -69,7 +70,7 @@ fn leave_note(daemon: &Daemon, bot: &BotId) {
         attachments: Vec::new(),
         created_at: daemon.clock.now_ms(),
     };
-    if let Err(err) = messages::post(daemon, &store, note, None) {
+    if let Err(err) = messages::post_to(daemon, &store, note, None, bot.conversation.clone()) {
         warn!(bot = %bot, "could not leave the note to carry on after the limit: {err}");
     }
 }

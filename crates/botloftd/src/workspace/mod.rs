@@ -12,6 +12,7 @@ mod team;
 
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use botloft_core::protocol::{Crew, McpServer};
@@ -136,11 +137,13 @@ fn write_json(path: &Path, value: &serde_json::Value) -> io::Result<()> {
     write_atomic(path, text.as_bytes())
 }
 
-/// Writes through a temporary file and a rename, so a crash never leaves a
-/// half-written file for Claude Code to read.
-fn write_atomic(path: &Path, contents: &[u8]) -> io::Result<()> {
+/// Writes through a temporary file and a rename, so neither a crash nor
+/// another conversation of the bot ever finds a half-written file. Each write
+/// has a temporary file of its own.
+pub(crate) fn write_atomic(path: &Path, contents: &[u8]) -> io::Result<()> {
+    static WRITES: AtomicU64 = AtomicU64::new(0);
     let mut tmp = path.as_os_str().to_owned();
-    tmp.push(".tmp");
+    tmp.push(format!(".{}.tmp", WRITES.fetch_add(1, Ordering::Relaxed)));
     let tmp = PathBuf::from(tmp);
     std::fs::write(&tmp, contents)?;
     std::fs::rename(&tmp, path)
@@ -258,7 +261,11 @@ mod tests {
         assert_eq!(memory, "my notes");
         let rules = std::fs::read_to_string(ws.join(".claude/rules/botloft.md")).expect("rules");
         assert!(rules.contains("`@lead-writer`"));
-        assert!(!ws.join(".claude/rules/botloft.md.tmp").exists());
+        let left = std::fs::read_dir(ws.join(".claude/rules")).unwrap();
+        assert!(
+            left.flatten()
+                .all(|file| file.path().extension().is_none_or(|end| end != "tmp"))
+        );
     }
 
     #[test]

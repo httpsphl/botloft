@@ -10,7 +10,8 @@ import type { Acted } from "./turnTalk";
 export class FakeConvos {
   /** Each agent's conversations, by bot id. */
   readonly of: Record<string, PhoneConversation[]> = {};
-  /** Agents that may have only their main one (Antigravity, Codex). */
+  /** Agents that may have only their main one: those on Antigravity and
+   * Codex, on a computer with 0.27 or older. */
   readonly single = new Set<string>();
   /** The answer to the next thing done to a conversation. */
   answer: Acted = { ok: true };

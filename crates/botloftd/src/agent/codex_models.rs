@@ -1,16 +1,15 @@
 //! The models Codex offers on the owner's account (spec 30.3.2): a
 //! short-lived `codex app-server` of its own, asked once.
 
-use std::io::{self, BufRead, BufReader, Write};
+use std::io;
 use std::path::Path;
-use std::process::{ChildStdin, Command, Stdio};
-use std::sync::mpsc::{self, Receiver};
-use std::time::{Duration, Instant};
+use std::process::Command;
+use std::time::Duration;
 
 use botloft_core::protocol::AgentModel;
 use serde_json::{Value, json};
 
-use crate::platform::ProcessJob;
+use super::codex_short::Server;
 
 /// How long all the answers may take; they come in a few seconds.
 const LIMIT: Duration = Duration::from_secs(30);
@@ -19,85 +18,12 @@ const LIMIT: Duration = Duration::from_secs(30);
 /// bot. Signed out, Codex lists what anyone could have and not what the
 /// account has, so that is an error.
 pub fn models(program: &Path) -> io::Result<Vec<AgentModel>> {
-    let mut command = Command::new(program);
-    command
-        .args([
-            "app-server",
-            "-c",
-            "features.apps=false",
-            "-c",
-            "features.plugins=false",
-        ])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null());
-    crate::platform::as_agent(&mut command);
-    ProcessJob::prepare(&mut command);
-    let job = ProcessJob::new()?;
-    let mut child = command.spawn()?;
-    let _ = job.assign(&child);
-    let pipes = child.stdin.take().zip(child.stdout.take());
-    let listed = pipes
-        .ok_or_else(|| io::Error::other("no pipes"))
-        .and_then(|(stdin, stdout)| {
-            let (lines, answers) = mpsc::channel::<Value>();
-            std::thread::spawn(move || {
-                for line in BufReader::new(stdout).lines().map_while(Result::ok) {
-                    let Ok(event) = serde_json::from_str::<Value>(&line) else {
-                        continue;
-                    };
-                    if lines.send(event).is_err() {
-                        break;
-                    }
-                }
-            });
-            Server {
-                stdin,
-                answers,
-                until: Instant::now() + LIMIT,
-            }
-            .models()
-        });
-    let _ = child.kill();
-    let _ = child.wait();
-    listed
-}
-
-struct Server {
-    stdin: ChildStdin,
-    answers: Receiver<Value>,
-    until: Instant,
-}
-
-impl Server {
-    fn models(mut self) -> io::Result<Vec<AgentModel>> {
-        let client = json!({ "name": "botloft", "version": env!("CARGO_PKG_VERSION") });
-        self.ask(1, "initialize", json!({ "clientInfo": client }))?;
-        self.send(&json!({ "method": "initialized", "params": {} }))?;
-        if is_signed_out(&self.ask(2, "account/read", json!({}))?) {
-            return Err(io::Error::other("Codex is not signed in"));
-        }
-        Ok(parse(&self.ask(3, "model/list", json!({}))?))
+    let off = ["features.apps=false", "features.plugins=false"].map(str::to_owned);
+    let mut server = Server::start(Command::new(program), &off, LIMIT)?;
+    if is_signed_out(&server.ask("account/read", json!({}))?) {
+        return Err(io::Error::other("Codex is not signed in"));
     }
-
-    fn send(&mut self, message: &Value) -> io::Result<()> {
-        writeln!(self.stdin, "{message}")
-    }
-
-    /// The `result` of `method`; `null` when Codex refuses it.
-    fn ask(&mut self, id: u64, method: &str, params: Value) -> io::Result<Value> {
-        self.send(&json!({ "id": id, "method": method, "params": params }))?;
-        loop {
-            let left = self.until.saturating_duration_since(Instant::now());
-            let mut event = self
-                .answers
-                .recv_timeout(left)
-                .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "Codex did not answer"))?;
-            if event["id"] == id {
-                return Ok(event["result"].take());
-            }
-        }
-    }
+    Ok(parse(&server.ask("model/list", json!({}))?))
 }
 
 /// Nobody is signed in, and the owner's Codex needs it: one set to another
