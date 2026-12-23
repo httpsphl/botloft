@@ -1,8 +1,7 @@
 //! A window of the tests' own, painted red, on a thread with its message
 //! loop: a Save button that renames the window, a field, a password field,
 //! a ticked check box, a combo box and a long list, on its left side, so
-//! its middle stays red; and, when asked, an empty window where Chromium
-//! would show a page.
+//! its middle stays red; and, when asked, one thing more beside them.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, Once, PoisonError, mpsc};
@@ -13,19 +12,22 @@ use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::Graphics::Gdi::{CreateSolidBrush, HBRUSH};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::{
-    BM_SETCHECK, BS_AUTOCHECKBOX, BS_PUSHBUTTON, CB_ADDSTRING, CBS_DROPDOWNLIST, CW_USEDEFAULT,
-    CreateWindowExW, DefWindowProcW, DispatchMessageW, ES_PASSWORD, GetMessageW, HMENU,
-    LB_ADDSTRING, LBS_NOTIFY, MSG, PostMessageW, PostQuitMessage, RegisterClassW, SendMessageW,
-    SetWindowTextW, TranslateMessage, WINDOW_EX_STYLE, WINDOW_STYLE, WM_APP, WM_CLOSE, WM_COMMAND,
-    WM_DESTROY, WNDCLASSW, WS_BORDER, WS_CHILD, WS_OVERLAPPEDWINDOW, WS_VISIBLE, WS_VSCROLL,
+    BM_SETCHECK, BS_AUTOCHECKBOX, BS_PUSHBUTTON, CBS_DROPDOWNLIST, CW_USEDEFAULT, CreateWindowExW,
+    DefWindowProcW, DispatchMessageW, ES_PASSWORD, GetMessageW, HMENU, LB_ADDSTRING, LBS_NOTIFY,
+    MSG, PostMessageW, PostQuitMessage, RegisterClassW, SendMessageW, SetWindowTextW,
+    TranslateMessage, WINDOW_EX_STYLE, WINDOW_STYLE, WM_APP, WM_CLOSE, WM_COMMAND, WM_DESTROY,
+    WNDCLASSW, WS_BORDER, WS_CHILD, WS_OVERLAPPEDWINDOW, WS_VISIBLE, WS_VSCROLL,
 };
 use windows::core::{PCWSTR, w};
 
-use super::chromium::PAGE_HOST;
+use super::test_combo;
+use super::test_page::page_host;
 
 const CLASS: PCWSTR = w!("BotloftDesktopTest");
 /// The Save button's id: its click renames the window "Saved".
 const SAVE: usize = 1;
+/// The combo box's id (`test_combo`).
+const SIZE: usize = 5;
 /// Keeps the window's thread busy for `wparam` milliseconds, taking no
 /// messages, as a hung app.
 const FREEZE: u32 = WM_APP + 1;
@@ -52,6 +54,11 @@ unsafe extern "system" fn procedure(
         let _ = unsafe { SetWindowTextW(hwnd, w!("Saved")) };
         return LRESULT(0);
     }
+    if message == WM_COMMAND && wparam.0 & 0xFFFF == SIZE {
+        // SAFETY: a notice from our own combo box, on its thread.
+        unsafe { test_combo::heard(hwnd, wparam.0 >> 16, lparam) };
+        return LRESULT(0);
+    }
     if message == FREEZE {
         FROZEN.store(true, Ordering::SeqCst);
         std::thread::sleep(Duration::from_millis(wparam.0 as u64));
@@ -67,7 +74,7 @@ unsafe extern "system" fn procedure(
 /// # Safety
 ///
 /// `control` is a window of this thread.
-unsafe fn add(control: HWND, message: u32, text: &str) {
+pub(super) unsafe fn add(control: HWND, message: u32, text: &str) {
     let wide: Vec<u16> = text.encode_utf16().chain(Some(0)).collect();
     // SAFETY: the string lives through the call.
     unsafe { SendMessageW(control, message, None, Some(LPARAM(wide.as_ptr() as isize))) };
@@ -121,68 +128,15 @@ unsafe fn controls(parent: HWND) {
             w!("COMBOBOX"),
             w!(""),
             CBS_DROPDOWNLIST as u32,
-            5,
+            SIZE,
             (130, 120),
         );
-        add(size, CB_ADDSTRING, "Small");
-        add(size, CB_ADDSTRING, "Large");
+        test_combo::fill(size);
         let list = WS_BORDER.0 | WS_VSCROLL.0 | LBS_NOTIFY as u32;
         let items = child(w!("LISTBOX"), w!(""), list, 6, (160, 90));
         for item in 0..ITEMS {
             add(items, LB_ADDSTRING, &format!("Item {item}"));
         }
-    }
-}
-
-unsafe extern "system" fn page_procedure(
-    hwnd: HWND,
-    message: u32,
-    wparam: WPARAM,
-    lparam: LPARAM,
-) -> LRESULT {
-    // SAFETY: as Windows does by default.
-    unsafe { DefWindowProcW(hwnd, message, wparam, lparam) }
-}
-
-/// A child of `parent` with the class of the window Chromium shows a page
-/// in, empty, as a page Chromium has not built for readers yet.
-///
-/// # Safety
-///
-/// `parent` is a window of this thread.
-unsafe fn page_host(parent: HWND) {
-    static PAGE_ONCE: Once = Once::new();
-    let class: Vec<u16> = PAGE_HOST.encode_utf16().chain(Some(0)).collect();
-    PAGE_ONCE.call_once(|| {
-        // SAFETY: a window class with a procedure of its own; the name is
-        // copied.
-        unsafe {
-            let page = WNDCLASSW {
-                lpfnWndProc: Some(page_procedure),
-                hInstance: GetModuleHandleW(None).expect("module").into(),
-                lpszClassName: PCWSTR(class.as_ptr()),
-                ..Default::default()
-            };
-            assert_ne!(RegisterClassW(&page), 0, "register the page class");
-        }
-    });
-    // SAFETY: a child of `parent`, on its thread, right of the controls.
-    unsafe {
-        CreateWindowExW(
-            WINDOW_EX_STYLE::default(),
-            PCWSTR(class.as_ptr()),
-            w!(""),
-            WS_CHILD | WS_VISIBLE,
-            300,
-            10,
-            90,
-            60,
-            Some(parent),
-            None,
-            None,
-            None,
-        )
-        .expect("a page host");
     }
 }
 
@@ -196,6 +150,16 @@ pub fn alone() -> MutexGuard<'static, ()> {
     ONE.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// What a test window has beside its controls, when asked.
+#[derive(Clone, Copy)]
+enum More {
+    Nothing,
+    /// Where Chromium would show a page (`test_page`).
+    Page,
+    /// A combo box that draws its options itself (`test_combo`).
+    Drawn,
+}
+
 pub struct TestWindow {
     pub id: u64,
     thread: Option<JoinHandle<()>>,
@@ -204,15 +168,21 @@ pub struct TestWindow {
 
 impl TestWindow {
     pub fn open(title: &str) -> Self {
-        Self::opened(title, false)
+        Self::opened(title, More::Nothing)
     }
 
     /// With a window where Chromium would show a page, and no page.
     pub fn with_page(title: &str) -> Self {
-        Self::opened(title, true)
+        Self::opened(title, More::Page)
     }
 
-    fn opened(title: &str, page: bool) -> Self {
+    /// With a second combo box, after the first, whose text only
+    /// accessibility knows.
+    pub fn with_drawn_combo(title: &str) -> Self {
+        Self::opened(title, More::Drawn)
+    }
+
+    fn opened(title: &str, more: More) -> Self {
         let one = alone();
         static CLASS_ONCE: Once = Once::new();
         CLASS_ONCE.call_once(|| {
@@ -250,8 +220,10 @@ impl TestWindow {
                 )
                 .expect("create the window");
                 controls(hwnd);
-                if page {
-                    page_host(hwnd);
+                match more {
+                    More::Nothing => {}
+                    More::Page => page_host(hwnd),
+                    More::Drawn => test_combo::drawn(hwnd),
                 }
                 sent.send(hwnd.0 as usize as u64).expect("send");
                 let mut message = MSG::default();
