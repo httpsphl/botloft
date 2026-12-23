@@ -60,7 +60,9 @@ describe("requests waiting for the owner", () => {
     await waitFor(() => expect(pill()).toBeNull());
     cardTop = -400;
     fireEvent.click(within(card).getByRole("button", { name: "Allow" }));
-    await screen.findByText("Allowed: run a command");
+    // In the chat: the conversation list says the same on its line.
+    const chat = within(screen.getByRole("list", { name: "Messages" }));
+    await chat.findByText("Allowed: run a command");
     scrolled();
     await new Promise((done) => setTimeout(done, 50));
     expect(pill()).toBeNull();

@@ -15,6 +15,7 @@ import { BotStateBadge, stateView } from "../bots/BotStateBadge";
 import { useBotActions } from "../bots/botActions";
 import { ChiefBadge, isChief } from "../bots/ChiefBadge";
 import { ListAvatar } from "../bots/ListAvatar";
+import { noticeText } from "../chat/noticeText";
 import { START_PLAN_TOOL } from "../chat/StartPlanCard";
 import { progressOf, stepText } from "../chat/todos";
 import { toolAction, toolTitle } from "../chat/toolNames";
@@ -117,16 +118,23 @@ export function stepLine(bot: Bot, t: Messages): string | null {
  * command or a path keeps its own characters.
  */
 export function activityText(activity: Activity, t: Messages): string {
-  const { text, tool } = activity;
+  const { text, tool, status } = activity;
   switch (activity.kind) {
     case "owner":
       return t.crews.sidebar.fromOwner(plainText(text));
-    case "approval":
+    case "approval": {
       // A plan before long work starts by itself: nothing waits for the owner.
       if (tool === START_PLAN_TOOL) {
         return t.crews.sidebar.showedPlan(plainText(text));
       }
-      return t.crews.sidebar.awaitingApproval(tool ? toolAction(tool, t.tools) : text);
+      const action = tool ? toolAction(tool, t.tools) : text;
+      // Answered, it says how, in the words its card ends with in the chat.
+      return status && status !== "pending"
+        ? t.chat.approval[status](action)
+        : t.crews.sidebar.awaitingApproval(action);
+    }
+    case "notice":
+      return noticeText(activity, t.chat.notice);
     case "question":
       return t.questions.activity(plainText(text));
     case "note":

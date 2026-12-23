@@ -6,10 +6,10 @@
 import { MainBadge } from "../features/assistants/MainBadge";
 import { BotStateBadge } from "../features/bots/BotStateBadge";
 import { ChiefBadge } from "../features/bots/ChiefBadge";
-import { DOCUMENT_TOOL } from "../features/documents/kinds";
 import { useT } from "../i18n";
 import { when } from "../lib/format";
 import type { ChatLine } from "../lib/protocol.gen";
+import { lastLine } from "./lastLine";
 import { BotDot } from "./parts";
 
 export const Dot = ({ label }: { label: string }) => (
@@ -36,13 +36,7 @@ export function ChatRow({
   const words = useT();
   const t = words.phone;
   const busy = line.state === "busy" || line.state === "needs_approval";
-  // A document says so (spec 48.4).
-  const kind = !line.last
-    ? ""
-    : line.last.tool === DOCUMENT_TOOL
-      ? words.documents.kinds.other
-      : t.chats.kind[line.last.kind];
-  const last = line.last ? `${kind ? `${kind}: ` : ""}${line.last.text}` : "";
+  const last = line.last ? lastLine(line.last, words) : "";
   return (
     <button
       type="button"
