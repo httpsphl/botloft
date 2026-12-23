@@ -9,6 +9,7 @@ mod capture;
 mod chromium;
 #[cfg(test)]
 mod chromium_tests;
+mod combo;
 mod input;
 mod notice;
 mod outline;
@@ -22,6 +23,10 @@ mod real;
 mod real_tests;
 mod screen;
 mod stop_key;
+#[cfg(test)]
+mod test_combo;
+#[cfg(test)]
+mod test_page;
 #[cfg(test)]
 mod test_window;
 #[cfg(test)]

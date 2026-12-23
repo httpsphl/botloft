@@ -3,6 +3,7 @@
 //! list scrolled, and a password field left alone.
 
 use super::super::{Acted, Action, Control, DesktopError, Scroll, act, read, windows as listed};
+use super::test_combo::LATE;
 use super::test_window::{ITEMS, TestWindow};
 
 /// The control whose line has `kind` and `name`, as a reading has it.
@@ -88,36 +89,37 @@ fn a_password_field_is_never_typed_in() {
     ));
 }
 
+fn combo_boxes(window: &TestWindow) -> Vec<Control> {
+    let mut controls = read(window.id).expect("read").controls;
+    controls.retain(|control| control.kind == "combo box");
+    controls
+}
+
+/// Chooses `option` in the combo box `index` of the window, and waits for
+/// it to show.
+fn choose(window: &TestWindow, index: usize, option: &str) {
+    let combo = combo_boxes(window).swap_remove(index);
+    assert_eq!(
+        act(
+            window.id,
+            &combo.runtime_id,
+            &Action::Select(option.to_owned())
+        )
+        .expect("choose"),
+        Acted::Done
+    );
+    let shown = || combo_boxes(window).swap_remove(index).value;
+    assert!(soon(|| shown().as_deref() == Some(option)), "{:?}", shown());
+}
+
 #[test]
 fn an_option_is_chosen_and_a_long_list_scrolls() {
     let window = TestWindow::open("Botloft desktop test: choose");
-    let size = read(window.id)
-        .expect("read")
-        .controls
-        .into_iter()
-        .find(|control| control.kind == "combo box")
-        .expect("the combo box");
-    let large = Action::Select("Large".to_owned());
-    act(window.id, &size.runtime_id, &large).expect("choose");
-    // The window takes the choice a moment later, as the tool waits for.
-    let chosen = || {
-        read(window.id)
-            .ok()?
-            .controls
-            .into_iter()
-            .find(|control| control.kind == "combo box")
-            .and_then(|control| control.value)
-    };
-    assert!(
-        soon(|| chosen().as_deref() == Some("Large")),
-        "{:?}",
-        chosen()
-    );
-    let none = Action::Select("Huge".to_owned());
-    assert!(matches!(
-        act(window.id, &size.runtime_id, &none),
-        Err(DesktopError::NoOption(_))
-    ));
+    choose(&window, 0, "Large");
+    // The app heard of it, and the list never opened: no click of the real
+    // mouse, which can be lost, had to land on it.
+    assert_eq!(title(&window), "Chosen");
+    choose(&window, 0, "large");
 
     let last = format!("Item {}", ITEMS - 1);
     let shown = |name: &str| {
@@ -146,4 +148,28 @@ fn a_control_gone_from_the_window_is_said_so() {
         act(window.id, &missing, &Action::Click),
         Err(DesktopError::NotThere)
     ));
+}
+
+#[test]
+fn an_option_the_app_adds_as_the_list_opens_is_chosen() {
+    let window = TestWindow::open("Botloft desktop test: late option");
+    choose(&window, 0, LATE);
+    assert_eq!(title(&window), "Opened and chosen");
+
+    let combo = combo_boxes(&window).swap_remove(0);
+    let none = Action::Select("Huge".to_owned());
+    assert!(matches!(
+        act(window.id, &combo.runtime_id, &none),
+        Err(DesktopError::NoOption(_))
+    ));
+    let combo = combo_boxes(&window).swap_remove(0);
+    assert_eq!(combo.value.as_deref(), Some(LATE), "as it was");
+    assert_eq!(combo.expanded, Some(false), "and its list closed");
+}
+
+#[test]
+fn an_option_only_accessibility_reads_is_chosen() {
+    let window = TestWindow::with_drawn_combo("Botloft desktop test: drawn options");
+    choose(&window, 1, "Blue");
+    choose(&window, 1, "Red");
 }

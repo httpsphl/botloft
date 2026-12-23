@@ -39,7 +39,7 @@ const DEPTH_MAX: usize = 40;
 const WALK_MAX: Duration = Duration::from_secs(15);
 /// How long one call into an app may take, and connecting to it: an app
 /// busy with a dialog, or stuck, would otherwise hold the call for long.
-const CALL_MS: u32 = 5000;
+pub(super) const CALL_MS: u32 = 5000;
 /// How long a reading waits for a page Chromium has not built for readers
 /// yet, and how often it looks again. Measured with Edge 156, a page of 170
 /// controls was there half a second after the first reading.
