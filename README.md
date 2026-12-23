@@ -429,12 +429,15 @@ Claude Code and Antigravity compare like this:
 
 | | Claude Code | Antigravity (experimental) |
 |---|---|---|
-| Chat, crew messages, tasks, routines, the live browser | yes | chat, crew messages and tasks; the rest is not checked yet |
-| Asks you before acting | yes: each tool, with "always allow" | no: it cannot ask. It works with files in its own folders; commands you list per agent (or "full access") |
-| Images | yes | yes, by file |
+| Chat, crew messages, tasks, routines, the live browser | yes | yes |
+| Asks you before acting | yes: each tool, with "always allow" | yes, the same; commands you list per agent run without asking |
+| Images, stopping it midway, its list of steps | yes | yes |
 | Model | your plan's default, or one you pick | its own list; the effort is part of the name |
-| Usage meter and "Compact" | yes | an estimate of the conversation size; no compaction |
+| Conversation size, "Compact", plan usage | yes | yes |
+| Several conversations, skills and plugins | yes | not yet |
 | Isolation between crews | yes | folders are fenced for its file tools, not for commands you allow |
+
+Antigravity needs version 1.5.30 or newer, and uses the sign-in you already have on this computer.
 
 A Codex agent asks you before it changes a file or runs a command, like Claude Code, and shows the
 exact size of its conversation and the use of its plan; it can still read any file. It has its own
@@ -510,7 +513,7 @@ flowchart LR
   scheduled task of your Windows user, a systemd user service on Linux or a launch agent on macOS:
   it starts when you sign in and comes back soon if it dies.
 - **Your engine is the runtime.** Each agent is a real session of the engine you chose (`claude -p`
-  for Claude Code, `agy -p` for Antigravity and `codex app-server` for Codex) with its own
+  for Claude Code, `agy acp` for Antigravity and `codex app-server` for Codex) with its own
   workspace, memory and conversation. There is no custom agent SDK and no API key to manage.
 - **Conversations.** Each agent has a main conversation, where your messages, messages from other
   agents and notices from the daemon arrive in order, and an agent on Claude Code can have more,

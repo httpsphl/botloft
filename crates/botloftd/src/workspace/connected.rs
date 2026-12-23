@@ -50,11 +50,12 @@ fn entry(server: &McpServer) -> Value {
     }
 }
 
-/// The servers as Codex's own MCP configuration for a thread, with the
-/// secrets in place: `env` is the bot's environment, which holds each one
-/// under the name `connected_var` gives (spec 25.2, 30). Botloft's own
-/// server is never one of them.
-pub fn codex_entries(
+/// The servers with their secrets in place, for the agents that take them in
+/// their own protocol (spec 25.2, 30): as Codex's MCP configuration has them,
+/// which `agent::agy_acp` turns into the other one's. `env` is the bot's
+/// environment, which holds each secret under the name `connected_var`
+/// gives. Botloft's own server is never one of them.
+pub fn with_secrets(
     servers: &[McpServer],
     env: &[(std::ffi::OsString, std::ffi::OsString)],
 ) -> Vec<(String, Value)> {
@@ -197,7 +198,7 @@ mod tests {
         let env = vec![(OsString::from(var), OsString::from("Bearer s3cret"))];
         let mut mine = server(McpKind::Http);
         mine.slug = "botloft".to_owned();
-        let entries = codex_entries(&[http, mine], &env);
+        let entries = with_secrets(&[http, mine], &env);
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].0, "linkedin");
         assert_eq!(entries[0].1["url"], "http://127.0.0.1:8000/mcp");

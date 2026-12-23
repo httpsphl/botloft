@@ -3,6 +3,7 @@
 
 #![allow(dead_code)] // each test file uses a different part of the harness
 
+pub mod agy;
 pub mod bots;
 pub mod browsing;
 pub mod cloud_server;

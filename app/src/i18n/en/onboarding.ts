@@ -94,6 +94,9 @@ export const onboarding = {
     waiting: "Waiting for you to sign in…",
     waitingNote:
       "A window opened with Claude's sign-in. Finish it in your browser; Botloft continues by itself.",
+    agyButton: "Sign in to Antigravity",
+    agyWaitingNote:
+      "A window opened with Antigravity's sign-in. Finish it in your browser; Botloft continues by itself.",
     failedTitle: "The sign-in didn't finish",
     failedBody: "Try again, and finish the sign-in in the browser before closing its window.",
   },

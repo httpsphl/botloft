@@ -27,6 +27,10 @@ export function noticeText(notice: NoticeItem, words: Messages["chat"]["notice"]
       return words.freshStart;
     case "stuck_turn":
       return words.stuckTurn;
+    case "engine_signed_out":
+      return words.engineSignedOut;
+    case "engine_limit":
+      return words.engineLimit;
     default:
       return notice.text;
   }

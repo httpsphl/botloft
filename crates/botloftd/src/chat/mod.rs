@@ -29,6 +29,15 @@ pub const LIVE_TEXT_EVERY: std::time::Duration = std::time::Duration::from_milli
 /// Live text this long goes out without waiting.
 const LIVE_TEXT_MAX: usize = 4 << 10;
 
+/// Shows a piece of a reply that is still being written (spec 8.3).
+pub(crate) fn live(daemon: &Daemon, bot: &Seat, text: String) {
+    daemon.emit(Event::ChatDelta(ChatDelta {
+        bot_id: bot.bot.clone(),
+        conversation_id: bot.conversation.clone(),
+        text,
+    }));
+}
+
 /// Splits one process's stdout into lines. Lines may arrive split across
 /// chunks, and one chunk may hold several.
 pub struct StreamReader {
@@ -76,11 +85,7 @@ impl StreamReader {
     /// Sends the live text gathered so far as one `chat.delta`.
     pub fn flush(&mut self, daemon: &Daemon) {
         if !self.live.is_empty() {
-            daemon.emit(Event::ChatDelta(ChatDelta {
-                bot_id: self.bot.bot.clone(),
-                conversation_id: self.bot.conversation.clone(),
-                text: std::mem::take(&mut self.live),
-            }));
+            live(daemon, &self.bot, std::mem::take(&mut self.live));
         }
     }
 

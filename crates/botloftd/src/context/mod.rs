@@ -184,6 +184,12 @@ pub(crate) fn report(daemon: &Daemon, bot: &Seat, used: u64, window: u64) {
     });
 }
 
+/// How much the conversation holds changed and nothing says to how much: the
+/// next report does.
+pub(crate) fn unknown(daemon: &Daemon, bot: &Seat) {
+    update(daemon, bot, |entry| entry.size = None);
+}
+
 /// The usage of one model request in the bot's conversation: what it sent
 /// is what the conversation holds. Only moves a size that is known.
 pub(crate) fn used(daemon: &Daemon, bot: &Seat, message: &Value) {

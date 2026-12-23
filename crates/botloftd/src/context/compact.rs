@@ -79,8 +79,8 @@ pub(crate) fn woke(daemon: &Daemon, seat: &Seat) {
 /// The request itself, as each agent takes it.
 fn send(daemon: &Daemon, record: &BotRecord, seat: &Seat) -> ApiResult<()> {
     let not_running = || ApiError::Conflict(format!("bot {} is not running", record.id));
-    if record.agent == AgentKind::Codex {
-        // Codex compacts as a turn of its own, asked by its wrapper.
+    if record.agent != AgentKind::Claude {
+        // The others compact as a turn of its own, asked by their wrapper.
         let line = Bytes::from("{\"event\":\"compact\"}\n");
         return daemon
             .supervisor

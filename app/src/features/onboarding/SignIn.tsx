@@ -16,7 +16,7 @@ import { Details } from "../../ui/Details";
 const CONFIRM_TRIES = 20;
 const CONFIRM_EVERY_MS = 1000;
 
-type SignInState =
+export type SignInState =
   | { stage: "idle" }
   | { stage: "waiting" }
   | { stage: "failed"; error: string | null };
@@ -62,15 +62,32 @@ export function SignInButton() {
   if (!available) {
     return null;
   }
+  return <SignInAction label={s.button} note={s.waitingNote} state={state} onStart={signIn} />;
+}
+
+/** The button of a sign-in that runs in a window of its own. */
+export function SignInAction({
+  label,
+  note,
+  state,
+  onStart,
+}: {
+  label: string;
+  /** What to do while the window is open. */
+  note: string;
+  state: SignInState;
+  onStart(): void;
+}) {
+  const s = useT().onboarding.signIn;
   const waiting = state.stage === "waiting";
   return (
     <div className="mt-2 flex flex-col items-start gap-2">
-      <Button variant="primary" size="sm" icon={LogIn} onClick={() => signIn()} disabled={waiting}>
-        {waiting ? s.waiting : s.button}
+      <Button variant="primary" size="sm" icon={LogIn} onClick={() => onStart()} disabled={waiting}>
+        {waiting ? s.waiting : label}
       </Button>
       {waiting && (
         <p role="status" className="text-ink-soft text-xs">
-          {s.waitingNote}
+          {note}
         </p>
       )}
       {state.stage === "failed" && (

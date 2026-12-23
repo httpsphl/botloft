@@ -8,7 +8,7 @@ use botloft_core::protocol::{ChatBody, ToolStatus};
 use serde_json::{Value, json};
 use tracing::debug;
 
-use super::{Answer, always, ask};
+use super::{always, ask, refusal};
 use crate::state::Daemon;
 
 /// How long to wait for the `tool_use` event that the request is about;
@@ -61,17 +61,10 @@ pub async fn prompt(daemon: &Daemon, bot: &BotId, generation: u64, args: PromptA
         &args.tool_use_id,
     )
     .await;
-    match asked {
+    match refusal(asked) {
         // What runs is what was asked: the owner cannot edit a tool call.
-        Some(Answer::Allowed { .. }) => {
-            json!({ "behavior": "allow", "updatedInput": args.input }).to_string()
-        }
-        Some(Answer::Denied { note: Some(note) }) => {
-            deny(&format!("The owner denied this: {note}"))
-        }
-        Some(Answer::Denied { note: None }) => deny("The owner denied this."),
-        Some(Answer::Expired) => deny("The owner did not answer in time."),
-        None => deny("Botloft could not ask the owner."),
+        None => json!({ "behavior": "allow", "updatedInput": args.input }).to_string(),
+        Some(why) => deny(&why),
     }
 }
 

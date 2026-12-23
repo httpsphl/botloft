@@ -58,6 +58,8 @@ impl Supervisor {
         debug!(bot = %bot, generation, ?code, ran_ms = ran.as_millis() as u64, "bot exited");
         // One that keeps ending as soon as it starts is told to the owner.
         let early = ran < self.settings.fresh_start_if_dies_within;
+        // Its conversation is not to blame for a process that was refused.
+        let refused = slot.trouble.was_refused();
         let told = slot.trouble.after_exit(slot.stop.is_some(), early, code);
 
         match slot.stop.take() {
@@ -70,7 +72,7 @@ impl Supervisor {
                 self.set_state(bot, slot, state);
             }
             None => {
-                if resumed && early {
+                if resumed && early && !refused {
                     slot.fresh_next = true;
                 }
                 if ran >= STABLE_AFTER {
@@ -222,7 +224,7 @@ pub(super) fn launch_spec(
     env.extend(mcp_secrets::environment(&daemon.paths.secrets(), &servers)?);
 
     // The connected tools in the agent's own configuration, secrets in place.
-    let connected = workspace::connected::codex_entries(&servers, &env);
+    let connected = workspace::connected::with_secrets(&servers, &env);
     let spec = SpawnSpec {
         program,
         args,
@@ -241,7 +243,7 @@ pub(super) fn launch_spec(
                 model: agent_model,
                 effort: bot.effort.cli_value().map(str::to_owned),
                 fenced: fenced.clone(),
-                may_ask: bot.permission_mode != botloft_core::protocol::PermissionMode::Plan,
+                permission_mode: bot.permission_mode,
                 connected,
             },
             token_hash: TokenHash::of(&token).to_hex(),

@@ -26,7 +26,7 @@ describe("choosing the agent of a new agent", () => {
   test("an experimental agent comes with its warning and no model choice", async () => {
     const dialog = await openNewBot(["claude", "agy"]);
     fireEvent.change(dialog.getByLabelText("Runs on"), { target: { value: "agy" } });
-    expect(dialog.getByRole("note").textContent).toMatch(/cannot ask you/);
+    expect(dialog.getByRole("note").textContent).toMatch(/asks you before/);
     expect(dialog.queryByLabelText("Model")).toBeNull();
   });
 });

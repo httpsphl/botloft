@@ -159,6 +159,21 @@ describe("account area", () => {
             windows: [{ name: "thirty_day", utilization: 1, resetsAt: now + 3 * 86_400_000 }],
           },
         },
+        {
+          agent: "agy",
+          plan: null,
+          usage: {
+            status: "allowed",
+            resetsAt: null,
+            observedAt: now,
+            extraUsage: false,
+            fromAccount: false,
+            windows: [
+              { name: "seven_day", utilization: 0.4, resetsAt: null, model: "Gemini" },
+              { name: "five_hour", utilization: 0.1, resetsAt: null, model: "Gemini" },
+            ],
+          },
+        },
       ],
     };
     renderApp(fake);
@@ -171,6 +186,10 @@ describe("account area", () => {
     expect(within(dialog).getByRole("progressbar", { name: "30-day window" })).toBeDefined();
     expect(dialog.textContent).toContain("100% used");
     expect(dialog.textContent).toContain("Agents on Codex wait until it resets.");
+    expect(within(dialog).getByRole("progressbar", { name: "This week, Gemini" })).toBeDefined();
+    expect(
+      within(dialog).getByRole("progressbar", { name: "5-hour window, Gemini" }),
+    ).toBeDefined();
     // Claude Code is not limited: its own warning does not show.
     expect(dialog.textContent).not.toContain("Your agents wait until it resets.");
   });
