@@ -192,6 +192,7 @@ async fn approvals_wait_for_the_owner() {
     assert_eq!(pending["activity"]["kind"], "approval");
     assert_eq!(pending["activity"]["tool"], "Bash");
     assert_eq!(pending["activity"]["text"], "rm -rf build");
+    assert_eq!(pending["activity"]["status"], "pending");
     c.t.until_state(&lead, BotState::NeedsApproval).await;
 
     let answered = c
@@ -211,6 +212,9 @@ async fn approvals_wait_for_the_owner() {
     let shown = kind(&mut c.app, "approval").await;
     assert_eq!(shown["item"]["id"], pending["item"]["id"]);
     assert_eq!(shown["item"]["body"]["status"], "allowed");
+    // The list stops saying it waits.
+    assert_eq!(shown["activity"]["kind"], "approval");
+    assert_eq!(shown["activity"]["status"], "allowed");
     c.t.until_state(&lead, BotState::Busy).await;
     let twice = c
         .app
@@ -242,6 +246,46 @@ async fn approvals_wait_for_the_owner() {
     let outcome = decision.await.expect("task");
     assert_eq!(outcome["behavior"], "deny");
     assert_eq!(outcome["message"], "The owner denied this: keep the cache");
+    let shown = item_where(&mut c.app, |item| item["body"]["status"] == "denied").await;
+    assert_eq!(shown["activity"]["status"], "denied");
+    // The turn ends with no reply: the line is still the answered request's.
+    c.lead_process.emit(stream::result(false)).await;
+    kind(&mut c.app, "turn").await;
+    let listed = c.app.call("bots.list", json!({})).await.expect("bots");
+    assert_eq!(listed[0]["lastActivity"], shown["activity"]);
+}
+
+#[tokio::test]
+async fn a_request_answered_behind_another_keeps_the_newer_ones_line() {
+    let mut c = two_bots().await;
+    let line = talk_to_lead(&mut c, "Clean up").await;
+    c.lead_process.emit(stream::replay(&line)).await;
+    let mut requests = Vec::new();
+    for id in ["toolu_1", "toolu_2"] {
+        c.lead_process
+            .emit(stream::tool_use(id, "Bash", json!({ "command": "make" })))
+            .await;
+        let decision = ask(&c.lead, id);
+        let pending = kind(&mut c.app, "approval").await;
+        let approval = pending["item"]["body"]["approvalId"].clone();
+        requests.push((approval, decision));
+    }
+    let mut lines = Vec::new();
+    for (approval, decision) in requests {
+        c.app
+            .call(
+                "approvals.answer",
+                json!({ "approvalId": approval, "allow": true }),
+            )
+            .await
+            .expect("answer");
+        decision.await.expect("task");
+        let shown = item_where(&mut c.app, |item| item["body"]["approvalId"] == approval).await;
+        assert_eq!(shown["item"]["body"]["status"], "allowed");
+        lines.push(shown["activity"].clone());
+    }
+    assert_eq!(lines[0], Value::Null, "the second request still waits");
+    assert_eq!(lines[1]["status"], "allowed");
 }
 
 #[tokio::test]
@@ -271,6 +315,7 @@ async fn requests_that_match_no_tool_or_nobody_answers_are_denied() {
     );
     let expired = item_where(&mut c.app, |item| item["body"]["status"] == "expired").await;
     assert_eq!(expired["item"]["body"]["kind"], "approval");
+    assert_eq!(expired["activity"]["status"], "expired");
 }
 
 #[tokio::test]
@@ -313,6 +358,9 @@ async fn api_errors_are_told_in_the_chat() {
         notice["item"]["body"]["text"],
         "API Error: 500 Internal Server Error"
     );
+    // The list words it by its code, as the chat does.
+    assert_eq!(notice["item"]["body"]["code"], "turn_failed");
+    assert_eq!(notice["activity"]["code"], "turn_failed");
     let turn = kind(&mut c.app, "turn").await;
     assert_eq!(turn["item"]["body"]["error"], "api_error");
     c.t.until_state(&lead, BotState::Idle).await;

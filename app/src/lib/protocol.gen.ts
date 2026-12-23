@@ -540,6 +540,17 @@ text: string,
  */
 tool: string | null, 
 /**
+ * How a permission request stands: only a `pending` one still waits
+ * for the owner. Absent for everything else.
+ */
+status?: ApprovalStatus, 
+/**
+ * What a notice is about, for the app's own words as in the chat;
+ * `text` is then what the notice's is. Absent for everything else and
+ * for notices without one.
+ */
+code?: NoticeCode, 
+/**
  * Unix time in milliseconds.
  */
 at: number, };

@@ -40,10 +40,10 @@ const DESKTOP_TOOL = "mcp__botloft__desktop";
 const SITE_TOOL = "mcp__botloft__browser";
 
 /** The conversation-list line for an item, like the daemon's (spec 8.3). */
-export function activityLine(
-  body: ChatBody,
-): { kind: ActivityKind; text: string; tool: string | null } | null {
+export function activityLine(body: ChatBody): Omit<Activity, "at"> | null {
   let tool: string | null = null;
+  /** How a request stands, or what a notice is about. */
+  let more: Pick<Activity, "status" | "code"> = {};
   let kind: ActivityKind;
   let text: string;
   switch (body.kind) {
@@ -64,6 +64,7 @@ export function activityLine(
       kind = "approval";
       text = body.explanation ?? body.summary;
       tool = body.toolName;
+      more = { status: body.status };
       break;
     case "question":
       kind = body.question.kind === "note" ? "note" : "question";
@@ -88,6 +89,7 @@ export function activityLine(
       }
       kind = "notice";
       text = body.text;
+      more = body.code ? { code: body.code } : {};
       break;
     case "key_request":
       kind = "question";
@@ -97,7 +99,8 @@ export function activityLine(
       return null;
   }
   const flat = text.split(/\s+/).filter(Boolean).join(" ");
-  return { kind, text: flat.length <= 120 ? flat : `${flat.slice(0, 119).trimEnd()}…`, tool };
+  const line = flat.length <= 120 ? flat : `${flat.slice(0, 119).trimEnd()}…`;
+  return { kind, text: line, tool, ...more };
 }
 
 export class FakeChat {
@@ -366,7 +369,10 @@ export class FakeChat {
     };
   }
 
-  /** Saves a new body for an item; the conversation line stays. */
+  /**
+   * Saves a new body for an item. The conversation line stays, but for a
+   * request that is still the last thing in the chat, as in the daemon.
+   */
   update(id: string, body: ChatBody): ChatItem {
     const item = this.items.find((entry) => entry.id === id);
     if (!item) {
@@ -374,12 +380,15 @@ export class FakeChat {
     }
     item.body = body;
     item.updatedAt = this.fake.now;
-    this.announce(item, false);
+    const last = this.items
+      .filter((entry) => entry.botId === item.botId && entry.body.kind !== "turn")
+      .at(-1);
+    this.announce(item, body.kind === "approval" && last === item);
     return item;
   }
 
-  private announce(item: ChatItem, isNew: boolean): void {
-    const line = isNew ? activityLine(item.body) : null;
+  private announce(item: ChatItem, moves: boolean): void {
+    const line = moves ? activityLine(item.body) : null;
     const activity: Activity | null = line === null ? null : { ...line, at: item.updatedAt };
     if (activity) {
       const bot = this.fake.bots.get(item.botId);

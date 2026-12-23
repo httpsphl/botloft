@@ -17,6 +17,8 @@ async function openScout() {
   return { fake, scout };
 }
 
+/** The chat alone: the conversation list says the same on its line. */
+const chat = () => within(screen.getByRole("list", { name: "Messages" }));
 const details = () => screen.getByRole("complementary", { name: "About Scout" });
 
 describe("Allow always", () => {
@@ -31,7 +33,7 @@ describe("Allow always", () => {
       "Scout will not ask for this again. You can undo it in Scout's details.",
     );
     fireEvent.click(always);
-    expect(await screen.findByText("Allowed: run a command")).toBeDefined();
+    expect(await chat().findByText("Allowed: run a command")).toBeDefined();
     expect(fake.calls.find((call) => call.method === "approvals.answer")?.params).toMatchObject({
       allow: true,
       always: true,
@@ -63,7 +65,7 @@ describe("Allow always", () => {
     const page = screen.getByRole("region", { name: /^Scout asks to/ });
     expect(within(page).getByRole("button", { name: "Always allow example.com" })).toBeDefined();
     fireEvent.click(within(page).getByRole("button", { name: "Allow" }));
-    await screen.findByText(/^Allowed:/);
+    await chat().findByText(/^Allowed:/);
     // A plain Allow keeps no rule.
     expect(fake.allow.rules).toEqual([]);
 

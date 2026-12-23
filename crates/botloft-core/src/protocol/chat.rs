@@ -83,7 +83,8 @@ text_enum!(
         Reply => "reply",
         /// `text` is the tool and its summary.
         Tool => "tool",
-        /// A permission request; `text` is the tool.
+        /// A permission request; `text` is what it is about and `status`
+        /// how it stands.
         Approval => "approval",
         /// A question for the owner (spec 23); `text` is the question.
         Question => "question",
@@ -408,6 +409,17 @@ pub struct Activity {
     /// The tool, for a tool call or a request: the app names it.
     #[serde(default)]
     pub tool: Option<String>,
+    /// How a permission request stands: only a `pending` one still waits
+    /// for the owner. Absent for everything else.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub status: Option<ApprovalStatus>,
+    /// What a notice is about, for the app's own words as in the chat;
+    /// `text` is then what the notice's is. Absent for everything else and
+    /// for notices without one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub code: Option<NoticeCode>,
     /// Unix time in milliseconds.
     pub at: i64,
 }

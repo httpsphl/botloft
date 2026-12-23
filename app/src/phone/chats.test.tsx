@@ -88,6 +88,16 @@ describe("the list of conversations", () => {
     expect(within(writer).queryByRole("img")).toBeNull();
   });
 
+  test("a request that was answered no longer asks", () => {
+    const asked = { kind: "approval", text: "npm test", tool: "Bash", at: 200 } as const;
+    const phone = withList(line({ last: { ...asked, status: "pending" } }));
+    const row = () => screen.getByRole("button", { name: /Scout/ }).textContent;
+    expect(row()).toContain("Asks to use: npm test");
+    act(() => phone.receive({ t: "line", bot: line({ last: { ...asked, status: "allowed" } }) }));
+    expect(row()).toContain("Allowed: npm test");
+    expect(row()).not.toContain("Asks to use");
+  });
+
   test("says there is nothing, or that it is loading", () => {
     const phone = new FakePhone();
     render(<PhoneApp api={phone} />);

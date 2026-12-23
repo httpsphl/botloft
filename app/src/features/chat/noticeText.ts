@@ -1,11 +1,14 @@
-// The words of a notice in the chat (spec 8.2), shared by the chat's row
-// and the saved conversation (spec 40.9).
+// The words of a notice in the chat (spec 8.2), shared by the chat's row,
+// the saved conversation (spec 40.9) and the conversation list's line (11.2).
 
 import type { Messages } from "../../i18n";
 import type { NoticeItem } from "../../lib/protocol.gen";
 
 /** The app's own words for notices it knows; the daemon's text otherwise. */
-export function noticeText(notice: NoticeItem, words: Messages["chat"]["notice"]): string {
+export function noticeText(
+  notice: Pick<NoticeItem, "code" | "text">,
+  words: Messages["chat"]["notice"],
+): string {
   switch (notice.code) {
     case "signed_out":
       return words.signedOut;

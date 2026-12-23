@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
 import { crewOpened, openBot, renderApp } from "../../test/app";
@@ -90,8 +90,10 @@ describe("stopping an agent", () => {
       });
       fake.chat.stopped(scout.id, true);
     });
+    // In the chat: the conversation list says the same on its line.
+    const chat = within(screen.getByRole("list", { name: "Messages" }));
     expect(
-      await screen.findByText(
+      await chat.findByText(
         "Nothing happened in this turn for 30 minutes, so Botloft stopped it. Write to the agent to try again.",
       ),
     ).toBeDefined();
