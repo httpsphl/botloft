@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
+import { FakeHost } from "../../lib/fakeHost";
 import { crewOpened, openBot, renderApp, sidebar } from "../../test/app";
 
 afterEach(cleanup);
@@ -43,17 +44,71 @@ describe("an agent that runs on another agent", () => {
     );
   });
 
-  test("shows how full the conversation is, without a way to compact it", async () => {
-    await agyBot();
+  test("shows how full the conversation is, and compacts it when asked", async () => {
+    const fake = await agyBot();
     fireEvent.click(screen.getByRole("button", { name: /Conversation space/ }));
     const panel = await screen.findByRole("dialog", { name: "Conversation space" });
-    expect(within(panel).getByText(/An estimate/)).toBeDefined();
-    expect(within(panel).queryByRole("button", { name: "Compact now" })).toBeNull();
+    expect(within(panel).getByText(/^Antigravity compacts it by itself/)).toBeDefined();
+    fireEvent.click(within(panel).getByRole("button", { name: "Compact now" }));
+    await waitFor(() =>
+      expect(fake.calls.some((call) => call.method === "bots.compact")).toBe(true),
+    );
+  });
+
+  test("can be stopped while it works", async () => {
+    const fake = await agyBot();
+    const [bot] = [...fake.bots.values()];
+    act(() => fake.setBotState(bot?.id ?? "", "busy"));
+    fireEvent.click(await screen.findByRole("button", { name: /^Stop / }));
+    await waitFor(() =>
+      expect(fake.calls.some((call) => call.method === "bots.interrupt")).toBe(true),
+    );
   });
 });
 
-describe("what an agent that cannot ask needs from the owner", () => {
-  test("the commands it may run are a list in the agent's edit dialog", async () => {
+describe("an Antigravity agent without a sign-in", () => {
+  async function signedOut(host: FakeHost) {
+    const fake = new FakeBotloft();
+    fake.system = {
+      ...fake.system,
+      agentChecks: [{ agent: "agy", version: "1.6.3", path: "C:/agy/agy.exe", updatable: false }],
+    };
+    const crew = fake.addCrew("Ops");
+    for (const name of ["Zed", "Yan"]) {
+      const bot = fake.addBot(crew.id, name);
+      fake.bot(bot.id).agent = "agy";
+      fake.setBotState(bot.id, "auth_error");
+    }
+    renderApp(fake, host);
+    await crewOpened("Ops");
+    openBot("Zed");
+    return fake;
+  }
+  const restarts = (fake: FakeBotloft) =>
+    fake.calls.filter((call) => call.method === "bots.restart").length;
+
+  test("asks for Antigravity's sign-in, not Claude's, and all of them start again", async () => {
+    const host = new FakeHost();
+    const fake = await signedOut(host);
+    expect(await screen.findByText(/^Antigravity is not signed in/)).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Sign in to Claude" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Sign in to Antigravity" }));
+    await waitFor(() => expect(restarts(fake)).toBe(2));
+    expect(host.signIns).toEqual(["C:/agy/agy.exe"]);
+  });
+
+  test("a sign-in that did not finish says so and restarts nobody", async () => {
+    const host = new FakeHost();
+    host.signInResult = false;
+    const fake = await signedOut(host);
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in to Antigravity" }));
+    expect(await screen.findByText("The sign-in didn't finish")).toBeDefined();
+    expect(restarts(fake)).toBe(0);
+  });
+});
+
+describe("the commands an agent runs without asking", () => {
+  test("are a list in the agent's edit dialog", async () => {
     const fake = await agyBot();
     const bot = [...fake.bots.values()][0];
     expect(bot?.allowedCommands).toEqual([]);
@@ -65,7 +120,7 @@ describe("what an agent that cannot ask needs from the owner", () => {
     const menu = await screen.findByRole("menu", { name: "Actions for Zed" });
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Edit" }));
     const dialog = within(await screen.findByRole("dialog", { name: /Edit Zed/ }));
-    fireEvent.change(dialog.getByLabelText("Commands this agent may run"), {
+    fireEvent.change(dialog.getByLabelText("Commands it runs without asking"), {
       target: { value: "git status\n npm test \ngit status" },
     });
     fireEvent.click(dialog.getByRole("button", { name: "Save" }));

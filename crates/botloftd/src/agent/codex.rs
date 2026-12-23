@@ -10,14 +10,11 @@ use std::sync::Arc;
 
 use botloft_core::protocol::AgentKind;
 use bytes::Bytes;
-use serde_json::Value;
 
 use super::codex_decoder::CodexDecoder;
 use super::codex_wire::{CodexControl, Shared};
 use super::{Agent, AttachInput, LaunchFiles, LaunchPlan, OutputDecoder, Turn};
 use crate::runtime::ProcessControl;
-use crate::seat::Seat;
-use crate::state::Daemon;
 
 pub struct CodexAgent;
 
@@ -109,7 +106,7 @@ impl Agent for CodexAgent {
 
     fn decoder(&self) -> Box<dyn OutputDecoder> {
         // Not used: `attach` makes the decoder, which needs the process.
-        Box::new(Silent)
+        Box::new(super::Silent)
     }
 
     fn attach(
@@ -122,16 +119,6 @@ impl Agent for CodexAgent {
         let decoder = CodexDecoder::new(Arc::clone(&shared), fenced);
         (Box::new(CodexControl { shared }), Box::new(decoder))
     }
-}
-
-struct Silent;
-
-impl OutputDecoder for Silent {
-    fn live_text<'a>(&mut self, _event: &'a Value) -> Option<&'a str> {
-        None
-    }
-
-    fn handle(&mut self, _daemon: &Arc<Daemon>, _bot: &Seat, _generation: u64, _event: &Value) {}
 }
 
 /// The names of the MCP servers in the owner's `config.toml`, to switch off.

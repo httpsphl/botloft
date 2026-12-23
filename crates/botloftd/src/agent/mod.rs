@@ -1,10 +1,18 @@
-//! The agent behind a bot (spec 30): Claude Code, and Antigravity (`agy`) as an
-//! experimental one; Codex later. What is specific to one agent lives behind
+//! The agent behind a bot (spec 30): Claude Code, and Antigravity (`agy`) and
+//! Codex as experimental ones. What is specific to one agent lives behind
 //! [`Agent`]; the rest of the daemon asks it and never writes an agent's
 //! command line, stdin framing or output format itself.
 
 mod agy;
+mod agy_acp;
+mod agy_cli;
+mod agy_decoder;
 mod agy_models;
+mod agy_tools;
+mod agy_turn;
+mod agy_usage;
+mod agy_wire;
+mod asking;
 mod claude;
 mod codex;
 mod codex_decoder;
@@ -104,10 +112,9 @@ pub struct AttachInput {
     /// Folders its tools must not touch (spec 7.5): a request that does is
     /// refused without asking the owner.
     pub fenced: Vec<PathBuf>,
-    /// Whether it may ask the owner at all; a plan only reads.
-    pub may_ask: bool,
-    /// The owner's connected tools (spec 25) as the agent's own MCP
-    /// configuration, secrets in place: by slug.
+    pub permission_mode: PermissionMode,
+    /// The owner's connected tools (spec 25) by slug, secrets in place
+    /// (`workspace::connected::with_secrets`).
     pub connected: Vec<(String, Value)>,
 }
 
@@ -123,6 +130,18 @@ pub trait OutputDecoder: Send {
     /// and its own code for the rest. Lines from a process that was replaced
     /// say nothing about the new one.
     fn handle(&mut self, daemon: &Arc<Daemon>, bot: &Seat, generation: u64, event: &Value);
+}
+
+/// Reads nothing: the reader of an agent whose real one comes from
+/// [`Agent::attach`].
+struct Silent;
+
+impl OutputDecoder for Silent {
+    fn live_text<'a>(&mut self, _event: &'a Value) -> Option<&'a str> {
+        None
+    }
+
+    fn handle(&mut self, _daemon: &Arc<Daemon>, _bot: &Seat, _generation: u64, _event: &Value) {}
 }
 
 pub trait Agent: Send + Sync + 'static {
@@ -149,13 +168,15 @@ pub trait Agent: Send + Sync + 'static {
     fn write_launch_files(&self, files: &LaunchFiles<'_>) -> io::Result<()>;
 
     /// Whether the conversation can be compacted on the owner's request
-    /// (spec 8.6): Claude Code answers `/compact`, and Codex has its own.
+    /// (spec 8.6): Claude Code answers `/compact`, and the others have their
+    /// own way.
     fn can_compact(&self) -> bool {
         self.speaks_control()
     }
 
     /// Whether the owner can stop what the bot is doing (spec 9.2): Claude
-    /// Code answers an `interrupt` request.
+    /// Code answers an `interrupt` request, and Antigravity's wrapper turns it
+    /// into its own.
     fn can_interrupt(&self) -> bool {
         self.speaks_control()
     }
@@ -174,7 +195,8 @@ pub trait Agent: Send + Sync + 'static {
 
     /// What the supervisor writes to and what reads the output, for a
     /// process that was just created. An agent that has a conversation with
-    /// its process (Codex) wraps `control`; the others leave it as it is.
+    /// its process (Codex, Antigravity) wraps `control`; Claude Code leaves it
+    /// as it is.
     fn attach(
         &self,
         control: Box<dyn ProcessControl>,
@@ -185,7 +207,7 @@ pub trait Agent: Send + Sync + 'static {
 }
 
 /// Botloft's own line for a turn, for an agent whose stdin is a protocol of
-/// its own that a wrapper speaks (Codex): the text, then each image as a block
+/// its own that a wrapper speaks (Codex, Antigravity): the text, then each image as a block
 /// with its media type and base64 data.
 pub(crate) fn neutral_turn_with_images(turn: &Turn) -> Bytes {
     let mut content = vec![serde_json::json!({ "type": "text", "text": turn.text })];

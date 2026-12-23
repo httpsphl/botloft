@@ -359,3 +359,33 @@ fn crew_tools() -> Value {
         },
     ])
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn check(at: &str, schema: &Value) {
+        match schema {
+            Value::Object(map) => {
+                if map.get("type").is_some_and(|kind| kind == "array") {
+                    let items = map.get("items");
+                    assert!(items.is_some_and(Value::is_object), "{at} has no items");
+                }
+                for (key, value) in map {
+                    check(&format!("{at}.{key}"), value);
+                }
+            }
+            Value::Array(list) => list.iter().for_each(|value| check(at, value)),
+            _ => {}
+        }
+    }
+
+    /// Google's models refuse every message of a bot when one tool leaves
+    /// that out (spec 30.4).
+    #[test]
+    fn every_list_of_every_tool_says_what_is_in_it() {
+        for tool in tools(false).as_array().expect("tools") {
+            check(tool["name"].as_str().expect("name"), &tool["inputSchema"]);
+        }
+    }
+}

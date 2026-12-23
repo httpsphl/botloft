@@ -5,6 +5,7 @@ import { useT } from "../../i18n";
 import type { Bot, Crew } from "../../lib/protocol.gen";
 import { useApp } from "../../store/context";
 import { Callout } from "../../ui/Callout";
+import { AgySignInButton } from "../onboarding/AgySignIn";
 import { SignInButton } from "../onboarding/SignIn";
 import type { stateView } from "./BotStateBadge";
 
@@ -54,8 +55,13 @@ export function Notices({
   ) {
     notices.push(
       <Callout key="state" tone={view.tone} title={view.label}>
-        {view.hint}
-        {bot.state === "auth_error" && <SignInButton />}
+        {bot.state !== "auth_error" || bot.agent === "claude"
+          ? view.hint
+          : bot.agent === "agy"
+            ? t.bots.notices.agySignedOut
+            : t.bots.notices.engineSignedOut(t.bots.dialog.agent.engine[bot.agent])}
+        {bot.state === "auth_error" && bot.agent === "claude" && <SignInButton />}
+        {bot.state === "auth_error" && bot.agent === "agy" && <AgySignInButton />}
       </Callout>,
     );
   }

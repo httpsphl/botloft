@@ -53,7 +53,7 @@ export class FakeHost implements Host {
   /** The icon near the clock, while shown, and what its menu does. */
   tray: { view: TrayView; actions: TrayActions } | null = null;
   private readonly reopenListeners = new Set<() => void>();
-  /** Paths `signInToClaude` ran, and what it answers. */
+  /** Paths `signInToClaude` and `signInToAgy` ran, and what they answer. */
   readonly signIns: string[] = [];
   signInResult: boolean | Error = true;
   /** Runs when a sign-in ends, before it resolves (e.g. to sign the fake daemon in). */
@@ -140,6 +140,10 @@ export class FakeHost implements Host {
     }
     this.onSignIn();
     return Promise.resolve(this.signInResult);
+  }
+
+  signInToAgy(agyPath: string): Promise<boolean> {
+    return this.signInToClaude(agyPath);
   }
 
   installClaude(): Promise<boolean> {

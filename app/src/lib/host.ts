@@ -115,6 +115,8 @@ export interface Host {
    * waits for it to end. Resolves whether it signed in.
    */
   signInToClaude(claudePath: string): Promise<boolean>;
+  /** The same for Antigravity (`agy login`). */
+  signInToAgy(agyPath: string): Promise<boolean>;
   /**
    * Installs Claude Code with its official installer in its own window and
    * waits for it to end. Resolves whether it finished.

@@ -65,6 +65,11 @@ text_enum!(
         /// The agent could not be started, or its process ends right after
         /// it starts (spec 7.3); `text` says why, in a whole sentence.
         StartFailed => "start_failed",
+        /// The engine of an agent that is not on Claude Code is not signed
+        /// in (spec 30.3).
+        EngineSignedOut => "engine_signed_out",
+        /// That engine's account reached its usage limit.
+        EngineLimit => "engine_limit",
     }
 );
 

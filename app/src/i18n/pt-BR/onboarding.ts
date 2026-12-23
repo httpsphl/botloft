@@ -92,6 +92,9 @@ export const onboarding: Messages["onboarding"] = {
     waiting: "Esperando você entrar…",
     waitingNote:
       "Abriu uma janela com o login do Claude. Termine no navegador; o Botloft continua sozinho.",
+    agyButton: "Entrar no Antigravity",
+    agyWaitingNote:
+      "Abriu uma janela com o login do Antigravity. Termine no navegador; o Botloft continua sozinho.",
     failedTitle: "O login não terminou",
     failedBody: "Tente de novo e termine o login no navegador antes de fechar a janela.",
   },

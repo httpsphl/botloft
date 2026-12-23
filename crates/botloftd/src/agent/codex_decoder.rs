@@ -14,8 +14,8 @@ use botloft_core::protocol::{
 use serde_json::{Value, json};
 
 use super::OutputDecoder;
+use super::asking::{self, touches};
 use super::codex_wire::{Answer, Shared};
-use crate::approvals::{self, Verdict};
 use crate::chat::{items, sink};
 use crate::seat::Seat;
 use crate::state::Daemon;
@@ -84,26 +84,6 @@ impl OutputDecoder for CodexDecoder {
             (None, None) => {}
         }
     }
-}
-
-/// Whether `text` names a folder of `fenced` (slashes and case aside). A
-/// folder whose name only starts like a fenced one (`Docs` and `Docs2`,
-/// `Ana` and `Ana2`) is another folder.
-fn touches(fenced: &[PathBuf], text: &str) -> bool {
-    let flat = |value: &str| value.replace('\\', "/").to_lowercase();
-    let text = flat(text);
-    fenced
-        .iter()
-        .map(|folder| flat(&folder.to_string_lossy()))
-        .filter(|folder| !folder.is_empty())
-        .any(|folder| {
-            text.match_indices(&folder).any(|(at, _)| {
-                text[at + folder.len()..]
-                    .chars()
-                    .next()
-                    .is_none_or(|next| !(next.is_alphanumeric() || matches!(next, '_' | '-' | '.')))
-            })
-        })
 }
 
 impl CodexDecoder {
@@ -434,13 +414,13 @@ impl CodexDecoder {
         self.base = self.usage;
     }
 
-    fn notice(&self, daemon: &Daemon, bot: &Seat, text: &str) {
+    fn notice(&self, daemon: &Daemon, bot: &Seat, code: NoticeCode, text: &str) {
         items::add(
             daemon,
             bot,
             ChatBody::Notice(NoticeItem {
                 level: NoticeLevel::Error,
-                code: Some(NoticeCode::TurnFailed),
+                code: Some(code),
                 text: text.to_owned(),
             }),
         );
@@ -452,6 +432,7 @@ impl CodexDecoder {
         self.notice(
             daemon,
             bot,
+            NoticeCode::EngineSignedOut,
             "Codex is not signed in. Sign in to Codex (codex login), then restart this bot.",
         );
         daemon.supervisor.signed_out(bot, generation);
@@ -463,6 +444,7 @@ impl CodexDecoder {
         self.notice(
             daemon,
             bot,
+            NoticeCode::EngineLimit,
             "Codex reached its usage limit. Messages wait until it resets, and then the agent \
              carries on where it stopped.",
         );
@@ -489,20 +471,14 @@ async fn decide(
     input: &Value,
     item_id: &str,
 ) -> bool {
-    let mode = daemon
-        .store()
-        .bot(bot)
-        .ok()
-        .flatten()
-        .map_or(PermissionMode::Default, |record| record.permission_mode);
+    let mode = asking::mode(daemon, bot);
     let edit = matches!(tool, "Write" | "Edit");
     if mode == PermissionMode::BypassPermissions || (mode == PermissionMode::AcceptEdits && edit) {
         return true;
     }
-    matches!(
-        approvals::agent_request(daemon, bot, generation, tool, input, item_id).await,
-        Verdict::Allow
-    )
+    asking::decide(daemon, bot, generation, tool, input, item_id)
+        .await
+        .is_ok()
 }
 
 #[cfg(test)]
@@ -516,35 +492,5 @@ mod tests {
             "read_profile"
         );
         assert_eq!(tool_in("something else"), "tool");
-    }
-
-    #[test]
-    fn a_text_that_names_a_fenced_folder_is_caught_whatever_the_slashes_and_case() {
-        let fenced = vec![PathBuf::from(r"C:\Users\Ana\Botloft\Other")];
-        assert!(touches(
-            &fenced,
-            "type C:/users/ana/botloft/other/notes.txt"
-        ));
-        assert!(touches(
-            &fenced,
-            r"Get-Content 'C:\Users\Ana\Botloft\Other\a'"
-        ));
-        assert!(!touches(&fenced, r"C:\Users\Ana\Botloft\Mine\a.txt"));
-        assert!(!touches(&[], "anything"));
-    }
-
-    #[test]
-    fn a_folder_that_only_starts_like_a_fenced_one_is_not_caught() {
-        let fenced = vec![PathBuf::from(r"C:\Users\Ana\Botloft\Suite")];
-        assert!(!touches(&fenced, r"C:\Users\Ana\Botloft\Suite2\Ana\a.txt"));
-        assert!(!touches(&fenced, r"C:\Users\Ana\Botloft\Suite.old\a.txt"));
-        assert!(touches(&fenced, r"C:\Users\Ana\Botloft\Suite\Ana\a.txt"));
-        assert!(touches(&fenced, r"dir C:\Users\Ana\Botloft\Suite"));
-        assert!(touches(&fenced, r"type 'C:\Users\Ana\Botloft\Suite'"));
-        // A fenced mention still counts after a harmless look-alike.
-        assert!(touches(
-            &fenced,
-            r"copy C:\Users\Ana\Botloft\Suite2\a C:\Users\Ana\Botloft\Suite\b"
-        ));
     }
 }

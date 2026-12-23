@@ -121,23 +121,24 @@ export const bots: Messages["bots"] = {
     },
     fullAccess: {
       title: "Ejecutar cualquier comando sin preguntar",
-      off: "Desactivado: solo ejecuta los comandos de la lista de abajo.",
+      off: "Desactivado: te pregunta antes de ejecutar un comando que no está en la lista de abajo.",
       on: "Activado: ejecuta cualquier comando sin preguntarte, y un comando puede leer o cambiar todo lo que tú puedes. Solo para un agente de confianza.",
     },
     commands: {
-      title: "Comandos que este agente puede ejecutar",
+      title: "Comandos que ejecuta sin preguntar",
       placeholder: "git status\nnpm test",
-      hint: "Un comando por línea; puede ejecutar estos y lo que empiece con ellos, sin preguntarte. No puede preguntar, así que todo lo demás se rechaza. Un * solo permite ejecutar cualquier cosa. El agente se reinicia para usar la lista.",
+      hint: "Un comando por línea; ejecuta estos y lo que empiece con ellos sin preguntarte. Para todo lo demás, te pregunta antes. Un * solo permite ejecutar cualquier cosa. El agente se reinicia para usar la lista.",
     },
     agent: {
       title: "Funciona con",
+      engine: { claude: "Claude Code", agy: "Antigravity", codex: "Codex" },
       names: {
         claude: "Claude Code",
         agy: "Antigravity (experimental)",
         codex: "Codex",
       },
       experimental:
-        "Experimental. Este agente no puede preguntarte antes de actuar. Trabaja con archivos de sus propias carpetas y usa las herramientas del equipo, pero no ejecuta comandos, y no tiene medidor de uso ni elección de modelo.",
+        "Experimental. Este agente te pregunta antes de cambiar un archivo o ejecutar un comando, como Claude Code.",
       experimentalCodex:
         "Experimental. Este agente te pregunta antes de cambiar un archivo o ejecutar un comando, como Claude Code. Todavía puede leer cualquier archivo.",
     },
@@ -161,6 +162,10 @@ export const bots: Messages["bots"] = {
     crewPaused: (crew: string) => `El equipo ${crew} está en pausa`,
     crewPausedBody: "Sus agentes siguen detenidos hasta que reanudes el equipo.",
     programMissing: (name: string) => `${name} no se encontró`,
+    engineSignedOut: (engine) =>
+      `${engine} no tiene la sesión iniciada en tu cuenta. Inicia sesión en ${engine} y luego reinicia el agente.`,
+    agySignedOut:
+      "Antigravity no tiene la sesión iniciada en tu cuenta. Inicia sesión y el agente vuelve a iniciarse solo.",
     programMissingBody: "Instálalo o dile a Botloft dónde está, en Configuración.",
     apiKey: "Una clave guardada en Windows está estorbando",
     apiKeyBody:

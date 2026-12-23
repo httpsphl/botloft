@@ -101,7 +101,7 @@ pub(super) fn tool() -> Value {
                             "path": text,
                             "caption": text,
                             "columns": { "type": "array", "items": text },
-                            "rows": { "type": "array", "items": { "type": "array" } },
+                            "rows": { "type": "array", "items": { "type": "array", "items": text } },
                             "kind": text,
                             "labels": { "type": "array", "items": text },
                             "series": { "type": "array", "items": { "type": "object" } },
