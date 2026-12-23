@@ -10,6 +10,10 @@ use crate::protocol::{Activity, ActivityKind, ChatBody, NoticeCode, QuestionKind
 pub const TOOL_INPUT_MAX: usize = 4 * 1024;
 /// Longest plan kept, in bytes: the owner reads all of it to approve it.
 pub const PLAN_INPUT_MAX: usize = 32 * 1024;
+/// A file an agent's patch takes away (Codex, spec 30.3.2).
+pub const DELETE_TOOL: &str = "Delete";
+/// A pause with no command behind it (Codex, spec 7.11).
+pub const PAUSE_TOOL: &str = "Sleep";
 /// The tool Claude Code uses to leave plan mode with a plan (spec 10.1).
 pub const PLAN_TOOL: &str = "ExitPlanMode";
 /// The chief's tool to suggest a new bot (spec 10.2).
@@ -114,13 +118,13 @@ pub fn tool_summary(name: &str, input: &Value) -> String {
     let summary = match name {
         // The command itself; what the bot says about it is the explanation.
         "Bash" | "PowerShell" => field(input, "command").map(str::to_owned),
-        "Read" | "Edit" | "MultiEdit" | "Write" | "NotebookEdit" => path(),
+        "Read" | "Edit" | "MultiEdit" | "Write" | "NotebookEdit" | DELETE_TOOL => path(),
         "Grep" | "Glob" => field(input, "pattern").map(str::to_owned),
         "WebFetch" => field(input, "url").map(str::to_owned),
         "WebSearch" => field(input, "query").map(str::to_owned),
         "Task" | "Agent" => field(input, "description").map(str::to_owned),
         // The app names these; nothing to add in any language.
-        "TodoWrite" | "mcp__botloft__complete_task" => None,
+        "TodoWrite" | "mcp__botloft__complete_task" | PAUSE_TOOL => None,
         // The plan's first line, usually its title.
         PLAN_TOOL => field(input, "plan").and_then(|plan| {
             plan.lines()
@@ -199,7 +203,7 @@ pub fn tool_label(name: &str) -> &str {
 /// The conversation-list line for a chat item, from `at`; `None` for
 /// items that do not change it (turn ends). It has no wording of its own
 /// ("You:", "Waiting for approval", a tool's name): the app adds it in the
-/// owner's language, from `kind` and `tool`.
+/// owner's language, from `kind`, `tool`, `status` and `code`.
 pub fn activity(body: &ChatBody, at: i64) -> Option<Activity> {
     let (kind, text) = match body {
         ChatBody::Inbound(item) => match item.message.from_kind {
@@ -252,10 +256,20 @@ pub fn activity(body: &ChatBody, at: i64) -> Option<Activity> {
         }
         _ => None,
     };
+    let status = match body {
+        ChatBody::Approval(item) => Some(item.status),
+        _ => None,
+    };
+    let code = match body {
+        ChatBody::Notice(item) => item.code,
+        _ => None,
+    };
     Some(Activity {
         kind,
         text: one_line(&text, ACTIVITY_MAX_CHARS),
         tool,
+        status,
+        code,
         at,
     })
 }
@@ -393,6 +407,38 @@ mod tests {
         assert_eq!(activity(&notice(NoticeCode::Welcome), 1), None);
         let limit = activity(&notice(NoticeCode::UsageLimit), 1).expect("a line");
         assert_eq!(limit.kind, ActivityKind::Notice);
+        // The app words it from the code, as in the chat.
+        assert_eq!(limit.code, Some(NoticeCode::UsageLimit));
+        assert_eq!(limit.status, None);
+    }
+
+    #[test]
+    fn a_requests_line_says_how_the_request_stands() {
+        use crate::ids::ApprovalId;
+        use crate::protocol::{ApprovalItem, ApprovalStatus};
+        for status in [
+            ApprovalStatus::Pending,
+            ApprovalStatus::Allowed,
+            ApprovalStatus::Denied,
+            ApprovalStatus::Expired,
+        ] {
+            let body = ChatBody::Approval(ApprovalItem {
+                approval_id: ApprovalId::generate(),
+                tool_name: "Bash".into(),
+                summary: "npm test".into(),
+                explanation: None,
+                input: "{}".into(),
+                status,
+                note: None,
+                always: None,
+                once: None,
+                origin: None,
+            });
+            let line = activity(&body, 1).expect("a line");
+            assert_eq!(line.status, Some(status));
+            assert_eq!(line.tool.as_deref(), Some("Bash"));
+            assert_eq!(line.code, None);
+        }
     }
 
     #[test]

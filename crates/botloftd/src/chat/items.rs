@@ -2,7 +2,7 @@
 
 use botloft_core::chat::activity;
 use botloft_core::ids::{BotId, ChatItemId};
-use botloft_core::protocol::{ChatBody, ChatItem, ChatItemChanged};
+use botloft_core::protocol::{Activity, ChatBody, ChatItem, ChatItemChanged};
 use tracing::warn;
 
 use crate::seat::Seat;
@@ -60,11 +60,13 @@ pub(crate) fn update(
 ) -> Option<ChatItem> {
     crate::agent_keys::redact_body(daemon, bot, &mut body);
     let now = daemon.clock.now_ms();
-    match daemon.store().update_chat_item(id, &body, now) {
+    // Read first: `request_line` takes the store again.
+    let updated = daemon.store().update_chat_item(id, &body, now);
+    match updated {
         Ok(Some(item)) => {
             daemon.emit(Event::ChatItem(ChatItemChanged {
+                activity: request_line(daemon, &item),
                 item: item.clone(),
-                activity: None,
             }));
             Some(item)
         }
@@ -74,4 +76,19 @@ pub(crate) fn update(
             None
         }
     }
+}
+
+/// The conversation-list line of a permission request that changed, while
+/// it is the last thing in the chat: without it the list would go on saying
+/// the request waits. `None` for any other item, whose update leaves the
+/// line as it was.
+fn request_line(daemon: &Daemon, item: &ChatItem) -> Option<Activity> {
+    if !matches!(item.body, ChatBody::Approval(_)) {
+        return None;
+    }
+    let last = daemon.store().activity_item(&item.bot_id).ok().flatten()?;
+    if last.id != item.id {
+        return None;
+    }
+    activity(&item.body, item.updated_at)
 }

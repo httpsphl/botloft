@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
 import { crewOpened, openBot, renderApp } from "../../test/app";
@@ -64,19 +64,22 @@ describe("stopping an agent", () => {
     );
   });
 
-  test("an idle agent, or one whose agent cannot stop, shows no stop", async () => {
+  test("an idle agent shows no stop", async () => {
     const { fake, scout } = await scoutAtWork();
     act(() => fake.setBotState(scout.id, "idle"));
     await waitFor(() => expect(stopButton()).toBeNull());
+    expect(sendButton()).not.toBeNull();
+  });
 
+  test("an agent on another engine stops too", async () => {
+    const { fake, scout } = await scoutAtWork();
     act(() => {
       const bot = fake.bot(scout.id);
       bot.agent = "codex";
       fake.changedBot(bot);
-      fake.setBotState(scout.id, "busy");
     });
-    expect(stopButton()).toBeNull();
-    expect(sendButton()).not.toBeNull();
+    fireEvent.click((await waitFor(() => stopButton())) as HTMLElement);
+    await waitFor(() => expect(fake.bot(scout.id).state).toBe("idle"));
   });
 
   test("a turn Botloft stopped because nothing happened says who stopped it", async () => {
@@ -90,8 +93,10 @@ describe("stopping an agent", () => {
       });
       fake.chat.stopped(scout.id, true);
     });
+    // In the chat: the conversation list says the same on its line.
+    const chat = within(screen.getByRole("list", { name: "Messages" }));
     expect(
-      await screen.findByText(
+      await chat.findByText(
         "Nothing happened in this turn for 30 minutes, so Botloft stopped it. Write to the agent to try again.",
       ),
     ).toBeDefined();

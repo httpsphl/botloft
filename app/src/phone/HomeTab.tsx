@@ -10,6 +10,7 @@ import { duration } from "../lib/format";
 import type { ChatLine, DayActivity, PhoneShortcut } from "../lib/protocol.gen";
 import { ApprovalView } from "./ApprovalView";
 import { FailedRuns } from "./FailedRuns";
+import { lastWords } from "./lastLine";
 import { BotDot } from "./parts";
 import type { PhoneApi, PhoneState } from "./phoneApi";
 import { QuestionView } from "./QuestionView";
@@ -87,7 +88,7 @@ export function HomeTab({
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate font-medium">{line.name}</span>
                     <span className="truncate text-ink-soft text-sm">
-                      {line.last?.text ?? t.phone.chats.working}
+                      {line.last ? lastWords(line.last, t) : t.phone.chats.working}
                     </span>
                   </span>
                 </button>

@@ -84,13 +84,18 @@ impl Approvals {
     }
 }
 
+/// A no without a word of the owner's, in words for the agent.
+pub(crate) const DENIED: &str = "The owner denied this.";
+/// How a no with the owner's reason starts.
+pub(crate) const DENIED_BECAUSE: &str = "The owner denied this: ";
+
 /// Why the request does not go on, in words for the agent; `None` when it
 /// does.
 fn refusal(answer: Option<Answer>) -> Option<String> {
     match answer {
         Some(Answer::Allowed { .. }) => None,
-        Some(Answer::Denied { note: Some(note) }) => Some(format!("The owner denied this: {note}")),
-        Some(Answer::Denied { note: None }) => Some("The owner denied this.".to_owned()),
+        Some(Answer::Denied { note: Some(note) }) => Some(format!("{DENIED_BECAUSE}{note}")),
+        Some(Answer::Denied { note: None }) => Some(DENIED.to_owned()),
         Some(Answer::Expired) => Some("The owner did not answer in time.".to_owned()),
         None => Some("Botloft could not ask the owner.".to_owned()),
     }

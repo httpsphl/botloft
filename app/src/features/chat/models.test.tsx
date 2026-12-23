@@ -113,7 +113,9 @@ describe("models", () => {
         text: "Claude Code could not use this agent's model.",
       });
     });
-    expect(await screen.findByText(/may not be on your Claude plan/)).toBeDefined();
+    // In the chat: the conversation list says the same on its line.
+    const chat = within(screen.getByRole("list", { name: "Messages" }));
+    expect(await chat.findByText(/may not be on your Claude plan/)).toBeDefined();
   });
 
   test("a new agent can start on a chosen model", async () => {

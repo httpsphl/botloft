@@ -4,144 +4,15 @@
 
 mod common;
 
-use std::sync::Arc;
 use std::time::Duration;
 
-use botloft_core::ids::BotId;
-use botloft_core::protocol::{
-    AgentKind, BotState, BotsCreateParams, ChatBody, CrewsCreateParams, ToolStatus,
+use botloft_core::protocol::{BotState, ChatBody, CrewsCreateParams, ToolStatus};
+use botloftd::runtime::fake::FakeProcess;
+use botloftd::service::crews;
+use common::codex::{
+    Codex, answer_for, answer_of, card, codex_bot, handshake, notify, owner, sent,
 };
-use botloftd::agent;
-use botloftd::runtime::fake::{FakeProcess, FakeRuntime};
-use botloftd::service::{bots, crews};
-use botloftd::state::Daemon;
-use botloftd::supervisor;
-use common::{new_daemon, test_settings};
-use serde_json::{Value, json};
-
-struct Codex {
-    daemon: Arc<Daemon>,
-    runtime: FakeRuntime,
-    bot: BotId,
-    _dir: tempfile::TempDir,
-}
-
-async fn codex_bot() -> Codex {
-    let mut settings = test_settings();
-    settings.experimental_agents = vec!["codex".to_owned()];
-    settings.codex_path = r"C:\Codex\codex.exe".to_owned();
-    let parts = new_daemon(settings);
-    let crew = crews::create(
-        &parts.daemon,
-        CrewsCreateParams {
-            auto_mode: None,
-            name: "Ops".into(),
-            work_folder: None,
-            lead: None,
-        },
-    )
-    .expect("crew");
-    let bot = bots::create(
-        &parts.daemon,
-        BotsCreateParams {
-            crew_id: Some(crew.id),
-            name: "Scout".into(),
-            role: String::new(),
-            instructions: "Keep notes.".into(),
-            color: None,
-            shape: None,
-            model: None,
-            agent: Some(AgentKind::Codex),
-            lead: None,
-        },
-    )
-    .expect("codex bot");
-    assert_eq!(bot.agent, AgentKind::Codex);
-    tokio::spawn(supervisor::run(Arc::clone(&parts.daemon)));
-    Codex {
-        daemon: parts.daemon,
-        runtime: parts.runtime,
-        bot: bot.id,
-        _dir: parts.dir,
-    }
-}
-
-impl Codex {
-    async fn until(&self, state: BotState) {
-        for _ in 0..600 {
-            if self.daemon.supervisor.status(&self.bot).map(|(s, _)| s) == Some(state) {
-                return;
-            }
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-        panic!("bot never reached {state:?}");
-    }
-
-    fn items(&self) -> Vec<ChatBody> {
-        let mut items = self
-            .daemon
-            .store()
-            .chat_history(&self.bot, None, 50)
-            .expect("history");
-        items.reverse();
-        items.into_iter().map(|item| item.body).collect()
-    }
-
-    /// The owner's message, as the courier writes it.
-    fn message(&self, uuid: &str, text: &str) {
-        let line = agent::of(AgentKind::Codex).expect("agent").encode_turn(
-            uuid,
-            &agent::Turn {
-                text: text.into(),
-                images: Vec::new(),
-            },
-        );
-        self.daemon
-            .supervisor
-            .write_message(&self.bot, uuid, line)
-            .expect("running");
-    }
-}
-
-/// The methods the process was sent, in order.
-fn methods(process: &FakeProcess) -> Vec<String> {
-    process
-        .input_lines()
-        .iter()
-        .map(|line| line["method"].as_str().unwrap_or("(answer)").to_owned())
-        .collect()
-}
-
-/// Waits for the process to have been sent `method`, and returns that line.
-async fn sent(process: &FakeProcess, method: &str) -> Value {
-    for _ in 0..600 {
-        if let Some(line) = process
-            .input_lines()
-            .into_iter()
-            .find(|line| line["method"] == method)
-        {
-            return line;
-        }
-        tokio::time::sleep(Duration::from_millis(10)).await;
-    }
-    panic!("never sent {method}: {:?}", methods(process));
-}
-
-/// The handshake: `initialize`, then the thread.
-async fn handshake(process: &FakeProcess, thread: &str) {
-    let init = sent(process, "initialize").await;
-    process
-        .emit(json!({ "id": init["id"], "result": { "userAgent": "codex" } }))
-        .await;
-    let start = sent(process, "thread/start").await;
-    process
-        .emit(json!({ "id": start["id"], "result": { "thread": { "id": thread }, "model": "gpt-5.5" } }))
-        .await;
-}
-
-fn notify(method: &str, params: Value) -> Value {
-    json!({ "method": method, "params": params })
-}
+use serde_json::json;
 
 #[tokio::test(start_paused = true)]
 async fn a_codex_bot_starts_its_server_with_the_owners_things_off_and_its_own_mcp() {
@@ -157,6 +28,7 @@ async fn a_codex_bot_starts_its_server_with_the_owners_things_off_and_its_own_mc
         "features.apps=false",
         "features.hooks=false",
         "features.plugins=false",
+        "features.goals=false",
         "notify=[]",
     ] {
         assert!(args.contains(&flag.to_owned()), "{flag} in {args:?}");
@@ -260,8 +132,8 @@ async fn what_codex_prints_becomes_the_chat() {
         .await;
     process
         .emit(notify("thread/tokenUsage/updated", json!({ "threadId": t, "tokenUsage": {
-            "total": { "totalTokens": 1100, "inputTokens": 1000, "cachedInputTokens": 400, "outputTokens": 80, "reasoningOutputTokens": 20 },
-            "last": { "totalTokens": 1100, "inputTokens": 1000, "cachedInputTokens": 400, "outputTokens": 80, "reasoningOutputTokens": 20 },
+            "total": { "totalTokens": 1080, "inputTokens": 1000, "cachedInputTokens": 400, "outputTokens": 80, "reasoningOutputTokens": 20 },
+            "last": { "totalTokens": 1080, "inputTokens": 1000, "cachedInputTokens": 400, "outputTokens": 80, "reasoningOutputTokens": 20 },
             "modelContextWindow": 258400 } })))
         .await;
     process
@@ -308,7 +180,8 @@ async fn what_codex_prints_becomes_the_chat() {
     let tokens = turn_item.tokens.as_ref().expect("tokens");
     assert_eq!(
         (tokens.input, tokens.cache_read, tokens.output),
-        (600, 400, 100)
+        // What it thought is part of the output.
+        (600, 400, 80)
     );
 
     // The context is the last request's, with the model's own window.
@@ -364,42 +237,6 @@ async fn a_command_that_only_sleeps_gets_no_countdown() {
     panic!("no command in the chat");
 }
 
-/// The approval card waiting in the chat, once it is there.
-async fn card(codex: &Codex) -> botloft_core::protocol::ApprovalItem {
-    for _ in 0..600 {
-        let found = codex.items().into_iter().find_map(|body| match body {
-            ChatBody::Approval(item)
-                if item.status == botloft_core::protocol::ApprovalStatus::Pending =>
-            {
-                Some(item)
-            }
-            _ => None,
-        });
-        if let Some(item) = found {
-            return item;
-        }
-        tokio::time::sleep(Duration::from_millis(10)).await;
-    }
-    panic!("no approval card");
-}
-
-fn answer_of(process: &FakeProcess, id: u64) -> Option<Value> {
-    process
-        .input_lines()
-        .into_iter()
-        .find(|line| line["id"] == id)
-}
-
-async fn answer_for(process: &FakeProcess, id: u64) -> Value {
-    for _ in 0..600 {
-        if let Some(line) = answer_of(process, id) {
-            return line;
-        }
-        tokio::time::sleep(Duration::from_millis(10)).await;
-    }
-    panic!("no answer to {id}");
-}
-
 fn file_started(
     process: &FakeProcess,
     id: &str,
@@ -410,21 +247,6 @@ fn file_started(
         json!({ "threadId": "th-1", "item": { "type": "fileChange", "id": id,
             "changes": [{ "path": path, "kind": { "type": "add" }, "diff": "x\n" }], "status": "inProgress" } }),
     ))
-}
-
-fn owner(codex: &Codex, approval: &botloft_core::protocol::ApprovalItem, allow: bool) {
-    botloftd::approvals::answer(
-        &codex.daemon,
-        botloft_core::protocol::ApprovalsAnswerParams {
-            approval_id: approval.approval_id.clone(),
-            allow,
-            note: None,
-            input: None,
-            always: None,
-            once: None,
-        },
-    )
-    .expect("answered");
 }
 
 #[tokio::test(start_paused = true)]
@@ -633,6 +455,23 @@ async fn a_bot_whose_codex_is_signed_out_stops_and_says_so() {
         |body| matches!(body, ChatBody::Notice(notice) if notice.text.contains("not signed in")),
     );
     assert!(said);
+}
+
+/// The owner's Codex can run on a provider of theirs, such as a model on this
+/// computer, and then there is no account to sign in to.
+#[tokio::test(start_paused = true)]
+async fn a_codex_on_the_owners_own_provider_needs_no_account() {
+    let codex = codex_bot().await;
+    let process = codex.runtime.process(1).await;
+    handshake(&process, "th-1").await;
+    let account = sent(&process, "account/read").await;
+    process
+        .emit(json!({ "id": account["id"], "result": { "account": null, "requiresOpenaiAuth": false } }))
+        .await;
+    codex.until(BotState::Idle).await;
+    codex.message("u-1", "hello");
+    sent(&process, "turn/start").await;
+    assert!(codex.items().is_empty());
 }
 
 #[tokio::test(start_paused = true)]

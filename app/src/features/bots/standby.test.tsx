@@ -221,4 +221,22 @@ describe("an agent that waits (spec 7.11)", () => {
     expect(within(row).queryByText("Waiting")).toBeNull();
     expect(row.querySelector('[data-mood="awake"]')).not.toBeNull();
   });
+
+  test("an engine that does not bring the agent back promises nothing", async () => {
+    const fake = new FakeBotloft();
+    const ops = fake.addCrew("Ops");
+    const scout = fake.addBot(ops.id, "Scout", "Finds sources");
+    fake.bot(scout.id).agent = "codex";
+    fake.setBotState(scout.id, "idle");
+    renderApp(fake);
+    await crewOpened("Ops");
+    openBot("Scout");
+    const chat = await screen.findByRole("list", { name: "Messages" });
+    act(() => {
+      fake.setBackground(scout.id, [task("b1", { description: "Serve the preview" })]);
+    });
+    const line = within(chat).getByRole("status", { name: /A command is running/ });
+    expect(within(line).getByText(/^since /)).toBeDefined();
+    expect(within(line).queryByText(/goes on/)).toBeNull();
+  });
 });

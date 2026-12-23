@@ -147,3 +147,18 @@ fn a_connected_tool_counts_unless_its_name_says_it_only_reads() {
     }
     assert_eq!(kind("mcp__broken"), None, "no tool name");
 }
+
+#[test]
+fn a_deleted_file_counts_only_outside_the_agents_folders() {
+    let folders = [normal("/botloft/crews/ops/scout")];
+    let delete = |input: &str| kind_of(&call("Delete", input, None), &folders);
+    assert_eq!(
+        delete(r#"{"file_path":"/home/ana/list.txt"}"#),
+        Some(ActionKind::File)
+    );
+    assert_eq!(
+        delete(r#"{"file_path":"/botloft/crews/ops/scout/old.md"}"#),
+        None
+    );
+    assert_eq!(delete("{}"), None, "nothing says which");
+}

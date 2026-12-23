@@ -103,7 +103,7 @@ impl Server {
 /// Nobody is signed in, and the owner's Codex needs it: one set to another
 /// provider (`requiresOpenaiAuth` false) has no account to say. An answer
 /// in another shape is not taken for signed out.
-fn is_signed_out(account: &Value) -> bool {
+pub(super) fn is_signed_out(account: &Value) -> bool {
     account.is_object() && account["account"].is_null() && account["requiresOpenaiAuth"] != false
 }
 

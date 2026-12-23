@@ -6,10 +6,11 @@ mod common;
 use std::time::Duration;
 
 use botloft_core::protocol::{
-    BotState, ChatLine, FromPhone, ITEM_TEXT_MAX, PhoneItem, SEALED_MAX, ToPhone,
+    ApprovalStatus, BotState, ChatLine, FromPhone, ITEM_TEXT_MAX, PhoneItem, SEALED_MAX, ToPhone,
 };
 use common::bots::ready_bot;
 use common::mobile::{Phone, connect_phone, setup};
+use common::phone_asks::{ask, lead};
 use common::{Client, TestDaemon, stream};
 use serde_json::{Value, json};
 
@@ -579,4 +580,34 @@ async fn a_document_reaches_the_phone_as_one() {
         "{}",
         document.0
     );
+}
+
+#[tokio::test]
+async fn an_answered_request_changes_the_bots_line_at_once() {
+    let (cloud, t, mut app) = setup().await;
+    let (process, at, _) = lead(&t, &mut app).await;
+    let mut phone = connect_phone(&cloud, &mut app).await;
+    // How the request the bot's line shows stands.
+    async fn status(phone: &mut Phone) -> Option<ApprovalStatus> {
+        loop {
+            if let ToPhone::Line { bot } = phone.next_any().await {
+                return bot.last.and_then(|last| last.status);
+            }
+        }
+    }
+
+    let input = json!({ "command": "npm test" });
+    let decision = ask(&process, &at, "toolu_1", "Bash", &input).await;
+    assert_eq!(status(&mut phone).await, Some(ApprovalStatus::Pending));
+    let waiting = app.call("cards.list", json!({})).await.expect("cards");
+    let approval = &waiting["approvals"][0]["approvalId"];
+    app.call(
+        "approvals.answer",
+        json!({ "approvalId": approval, "allow": true }),
+    )
+    .await
+    .expect("answer");
+    decision.await.expect("task");
+    // The clock did not move: it does not wait for the next line's turn.
+    assert_eq!(status(&mut phone).await, Some(ApprovalStatus::Allowed));
 }

@@ -57,7 +57,7 @@ describe("the lines an edit changes", () => {
     ]);
     const write = JSON.stringify({ file_path: "new.txt", content: "one\ntwo\n" });
     expect(editDiffs("Write", write)?.map(counts)).toEqual([{ added: 2, removed: 0 }]);
-    // Cut to size, only the path (Codex, Antigravity), or another tool.
+    // Cut to size, only the path (a file that moved), or another tool.
     expect(editDiffs("Edit", `${edit.slice(0, 20)}…`)).toBeNull();
     expect(editDiffs("Edit", JSON.stringify({ file_path: "a.md" }))).toBeNull();
     expect(editDiffs("Read", JSON.stringify({ content: "a" }))).toBeNull();
