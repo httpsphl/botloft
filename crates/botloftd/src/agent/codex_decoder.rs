@@ -1,44 +1,51 @@
-//! What `codex app-server` prints, as the chat, the bot's state and the
-//! owner's questions (spec 30). Its requests for approval are answered here:
-//! a folder Botloft fences is refused at once, a rule of the bot or the bot's
-//! mode may allow, and otherwise the owner is asked in the chat as for
-//! Claude Code.
+//! What `codex app-server` prints, as the chat and the bot's state (spec
+//! 30.3.2). Its requests are answered in `codex_requests.rs`, a turn ends in
+//! `codex_turn.rs`, and the threads of its helpers are told from the bot's
+//! own here: only the bot's says anything in the chat.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use botloft_core::protocol::{
-    ChatBody, NoticeCode, NoticeItem, NoticeLevel, PermissionMode, TokenUsage,
-};
 use serde_json::{Value, json};
 
 use super::OutputDecoder;
-use super::asking::{self, touches};
-use super::codex_wire::{Answer, Shared};
-use crate::chat::{items, sink};
+use super::codex_helpers::Helpers;
+use super::codex_tokens::Tally;
+use super::codex_tools::{self, Tool};
+use super::codex_turn::compact_failed;
+use super::codex_wire::{Answer, NOTE_ID, Shared};
+use super::{codex_questions, codex_usage};
+use crate::chat::sink;
 use crate::seat::Seat;
 use crate::state::Daemon;
+use crate::{background, context, todos};
+
+/// An item that has not ended yet.
+pub(super) struct Open {
+    pub(super) tools: Vec<Tool>,
+    /// It is a helper's: it has no line of its own in the chat.
+    helper: bool,
+}
 
 /// Reads what the server prints and tells the daemon.
 pub(super) struct CodexDecoder {
-    shared: Arc<Shared>,
-    fenced: Vec<PathBuf>,
+    pub(super) shared: Arc<Shared>,
+    pub(super) fenced: Vec<PathBuf>,
     thread: Option<String>,
-    /// The model's context window, from `thread/tokenUsage/updated`.
-    window: u64,
-    /// What the thread has used (input, cached, output, reasoning), and what
-    /// it had used when this turn began.
-    usage: (u64, u64, u64, u64),
-    base: (u64, u64, u64, u64),
-    /// What each running item is about, to answer a request for it: a
-    /// command, or the files a change touches.
-    commands: HashMap<String, String>,
-    changes: HashMap<String, Vec<(String, bool)>>,
-    /// When the usage limit resets, in Unix ms, from `account/rateLimits/updated`.
-    limit_resets_at: Option<i64>,
+    /// What each running item does: to end its lines in the chat and to
+    /// answer a request about it.
+    pub(super) open: HashMap<String, Open>,
+    /// The commands that are still running after the turn that started them.
+    left: Vec<String>,
+    helpers: Helpers,
+    pub(super) tally: Tally,
+    /// When the usage limit resets, in Unix ms.
+    pub(super) limit_resets_at: Option<i64>,
     /// The running turn is a compaction: no line of its own for it.
-    compacting: bool,
+    pub(super) compacting: bool,
+    /// How many times the list of steps changed: the id of the next change.
+    plans: u64,
 }
 
 impl CodexDecoder {
@@ -47,20 +54,27 @@ impl CodexDecoder {
             shared,
             fenced,
             thread: None,
-            window: 0,
-            usage: (0, 0, 0, 0),
-            base: (0, 0, 0, 0),
-            commands: HashMap::new(),
-            changes: HashMap::new(),
+            open: HashMap::new(),
+            left: Vec::new(),
+            helpers: Helpers::default(),
+            tally: Tally::default(),
             limit_resets_at: None,
             compacting: false,
+            plans: 0,
         }
+    }
+
+    /// The thread of a helper, when what came is not about the bot's own.
+    fn helper<'a>(&self, params: &'a Value) -> Option<&'a str> {
+        params["threadId"]
+            .as_str()
+            .filter(|thread| self.thread.as_deref().is_some_and(|own| own != *thread))
     }
 }
 
 impl OutputDecoder for CodexDecoder {
     fn live_text<'a>(&mut self, event: &'a Value) -> Option<&'a str> {
-        if event["method"] != "item/agentMessage/delta" {
+        if event["method"] != "item/agentMessage/delta" || self.helper(&event["params"]).is_some() {
             return None;
         }
         event["params"]["delta"]
@@ -72,15 +86,16 @@ impl OutputDecoder for CodexDecoder {
         if !daemon.supervisor.is_current(bot, generation) {
             return;
         }
-        let method = event["method"].as_str();
+        let (method, params) = (event["method"].as_str(), &event["params"]);
         match (method, event.get("id")) {
             (None, Some(_)) => self.response(daemon, bot, generation, event),
             (Some(method), Some(id)) => {
-                self.server_request(daemon, bot, generation, method, id, &event["params"]);
+                self.server_request(daemon, bot, generation, method, id, params);
             }
-            (Some(method), None) => {
-                self.notification(daemon, bot, generation, method, &event["params"]);
-            }
+            (Some(method), None) => match self.helper(params) {
+                Some(thread) => self.of_helper(daemon, bot, generation, thread, method, params),
+                None => self.notification(daemon, bot, generation, method, params),
+            },
             (None, None) => {}
         }
     }
@@ -95,13 +110,10 @@ impl CodexDecoder {
                     crate::service::models::reported(daemon, bot, &model);
                 }
             }
-            Answer::TurnRefused(message) => {
-                // No turn began, so the message is read and the turn failed.
-                if let Some(uuid) = daemon.supervisor.oldest_message_began(bot, generation) {
-                    sink::message_read(daemon, bot, &uuid);
-                }
-                let error = message.unwrap_or_else(|| "the turn was refused".to_owned());
-                sink::turn_finished(daemon, bot, 0, None, None, Some(error), sink::Stopped::No);
+            Answer::TurnRefused(why) => self.turn_refused(daemon, bot, generation, why),
+            Answer::CompactRefused(why) => {
+                let why = why.unwrap_or_else(|| "the compaction was refused".to_owned());
+                compact_failed(daemon, bot, Some(why));
                 sink::finish_turn(daemon, bot, generation, true);
             }
             Answer::Failed(message) => {
@@ -109,7 +121,8 @@ impl CodexDecoder {
             }
             Answer::SignedOut => self.signed_out(daemon, bot, generation),
             Answer::Usage(limits) => {
-                if let Some(usage) = super::codex_usage::parse(&limits, daemon.clock.now_ms()) {
+                if let Some(usage) = codex_usage::parse(&limits, daemon.clock.now_ms()) {
+                    self.limit_resets_at = usage.usage.resets_at.or(self.limit_resets_at);
                     daemon.set_agent_usage(usage);
                 }
             }
@@ -117,83 +130,7 @@ impl CodexDecoder {
         }
     }
 
-    /// A request of the server. Botloft's own tools go through; for the
-    /// rest, the owner decides (spec 30.3.2).
-    fn server_request(
-        &self,
-        daemon: &Arc<Daemon>,
-        bot: &Seat,
-        generation: u64,
-        method: &str,
-        id: &Value,
-        params: &Value,
-    ) {
-        let item_id = params["itemId"].as_str().unwrap_or_default().to_owned();
-        let (tool, input, reply): (String, Value, fn(bool) -> Value) = match method {
-            "mcpServer/elicitation/request" if params["serverName"] == "botloft" => {
-                self.shared
-                    .respond(id, json!({ "action": "accept", "content": null }));
-                return;
-            }
-            "mcpServer/elicitation/request" => {
-                let server = params["serverName"].as_str().unwrap_or("mcp");
-                let tool = tool_in(params["message"].as_str().unwrap_or_default());
-                (
-                    format!("mcp__{server}__{tool}"),
-                    params["_meta"]["tool_params"].clone(),
-                    |allow| json!({ "action": if allow { "accept" } else { "decline" }, "content": null }),
-                )
-            }
-            "item/commandExecution/requestApproval" => {
-                let command = self
-                    .commands
-                    .get(&item_id)
-                    .cloned()
-                    .or_else(|| params["command"].as_str().map(str::to_owned))
-                    .unwrap_or_default();
-                (
-                    "Bash".to_owned(),
-                    json!({ "command": command }),
-                    |allow| json!({ "decision": if allow { "accept" } else { "decline" } }),
-                )
-            }
-            "item/fileChange/requestApproval" => {
-                let files = self.changes.get(&item_id).cloned().unwrap_or_default();
-                let (first, added) = files.first().cloned().unwrap_or_default();
-                if files.iter().any(|(path, _)| touches(&self.fenced, path)) {
-                    // Another crew's folder, or Botloft's own: not for the
-                    // owner to be asked about (spec 7.5).
-                    self.shared.respond(id, json!({ "decision": "decline" }));
-                    return;
-                }
-                (
-                    if added { "Write" } else { "Edit" }.to_owned(),
-                    json!({ "file_path": first }),
-                    |allow| json!({ "decision": if allow { "accept" } else { "decline" } }),
-                )
-            }
-            _ => {
-                self.shared.refuse(id, "not supported by Botloft yet");
-                return;
-            }
-        };
-        if tool == "Bash" && touches(&self.fenced, input["command"].as_str().unwrap_or_default()) {
-            self.shared.respond(id, reply(false));
-            return;
-        }
-        let (daemon, shared, bot, id) = (
-            Arc::clone(daemon),
-            Arc::clone(&self.shared),
-            bot.clone(),
-            id.clone(),
-        );
-        // The owner may take a while: the output goes on in the meantime.
-        tokio::spawn(async move {
-            let allow = decide(&daemon, &bot, generation, &tool, &input, &item_id).await;
-            shared.respond(&id, reply(allow));
-        });
-    }
-
+    /// Something about the bot's own thread, or about the account.
     fn notification(
         &mut self,
         daemon: &Daemon,
@@ -204,22 +141,76 @@ impl CodexDecoder {
     ) {
         match method {
             "turn/started" => {
-                self.base = self.usage;
+                self.tally.turn_began();
+                if let Some(turn) = params["turn"]["id"].as_str() {
+                    self.shared.turn_started(turn);
+                }
                 daemon.supervisor.turn_began(bot, generation);
             }
             "item/started" => self.item_started(daemon, bot, generation, params),
-            "item/completed" => self.item_completed(daemon, bot, &params["item"]),
-            "thread/tokenUsage/updated" => self.token_usage(daemon, bot, &params["tokenUsage"]),
-            "account/rateLimits/updated" => {
-                // Seconds in Codex, milliseconds here.
-                self.limit_resets_at = params["rateLimits"]["primary"]["resetsAt"]
-                    .as_i64()
-                    .map(|seconds| seconds * 1000)
-                    .or(self.limit_resets_at);
-                // The update is sparse: the whole snapshot is read again.
-                self.shared.read_rate_limits();
+            "item/completed" => {
+                self.item_completed(daemon, bot, generation, &params["item"]);
             }
+            "turn/plan/updated" => self.steps(daemon, bot, &params["plan"]),
+            "thread/tokenUsage/updated" => {
+                let usage = &params["tokenUsage"];
+                self.tally.updated("", usage);
+                // The last request held the conversation up to that point.
+                let count = |value: &Value, key: &str| value[key].as_u64().unwrap_or_default();
+                let last = &usage["last"];
+                let held = count(last, "inputTokens") + count(last, "outputTokens");
+                let window = count(usage, "modelContextWindow");
+                if held > 0 && window > 0 {
+                    context::report(daemon, bot, held, window);
+                }
+            }
+            // The update is sparse: the whole snapshot is read again.
+            "account/rateLimits/updated" => self.shared.read_rate_limits(),
             "turn/completed" => self.turn_completed(daemon, bot, generation, &params["turn"]),
+            _ => {}
+        }
+    }
+
+    /// Something about the thread of a helper: its line in the chat, what it
+    /// uses, and what is needed to answer it and to stop it.
+    fn of_helper(
+        &mut self,
+        daemon: &Daemon,
+        bot: &Seat,
+        generation: u64,
+        thread: &str,
+        method: &str,
+        params: &Value,
+    ) {
+        let item = &params["item"];
+        let id = item["id"].as_str().unwrap_or_default();
+        match method {
+            "turn/started" => {
+                let turn = params["turn"]["id"].as_str().unwrap_or_default();
+                self.shared.helper_started(thread, turn);
+                self.helpers.started(daemon, bot, thread, turn);
+                self.report_left(daemon, bot, generation);
+            }
+            "item/started" => {
+                self.helpers.named(item);
+                self.keep(id, codex_tools::of(item), true);
+            }
+            "item/completed" => {
+                self.helpers.named(item);
+                self.open.remove(id);
+                self.shared.tell_refused(id, thread);
+                if item["type"] == "agentMessage" {
+                    let said = item["text"].as_str().unwrap_or_default();
+                    self.helpers.said(thread, said);
+                }
+            }
+            "thread/tokenUsage/updated" => self.tally.updated(thread, &params["tokenUsage"]),
+            "turn/completed" => {
+                let failed = params["turn"]["status"] != "completed";
+                self.shared.helper_done(thread);
+                self.helpers.ended(daemon, bot, thread, failed);
+                self.report_left(daemon, bot, generation);
+            }
             _ => {}
         }
     }
@@ -227,7 +218,10 @@ impl CodexDecoder {
     fn item_started(&mut self, daemon: &Daemon, bot: &Seat, generation: u64, params: &Value) {
         let item = &params["item"];
         let id = item["id"].as_str().unwrap_or_default();
+        self.helpers.named(item);
         match item["type"].as_str() {
+            // Botloft's own words about a refusal, not a message of the bot's.
+            Some("userMessage") if item["clientId"] == NOTE_ID => {}
             // The message was taken up: the oldest one written.
             Some("userMessage") => {
                 if let Some(thread) = params["threadId"].as_str().or(self.thread.as_deref()) {
@@ -237,260 +231,135 @@ impl CodexDecoder {
                     sink::message_read(daemon, bot, &uuid);
                 }
             }
-            Some("commandExecution") => {
-                let command = item["commandActions"][0]["command"]
-                    .as_str()
-                    .or_else(|| item["command"].as_str())
-                    .unwrap_or_default();
-                self.commands.insert(id.to_owned(), command.to_owned());
-                sink::tool_started(daemon, bot, id, "Bash", &json!({ "command": command }));
-            }
-            Some("fileChange") => {
-                let changes = item["changes"].as_array().cloned().unwrap_or_default();
-                self.changes.insert(
-                    id.to_owned(),
-                    changes
-                        .iter()
-                        .map(|change| {
-                            (
-                                change["path"].as_str().unwrap_or_default().to_owned(),
-                                change["kind"]["type"] == "add",
-                            )
-                        })
-                        .collect(),
-                );
-                let change = changes.first().cloned().unwrap_or_default();
-                let name = if change["kind"]["type"] == "add" {
-                    "Write"
-                } else {
-                    "Edit"
-                };
-                sink::tool_started(
-                    daemon,
-                    bot,
-                    id,
-                    name,
-                    &json!({ "file_path": change["path"] }),
-                );
-            }
             Some("contextCompaction") => {
                 self.compacting = true;
-                crate::context::status(daemon, bot, &json!({ "status": "compacting" }));
+                context::status(daemon, bot, &json!({ "status": "compacting" }));
             }
-            Some("mcpToolCall") => {
-                let name = format!(
-                    "mcp__{}__{}",
-                    item["server"].as_str().unwrap_or("mcp"),
-                    item["tool"].as_str().unwrap_or("tool")
-                );
-                sink::tool_started(daemon, bot, id, &name, &item["arguments"]);
+            Some("sleep") => {
+                sink::pause_started(daemon, bot, id, item["durationMs"].as_u64());
+                self.keep(id, codex_tools::of(item), false);
             }
-            _ => {}
+            Some(kind) => {
+                if kind == "commandExecution" {
+                    let place = |key: &str| params[key].as_str().unwrap_or_default();
+                    self.shared
+                        .command_started(id, place("threadId"), place("turnId"));
+                }
+                self.show(daemon, bot, item);
+            }
+            None => {}
         }
     }
 
-    fn item_completed(&mut self, daemon: &Daemon, bot: &Seat, item: &Value) {
+    /// Starts the lines of an item in the chat, if it is a tool.
+    fn show(&mut self, daemon: &Daemon, bot: &Seat, item: &Value) {
+        let tools = codex_tools::of(item);
+        for tool in &tools {
+            sink::tool_started(daemon, bot, &tool.id, &tool.name, &tool.input);
+        }
+        self.keep(item["id"].as_str().unwrap_or_default(), tools, false);
+    }
+
+    fn keep(&mut self, item: &str, tools: Vec<Tool>, helper: bool) {
+        if !tools.is_empty() {
+            self.open.insert(item.to_owned(), Open { tools, helper });
+        }
+    }
+
+    fn item_completed(&mut self, daemon: &Daemon, bot: &Seat, generation: u64, item: &Value) {
         let id = item["id"].as_str().unwrap_or_default();
-        let ok = item["status"].as_str() == Some("completed");
+        self.helpers.named(item);
         match item["type"].as_str() {
             Some("contextCompaction") => {
                 // The owner asked, or it was full and Codex did it by itself.
                 let asked = daemon.contexts.get(bot).is_some_and(|c| c.compacting);
                 let trigger = if asked { "manual" } else { "auto" };
-                crate::context::compacted(
-                    daemon,
-                    bot,
-                    &json!({ "compact_metadata": { "trigger": trigger } }),
-                );
+                let done = json!({ "compact_metadata": { "trigger": trigger } });
+                context::compacted(daemon, bot, &done);
             }
+            Some("agentMessage") if codex_questions::asked(daemon, bot, item) => {}
             Some("agentMessage") => {
                 sink::reply(daemon, bot, item["text"].as_str().unwrap_or_default());
             }
-            Some("commandExecution") => {
-                self.commands.remove(id);
-                let failed = !ok || item["exitCode"].as_i64().is_some_and(|code| code != 0);
-                let output = item["aggregatedOutput"].as_str().unwrap_or_default();
-                sink::tool_finished(daemon, bot, id, failed, output);
+            _ => {
+                // What a search looks for may only be known as it ends.
+                if !self.open.contains_key(id) {
+                    self.show(daemon, bot, item);
+                }
+                let (failed, output) = codex_tools::outcome(item);
+                self.close(daemon, bot, id, failed, &output);
+                self.shared.command_done(id);
+                self.shared
+                    .tell_refused(id, self.thread.as_deref().unwrap_or_default());
+                if self.left.iter().any(|left| left == id) {
+                    self.left.retain(|left| left != id);
+                    self.report_left(daemon, bot, generation);
+                }
             }
-            Some("fileChange") => {
-                self.changes.remove(id);
-                sink::tool_finished(daemon, bot, id, !ok, "");
-            }
-            Some("mcpToolCall") => {
-                let output = item["result"]["content"]
-                    .as_array()
-                    .map(|parts| {
-                        parts
-                            .iter()
-                            .filter_map(|part| part["text"].as_str())
-                            .collect::<Vec<_>>()
-                            .join("\n")
-                    })
-                    .or_else(|| item["error"]["message"].as_str().map(str::to_owned))
-                    .unwrap_or_default();
-                sink::tool_finished(daemon, bot, id, !ok, &output);
-            }
-            _ => {}
         }
     }
 
-    fn token_usage(&mut self, daemon: &Daemon, bot: &Seat, usage: &Value) {
-        let count = |value: &Value, key: &str| value[key].as_u64().unwrap_or_default();
-        self.window = count(usage, "modelContextWindow");
-        self.usage = (
-            count(&usage["total"], "inputTokens"),
-            count(&usage["total"], "cachedInputTokens"),
-            count(&usage["total"], "outputTokens"),
-            count(&usage["total"], "reasoningOutputTokens"),
-        );
-        // The last request held the conversation up to that point.
-        let last = &usage["last"];
-        let held = count(last, "inputTokens") + count(last, "outputTokens");
-        if held > 0 && self.window > 0 {
-            crate::context::report(daemon, bot, held, self.window);
+    /// Ends the lines of an item in the chat.
+    fn close(&mut self, daemon: &Daemon, bot: &Seat, id: &str, failed: bool, output: &str) {
+        let open = self.open.remove(id);
+        for tool in open.iter().flat_map(|open| &open.tools) {
+            sink::tool_finished(daemon, bot, &tool.id, failed, output);
         }
     }
 
-    fn turn_completed(&mut self, daemon: &Daemon, bot: &Seat, generation: u64, turn: &Value) {
-        let failed = turn["status"].as_str() != Some("completed");
-        // A compaction ends like a turn; its notice says what happened.
-        if std::mem::take(&mut self.compacting) && !failed {
-            self.usage_base();
-            self.shared.turn_done();
-            sink::finish_turn(daemon, bot, generation, false);
-            return;
+    /// The turn is over. A command goes on until it ends by itself, as one
+    /// the bot left in the background; anything else that did not end was cut
+    /// with the turn.
+    pub(super) fn close_left(&mut self, daemon: &Daemon, bot: &Seat, generation: u64) {
+        let own = self.open.iter().filter(|(_, open)| !open.helper);
+        let (left, cut): (Vec<_>, Vec<_>) = own
+            .map(|(id, open)| {
+                (
+                    id.clone(),
+                    open.tools.iter().all(|tool| tool.name == "Bash"),
+                )
+            })
+            .partition(|(_, command)| *command);
+        for (id, _) in cut {
+            self.close(daemon, bot, &id, true, "");
         }
-        match turn["error"]["codexErrorInfo"].as_str() {
-            Some("unauthorized") => {
-                self.signed_out(daemon, bot, generation);
-                self.shared.turn_done();
-                return;
-            }
-            Some("usageLimitExceeded") => {
-                self.limit_reached(daemon, bot, generation);
-                self.shared.turn_done();
-                return;
-            }
-            _ => {}
-        }
-        let error = failed.then(|| {
-            turn["error"]["message"]
-                .as_str()
-                .or_else(|| turn["status"].as_str())
-                .unwrap_or("error")
-                .to_owned()
+        self.left = left.into_iter().map(|(id, _)| id).collect();
+        self.left.sort_unstable();
+        self.report_left(daemon, bot, generation);
+    }
+
+    /// The helpers at work and the commands an earlier turn left running, as
+    /// the list Claude Code sends of its own (spec 33.4).
+    fn report_left(&self, daemon: &Daemon, bot: &Seat, generation: u64) {
+        let task = |id: &str, kind: &str, what: &str| json!({ "task_id": id, "task_type": kind, "description": what });
+        let working = self.helpers.working();
+        let helpers = working
+            .iter()
+            .map(|(thread, what)| task(thread, "local_agent", what));
+        let commands = self.left.iter().map(|id| {
+            let tool = self.open.get(id).and_then(|open| open.tools.first());
+            let what = tool.and_then(|tool| tool.input["command"].as_str());
+            task(id, "local_bash", what.unwrap_or_default())
         });
-        let used = |now: u64, before: u64| now.saturating_sub(before);
-        let (input, cached) = (
-            used(self.usage.0, self.base.0),
-            used(self.usage.1, self.base.1),
-        );
-        let output = used(self.usage.2, self.base.2) + used(self.usage.3, self.base.3);
-        let tokens = (self.usage != self.base).then(|| TokenUsage {
-            input: input.saturating_sub(cached),
-            cache_write: 0,
-            reloaded: 0,
-            cache_read: cached,
-            output,
-        });
-        let duration = turn["durationMs"].as_u64().unwrap_or_default();
-        sink::turn_finished(
-            daemon,
-            bot,
-            duration,
-            tokens,
-            None,
-            error,
-            sink::Stopped::No,
-        );
-        self.shared.turn_done();
-        sink::finish_turn(daemon, bot, generation, failed);
-    }
-}
-
-impl CodexDecoder {
-    /// What the thread used so far is the base of the next turn.
-    fn usage_base(&mut self) {
-        self.base = self.usage;
+        let tasks: Vec<Value> = helpers.chain(commands).collect();
+        let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+        let (agents, all) = (count(working.len()), count(tasks.len()));
+        daemon
+            .supervisor
+            .agents_running(bot, generation, agents, all);
+        background::changed(daemon, bot, &json!({ "tasks": tasks }));
     }
 
-    fn notice(&self, daemon: &Daemon, bot: &Seat, code: NoticeCode, text: &str) {
-        items::add(
-            daemon,
-            bot,
-            ChatBody::Notice(NoticeItem {
-                level: NoticeLevel::Error,
-                code: Some(code),
-                text: text.to_owned(),
-            }),
-        );
-    }
-
-    /// Nobody is signed in to Codex: only the owner can fix that, so the bot
-    /// stops until they restart it (spec 7.3).
-    fn signed_out(&self, daemon: &Daemon, bot: &Seat, generation: u64) {
-        self.notice(
-            daemon,
-            bot,
-            NoticeCode::EngineSignedOut,
-            "Codex is not signed in. Sign in to Codex (codex login), then restart this bot.",
-        );
-        daemon.supervisor.signed_out(bot, generation);
-    }
-
-    /// The account reached its usage limit: messages wait until it resets,
-    /// and the bot carries on then (spec 7.3).
-    fn limit_reached(&self, daemon: &Daemon, bot: &Seat, generation: u64) {
-        self.notice(
-            daemon,
-            bot,
-            NoticeCode::EngineLimit,
-            "Codex reached its usage limit. Messages wait until it resets, and then the agent \
-             carries on where it stopped.",
-        );
-        crate::service::resume::cut_turn(daemon, bot, generation, self.limit_resets_at);
-    }
-}
-
-/// The tool a request of an MCP server is about: the name in quotes in its
-/// message ("Allow the x MCP server to run tool \"y\"?").
-fn tool_in(message: &str) -> &str {
-    message
-        .split_once("tool \"")
-        .and_then(|(_, rest)| rest.split_once('"'))
-        .map_or("tool", |(name, _)| name)
-}
-
-/// Whether the request goes ahead: the bot's mode, a rule of the bot, or the
-/// owner (spec 10.1).
-async fn decide(
-    daemon: &Daemon,
-    bot: &Seat,
-    generation: u64,
-    tool: &str,
-    input: &Value,
-    item_id: &str,
-) -> bool {
-    let mode = asking::mode(daemon, bot);
-    let edit = matches!(tool, "Write" | "Edit");
-    if mode == PermissionMode::BypassPermissions || (mode == PermissionMode::AcceptEdits && edit) {
-        return true;
-    }
-    asking::decide(daemon, bot, generation, tool, input, item_id)
-        .await
-        .is_ok()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_tool_is_the_name_in_quotes_of_the_message() {
-        assert_eq!(
-            tool_in("Allow the linkedin MCP server to run tool \"read_profile\"?"),
-            "read_profile"
-        );
-        assert_eq!(tool_in("something else"), "tool");
+    /// The bot changed its list of steps (spec 45): a tool of its own, like
+    /// Claude Code's.
+    fn steps(&mut self, daemon: &Daemon, bot: &Seat, plan: &Value) {
+        self.plans += 1;
+        let turn = self.shared.turn().unwrap_or_default();
+        let id = format!("plan-{turn}-{}", self.plans);
+        let input = codex_tools::steps(plan);
+        sink::tool_started(daemon, bot, &id, "TodoWrite", &input);
+        todos::started(daemon, bot, &id, "TodoWrite", &input);
+        sink::tool_finished(daemon, bot, &id, false, "");
+        todos::finished(daemon, bot, &id, false, "", &Value::Null);
     }
 }

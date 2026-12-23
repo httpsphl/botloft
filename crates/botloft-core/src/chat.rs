@@ -10,6 +10,10 @@ use crate::protocol::{Activity, ActivityKind, ChatBody, NoticeCode, QuestionKind
 pub const TOOL_INPUT_MAX: usize = 4 * 1024;
 /// Longest plan kept, in bytes: the owner reads all of it to approve it.
 pub const PLAN_INPUT_MAX: usize = 32 * 1024;
+/// A file an agent's patch takes away (Codex, spec 30.3.2).
+pub const DELETE_TOOL: &str = "Delete";
+/// A pause with no command behind it (Codex, spec 7.11).
+pub const PAUSE_TOOL: &str = "Sleep";
 /// The tool Claude Code uses to leave plan mode with a plan (spec 10.1).
 pub const PLAN_TOOL: &str = "ExitPlanMode";
 /// The chief's tool to suggest a new bot (spec 10.2).
@@ -114,13 +118,13 @@ pub fn tool_summary(name: &str, input: &Value) -> String {
     let summary = match name {
         // The command itself; what the bot says about it is the explanation.
         "Bash" | "PowerShell" => field(input, "command").map(str::to_owned),
-        "Read" | "Edit" | "MultiEdit" | "Write" | "NotebookEdit" => path(),
+        "Read" | "Edit" | "MultiEdit" | "Write" | "NotebookEdit" | DELETE_TOOL => path(),
         "Grep" | "Glob" => field(input, "pattern").map(str::to_owned),
         "WebFetch" => field(input, "url").map(str::to_owned),
         "WebSearch" => field(input, "query").map(str::to_owned),
         "Task" | "Agent" => field(input, "description").map(str::to_owned),
         // The app names these; nothing to add in any language.
-        "TodoWrite" | "mcp__botloft__complete_task" => None,
+        "TodoWrite" | "mcp__botloft__complete_task" | PAUSE_TOOL => None,
         // The plan's first line, usually its title.
         PLAN_TOOL => field(input, "plan").and_then(|plan| {
             plan.lines()

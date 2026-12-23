@@ -179,11 +179,8 @@ export function botHandlers(fake: FakeBotloft): Pick<Handlers, BotMethods> {
     },
     "bots.interrupt": ({ botId }) => {
       const bot = fake.bot(botId);
-      if (bot.agent !== "claude") {
-        throw invalid(`bots that run on ${bot.agent} cannot be stopped in the middle of a turn`);
-      }
       if (bot.state === "busy" || bot.state === "needs_approval") {
-        // A tool that waits for the owner is refused, and Claude Code ends
+        // A tool that waits for the owner is refused, and the engine ends
         // the turn as stopped.
         for (const approval of fake.chat.approvals.values()) {
           if (approval.botId === botId && approval.status === "pending") {

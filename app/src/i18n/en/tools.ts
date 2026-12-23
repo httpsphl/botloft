@@ -15,6 +15,8 @@ export const tools = {
     Edit: "Edit a file",
     MultiEdit: "Edit a file",
     NotebookEdit: "Edit a notebook",
+    Delete: "Delete a file",
+    Sleep: "Take a pause",
     Grep: "Search in files",
     Glob: "Find files",
     LS: "List a folder",

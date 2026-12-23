@@ -3,7 +3,9 @@
 //! stream and calls these; saving the items and telling the app is the same
 //! for all of them.
 
-use botloft_core::chat::{TOOL_OUTPUT_MAX, clip, tool_file, tool_input_max, tool_summary};
+use botloft_core::chat::{
+    PAUSE_TOOL, TOOL_OUTPUT_MAX, clip, tool_file, tool_input_max, tool_summary,
+};
 use botloft_core::command::{tool_explanation, wait_ms};
 use botloft_core::edits::edit_lines;
 use botloft_core::ids::BotId;
@@ -53,6 +55,13 @@ pub(crate) fn claude_tool_started(
     input: &Value,
 ) {
     started(daemon, bot, id, name, input, turn_wait(name, input));
+}
+
+/// A pause of the bot's own, with no command behind it: `ms` is all it does
+/// (spec 7.11).
+pub(crate) fn pause_started(daemon: &Daemon, bot: &Seat, id: &str, ms: Option<u64>) {
+    let input = serde_json::json!({ "duration_ms": ms });
+    started(daemon, bot, id, PAUSE_TOOL, &input, ms.filter(|ms| *ms > 0));
 }
 
 fn started(daemon: &Daemon, bot: &Seat, id: &str, name: &str, input: &Value, wait_ms: Option<u64>) {

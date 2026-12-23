@@ -64,19 +64,22 @@ describe("stopping an agent", () => {
     );
   });
 
-  test("an idle agent, or one whose agent cannot stop, shows no stop", async () => {
+  test("an idle agent shows no stop", async () => {
     const { fake, scout } = await scoutAtWork();
     act(() => fake.setBotState(scout.id, "idle"));
     await waitFor(() => expect(stopButton()).toBeNull());
+    expect(sendButton()).not.toBeNull();
+  });
 
+  test("an agent on another engine stops too", async () => {
+    const { fake, scout } = await scoutAtWork();
     act(() => {
       const bot = fake.bot(scout.id);
       bot.agent = "codex";
       fake.changedBot(bot);
-      fake.setBotState(scout.id, "busy");
     });
-    expect(stopButton()).toBeNull();
-    expect(sendButton()).not.toBeNull();
+    fireEvent.click((await waitFor(() => stopButton())) as HTMLElement);
+    await waitFor(() => expect(fake.bot(scout.id).state).toBe("idle"));
   });
 
   test("a turn Botloft stopped because nothing happened says who stopped it", async () => {

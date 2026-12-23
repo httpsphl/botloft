@@ -11,10 +11,9 @@ import { useApi, useApp } from "../../store/context";
 import { attempt } from "../../ui/toast";
 import { useSeatParam } from "./seat";
 
-/** Whether the owner can stop `bot` now: it works, and its agent can be stopped. */
+/** Whether the owner can stop `bot` now: it works. */
 export function canStop(bot: Bot): boolean {
-  // Codex has no way to stop a turn here yet (spec 30).
-  return bot.agent !== "codex" && (bot.state === "busy" || bot.state === "needs_approval");
+  return bot.state === "busy" || bot.state === "needs_approval";
 }
 
 function StopButton({ bot }: { bot: Bot }) {

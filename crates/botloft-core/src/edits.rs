@@ -11,9 +11,9 @@ use crate::protocol::EditLines;
 const MAX_PAIRS: usize = 4_000_000;
 
 /// The lines `name` adds and removes, from its input. `None` for other
-/// tools, for an input without the texts (Codex and Antigravity send only the
-/// path) and for an `Edit` that replaces every match, whose count of matches
-/// the input does not say.
+/// tools, for an input without the texts (a file that only moved) and for an
+/// `Edit` that replaces every match, whose count of matches the input does not
+/// say.
 pub fn edit_lines(name: &str, input: &Value) -> Option<EditLines> {
     let mut lines = EditLines {
         added: 0,
@@ -145,7 +145,7 @@ mod tests {
 
     #[test]
     fn no_counts_without_the_texts() {
-        // Codex and Antigravity send only the path.
+        // Only the path: a file that moved, unchanged.
         assert_eq!(edit_lines("Edit", &json!({ "file_path": "/w/a" })), None);
         assert_eq!(edit_lines("Write", &json!({ "file_path": "/w/a" })), None);
         assert_eq!(

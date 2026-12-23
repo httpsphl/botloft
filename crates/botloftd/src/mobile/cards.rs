@@ -2,7 +2,7 @@
 //! that waits, with only what the owner needs to decide.
 
 use botloft_core::chat::{
-    BROWSER_HELP_TOOL, BROWSER_SITE_TOOL, DESKTOP_TOOL, PLAN_TOOL, SHOW_PLAN_TOOL,
+    BROWSER_HELP_TOOL, BROWSER_SITE_TOOL, DELETE_TOOL, DESKTOP_TOOL, PLAN_TOOL, SHOW_PLAN_TOOL,
 };
 use botloft_core::ids::ApprovalId;
 use botloft_core::protocol::{
@@ -31,6 +31,7 @@ pub fn may_allow(tool: &str) -> bool {
             | "Edit"
             | "MultiEdit"
             | "NotebookEdit"
+            | DELETE_TOOL
     ) || tool == PLAN_TOOL
         || tool == SHOW_PLAN_TOOL
 }
@@ -229,6 +230,7 @@ Only list the problems"
             "WebFetch",
             "Read",
             "Edit",
+            DELETE_TOOL,
             PLAN_TOOL,
             SHOW_PLAN_TOOL,
         ] {

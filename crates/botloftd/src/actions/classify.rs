@@ -1,10 +1,11 @@
 //! Which tool calls did something outside the agent's folders (spec 33.11),
 //! decided by the tool's name and input alone: no model is asked.
 
+use botloft_core::chat::DELETE_TOOL;
 use botloft_core::protocol::{ActionKind, ToolItem};
 use serde_json::Value;
 
-/// Claude Code tools that can act outside: commands and file changes.
+/// Tools of the engines that can act outside: commands and file changes.
 pub(super) const NAMED: &[&str] = &[
     "Bash",
     "PowerShell",
@@ -12,6 +13,7 @@ pub(super) const NAMED: &[&str] = &[
     "Edit",
     "MultiEdit",
     "NotebookEdit",
+    DELETE_TOOL,
 ];
 
 /// Botloft's own tools that act on a page or an app; looking, scrolling
@@ -68,11 +70,13 @@ pub(super) fn kind_of(tool: &ToolItem, folders: &[String]) -> Option<ActionKind>
     match tool.name.as_str() {
         "Bash" | "PowerShell" => return Some(ActionKind::Command),
         "Write" | "Edit" | "MultiEdit" | "NotebookEdit" => {
-            let file = normal(tool.file.as_deref()?);
-            let inside = folders
-                .iter()
-                .any(|folder| file == *folder || file.starts_with(&format!("{folder}/")));
-            return (!inside).then_some(ActionKind::File);
+            return outside(tool.file.as_deref()?, folders).then_some(ActionKind::File);
+        }
+        // A file that is gone is not one of the files the agent changed.
+        DELETE_TOOL => {
+            let input: Value = serde_json::from_str(&tool.input).ok()?;
+            let file = input["file_path"].as_str()?;
+            return outside(file, folders).then_some(ActionKind::File);
         }
         _ => {}
     }
@@ -94,6 +98,14 @@ pub(super) fn kind_of(tool: &ToolItem, folders: &[String]) -> Option<ActionKind>
         }
         _ => (!only_reads(name)).then_some(ActionKind::Connector),
     }
+}
+
+/// Whether `file` is in none of `folders`.
+fn outside(file: &str, folders: &[String]) -> bool {
+    let file = normal(file);
+    !folders
+        .iter()
+        .any(|folder| file == *folder || file.starts_with(&format!("{folder}/")))
 }
 
 /// Whether a connected tool's name says it only reads: the first word it
