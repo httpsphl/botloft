@@ -20,6 +20,7 @@ const MAY_ALLOW = new Set([
   "Edit",
   "MultiEdit",
   "NotebookEdit",
+  "Delete",
   "ExitPlanMode",
   "mcp__botloft__show_plan",
 ]);

@@ -16,6 +16,8 @@ export const tools: Messages["tools"] = {
     Edit: "Editar un archivo",
     MultiEdit: "Editar un archivo",
     NotebookEdit: "Editar un cuaderno",
+    Delete: "Borrar un archivo",
+    Sleep: "Hacer una pausa",
     Grep: "Buscar en los archivos",
     Glob: "Encontrar archivos",
     LS: "Listar una carpeta",

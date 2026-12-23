@@ -439,10 +439,11 @@ Claude Code and Antigravity compare like this:
 
 Antigravity needs version 1.5.30 or newer, and uses the sign-in you already have on this computer.
 
-A Codex agent asks you before it changes a file or runs a command, like Claude Code, and shows the
-exact size of its conversation and the use of its plan; it can still read any file. It has its own
-model list and effort picker, and understands images. See [spec section 30](docs/spec.md) for what
-was checked.
+A Codex agent asks you before it changes a file or runs a command, like Claude Code. You can stop it
+midway, follow its list of steps, and see its helpers and the commands it leaves running. It shows
+the exact size of its conversation and the use of its plan, has its own model list and effort
+picker, and understands images; it can still read any file. What Antigravity does not do yet, it
+does not do yet either. See [spec section 30](docs/spec.md) for what was checked.
 
 ## Get started
 

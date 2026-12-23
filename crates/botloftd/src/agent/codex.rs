@@ -64,6 +64,8 @@ impl Agent for CodexAgent {
             "features.apps=false".to_owned(),
             "features.hooks=false".to_owned(),
             "features.plugins=false".to_owned(),
+            // A goal makes Codex start turns by itself, with nobody asking.
+            "features.goals=false".to_owned(),
             "notify=[]".to_owned(),
         ];
         overrides.extend(
@@ -99,6 +101,10 @@ impl Agent for CodexAgent {
         true
     }
 
+    fn can_interrupt(&self) -> bool {
+        true
+    }
+
     fn encode_turn(&self, _uuid: &str, turn: &Turn) -> Bytes {
         // The wrapper turns this neutral line into a `turn/start`.
         super::neutral_turn_with_images(turn)
@@ -121,14 +127,40 @@ impl Agent for CodexAgent {
     }
 }
 
-/// The names of the MCP servers in the owner's `config.toml`, to switch off.
-fn owner_mcp_servers() -> Vec<String> {
+fn owner_home() -> Option<PathBuf> {
     codex_home(
         std::env::var_os("CODEX_HOME"),
         crate::platform::agents_home(),
     )
-    .map(|home| mcp_servers_in(&home))
-    .unwrap_or_default()
+}
+
+/// The names of the MCP servers in the owner's `config.toml`, to switch off.
+fn owner_mcp_servers() -> Vec<String> {
+    owner_home()
+        .map(|home| mcp_servers_in(&home))
+        .unwrap_or_default()
+}
+
+/// Whether commands run in a sandbox: always outside Windows, and there only
+/// with one named in the owner's configuration.
+pub(super) fn sandboxed() -> bool {
+    !cfg!(windows) || owner_home().is_some_and(|home| names_a_sandbox(&home))
+}
+
+fn names_a_sandbox(codex_home: &Path) -> bool {
+    configuration(codex_home).is_some_and(|config| {
+        config
+            .get("windows")
+            .and_then(|windows| windows.get("sandbox"))
+            .is_some()
+    })
+}
+
+fn configuration(codex_home: &Path) -> Option<toml_edit::DocumentMut> {
+    std::fs::read_to_string(codex_home.join("config.toml"))
+        .ok()?
+        .parse()
+        .ok()
 }
 
 /// Where Codex keeps the owner's configuration: `CODEX_HOME`, or `.codex`
@@ -141,10 +173,7 @@ pub(crate) fn codex_home(set: Option<OsString>, home: Option<PathBuf>) -> Option
 
 /// The MCP servers named in the `config.toml` of `codex_home`.
 fn mcp_servers_in(codex_home: &Path) -> Vec<String> {
-    let Ok(text) = std::fs::read_to_string(codex_home.join("config.toml")) else {
-        return Vec::new();
-    };
-    let Ok(document) = text.parse::<toml_edit::DocumentMut>() else {
+    let Some(document) = configuration(codex_home) else {
         return Vec::new();
     };
     document
@@ -191,5 +220,16 @@ mod tests {
         );
         let empty = Some(OsString::new());
         assert_eq!(codex_home(empty, None), None);
+    }
+
+    #[test]
+    fn a_sandbox_is_the_one_the_owners_configuration_names() {
+        let home = tempfile::tempdir().expect("home");
+        assert!(!names_a_sandbox(home.path()));
+        let config = home.path().join("config.toml");
+        std::fs::write(&config, "model = \"m\"\n").expect("config");
+        assert!(!names_a_sandbox(home.path()));
+        std::fs::write(&config, "[windows]\nsandbox = \"elevated\"\n").expect("config");
+        assert!(names_a_sandbox(home.path()));
     }
 }

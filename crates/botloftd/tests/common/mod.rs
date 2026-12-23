@@ -7,6 +7,7 @@ pub mod agy;
 pub mod bots;
 pub mod browsing;
 pub mod cloud_server;
+pub mod codex;
 pub mod context;
 pub mod conversations;
 #[cfg(windows)]

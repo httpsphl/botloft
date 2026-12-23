@@ -96,8 +96,8 @@ function text(value: unknown, name: string): string | null {
 }
 
 /** One diff per replacement of an edit call, from its input; `null` for
- *  other tools, an input cut to size and one without the texts (Codex and
- *  Antigravity send only the path). */
+ *  other tools, an input cut to size and one without the texts (a file that
+ *  only moved). */
 export function editDiffs(name: string, input: string): DiffLine[][] | null {
   let parsed: unknown;
   try {
