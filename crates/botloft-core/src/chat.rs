@@ -199,7 +199,7 @@ pub fn tool_label(name: &str) -> &str {
 /// The conversation-list line for a chat item, from `at`; `None` for
 /// items that do not change it (turn ends). It has no wording of its own
 /// ("You:", "Waiting for approval", a tool's name): the app adds it in the
-/// owner's language, from `kind` and `tool`.
+/// owner's language, from `kind`, `tool`, `status` and `code`.
 pub fn activity(body: &ChatBody, at: i64) -> Option<Activity> {
     let (kind, text) = match body {
         ChatBody::Inbound(item) => match item.message.from_kind {
@@ -252,10 +252,20 @@ pub fn activity(body: &ChatBody, at: i64) -> Option<Activity> {
         }
         _ => None,
     };
+    let status = match body {
+        ChatBody::Approval(item) => Some(item.status),
+        _ => None,
+    };
+    let code = match body {
+        ChatBody::Notice(item) => item.code,
+        _ => None,
+    };
     Some(Activity {
         kind,
         text: one_line(&text, ACTIVITY_MAX_CHARS),
         tool,
+        status,
+        code,
         at,
     })
 }
@@ -393,6 +403,38 @@ mod tests {
         assert_eq!(activity(&notice(NoticeCode::Welcome), 1), None);
         let limit = activity(&notice(NoticeCode::UsageLimit), 1).expect("a line");
         assert_eq!(limit.kind, ActivityKind::Notice);
+        // The app words it from the code, as in the chat.
+        assert_eq!(limit.code, Some(NoticeCode::UsageLimit));
+        assert_eq!(limit.status, None);
+    }
+
+    #[test]
+    fn a_requests_line_says_how_the_request_stands() {
+        use crate::ids::ApprovalId;
+        use crate::protocol::{ApprovalItem, ApprovalStatus};
+        for status in [
+            ApprovalStatus::Pending,
+            ApprovalStatus::Allowed,
+            ApprovalStatus::Denied,
+            ApprovalStatus::Expired,
+        ] {
+            let body = ChatBody::Approval(ApprovalItem {
+                approval_id: ApprovalId::generate(),
+                tool_name: "Bash".into(),
+                summary: "npm test".into(),
+                explanation: None,
+                input: "{}".into(),
+                status,
+                note: None,
+                always: None,
+                once: None,
+                origin: None,
+            });
+            let line = activity(&body, 1).expect("a line");
+            assert_eq!(line.status, Some(status));
+            assert_eq!(line.tool.as_deref(), Some("Bash"));
+            assert_eq!(line.code, None);
+        }
     }
 
     #[test]

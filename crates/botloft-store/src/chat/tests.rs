@@ -155,6 +155,8 @@ fn the_last_activity_skips_turn_ends() {
             kind: ActivityKind::Reply,
             text: "All done. Details below".into(),
             tool: None,
+            status: None,
+            code: None,
             at: 7
         })
     );

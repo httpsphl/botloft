@@ -100,6 +100,9 @@ impl Mobile {
             PhoneItem::Approval { status, .. } => *status == ApprovalStatus::Pending,
             _ => false,
         };
+        // A request that was answered goes at once and takes no other line's
+        // turn: until it does, the list says the request still waits.
+        let settled = !worth && matches!(shown, PhoneItem::Approval { .. });
         let now = daemon.clock.now_ms();
         let due = worth && {
             let mut talk = Talk::lock(&self.talk);
@@ -114,7 +117,9 @@ impl Mobile {
             }
             due
         };
-        if due && let Some(bot) = chats::line(daemon, &item.bot_id) {
+        if (due || settled)
+            && let Some(bot) = chats::line(daemon, &item.bot_id)
+        {
             for phone in self.online_phones(daemon) {
                 self.send_to(daemon, &phone.id, &ToPhone::Line { bot: bot.clone() });
             }

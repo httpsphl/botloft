@@ -249,12 +249,17 @@ impl Store {
 
     /// The conversation-list line: the newest item that has one.
     pub fn last_activity(&self, bot: &BotId) -> Result<Option<Activity>> {
+        let item = self.activity_item(bot)?;
+        Ok(item.and_then(|item| activity(&item.body, item.updated_at)))
+    }
+
+    /// The item the conversation-list line comes from.
+    pub fn activity_item(&self, bot: &BotId) -> Result<Option<ChatItem>> {
         let mut stmt = self.conn.prepare_cached(&format!(
             "SELECT {COLUMNS} FROM chat_items WHERE bot_id = ?1 AND kind != 'turn' \
              ORDER BY rowid DESC LIMIT 1"
         ))?;
-        let item = stmt.query_row([bot.as_str()], from_row).optional()?;
-        Ok(item.and_then(|item| activity(&item.body, item.updated_at)))
+        Ok(stmt.query_row([bot.as_str()], from_row).optional()?)
     }
 
     /// The owner read the bot's replies up to `at`: kept, so the unread mark
