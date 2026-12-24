@@ -6,6 +6,7 @@ mod common;
 
 use std::time::Duration;
 
+use botloft_core::ids::ConversationId;
 use botloft_core::protocol::{BotState, ChatBody, CrewsCreateParams, ToolStatus};
 use botloftd::runtime::fake::FakeProcess;
 use botloftd::service::crews;
@@ -514,7 +515,7 @@ async fn a_usage_limit_pauses_the_bot_until_the_account_resets() {
         codex
             .daemon
             .store()
-            .unread_note(&codex.bot, note)
+            .unread_note(&ConversationId::main_of(&codex.bot), note)
             .expect("query")
     );
 }

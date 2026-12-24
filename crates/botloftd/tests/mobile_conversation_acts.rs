@@ -207,3 +207,44 @@ async fn the_phone_opens_writes_to_names_and_archives_another_conversation() {
     .await;
     assert_eq!(sent.as_deref(), Some("not_found"));
 }
+
+#[tokio::test]
+async fn agents_on_codex_and_antigravity_have_conversations_on_the_phone_too() {
+    let (cloud, t, mut app) = setup().await;
+    let mut phone = connect_phone(&cloud, &mut app).await;
+    hello(&mut phone, CAPS).await;
+    let supervisor = &t.daemon.supervisor;
+    supervisor.set_experimental_agents(vec!["agy".to_owned(), "codex".to_owned()]);
+    let crew = app.call("crews.create", json!({ "name": "Ops" })).await;
+    let crew = crew.expect("crew")["id"].clone();
+    for (req, agent) in [(1, "codex"), (2, "agy")] {
+        let bot = json!({ "crewId": crew, "name": agent, "role": "", "instructions": "",
+            "agent": agent });
+        let id = bot_id(&app.call("bots.create", bot).await.expect("bot"));
+        let new = FromPhone::ConversationNew {
+            client_id: agent.into(),
+            bot_id: id.clone(),
+        };
+        phone.send(&new).await;
+        let made = until(&mut phone, |message| match message {
+            ToPhone::ChatActed { client_id, ok, .. } if client_id == agent => Some(ok),
+            _ => None,
+        })
+        .await;
+        assert!(made, "{agent}");
+        phone
+            .send(&FromPhone::Conversations { req, bot_id: id })
+            .await;
+        let listed = until(&mut phone, |message| match message {
+            ToPhone::Conversations {
+                req: answered,
+                conversations,
+                can_create,
+                ..
+            } if answered == req => Some((conversations.len(), can_create)),
+            _ => None,
+        })
+        .await;
+        assert_eq!(listed, (2, true), "{agent}");
+    }
+}

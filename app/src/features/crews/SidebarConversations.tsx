@@ -38,7 +38,7 @@ export function SidebarConversations({ bot }: { bot: Bot }) {
   );
   const [shown, setShown] = useState(false);
   const { start, dialog } = useStartConversation(bot);
-  if (bot.agent !== "claude" || list.length < 2) {
+  if (list.length < 2) {
     return null;
   }
   // Open on another conversation, the list shows where the chat is.

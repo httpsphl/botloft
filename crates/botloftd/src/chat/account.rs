@@ -1,7 +1,6 @@
 //! What the account behind a bot's turns says (spec 7.2 and 8.1): an API
 //! error that ended a turn, and the usage of the owner's Claude plan.
 
-use botloft_core::ids::BotId;
 use botloft_core::protocol::{
     AccountUsage, ChatBody, NoticeCode, NoticeItem, NoticeLevel, UsageWindow,
 };
@@ -26,7 +25,7 @@ const MODEL_NOT_FOUND: &str = "model_not_found";
 /// only the owner or time can fix it (spec 7.2).
 pub(super) fn failed_turn(
     daemon: &Daemon,
-    bot: &BotId,
+    bot: &Seat,
     generation: u64,
     error: &str,
     event: &Value,
@@ -39,7 +38,7 @@ pub(super) fn failed_turn(
     // A failed sign-in with a key in the environment is the key's fault.
     let key = error == "authentication_failed" && crate::platform::api_key_in_env();
     let (code, text) = notice_for(error, detail, key);
-    items::add(
+    items::add_to(
         daemon,
         bot,
         ChatBody::Notice(NoticeItem {
@@ -93,7 +92,7 @@ fn notice_for(error: &str, detail: String, key_failed: bool) -> (NoticeCode, Str
 }
 
 /// Stops or pauses the bot when only the owner or time can fix the error.
-fn after_notice(daemon: &Daemon, bot: &BotId, generation: u64, error: &str) {
+fn after_notice(daemon: &Daemon, bot: &Seat, generation: u64, error: &str) {
     if SIGN_IN_ERRORS.contains(&error) {
         daemon.supervisor.signed_out(bot, generation);
     } else if error == "rate_limit" {

@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { mainConversationOf } from "../../lib/conversations";
 import { FakeBotloft } from "../../lib/fake";
-import { crewOpened, openBot, renderApp } from "../../test/app";
+import { crewOpened, openBot, renderApp, sidebar } from "../../test/app";
 
 afterEach(cleanup);
 beforeEach(() => localStorage.clear());
@@ -85,15 +85,22 @@ describe("conversations of an agent", () => {
     );
   });
 
-  test("an agent that is not Claude Code has no other conversations", async () => {
+  test.each(["codex", "agy"] as const)("an agent on %s has them too", async (agent) => {
     const fake = new FakeBotloft();
     const ops = fake.addCrew("Ops");
     const scout = fake.addBot(ops.id, "Scout");
-    fake.bot(scout.id).agent = "codex";
+    fake.bot(scout.id).agent = agent;
     renderApp(fake);
     await crewOpened("Ops");
     openBot("Scout");
     await screen.findByRole("list", { name: "Messages" });
-    expect(within(header()).queryByRole("button", { name: "New conversation" })).toBeNull();
+    fireEvent.click(within(header()).getByRole("button", { name: "New conversation" }));
+    await waitFor(() =>
+      expect(fake.calls.some((call) => call.method === "conversations.create")).toBe(true),
+    );
+    // Both show in the list on the left.
+    fireEvent.click(await within(sidebar()).findByRole("button", { name: "2 conversations" }));
+    const list = within(sidebar()).getByRole("list", { name: "Conversations with Scout" });
+    expect(within(list).getByRole("button", { name: /^Main/ })).toBeDefined();
   });
 });

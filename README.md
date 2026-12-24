@@ -221,12 +221,12 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
 - **Chat with every agent.** Replies stream in as they are written. Send images and files, or drop
   them on the chat. Ctrl+K searches every chat and takes you to any agent, crew or part of
   Settings.
-- **Several conversations per agent.** Open a new conversation with an agent on Claude Code for a
-  separate subject. Each one keeps its own context, runs at the same time as the others and gets a
-  title written by AI. They are listed under the agent in the sidebar, and a reply always goes back
-  to the conversation that asked.
-- **Stop an agent.** While a Claude Code agent works, a Stop button takes the place of Send. The
-  turn ends where it was, and a request still waiting for you is denied.
+- **Several conversations per agent.** Open a new conversation with an agent for a separate
+  subject. Each one keeps its own context, runs at the same time as the others and gets a title
+  written by AI. They are listed under the agent in the sidebar, and a reply always goes back to
+  the conversation that asked.
+- **Stop an agent.** While an agent works, a Stop button takes the place of Send. The turn ends
+  where it was, and a request still waiting for you is denied.
 - **Run a skill by name.** Type `/` at the start of a message to an agent on Claude Code: a menu
   lists its skills and plugin commands, with what each one does, and narrows as you type.
 - **Approve or deny.** When an agent wants to run a command, edit a file or open a website, a card
@@ -434,7 +434,8 @@ Claude Code and Antigravity compare like this:
 | Images, stopping it midway, its list of steps | yes | yes |
 | Model | your plan's default, or one you pick | its own list; the effort is part of the name |
 | Conversation size, "Compact", plan usage | yes | yes |
-| Several conversations, skills and plugins | yes | not yet |
+| Several conversations | yes | yes |
+| Skills and plugins | yes | not yet |
 | Isolation between crews | yes | folders are fenced for its file tools, not for commands you allow |
 
 Antigravity needs version 1.5.30 or newer, and uses the sign-in you already have on this computer.
@@ -517,9 +518,8 @@ flowchart LR
   for Claude Code, `agy acp` for Antigravity and `codex app-server` for Codex) with its own
   workspace, memory and conversation. There is no custom agent SDK and no API key to manage.
 - **Conversations.** Each agent has a main conversation, where your messages, messages from other
-  agents and notices from the daemon arrive in order, and an agent on Claude Code can have more,
-  each its own session. What it does comes back as a chat: replies, tool use and requests you allow
-  or deny.
+  agents and notices from the daemon arrive in order, and can have more, each its own session. What
+  it does comes back as a chat: replies, tool use and requests you allow or deny.
 - **Durable before delivered.** Every message is written to SQLite before it is sent and retried
   until it is delivered or marked as failed, which you can retry.
 

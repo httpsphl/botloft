@@ -84,20 +84,21 @@ fn a_note_from_botloft_counts_until_the_bot_begins_it() {
             .expect("insert");
         delivery
     };
-    assert!(!fx.store.unread_note(bot, "go on").expect("query"));
+    let main = ConversationId::main_of(bot);
+    assert!(!fx.store.unread_note(&main, "go on").expect("query"));
     // The owner's words are not Botloft's note.
     let (owner, delivery) = message_to(&fx.crew.id, bot, "go on");
     fx.store
         .insert_message(&owner, &delivery, None)
         .expect("insert");
-    assert!(!fx.store.unread_note(bot, "go on").expect("query"));
+    assert!(!fx.store.unread_note(&main, "go on").expect("query"));
 
     let waiting = note("go on");
-    assert!(fx.store.unread_note(bot, "go on").expect("query"));
-    assert!(!fx.store.unread_note(bot, "other").expect("query"));
+    assert!(fx.store.unread_note(&main, "go on").expect("query"));
+    assert!(!fx.store.unread_note(&main, "other").expect("query"));
     assert!(
         !fx.store
-            .unread_note(&fx.bots[1].id, "go on")
+            .unread_note(&ConversationId::main_of(&fx.bots[1].id), "go on")
             .expect("query")
     );
     // Written to the bot, it still counts until the bot begins it.
@@ -108,16 +109,16 @@ fn a_note_from_botloft_counts_until_the_bot_begins_it() {
     fx.store
         .finish_delivery(&waiting.id, sent, 1)
         .expect("sent");
-    assert!(fx.store.unread_note(bot, "go on").expect("query"));
+    assert!(fx.store.unread_note(&main, "go on").expect("query"));
     fx.store.mark_read("t-1", 2).expect("read");
-    assert!(!fx.store.unread_note(bot, "go on").expect("query"));
+    assert!(!fx.store.unread_note(&main, "go on").expect("query"));
 
     let given_up = note("go on");
     let dead = DeliveryOutcome::Dead { error: "gone" };
     fx.store
         .finish_delivery(&given_up.id, dead, 3)
         .expect("dead");
-    assert!(!fx.store.unread_note(bot, "go on").expect("query"));
+    assert!(!fx.store.unread_note(&main, "go on").expect("query"));
 }
 
 #[test]

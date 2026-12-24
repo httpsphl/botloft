@@ -124,7 +124,7 @@ pub(super) fn compact_failed(daemon: &Daemon, bot: &Seat, why: Option<String>) {
 }
 
 fn notice(daemon: &Daemon, bot: &Seat, code: NoticeCode, text: &str) {
-    items::add(
+    items::add_to(
         daemon,
         bot,
         ChatBody::Notice(NoticeItem {

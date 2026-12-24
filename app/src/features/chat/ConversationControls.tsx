@@ -1,8 +1,7 @@
 // The open conversation in the agent's header (spec 40.7): its name opens
 // the agent's conversations, to switch, rename, archive, export (40.9) or
 // bring back an archived one, with "New conversation" beside it. It works
-// with the list on the left hidden too. Only Claude Code agents have more
-// than their main one (40.1); the others get only "Export…".
+// with the list on the left hidden too.
 
 import {
   Archive,
@@ -37,30 +36,15 @@ export function ConversationControls({ bot }: { bot: Bot }) {
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState<"rename" | "archive" | "archived" | null>(null);
   const exporting = useExportConversation(bot);
-  // Other engines have only their main conversation (40.1).
-  const onlyMain = bot.agent !== "claude";
-  const shownId = onlyMain ? mainConversationOf(bot.id) : openId;
-  const main = shownId === mainConversationOf(bot.id);
+  const main = openId === mainConversationOf(bot.id);
   const title = main ? t.main : (conversation?.title ?? t.untitled);
-  const busyExport = exporting.busy(shownId);
+  const busyExport = exporting.busy(openId);
   const exportItem: MenuItem = {
     label: busyExport ? t.exporting : t.exportOpen,
     icon: Download,
     disabled: busyExport,
-    onSelect: () => exporting.run({ id: shownId, title }),
+    onSelect: () => exporting.run({ id: openId, title }),
   };
-  // Saving the main conversation is all those agents' menu has.
-  if (onlyMain) {
-    return (
-      <Menu
-        label={t.pick(bot.name)}
-        text={<span className="hidden max-w-40 truncate @2xl:block">{t.main}</span>}
-        icon={MessagesSquare}
-        quiet
-        items={[exportItem]}
-      />
-    );
-  }
   const start = async () => {
     setBusy(true);
     await startNew();

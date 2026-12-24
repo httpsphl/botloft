@@ -20,6 +20,7 @@ mod codex_helpers;
 mod codex_models;
 mod codex_questions;
 mod codex_requests;
+mod codex_short;
 mod codex_thread;
 mod codex_tokens;
 mod codex_tools;
@@ -41,7 +42,7 @@ pub use agy::AgyAgent;
 pub use agy_models::models as agy_models;
 pub use claude::ClaudeAgent;
 pub use codex::CodexAgent;
-pub(crate) use codex::codex_home;
+pub(crate) use codex::{codex_home, codex_says};
 pub use codex_models::models as codex_models;
 
 use crate::runtime::ProcessControl;
@@ -182,8 +183,8 @@ pub trait Agent: Send + Sync + 'static {
     }
 
     /// Whether the owner can stop what the bot is doing (spec 9.2): Claude
-    /// Code answers an `interrupt` request, and Antigravity's wrapper turns it
-    /// into its own.
+    /// Code answers an `interrupt` request, and the wrappers of the others turn
+    /// it into their own.
     fn can_interrupt(&self) -> bool {
         self.speaks_control()
     }
@@ -235,8 +236,9 @@ pub(crate) fn neutral_turn_with_images(turn: &Turn) -> Bytes {
 }
 
 /// The rules `prepare_bot` wrote for Claude Code are the bot's rules; the
-/// other agents read `AGENTS.md` from the bot's folder.
-pub(crate) fn copy_rules_to_agents_md(workspace: &Path) -> io::Result<()> {
+/// other agents read `AGENTS.md` from the bot's folder, with `own` at the end:
+/// what only bots on that agent need to hear.
+fn write_agents_md(workspace: &Path, own: &str) -> io::Result<()> {
     let rules = workspace.join(".claude").join("rules");
     if let Ok(mut text) = std::fs::read_to_string(rules.join("botloft.md")) {
         // The owner's instructions for every agent, and the agent's keys and
@@ -247,7 +249,9 @@ pub(crate) fn copy_rules_to_agents_md(workspace: &Path) -> io::Result<()> {
                 text.push_str(&extra);
             }
         }
-        std::fs::write(workspace.join("AGENTS.md"), text)?;
+        text.push_str(own);
+        // Another conversation of the bot may be reading it.
+        crate::workspace::write_atomic(&workspace.join("AGENTS.md"), text.as_bytes())?;
     }
     Ok(())
 }
@@ -294,7 +298,7 @@ mod tests {
         std::fs::write(rules.join("keys.md"), "# Your keys\n").expect("keys");
         crate::workspace::write_owner_rules(dir.path(), "Answer in Portuguese.").expect("owner");
 
-        copy_rules_to_agents_md(dir.path()).expect("copy");
+        write_agents_md(dir.path(), "\n## Your own tools\n").expect("write");
         let text = std::fs::read_to_string(dir.path().join("AGENTS.md")).expect("AGENTS.md");
         let at = |part: &str| {
             text.find(part)
@@ -302,5 +306,6 @@ mod tests {
         };
         assert!(at("# You are Scout") < at("Answer in Portuguese."));
         assert!(at("Answer in Portuguese.") < at("# Your keys"));
+        assert!(at("# Your keys") < at("## Your own tools"));
     }
 }

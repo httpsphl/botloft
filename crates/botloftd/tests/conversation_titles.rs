@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use botloft_core::ids::ConversationId;
+use botloft_store::BotRecord;
 use botloftd::state::Daemon;
 use botloftd::titles::{TitleAsk, TitleMaker};
 use common::conversations::{holding, open, send, sleeping_bot, turn};
@@ -22,7 +23,7 @@ struct FakeTitles {
 }
 
 impl TitleMaker for FakeTitles {
-    fn make(&self, _: &Daemon, ask: &TitleAsk) -> io::Result<String> {
+    fn make(&self, _: &Daemon, _: &BotRecord, ask: &TitleAsk) -> io::Result<String> {
         self.asked.lock().expect("titles").push(ask.clone());
         self.title
             .map(|title| format!("\"{title}.\""))

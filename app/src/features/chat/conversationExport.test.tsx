@@ -14,18 +14,15 @@ afterEach(() => {
 beforeEach(() => localStorage.clear());
 
 /** Scout with its main conversation and "Trip plans", open on its chat. */
-async function scoutOpen(agent: "claude" | "codex" = "claude") {
+async function scoutOpen() {
   const fake = new FakeBotloft();
   const host = new FakeHost();
   const ops = fake.addCrew("Ops");
   const scout = fake.addBot(ops.id, "Scout", "Finds sources");
-  fake.bot(scout.id).agent = agent;
   fake.setBotState(scout.id, "idle");
   fake.chat.reply(scout.id, "Hello from the main one");
-  const trip = agent === "claude" ? fake.conversations.add(scout.id, "Trip plans") : null;
-  if (trip) {
-    fake.chat.reply(scout.id, "Lisbon it is", trip.id);
-  }
+  const trip = fake.conversations.add(scout.id, "Trip plans");
+  fake.chat.reply(scout.id, "Lisbon it is", trip.id);
   renderApp(fake, host);
   await crewOpened("Ops");
   openBot("Scout");
@@ -101,21 +98,6 @@ describe("exporting a conversation", () => {
     expect(host.transfers.downloads).toHaveLength(0);
   });
 
-  test("an agent of another engine has only Export in its menu", async () => {
-    const { host } = await scoutOpen("codex");
-    fireEvent.click(picker());
-    const menu = screen.getByRole("menu");
-    expect(
-      within(menu)
-        .getAllByRole("menuitem")
-        .map((item) => item.textContent),
-    ).toEqual(["Export…"]);
-    expect(screen.queryByRole("button", { name: "New conversation" })).toBeNull();
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "Export…" }));
-    await waitFor(() => expect(host.transfers.downloads[0]?.kept).toBe(true));
-    expect(saved(host)).toContain("Hello from the main one");
-  });
-
   test("the sidebar's menu offers it on every conversation, the main one too", async () => {
     await scoutOpen();
     fireEvent.click(within(sidebar()).getByRole("button", { name: "2 conversations" }));
@@ -140,9 +122,7 @@ describe("exporting a conversation", () => {
   test("an archived conversation is saved from the archived list", async () => {
     const { fake, host, scout, trip } = await scoutOpen();
     act(() => {
-      if (trip) {
-        fake.conversations.handlers()["conversations.archive"]({ conversationId: trip.id });
-      }
+      fake.conversations.handlers()["conversations.archive"]({ conversationId: trip.id });
     });
     fireEvent.click(picker());
     fireEvent.click(screen.getByRole("menuitem", { name: "Archived conversations" }));
@@ -152,16 +132,14 @@ describe("exporting a conversation", () => {
     expect(saved(host)).toContain("Lisbon it is");
     expect(fake.calls).toContainEqual({
       method: "chat.history",
-      params: { botId: scout.id, conversationId: trip?.id, limit: 200 },
+      params: { botId: scout.id, conversationId: trip.id, limit: 200 },
     });
   });
 
   test("an archived conversation cannot be deleted while it is being saved", async () => {
     const { fake, host, trip } = await scoutOpen();
     act(() => {
-      if (trip) {
-        fake.conversations.handlers()["conversations.archive"]({ conversationId: trip.id });
-      }
+      fake.conversations.handlers()["conversations.archive"]({ conversationId: trip.id });
     });
     let choose: (id: string | null) => void = () => {};
     host.transfers.save = () =>
