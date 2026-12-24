@@ -6,12 +6,15 @@
 use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::Arc;
+use std::time::Duration;
 
 use botloft_core::protocol::AgentKind;
 use bytes::Bytes;
 
 use super::codex_decoder::CodexDecoder;
+use super::codex_short::{Server, arguments};
 use super::codex_wire::{CodexControl, Shared};
 use super::{Agent, AttachInput, LaunchFiles, LaunchPlan, OutputDecoder, Turn};
 use crate::runtime::ProcessControl;
@@ -58,27 +61,7 @@ impl Agent for CodexAgent {
     }
 
     fn args(&self, _plan: &LaunchPlan<'_>) -> Vec<OsString> {
-        let mut overrides = vec![
-            // The owner's own apps, hooks, plugins and notifier are theirs
-            // (spec 30.3); their MCP servers go by name below.
-            "features.apps=false".to_owned(),
-            "features.hooks=false".to_owned(),
-            "features.plugins=false".to_owned(),
-            // A goal makes Codex start turns by itself, with nobody asking.
-            "features.goals=false".to_owned(),
-            "notify=[]".to_owned(),
-        ];
-        overrides.extend(
-            owner_mcp_servers()
-                .into_iter()
-                .map(|name| format!("mcp_servers.{name}.enabled=false")),
-        );
-        let mut args = vec![OsString::from("app-server")];
-        for value in overrides {
-            args.push("-c".into());
-            args.push(value.into());
-        }
-        args
+        arguments(&without_the_owners())
     }
 
     fn login_files(&self) -> &'static [&'static str] {
@@ -90,7 +73,7 @@ impl Agent for CodexAgent {
     }
 
     fn write_launch_files(&self, files: &LaunchFiles<'_>) -> io::Result<()> {
-        super::copy_rules_to_agents_md(files.workspace)
+        super::write_agents_md(files.workspace, "")
     }
 
     fn speaks_control(&self) -> bool {
@@ -125,6 +108,39 @@ impl Agent for CodexAgent {
         let decoder = CodexDecoder::new(Arc::clone(&shared), fenced);
         (Box::new(CodexControl { shared }), Box::new(decoder))
     }
+}
+
+/// What is switched off in the owner's configuration.
+pub(super) fn without_the_owners() -> Vec<String> {
+    let mut off = vec![
+        // The owner's own apps, hooks, plugins and notifier are theirs
+        // (spec 30.3); their MCP servers go by name below.
+        "features.apps=false".to_owned(),
+        "features.hooks=false".to_owned(),
+        "features.plugins=false".to_owned(),
+        // A goal makes Codex start turns by itself, with nobody asking.
+        "features.goals=false".to_owned(),
+        "notify=[]".to_owned(),
+    ];
+    off.extend(
+        owner_mcp_servers()
+            .into_iter()
+            .map(|name| format!("mcp_servers.{name}.enabled=false")),
+    );
+    off
+}
+
+/// What Codex answers to `prompt` in a short run of its own, apart from every
+/// conversation: `command` is the program, in the owner's environment.
+pub(crate) fn codex_says(
+    command: Command,
+    folder: &Path,
+    model: Option<&str>,
+    system: &str,
+    prompt: &str,
+    limit: Duration,
+) -> io::Result<String> {
+    Server::start(command, &without_the_owners(), limit)?.one_turn(folder, model, system, prompt)
 }
 
 fn owner_home() -> Option<PathBuf> {

@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use botloft_core::ids::{BotId, ConversationId};
 use botloft_core::protocol::{
-    AgentKind, BotIdParams, Conversation, ConversationIdParams, ConversationsListParams,
+    BotIdParams, Conversation, ConversationIdParams, ConversationsListParams,
     ConversationsRenameParams, FromPhone, PhoneConversation, SEALED_MAX, ToPhone,
 };
 
@@ -24,17 +24,16 @@ const LIST_ROOM: usize = SEALED_MAX - 1024;
 /// The agent's open conversations as the phone lists them: the main one
 /// first, then the last used, as many as fit in one message.
 fn list(daemon: &Daemon, req: u32, bot: &BotId) -> ToPhone {
-    let agent = bots::active(&daemon.store(), bot)
-        .ok()
-        .map(|(_, record)| record.agent);
-    let found = agent.and_then(|_| {
-        let asked = ConversationsListParams {
-            bot_id: Some(bot.clone()),
-        };
-        conversations::list(daemon, asked).ok()
-    });
-    let all = found.unwrap_or_default();
-    let can_create = agent == Some(AgentKind::Claude) && all.len() < conversations::MAX_OPEN;
+    let known = bots::active(&daemon.store(), bot).is_ok();
+    let asked = ConversationsListParams {
+        bot_id: Some(bot.clone()),
+    };
+    let all = if known {
+        conversations::list(daemon, asked).unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    let can_create = known && all.len() < conversations::MAX_OPEN;
     let mut shown: Vec<PhoneConversation> = all.iter().map(PhoneConversation::from).collect();
     loop {
         let answer = ToPhone::Conversations {

@@ -16,10 +16,11 @@ use windows::Win32::UI::Accessibility::{
 use windows::core::{BSTR, Interface};
 
 use super::super::{Acted, Action, DesktopError, Scroll};
+use super::combo::ComboBox;
 use super::uia::{Session, system};
 
 /// UI Automation's "the app took too long".
-const TIMEOUT: windows::core::HRESULT = windows::core::HRESULT(0x8013_1505_u32 as i32);
+pub(super) const TIMEOUT: windows::core::HRESULT = windows::core::HRESULT(0x8013_1505_u32 as i32);
 /// "No scroll" for one direction of `SetScrollPercent`.
 const NO_SCROLL: f64 = -1.0;
 
@@ -54,7 +55,7 @@ fn waited(done: &Result<(), DesktopError>) -> bool {
 }
 
 /// Turns a failed pattern call into an error, keeping a time-out apart.
-fn called(result: windows::core::Result<()>) -> Result<(), DesktopError> {
+pub(super) fn called(result: windows::core::Result<()>) -> Result<(), DesktopError> {
     result.map_err(|err| {
         if err.code() == TIMEOUT {
             DesktopError::System(format!("0x80131505 {}", err.message()))
@@ -119,12 +120,11 @@ unsafe fn type_text(element: &IUIAutomationElement, text: &str) -> Result<(), De
     }
 }
 
-/// Picks the option named `option` in a list or combo box. Selected where
-/// it sits, when it shows without opening anything; a combo box keeps its
-/// options in a list that only shows open, and a classic one only takes
-/// the choice from there by the item's default action (a double click),
-/// which also closes it. Closing it any other way would cancel the choice,
-/// as Esc does.
+/// Picks the option named `option` in a list or combo box. A classic combo
+/// box takes it by its own messages (`combo`). Any other is asked through
+/// accessibility: selected where it sits, when it shows without opening
+/// anything, or else from the open list, by the item's default action,
+/// which also closes it.
 unsafe fn select(
     session: &Session,
     element: &IUIAutomationElement,
@@ -137,6 +137,17 @@ unsafe fn select(
             .CreatePropertyCondition(UIA_NamePropertyId, &VARIANT::from(option))
             .map_err(|err| system(&err))?;
         let find = || element.FindFirst(TreeScope_Descendants, &named).ok();
+        let legacy = |item: &IUIAutomationElement| {
+            pattern::<IUIAutomationLegacyIAccessiblePattern>(item, UIA_LegacyIAccessiblePatternId)
+        };
+        if let Some(combo) = ComboBox::of(element) {
+            // Accessibility numbers the options of its list from 1.
+            let place = || {
+                let child = legacy(&find()?)?.CurrentChildId().ok()?;
+                (child > 0).then(|| child - 1)
+            };
+            return combo.choose(option, place);
+        }
         let value = pattern::<IUIAutomationValuePattern>(element, UIA_ValuePatternId);
         let shows = || {
             value
@@ -166,9 +177,7 @@ unsafe fn select(
             let _ = expand.Collapse();
             return Err(DesktopError::NoOption(option.to_owned()));
         };
-        if let Some(legacy) =
-            pattern::<IUIAutomationLegacyIAccessiblePattern>(&item, UIA_LegacyIAccessiblePatternId)
-        {
+        if let Some(legacy) = legacy(&item) {
             return called(legacy.DoDefaultAction());
         }
         // Without a default action, selected in the open list, and the

@@ -173,10 +173,7 @@ export class FakeConversations {
         return this.of(botId, true);
       },
       "conversations.create": ({ botId }) => {
-        const bot = this.fake.bot(botId);
-        if (bot.agent !== "claude") {
-          throw invalid(`agents that run on ${bot.agent} have only their main conversation`);
-        }
+        this.fake.bot(botId);
         const made = this.make(botId);
         this.others.set(made.id, made);
         return this.changed(made);

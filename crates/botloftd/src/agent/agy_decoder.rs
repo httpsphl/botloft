@@ -16,7 +16,7 @@ use crate::chat::live;
 use crate::chat::sink::{self, Stopped};
 use crate::seat::Seat;
 use crate::state::Daemon;
-use crate::{context, todos};
+use crate::{context, titles, todos};
 
 /// Why a fenced folder is refused (spec 7.5).
 const FENCED: &str = "That folder belongs to another crew or to Botloft, and is not yours to use.";
@@ -143,6 +143,10 @@ impl AgyDecoder {
             Some("tool_call" | "tool_call_update") => {
                 self.began(daemon, bot, generation);
                 self.tool(daemon, bot, update);
+            }
+            // It names every conversation by itself (spec 40.6).
+            Some("session_info_update") => {
+                titles::told(daemon, bot, update["title"].as_str().unwrap_or_default());
             }
             Some("usage_update") => {
                 let count = |key: &str| update[key].as_u64().unwrap_or_default();

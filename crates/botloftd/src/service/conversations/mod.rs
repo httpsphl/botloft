@@ -4,7 +4,7 @@
 
 use botloft_core::ids::ConversationId;
 use botloft_core::protocol::{
-    AgentKind, BotConversationParams, BotIdParams, Conversation, ConversationIdParams,
+    BotConversationParams, BotIdParams, Conversation, ConversationIdParams,
     ConversationsListParams, ConversationsRenameParams, TitleBy,
 };
 use botloft_core::validate;
@@ -73,12 +73,6 @@ pub fn archived(daemon: &Daemon, params: BotIdParams) -> ApiResult<Vec<Conversat
 pub fn create(daemon: &Daemon, params: BotIdParams) -> ApiResult<Conversation> {
     let store = daemon.store();
     let (_, record) = active(&store, &params.bot_id)?;
-    if record.agent != AgentKind::Claude {
-        return Err(ApiError::validation(format!(
-            "agents that run on {} have only their main conversation",
-            record.agent.as_str()
-        )));
-    }
     if store.conversations(Some(&record.id))?.len() >= MAX_OPEN {
         return Err(ApiError::validation(format!(
             "an agent keeps at most {MAX_OPEN} conversations open: archive one first"

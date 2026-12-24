@@ -26,7 +26,7 @@ O código não tem id de conversa em lugar nenhum (mapa lido em 2026-11-12). Est
 - **O supervisor passa a cuidar de conversas, não de agentes.** O estado do agente na tela é um resumo do das conversas dele: trabalhando se alguma trabalha, esperando você se alguma espera, dormindo quando todas dormem.
 - **Cada processo tem o seu token.** Ele diz o agente e a conversa, e é assim que uma tarefa ou pergunta feita numa conversa leva a resposta de volta a ela.
 - **O que é do agente continua do agente:** a pasta, a memória, as regras, as ferramentas, as permissões, o modelo, o esforço, o modo, o navegador e o desktop.
-- **Primeira versão só no Claude Code.** Antigravity e Codex ficam com a principal: o `agy` grava o token num arquivo da pasta, que uma segunda conversa sobrescreveria.
+- **Primeira versão só no Claude Code.** Antigravity e Codex ficam com a principal: o `agy` grava o token num arquivo da pasta, que uma segunda conversa sobrescreveria. **Mudou em 2026-12-23:** com o `agy acp`, o token vai na sessão e não num arquivo, e o Codex sempre o recebeu na thread. Os dois motores passam a ter conversas como o Claude Code (spec 40, C8).
 
 ## Consequências
 

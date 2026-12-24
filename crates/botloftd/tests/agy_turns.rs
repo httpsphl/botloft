@@ -6,6 +6,7 @@ mod common;
 
 use std::time::Duration;
 
+use botloft_core::ids::ConversationId;
 use botloft_core::protocol::{
     AccountUsage, AgentKind, AgentUsage, ApprovalItem, ApprovalsAnswerParams,
     BotConversationParams, BotState, BotsSetPermissionModeParams, ChatBody, NoticeCode,
@@ -302,7 +303,8 @@ async fn an_error_with_the_plan_spent_waits_for_it_to_reset() {
     agy.until(BotState::RateLimited).await;
     // The cut turn goes on once the limit resets (spec 7.3).
     let note = botloftd::service::resume::NOTE;
-    let waits = agy.daemon.store().unread_note(&agy.bot, note);
+    let main = ConversationId::main_of(&agy.bot);
+    let waits = agy.daemon.store().unread_note(&main, note);
     assert!(waits.expect("query"));
 }
 
