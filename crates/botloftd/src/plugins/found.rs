@@ -8,12 +8,15 @@ use std::path::{Path, PathBuf};
 use botloft_core::protocol::PluginSource;
 use serde_json::{Map, Value};
 
+use super::files::{self, Fit};
 use super::valid;
 
 /// A plugin found in the owner's Claude Code.
 pub(super) struct Found {
     pub dir: PathBuf,
     pub source: PluginSource,
+    /// How much of it goes to the agents (spec 41.3).
+    pub fit: Fit,
 }
 
 /// The owner's plugins by name, from the owner's `.claude` folder: the
@@ -107,7 +110,11 @@ fn add(
     // Claude Code calls what the plugin brings by the manifest's name.
     let name = manifest["name"].as_str().unwrap_or(entry).to_owned();
     if on && valid(&name) {
-        into.entry(name).or_insert(Found { dir, source });
+        into.entry(name).or_insert_with(|| Found {
+            fit: files::fit(&dir),
+            dir,
+            source,
+        });
     }
 }
 

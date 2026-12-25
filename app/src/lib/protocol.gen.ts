@@ -2295,7 +2295,17 @@ botIds: Array<BotId>,
  * Every agent uses it, the ones made later included (spec 41.3). `everyone` in the list gives every plugin to every
  * agent.
  */
-everyone: boolean, };
+everyone: boolean, 
+/**
+ * It only fits in a copy (5,000 files and 100 MB) without its
+ * downloaded packages (`node_modules`): agents get it without them, and
+ * without its hooks and language servers (spec 41.3).
+ */
+withoutPackages: boolean, 
+/**
+ * Too big for a copy even so: no agent gets it.
+ */
+tooBig: boolean, };
 
 /**
  * What `plugins.list` answers.

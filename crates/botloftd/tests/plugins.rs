@@ -4,9 +4,11 @@
 
 mod common;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use botloft_core::protocol::{BotState, PluginSource, PluginsShareParams};
+use botloft_core::protocol::{
+    BotState, Plugin, PluginSource, PluginsEveryoneParams, PluginsShareParams,
+};
 use botloftd::plugins;
 use common::bots::{ready_bot, two_bots};
 use common::plugins::owner_plugins;
@@ -157,4 +159,73 @@ async fn plugins_for_every_agent_reach_the_ones_made_later_and_come_back() {
             .await
             .is_err()
     );
+}
+
+/// A file of 101 MB, more than a copy may hold, that takes no time to write.
+fn big(file: &Path) {
+    std::fs::create_dir_all(file.parent().expect("folder")).expect("folder");
+    let file = std::fs::File::create(file).expect("file");
+    file.set_len(101 * 1024 * 1024).expect("size");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_plugin_too_big_goes_without_its_packages_or_to_no_agent() {
+    let s = setup().await;
+    let claude = tempfile::tempdir().expect("claude");
+    let vercel = owner_plugins(claude.path());
+    big(&vercel.join("node_modules/dep/data.bin"));
+    let data = claude.path().join("plugins/synced/account-1/data~g2");
+    big(&data.join("assets/film.mp4"));
+    s.daemon.plugins.use_root(claude.path().to_path_buf());
+    let first = s.runtime.process(1).await;
+    s.until(BotState::Idle).await;
+    let of = |plugins: Vec<Plugin>, name: &str| {
+        let found = plugins.into_iter().find(|plugin| plugin.name == name);
+        found.expect("listed")
+    };
+
+    let all = PluginsEveryoneParams {
+        name: None,
+        on: true,
+    };
+    let listed = plugins::everyone(&s.daemon, all).expect("all").plugins;
+    let (light, none) = (of(listed.clone(), "vercel"), of(listed, "data"));
+    assert!(light.without_packages && !light.too_big);
+    assert_eq!(light.bot_ids, std::slice::from_ref(&s.bot));
+    // Still said, so the app can tell what stays out.
+    assert_eq!(light.hooks, ["SessionStart"]);
+    assert!(none.too_big && !none.without_packages && none.bot_ids.is_empty());
+
+    let second = s.runtime.process(2).await;
+    let copy = first.spec.cwd.join(".claude/plugins/vercel");
+    assert_eq!(plugin_dirs(&second.args()), std::slice::from_ref(&copy));
+    assert!(copy.join("skills/deploy/SKILL.md").is_file());
+    assert!(copy.join("refs/steps.md").is_file());
+    for gone in ["node_modules", "hooks/hooks.json", ".mcp.json"] {
+        assert!(!copy.join(gone).exists(), "{gone}");
+    }
+
+    // With the owner's plugin gone, the copy kept still says so.
+    std::fs::remove_dir_all(&vercel).expect("gone");
+    let share = |name: &str| PluginsShareParams {
+        name: name.into(),
+        bot_ids: vec![s.bot.clone()],
+    };
+    plugins::share(&s.daemon, share("vercel")).expect("kept");
+    let kept = of(plugins::list(&s.daemon).expect("list").plugins, "vercel");
+    assert_eq!(kept.source, PluginSource::Kept);
+    assert!(kept.without_packages && kept.hooks.is_empty());
+
+    let refused = plugins::share(&s.daemon, share("data")).expect_err("too big");
+    assert!(refused.to_string().contains("too big"), "{refused}");
+    let one = PluginsEveryoneParams {
+        name: Some("data".into()),
+        on: true,
+    };
+    assert!(plugins::everyone(&s.daemon, one).is_err());
+    let back = PluginsShareParams {
+        name: "data".into(),
+        bot_ids: Vec::new(),
+    };
+    assert!(plugins::share(&s.daemon, back).expect("taken back").too_big);
 }
