@@ -60,6 +60,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
+      # Some 200 test programs, each with the whole daemon inside: with full
+      # debug information they fill the disk of the Linux runner. A panic
+      # still says its file and line. Before the cache, whose key counts it.
+      - name: Smaller test programs (Linux)
+        if: runner.os == 'Linux'
+        run: echo "CARGO_PROFILE_DEV_DEBUG=line-tables-only" >> "$GITHUB_ENV"
       - uses: Swatinem/rust-cache@v2
       - run: cargo clippy --all-targets -- -D warnings
       - name: Desktop libraries for the app (Linux)
@@ -85,6 +91,9 @@ jobs:
             fi
           done
       - run: cargo test
+      - name: Disk left
+        if: always()
+        run: df -h . && du -sh target
       # `botloftd service` against the real systemd or launchd (spec 14.1).
       # The Linux runner has no user manager until the user lingers.
       - name: The daemon as a service of the system

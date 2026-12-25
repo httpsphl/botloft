@@ -51,6 +51,14 @@ pub struct Plugin {
     /// Every agent uses it, the ones made later included (spec 41.3). `everyone` in the list gives every plugin to every
     /// agent.
     pub everyone: bool,
+    /// It only fits in a copy (5,000 files and 100 MB) without its
+    /// downloaded packages (`node_modules`): agents get it without them, and
+    /// without its hooks and language servers (spec 41.3).
+    #[serde(default)]
+    pub without_packages: bool,
+    /// Too big for a copy even so: no agent gets it.
+    #[serde(default)]
+    pub too_big: bool,
 }
 
 /// What `plugins.list` answers.

@@ -27,6 +27,9 @@ export function PluginsPage() {
   const [open, setOpen] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const opened = plugins?.find((plugin) => plugin.name === open);
+  // A plugin too big to copy goes to no agent (spec 41.3).
+  const givable = plugins?.filter((plugin) => !plugin.tooBig) ?? [];
+  const tooBig = (plugins?.length ?? 0) - givable.length;
   const wanted = plain(query);
   const shown =
     plugins?.filter(
@@ -47,8 +50,9 @@ export function PluginsPage() {
       {plugins !== null && plugins.length > 0 && (
         <AllForEveryone
           on={everyone}
-          count={plugins.length}
-          risky={plugins.filter(runsByItself).length}
+          count={givable.length}
+          risky={givable.filter(runsByItself).length}
+          left={tooBig > 0 ? words.everyone.allTooBig(tooBig) : undefined}
           words={words.everyone}
           onChange={(on) => forEveryone(undefined, on)}
         />
@@ -84,9 +88,11 @@ export function PluginsPage() {
                 </span>
                 <span className="text-muted text-xs">
                   {words.source[plugin.source]} · {words.skills(plugin.skills.length)} ·{" "}
-                  {everyone || plugin.everyone
-                    ? words.everyone.one
-                    : words.agents(plugin.botIds.length)}
+                  {plugin.tooBig
+                    ? words.tooBig.card
+                    : everyone || plugin.everyone
+                      ? words.everyone.one
+                      : words.agents(plugin.botIds.length)}
                 </span>
               </button>
             </li>

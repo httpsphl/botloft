@@ -25,6 +25,9 @@ export const plugins: typeof en = {
   },
   warnings: {
     title: "Antes de darlo",
+    packages:
+      "Con los paquetes descargados dentro de él, es demasiado grande para que cada agente reciba una copia, así que va sin ellos. Las skills, los comandos y los ayudantes van; lo que necesite esos paquetes puede fallar.",
+    quiet: "Lo que ejecuta por sí solo también queda fuera, porque puede necesitar esos paquetes.",
     runs: "Ejecuta comandos por sí solo, sin preguntarte, en momentos de la conversación. Solo en los agentes de Claude Code: en los de Codex y Antigravity esa parte se queda fuera.",
     detail: (list) => `En detalle: ${list}`,
     programs:
@@ -58,5 +61,14 @@ export const plugins: typeof en = {
     oneHint: "También los agentes que crees después.",
     byAll: "Todos los plugins están activados para todos, arriba en Plugins.",
     failed: "No se pudo cambiar quién usa tus plugins.",
+    allTooBig: (count) =>
+      count === 1
+        ? "1 es demasiado grande para dar y queda fuera."
+        : `${count} son demasiado grandes para dar y quedan fuera.`,
+  },
+  tooBig: {
+    card: "Demasiado grande para dar",
+    title: "Demasiado grande para dar a los agentes",
+    body: "Cada agente recibe su propia copia de un plugin, de hasta 5.000 archivos y 100 MB, y este es más grande incluso sin los paquetes descargados dentro de él.",
   },
 };

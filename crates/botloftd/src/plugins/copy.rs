@@ -4,65 +4,21 @@
 //! a print of what it was copied from, so an unchanged plugin is not copied
 //! again and Botloft only ever replaces or removes what it put there.
 
-use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::UNIX_EPOCH;
 
 use botloft_core::protocol::AgentKind;
 use serde_json::Value;
 use tracing::warn;
 
 use super::adapt::{self, adapt};
+use super::files::{self, MARK};
 
-/// The file that marks a copy as Botloft's.
-const MARK: &str = ".botloft-plugin";
-/// Most files and bytes one plugin may hold.
-const MAX_FILES: usize = 5000;
-const MAX_BYTES: u64 = 100 * 1024 * 1024;
-/// Left out wherever they are: links are left out too.
-const NEVER: [&str; 2] = [MARK, ".git"];
-/// Left out at the plugin's root: Claude Code's own marks, and the MCP
-/// servers, which agents do not get (spec 41.4).
-const NOT_AT_ROOT: [&str; 3] = [".in_use", ".orphaned_at", ".mcp.json"];
-
-fn left_out(name: &str, at_root: bool) -> bool {
-    NEVER.contains(&name) || (at_root && NOT_AT_ROOT.contains(&name))
-}
-
-/// A print of the plugin in `dir`: every file's path, size and time. Two
-/// copies of the same plugin have the same print.
-fn print(dir: &Path) -> io::Result<String> {
-    let mut hasher = DefaultHasher::new();
-    walk(dir, dir, &mut hasher)?;
-    Ok(format!("{:016x}", hasher.finish()))
-}
-
-fn walk(root: &Path, dir: &Path, hasher: &mut DefaultHasher) -> io::Result<()> {
-    let mut entries: Vec<_> = std::fs::read_dir(dir)?.filter_map(Result::ok).collect();
-    entries.sort_by_key(|entry| entry.file_name());
-    for entry in entries {
-        let kind = entry.file_type()?;
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if kind.is_symlink() || left_out(&name, dir == root) {
-            continue;
-        }
-        let path = entry.path();
-        path.strip_prefix(root).unwrap_or(&path).hash(hasher);
-        if kind.is_dir() {
-            walk(root, &path, hasher)?;
-        } else {
-            let meta = entry.metadata()?;
-            meta.len().hash(hasher);
-            let time = meta
-                .modified()
-                .ok()
-                .and_then(|at| at.duration_since(UNIX_EPOCH).ok());
-            time.map(|at| at.as_millis()).hash(hasher);
-        }
-    }
-    Ok(())
-}
+/// In the mark of a copy without the plugin's downloaded packages.
+const WITHOUT_PACKAGES: &str = "without its packages";
+/// Where a plugin says what Claude Code runs by itself: hooks, language
+/// servers and monitors (spec 19).
+const RUNS_ALONE: [&str; 3] = ["hooks/hooks.json", ".lsp.json", "monitors/monitors.json"];
 
 fn mark_of(dir: &Path) -> Option<String> {
     std::fs::read_to_string(dir.join(MARK)).ok()
@@ -72,11 +28,21 @@ pub(super) fn is_ours(dir: &Path) -> bool {
     dir.join(MARK).is_file()
 }
 
+/// Whether the copy in `dir` was made without the plugin's packages.
+pub(super) fn is_without_packages(dir: &Path) -> bool {
+    mark_of(dir).is_some_and(|mark| mark.lines().any(|line| line == WITHOUT_PACKAGES))
+}
+
 /// Puts a copy of the plugin in `from` at `to`, marked, unless `to` already
 /// is a copy of it as it is now. Whatever was at `to` goes: callers check
-/// that it was Botloft's.
-pub(super) fn copy_plugin(from: &Path, to: &Path) -> io::Result<()> {
-    copy_changed(from, to, "", |_| Ok(()))
+/// that it was Botloft's. Without its downloaded packages, nothing in it
+/// runs by itself either: a hook that needs them would fail in every turn,
+/// or download them again for each agent.
+pub(super) fn copy_plugin(from: &Path, to: &Path, packages: bool) -> io::Result<()> {
+    if packages {
+        return copy_changed(from, to, true, "", |_| Ok(()));
+    }
+    copy_changed(from, to, false, &format!("{WITHOUT_PACKAGES}\n"), quiet)
 }
 
 /// The same, with `change` done to the copy before it takes its place;
@@ -84,10 +50,11 @@ pub(super) fn copy_plugin(from: &Path, to: &Path) -> io::Result<()> {
 fn copy_changed(
     from: &Path,
     to: &Path,
+    packages: bool,
     how: &str,
     change: impl FnOnce(&Path) -> io::Result<()>,
 ) -> io::Result<()> {
-    let print = print(from)?;
+    let print = files::print(from, packages)?;
     let mark = format!("Copied by Botloft (spec 41.3).\nfrom {print}\n{how}");
     if mark_of(to).as_deref() == Some(mark.as_str()) {
         return Ok(());
@@ -98,9 +65,8 @@ fn copy_changed(
     if staging.exists() {
         std::fs::remove_dir_all(&staging)?;
     }
-    let mut budget = (MAX_FILES, MAX_BYTES);
-    let copied = copy_dir(from, from, &staging, &mut budget)
-        .and_then(|()| without_servers(&staging))
+    let copied = files::copy(from, &staging, packages)
+        .and_then(|()| without(&staging, &["mcpServers", "channels"]))
         .and_then(|()| change(&staging))
         .and_then(|()| std::fs::write(staging.join(MARK), &mark));
     if let Err(err) = copied {
@@ -113,35 +79,17 @@ fn copy_changed(
     std::fs::rename(&staging, to)
 }
 
-fn copy_dir(root: &Path, from: &Path, to: &Path, budget: &mut (usize, u64)) -> io::Result<()> {
-    std::fs::create_dir_all(to)?;
-    for entry in std::fs::read_dir(from)? {
-        let entry = entry?;
-        let kind = entry.file_type()?;
-        let name = entry.file_name();
-        // A link inside a plugin could point anywhere: it is left out.
-        if kind.is_symlink() || left_out(&name.to_string_lossy(), from == root) {
-            continue;
-        }
-        let target = to.join(&name);
-        if kind.is_dir() {
-            copy_dir(root, &entry.path(), &target, budget)?;
-        } else if kind.is_file() {
-            let size = entry.metadata()?.len();
-            if budget.0 == 0 || size > budget.1 {
-                return Err(io::Error::other("the plugin is too big to copy"));
-            }
-            budget.0 -= 1;
-            budget.1 -= size;
-            std::fs::copy(entry.path(), &target)?;
-        }
+/// The copy in `dir` with nothing that Claude Code runs by itself.
+fn quiet(dir: &Path) -> io::Result<()> {
+    for file in RUNS_ALONE {
+        adapt::remove(&dir.join(file))?;
     }
-    Ok(())
+    without(dir, &["hooks", "lspServers", "monitors"])
 }
 
-/// The copy's manifest without the MCP servers it declares, nor the
-/// channels bound to them.
-fn without_servers(dir: &Path) -> io::Result<()> {
+/// The copy's manifest without `keys`, at its top or among the experimental
+/// ones.
+fn without(dir: &Path, keys: &[&str]) -> io::Result<()> {
     let path = dir.join(".claude-plugin").join("plugin.json");
     let Ok(bytes) = std::fs::read(&path) else {
         return Ok(());
@@ -150,9 +98,14 @@ fn without_servers(dir: &Path) -> io::Result<()> {
         // Claude Code will say what is wrong with it (spec 41.4).
         return Ok(());
     };
-    let servers = manifest.remove("mcpServers");
-    let channels = manifest.remove("channels");
-    if servers.is_some() || channels.is_some() {
+    let mut gone = 0;
+    for key in keys {
+        gone += usize::from(manifest.remove(*key).is_some());
+        if let Some(Value::Object(more)) = manifest.get_mut("experimental") {
+            gone += usize::from(more.remove(*key).is_some());
+        }
+    }
+    if gone > 0 {
         let text = serde_json::to_vec_pretty(&manifest).map_err(io::Error::other)?;
         std::fs::write(&path, text)?;
     }
@@ -203,7 +156,7 @@ pub(super) fn sync(
                 to.display()
             ),
         };
-        match copy_changed(&from, &to, &how, |copy| adapt(copy, &to, name, agent)) {
+        match copy_changed(&from, &to, true, &how, |copy| adapt(copy, &to, name, agent)) {
             Ok(()) => loaded.push((name.clone(), to)),
             Err(err) => warn!("could not give an agent a plugin: {err}"),
         }
@@ -240,7 +193,7 @@ mod tests {
         let (from, to) = (root.path().join("kit"), root.path().join("library/kit"));
         plugin(&from);
         std::fs::create_dir_all(to.parent().expect("parent")).expect("library");
-        copy_plugin(&from, &to).expect("copy");
+        copy_plugin(&from, &to, true).expect("copy");
         assert!(is_ours(&to));
         assert!(to.join("refs/note.md").is_file());
         for gone in [".mcp.json", ".in_use", ".git"] {
@@ -256,14 +209,48 @@ mod tests {
 
         // Unchanged, the copy stays as it is: a file put in it survives.
         write(&to, "left.txt", "here");
-        copy_plugin(&from, &to).expect("again");
+        copy_plugin(&from, &to, true).expect("again");
         assert!(to.join("left.txt").is_file());
         // A change in the plugin makes a new copy.
         write(&from, "skills/review/SKILL.md", "review v2, longer");
-        copy_plugin(&from, &to).expect("changed");
+        copy_plugin(&from, &to, true).expect("changed");
         assert!(!to.join("left.txt").exists());
         let skill = std::fs::read_to_string(to.join("skills/review/SKILL.md")).expect("skill");
         assert_eq!(skill, "review v2, longer");
+    }
+
+    #[test]
+    fn without_its_packages_nothing_in_a_copy_runs_by_itself() {
+        let root = tempfile::tempdir().expect("dir");
+        let (from, to) = (root.path().join("kit"), root.path().join("copy"));
+        write(
+            &from,
+            ".claude-plugin/plugin.json",
+            r#"{"name":"kit","hooks":"./more.json","lspServers":{"go":{}},
+                "experimental":{"monitors":[],"themes":"./themes"}}"#,
+        );
+        write(&from, "skills/review/SKILL.md", "review");
+        write(&from, "hooks/start.mjs", "a skill may run it too");
+        write(&from, "node_modules/dep/index.js", "dep");
+        for file in RUNS_ALONE {
+            write(&from, file, "{}");
+        }
+        copy_plugin(&from, &to, true).expect("whole");
+        assert!(to.join("node_modules/dep/index.js").is_file());
+        assert!(RUNS_ALONE.iter().all(|file| to.join(file).is_file()));
+        assert!(!is_without_packages(&to));
+
+        // Too big now, it is copied again though nothing else changed.
+        copy_plugin(&from, &to, false).expect("without");
+        assert!(is_without_packages(&to) && is_ours(&to));
+        assert!(!to.join("node_modules").exists());
+        assert!(!RUNS_ALONE.iter().any(|file| to.join(file).exists()));
+        assert!(to.join("hooks/start.mjs").is_file());
+        assert!(to.join("skills/review/SKILL.md").is_file());
+        let manifest = std::fs::read(to.join(".claude-plugin/plugin.json")).expect("json");
+        let manifest: Value = serde_json::from_slice(&manifest).expect("manifest");
+        let left = serde_json::json!({"name": "kit", "experimental": {"themes": "./themes"}});
+        assert_eq!(manifest, left);
     }
 
     #[test]

@@ -1,6 +1,7 @@
 // What the owner should know before giving a plugin (spec 41.5): that it
-// runs commands by itself, brings programs, leaves its connected tools out
-// and asks for settings Botloft does not pass on.
+// goes without its downloaded packages, runs commands by itself, brings
+// programs, leaves its connected tools out and asks for settings Botloft
+// does not pass on.
 
 import { TriangleAlert } from "lucide-react";
 import { useT } from "../../i18n";
@@ -8,9 +9,16 @@ import type { Plugin } from "../../lib/protocol.gen";
 
 type Words = ReturnType<typeof useT>["plugins"]["warnings"];
 
-/** It runs commands by itself: hooks or language servers. */
+/** What it runs by itself in the owner's Claude Code: hooks and language
+ *  servers. */
+function alone(plugin: Plugin): string[] {
+  return [...plugin.hooks, ...plugin.languageServers];
+}
+
+/** It runs commands by itself in an agent. Without its packages it does not
+ *  (spec 41.3). */
 export function runsByItself(plugin: Plugin): boolean {
-  return plugin.hooks.length > 0 || plugin.languageServers.length > 0;
+  return !plugin.withoutPackages && alone(plugin).length > 0;
 }
 
 interface Warning {
@@ -21,10 +29,13 @@ interface Warning {
 
 export function warningsOf(plugin: Plugin, words: Words): Warning[] {
   const found: Warning[] = [];
-  if (runsByItself(plugin)) {
+  if (plugin.withoutPackages) {
+    found.push({ text: words.packages });
+  }
+  if (alone(plugin).length > 0) {
     found.push({
-      text: words.runs,
-      detail: words.detail([...plugin.hooks, ...plugin.languageServers].join(", ")),
+      text: runsByItself(plugin) ? words.runs : words.quiet,
+      detail: words.detail(alone(plugin).join(", ")),
     });
   }
   if (plugin.programs) {

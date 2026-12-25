@@ -28,6 +28,9 @@ export const plugins = {
   },
   warnings: {
     title: "Before giving it",
+    packages:
+      "With the packages downloaded inside it, it is too big for each agent to get a copy, so it goes without them. Its skills, commands and helpers go; anything that needs those packages may fail.",
+    quiet: "What it runs by itself stays out too, since it may need those packages.",
     runs: "It runs commands by itself, without asking you, at moments of the conversation. Only in agents on Claude Code: on Codex and Antigravity this part is left out.",
     detail: (list: string) => `In detail: ${list}`,
     programs:
@@ -59,5 +62,14 @@ export const plugins = {
     oneHint: "The agents you make later too.",
     byAll: "Every plugin is on for every agent, at the top of Plugins.",
     failed: "Could not change who uses your plugins.",
+    allTooBig: (count: number) =>
+      count === 1
+        ? "1 is too big to give and stays out."
+        : `${count} are too big to give and stay out.`,
+  },
+  tooBig: {
+    card: "Too big to give",
+    title: "Too big to give to agents",
+    body: "Each agent gets its own copy of a plugin, of up to 5,000 files and 100 MB, and this one is bigger even without the packages downloaded inside it.",
   },
 };
