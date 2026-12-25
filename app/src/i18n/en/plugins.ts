@@ -31,6 +31,7 @@ export const plugins = {
     packages:
       "With the packages downloaded inside it, it is too big for each agent to get a copy, so it goes without them. Its skills, commands and helpers go; anything that needs those packages may fail.",
     quiet: "What it runs by itself stays out too, since it may need those packages.",
+    mods: "It brings a mod, code that runs inside Claude Code and could approve commands without asking you. The mod stays out of the agents' copy.",
     runs: "It runs commands by itself, without asking you, at moments of the conversation. Only in agents on Claude Code: on Codex and Antigravity this part is left out.",
     detail: (list: string) => `In detail: ${list}`,
     programs:
@@ -66,6 +67,15 @@ export const plugins = {
       count === 1
         ? "1 is too big to give and stays out."
         : `${count} are too big to give and stay out.`,
+    allOnlyMods: (count: number) =>
+      count === 1
+        ? "1 is a mod, which only works in your own Claude Code, and stays out."
+        : `${count} are mods, which only work in your own Claude Code, and stay out.`,
+  },
+  onlyMods: {
+    card: "Only in your Claude Code",
+    title: "It only works in your own Claude Code",
+    body: "This plugin is a mod: code that runs inside Claude Code and that, in an agent, could approve commands without asking you. So no agent gets it. In your own Claude Code, nothing changes.",
   },
   tooBig: {
     card: "Too big to give",

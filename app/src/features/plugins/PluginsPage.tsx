@@ -27,9 +27,15 @@ export function PluginsPage() {
   const [open, setOpen] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const opened = plugins?.find((plugin) => plugin.name === open);
-  // A plugin too big to copy goes to no agent (spec 41.3).
-  const givable = plugins?.filter((plugin) => !plugin.tooBig) ?? [];
-  const tooBig = (plugins?.length ?? 0) - givable.length;
+  // One too big to copy, or that is only a mod, goes to no agent (spec
+  // 41.3, 41.4).
+  const givable = plugins?.filter((plugin) => !plugin.tooBig && !plugin.onlyMods) ?? [];
+  const tooBig = plugins?.filter((plugin) => plugin.tooBig).length ?? 0;
+  const onlyMods = plugins?.filter((plugin) => plugin.onlyMods).length ?? 0;
+  const left = [
+    tooBig > 0 && words.everyone.allTooBig(tooBig),
+    onlyMods > 0 && words.everyone.allOnlyMods(onlyMods),
+  ].filter(Boolean);
   const wanted = plain(query);
   const shown =
     plugins?.filter(
@@ -52,7 +58,7 @@ export function PluginsPage() {
           on={everyone}
           count={givable.length}
           risky={givable.filter(runsByItself).length}
-          left={tooBig > 0 ? words.everyone.allTooBig(tooBig) : undefined}
+          left={left.join(" ") || undefined}
           words={words.everyone}
           onChange={(on) => forEveryone(undefined, on)}
         />
@@ -88,11 +94,13 @@ export function PluginsPage() {
                 </span>
                 <span className="text-muted text-xs">
                   {words.source[plugin.source]} · {words.skills(plugin.skills.length)} ·{" "}
-                  {plugin.tooBig
-                    ? words.tooBig.card
-                    : everyone || plugin.everyone
-                      ? words.everyone.one
-                      : words.agents(plugin.botIds.length)}
+                  {plugin.onlyMods
+                    ? words.onlyMods.card
+                    : plugin.tooBig
+                      ? words.tooBig.card
+                      : everyone || plugin.everyone
+                        ? words.everyone.one
+                        : words.agents(plugin.botIds.length)}
                 </span>
               </button>
             </li>

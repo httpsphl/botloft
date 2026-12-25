@@ -2305,7 +2305,16 @@ withoutPackages: boolean,
 /**
  * Too big for a copy even so: no agent gets it.
  */
-tooBig: boolean, };
+tooBig: boolean, 
+/**
+ * It brings a mod, code that runs inside Claude Code and can answer for
+ * the owner: the mod goes to no agent (spec 41.4).
+ */
+mods: boolean, 
+/**
+ * It is only a mod: no agent gets it.
+ */
+onlyMods: boolean, };
 
 /**
  * What `plugins.list` answers.

@@ -32,6 +32,8 @@ export function PluginDialog({
     useShallow((state) => Object.values(state.bots).filter((bot) => bot.archivedAt === null)),
   );
   const everyone = allForEveryone || plugin.everyone;
+  // Why it goes to no agent, when it does not.
+  const held = plugin.onlyMods ? words.onlyMods : plugin.tooBig ? words.tooBig : null;
   const origin = [words.source[plugin.source], plugin.version && words.version(plugin.version)];
   return (
     <Dialog title={plugin.name} onClose={onClose}>
@@ -41,18 +43,20 @@ export function PluginDialog({
           {plugin.description || words.noDescription}
         </p>
         {plugin.source === "kept" && <p className="text-muted text-xs">{words.kept}</p>}
-        <section className="flex flex-col gap-1.5">
-          <h3 className="font-semibold text-sm">{words.brings.title}</h3>
-          {plugin.skills.length === 0 && plugin.agents.length === 0 && (
-            <p className="text-muted text-xs">{words.brings.nothing}</p>
-          )}
-          <Names title={words.brings.skills} names={plugin.skills.map((name) => `/${name}`)} />
-          <Names title={words.brings.agents} names={plugin.agents} />
-        </section>
+        {!plugin.onlyMods && (
+          <section className="flex flex-col gap-1.5">
+            <h3 className="font-semibold text-sm">{words.brings.title}</h3>
+            {plugin.skills.length === 0 && plugin.agents.length === 0 && (
+              <p className="text-muted text-xs">{words.brings.nothing}</p>
+            )}
+            <Names title={words.brings.skills} names={plugin.skills.map((name) => `/${name}`)} />
+            <Names title={words.brings.agents} names={plugin.agents} />
+          </section>
+        )}
         <PluginWarnings plugin={plugin} />
-        {plugin.tooBig ? (
-          <Callout tone="warn" title={words.tooBig.title}>
-            <p>{words.tooBig.body}</p>
+        {held ? (
+          <Callout tone="warn" title={held.title}>
+            <p>{held.body}</p>
           </Callout>
         ) : (
           <section className="flex flex-col gap-2">

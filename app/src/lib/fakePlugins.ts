@@ -31,6 +31,8 @@ export class FakePlugins {
       everyone: false,
       withoutPackages: false,
       tooBig: false,
+      mods: false,
+      onlyMods: false,
       ...plugin,
     };
     this.plugins.push(made);
@@ -43,11 +45,12 @@ export class FakePlugins {
     const bots = [...this.fake.bots.values()]
       .filter((bot) => bot.archivedAt === null)
       .map((bot) => bot.id);
-    const botIds = plugin.tooBig
-      ? []
-      : this.everyone || plugin.everyone
-        ? bots
-        : plugin.botIds.filter((id) => bots.includes(id));
+    const botIds =
+      plugin.tooBig || plugin.onlyMods
+        ? []
+        : this.everyone || plugin.everyone
+          ? bots
+          : plugin.botIds.filter((id) => bots.includes(id));
     return { ...plugin, botIds };
   }
 
