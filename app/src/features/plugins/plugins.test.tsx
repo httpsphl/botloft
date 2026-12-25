@@ -141,6 +141,53 @@ describe("Settings > Plugins (spec 41.5)", () => {
     expect(await within(page).findByText("claude.ai · 1 skill · No agent yet")).toBeDefined();
   });
 
+  test("a plugin too big with its packages goes without them, and says what stays out", async () => {
+    const { fake, scout } = crewOf();
+    fake.plugins.add({
+      name: "memory",
+      skills: ["memory:search"],
+      hooks: ["SessionStart"],
+      withoutPackages: true,
+    });
+    renderApp(fake);
+    const page = await openPlugins();
+    fireEvent.click(await within(page).findByRole("button", { name: /memory/ }));
+    const dialog = await screen.findByRole("dialog", { name: "memory" });
+    expect(within(dialog).getByText(/too big for each agent.* goes without them/)).toBeDefined();
+    expect(within(dialog).getByText(/^What it runs by itself stays out too/)).toBeDefined();
+    expect(within(dialog).getByText("In detail: SessionStart")).toBeDefined();
+    expect(within(dialog).queryByText(/^It runs commands by itself/)).toBeNull();
+    fireEvent.click(within(dialog).getByRole("switch", { name: "Scout can use it" }));
+    await waitFor(() => expect(fake.plugins.plugins[1]?.botIds).toEqual([scout.id]));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+
+    // It is not one of those that run commands in the agents.
+    fireEvent.click(within(page).getByRole("switch", { name: "Every plugin for every agent" }));
+    const ask = await screen.findByRole("dialog", { name: "Give all 3 plugins to every agent?" });
+    expect(within(ask).getByText(/^1 of them runs commands by itself/)).toBeDefined();
+    expect(within(ask).queryByText(/too big/)).toBeNull();
+  });
+
+  test("a plugin too big even so says it and cannot be given", async () => {
+    const { fake } = crewOf();
+    fake.plugins.add({ name: "photos", hooks: ["SessionStart"], tooBig: true });
+    renderApp(fake);
+    const page = await openPlugins();
+    expect(
+      await within(page).findByText("Claude Code · No skills · Too big to give"),
+    ).toBeDefined();
+    fireEvent.click(within(page).getByRole("switch", { name: "Every plugin for every agent" }));
+    const ask = await screen.findByRole("dialog", { name: "Give all 2 plugins to every agent?" });
+    expect(within(ask).getByText("1 is too big to give and stays out.")).toBeDefined();
+    expect(within(ask).getByText(/^1 of them runs commands by itself/)).toBeDefined();
+    fireEvent.click(within(ask).getByRole("button", { name: "Cancel" }));
+
+    fireEvent.click(within(page).getByRole("button", { name: /photos/ }));
+    const dialog = await screen.findByRole("dialog", { name: "photos" });
+    expect(within(dialog).getByRole("alert").textContent).toContain("Too big to give to agents");
+    expect(within(dialog).queryByRole("switch")).toBeNull();
+  });
+
   test("with many plugins, a search finds one by its name or what it does", async () => {
     const { fake } = crewOf();
     for (const name of ["design", "engineering", "finance", "marketing", "productivity"]) {

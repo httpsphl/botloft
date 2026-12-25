@@ -132,6 +132,8 @@ export function seedContext(
     hooks: ["PostToolUse", "SessionEnd", "SessionStart"],
     mcpServers: ["vercel"],
     botIds: [bots.scout],
+    // Its downloaded packages do not fit in an agent's copy (spec 41.3).
+    withoutPackages: true,
   });
   fake.plugins.add({
     name: "data",
@@ -146,6 +148,13 @@ export function seedContext(
     description: "Distinctive, intentional visual design for new interfaces.",
     version: "1.1.1",
     skills: ["frontend-design:frontend-design"],
+  });
+  fake.plugins.add({
+    name: "stock-photos",
+    description: "Thousands of photos to put in a page.",
+    version: "2.0.0",
+    skills: ["stock-photos:pick"],
+    tooBig: true,
   });
   fake.changes.byBot.set(bots.scout, {
     repos: [

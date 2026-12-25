@@ -3,7 +3,6 @@
 //! changed starts again, in the same conversation, once nothing is under way.
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
 
 use botloft_core::ids::BotId;
 use botloft_core::protocol::{
@@ -11,7 +10,9 @@ use botloft_core::protocol::{
 };
 use tracing::info;
 
-use super::{chosen, copy, found, library, list, meta, names, plugin, valid};
+use super::files::Fit;
+use super::found::Found;
+use super::{chosen, copy, found, library, list, meta, names, plugin, refresh, valid};
 use crate::service::bots::active;
 use crate::service::{ApiError, ApiResult};
 use crate::state::Daemon;
@@ -21,6 +22,9 @@ use crate::state::Daemon;
 pub fn share(daemon: &Daemon, params: PluginsShareParams) -> ApiResult<Plugin> {
     let name = params.name.trim().to_owned();
     let source = source(daemon, &name)?;
+    if !params.bot_ids.is_empty() {
+        refuse_too_big(&name, source.as_ref())?;
+    }
     let mut wanted: Vec<BotId> = Vec::new();
     {
         let store = daemon.store();
@@ -31,7 +35,7 @@ pub fn share(daemon: &Daemon, params: PluginsShareParams) -> ApiResult<Plugin> {
             }
         }
     }
-    keep_copy(daemon, &name, source.as_deref())?;
+    keep_copy(daemon, &name, source.as_ref())?;
     let before = uses(daemon)?;
     daemon.store().set_plugin_bots(&name, &wanted)?;
     restart_changed(daemon, &before)?;
@@ -60,7 +64,8 @@ pub fn everyone(daemon: &Daemon, params: PluginsEveryoneParams) -> ApiResult<Plu
             let name = name.trim().to_owned();
             let source = source(daemon, &name)?;
             if params.on {
-                keep_copy(daemon, &name, source.as_deref())?;
+                refuse_too_big(&name, source.as_ref())?;
+                keep_copy(daemon, &name, source.as_ref())?;
             }
             daemon.store().set_plugin_everyone(&name, params.on)?;
             info!(
@@ -82,23 +87,33 @@ pub fn everyone(daemon: &Daemon, params: PluginsEveryoneParams) -> ApiResult<Plu
     Ok(listed)
 }
 
-/// The owner's folder of the plugin `name`, when it is still there; an
-/// error when neither it nor Botloft's copy is.
-fn source(daemon: &Daemon, name: &str) -> ApiResult<Option<PathBuf>> {
-    let source = found(daemon).remove(name).map(|found| found.dir);
+/// The owner's plugin `name`, when it is still there; an error when neither
+/// it nor Botloft's copy is.
+fn source(daemon: &Daemon, name: &str) -> ApiResult<Option<Found>> {
+    let source = found(daemon).remove(name);
     if !valid(name) || (source.is_none() && !library(daemon).join(name).is_dir()) {
         return Err(ApiError::NotFound(format!("plugin {name}")));
     }
     Ok(source)
 }
 
+/// A plugin too big for a copy, even without its packages, cannot be given
+/// (spec 41.3).
+fn refuse_too_big(name: &str, source: Option<&Found>) -> ApiResult<()> {
+    if source.is_some_and(|found| found.fit == Fit::TooBig) {
+        return Err(ApiError::Conflict(format!(
+            "the plugin {name} is too big to give: Botloft copies up to 5,000 files and 100 MB"
+        )));
+    }
+    Ok(())
+}
+
 /// Botloft's copy, which the agents get and which stays if the owner
 /// removes the plugin.
-fn keep_copy(daemon: &Daemon, name: &str, source: Option<&Path>) -> ApiResult<()> {
-    if let Some(source) = source {
+fn keep_copy(daemon: &Daemon, name: &str, source: Option<&Found>) -> ApiResult<()> {
+    if let Some(found) = source.filter(|found| found.fit != Fit::TooBig) {
         let _copies = daemon.plugins.copies();
-        std::fs::create_dir_all(library(daemon)).map_err(ApiError::Workspace)?;
-        copy::copy_plugin(source, &library(daemon).join(name)).map_err(ApiError::Workspace)?;
+        refresh(daemon, name, found).map_err(ApiError::Workspace)?;
     }
     Ok(())
 }

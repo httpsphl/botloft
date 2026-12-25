@@ -86,7 +86,8 @@ pub(super) fn adapt(dir: &Path, place: &Path, name: &str, agent: AgentKind) -> i
     write_manifest(dir, name, &manifest, whole)
 }
 
-fn remove(file: &Path) -> io::Result<()> {
+/// Removes a file that may not be there.
+pub(super) fn remove(file: &Path) -> io::Result<()> {
     match std::fs::remove_file(file) {
         Err(err) if err.kind() != io::ErrorKind::NotFound => Err(err),
         _ => Ok(()),

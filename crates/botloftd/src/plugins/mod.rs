@@ -6,6 +6,7 @@
 
 mod adapt;
 mod copy;
+mod files;
 mod found;
 mod give;
 mod helpers;
@@ -31,6 +32,7 @@ use tracing::warn;
 use crate::seat::Seat;
 use crate::service::ApiResult;
 use crate::state::Daemon;
+use files::Fit;
 use found::Found;
 use meta::Meta;
 
@@ -97,16 +99,24 @@ fn library(daemon: &Daemon) -> PathBuf {
     daemon.paths.home.join("plugins")
 }
 
-/// The plugins there are, by name: the owner's, and the ones only Botloft's
-/// copy is left of that an agent still has.
+/// The plugins an agent can get, by name: the owner's that fit in a copy,
+/// and the ones only Botloft's copy is left of that an agent still has.
 fn names(daemon: &Daemon, found: &BTreeMap<String, Found>) -> botloft_store::Result<Vec<String>> {
     let (given, everyone) = {
         let store = daemon.store();
         (store.given_plugins()?, store.everyone_plugins()?)
     };
-    let mut names: Vec<String> = found.keys().cloned().collect();
+    let mut names: Vec<String> = found
+        .iter()
+        .filter(|(_, found)| found.fit != Fit::TooBig)
+        .map(|(name, _)| name.clone())
+        .collect();
     for name in given.into_iter().chain(everyone) {
-        if !names.contains(&name) && valid(&name) && library(daemon).join(&name).is_dir() {
+        if !found.contains_key(&name)
+            && !names.contains(&name)
+            && valid(&name)
+            && library(daemon).join(&name).is_dir()
+        {
             names.push(name);
         }
     }
@@ -145,6 +155,8 @@ fn plugin(name: String, meta: Meta, source: PluginSource) -> Plugin {
         needs_settings: meta.needs_settings,
         bot_ids: Vec::new(),
         everyone: false,
+        without_packages: false,
+        too_big: false,
     }
 }
 
@@ -152,7 +164,15 @@ fn plugin(name: String, meta: Meta, source: PluginSource) -> Plugin {
 /// only Botloft's copy is left of that an agent still has.
 pub fn list(daemon: &Daemon) -> ApiResult<PluginList> {
     let found = found(daemon);
-    let names = names(daemon, &found)?;
+    let mut names = names(daemon, &found)?;
+    // Too big for a copy: listed, so the owner sees why, and given to no one.
+    names.extend(
+        found
+            .iter()
+            .filter(|(_, found)| found.fit == Fit::TooBig)
+            .map(|(name, _)| name.clone()),
+    );
+    names.sort();
     let store = daemon.store();
     let all = store.all_plugins_everyone()?;
     let everyone = store.everyone_plugins()?;
@@ -160,15 +180,25 @@ pub fn list(daemon: &Daemon) -> ApiResult<PluginList> {
     let bots: Vec<BotId> = bots.into_iter().map(|bot| bot.id).collect();
     let mut plugins = Vec::new();
     for name in names {
-        let (dir, source) = match found.get(&name) {
-            Some(found) => (found.dir.clone(), found.source),
-            None => (library(daemon).join(&name), PluginSource::Kept),
+        let (dir, source, fit) = match found.get(&name) {
+            Some(found) => (found.dir.clone(), found.source, found.fit),
+            None => {
+                let kept = library(daemon).join(&name);
+                let fit = if copy::is_without_packages(&kept) {
+                    Fit::WithoutPackages
+                } else {
+                    Fit::Whole
+                };
+                (kept, PluginSource::Kept, fit)
+            }
         };
         let Some(meta) = meta::read(&dir, &name) else {
             continue;
         };
         let for_everyone = everyone.contains(&name);
-        let bot_ids = if all || for_everyone {
+        let bot_ids = if fit == Fit::TooBig {
+            Vec::new()
+        } else if all || for_everyone {
             bots.clone()
         } else {
             store
@@ -180,6 +210,8 @@ pub fn list(daemon: &Daemon) -> ApiResult<PluginList> {
         plugins.push(Plugin {
             bot_ids,
             everyone: for_everyone,
+            without_packages: fit == Fit::WithoutPackages,
+            too_big: fit == Fit::TooBig,
             ..plugin(name, meta, source)
         });
     }
@@ -205,6 +237,13 @@ pub(crate) fn descriptions(daemon: &Daemon, plugins: &[String]) -> BTreeMap<Stri
     plugins.iter().flat_map(of).collect()
 }
 
+/// Botloft's copy of the plugin `name`, made again when the owner's changed.
+fn refresh(daemon: &Daemon, name: &str, found: &Found) -> io::Result<()> {
+    std::fs::create_dir_all(library(daemon))?;
+    let packages = found.fit != Fit::WithoutPackages;
+    copy::copy_plugin(&found.dir, &library(daemon).join(name), packages)
+}
+
 /// Writes the agent's plugins before it starts (spec 41.3): Botloft's copy
 /// of each one it has, fresh from the owner's Claude Code when the plugin
 /// is still there, where its engine has them. Answers what it loads of
@@ -221,11 +260,10 @@ pub(crate) fn launch(
         .and_then(|names| chosen(daemon, bot, &names))
         .map_err(io::Error::other)?;
     for name in &chosen {
-        if let Some(found) = found.get(name) {
-            std::fs::create_dir_all(library(daemon))?;
-            if let Err(err) = copy::copy_plugin(&found.dir, &library(daemon).join(name)) {
-                warn!(bot = %bot, "could not copy a plugin again: {err}");
-            }
+        if let Some(found) = found.get(name)
+            && let Err(err) = refresh(daemon, name, found)
+        {
+            warn!(bot = %bot, "could not copy a plugin again: {err}");
         }
     }
     let copies = copy::sync(&library(daemon), workspace, agent, &chosen)?;

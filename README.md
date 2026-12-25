@@ -298,7 +298,8 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
   every skill to every agent, the ones that come later too.
 - **Your Claude Code plugins.** Settings > Plugins gives the plugins on in your Claude Code to
   agents on any engine, with their skills, commands and helpers: one agent at a time, or every
-  agent. What a plugin runs by itself (its hooks) runs only in agents on Claude Code.
+  agent. What a plugin runs by itself (its hooks) runs only in agents on Claude Code. A plugin that
+  is too big because of its downloaded packages goes without them, and without its hooks.
 - **Keys stay out of the chat.** When an agent needs a token or password for another service, it
   asks for it by name; you type it in a hidden field and the agent gets it as an environment
   variable.
