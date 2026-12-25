@@ -47,6 +47,7 @@ pub use codex::CodexAgent;
 pub(crate) use codex::{codex_home, codex_says};
 pub use codex_models::models as codex_models;
 
+use crate::plugins::Loaded;
 use crate::runtime::ProcessControl;
 use crate::seat::Seat;
 use crate::state::Daemon;
@@ -98,9 +99,9 @@ pub struct LaunchPlan<'a> {
 /// has its token for this process.
 pub struct LaunchFiles<'a> {
     pub workspace: &'a Path,
-    pub port: u16,
     /// The crew's work folder, as in [`LaunchPlan`].
     pub work_folder: Option<&'a Path>,
+    pub port: u16,
     pub token: &'a str,
     /// Folders the bot must not read or edit with its own tools (spec 7.5).
     pub fenced: &'a [PathBuf],
@@ -124,12 +125,14 @@ pub struct AttachInput {
     /// Folders its tools must not touch (spec 7.5): a request that does is
     /// refused without asking the owner.
     pub fenced: Vec<PathBuf>,
-    pub permission_mode: PermissionMode,
     /// The crew's work folder, as in [`LaunchPlan`].
     pub work_folder: Option<PathBuf>,
+    pub permission_mode: PermissionMode,
     /// The owner's connected tools (spec 25) by slug, secrets in place
     /// (`workspace::connected::with_secrets`).
     pub connected: Vec<(String, Value)>,
+    /// The owner's plugins it was given (spec 41.10).
+    pub plugins: Loaded,
 }
 
 /// Reads one process's output, line by line (already JSON). One per process,

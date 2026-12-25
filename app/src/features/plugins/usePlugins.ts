@@ -19,7 +19,7 @@ export function usePlugins(
   /** Why the plugins could not be read. */
   error: unknown | null;
   retry(): Promise<void>;
-  /** Every plugin for every agent on Claude Code. */
+  /** Every plugin for every agent. */
   everyone: boolean;
   share(name: string, botIds: BotId[]): Promise<unknown>;
   /** One plugin (with its name) or all of them for every agent, or not. */

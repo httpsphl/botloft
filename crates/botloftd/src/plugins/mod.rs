@@ -1,14 +1,22 @@
 //! The owner's Claude Code plugins in the agents (spec 41): the plugins on
 //! in the owner's Claude Code, which agents may use each one (chosen one by
-//! one, or every agent), and the copy each agent loads with `--plugin-dir`
-//! from its `.claude\plugins`. Only agents on Claude Code get them.
+//! one, or every agent), and the copy each agent loads from its own folder:
+//! with `--plugin-dir` on Claude Code, and the way each of the other engines
+//! takes it (spec 41.10).
 
+mod adapt;
 mod copy;
 mod found;
 mod give;
+mod helpers;
+mod loaded;
 mod meta;
+mod parts;
 
 pub use give::{everyone, share};
+pub use helpers::CodexHelper;
+pub use loaded::Loaded;
+pub(crate) use loaded::{on_path, skills_in};
 
 use std::collections::BTreeMap;
 use std::io;
@@ -17,7 +25,6 @@ use std::sync::{Mutex, MutexGuard};
 
 use botloft_core::ids::BotId;
 use botloft_core::protocol::{AgentKind, Plugin, PluginList, PluginSource};
-use botloft_store::BotRecord;
 use serde_json::Value;
 use tracing::warn;
 
@@ -49,6 +56,20 @@ impl Plugins {
 
     fn copies(&self) -> MutexGuard<'_, ()> {
         self.copies.lock().unwrap_or_else(|p| p.into_inner())
+    }
+}
+
+/// Where the engines have the plugins in an agent's own folder.
+fn folders(workspace: &Path) -> [PathBuf; 2] {
+    [".claude", ".agents"].map(|dir| workspace.join(dir).join("plugins"))
+}
+
+/// The one of `agent`: Codex and Antigravity share theirs.
+fn folder(workspace: &Path, agent: AgentKind) -> PathBuf {
+    let [claude, others] = folders(workspace);
+    match agent {
+        AgentKind::Claude => claude,
+        AgentKind::Codex | AgentKind::Agy => others,
     }
 }
 
@@ -93,7 +114,7 @@ fn names(daemon: &Daemon, found: &BTreeMap<String, Found>) -> botloft_store::Res
     Ok(names)
 }
 
-/// The plugins an agent on Claude Code uses, out of `names` (spec 41.3):
+/// The plugins an agent uses, out of `names` (spec 41.3):
 /// the ones chosen for it, the ones for every agent, and all of them when
 /// the owner gave every plugin to every agent.
 fn chosen(daemon: &Daemon, bot: &BotId, names: &[String]) -> botloft_store::Result<Vec<String>> {
@@ -107,10 +128,6 @@ fn chosen(daemon: &Daemon, bot: &BotId, names: &[String]) -> botloft_store::Resu
     chosen.sort();
     chosen.dedup();
     Ok(chosen)
-}
-
-fn on_claude_code(bot: &BotRecord) -> bool {
-    bot.agent == AgentKind::Claude
 }
 
 fn plugin(name: String, meta: Meta, source: PluginSource) -> Plugin {
@@ -139,12 +156,8 @@ pub fn list(daemon: &Daemon) -> ApiResult<PluginList> {
     let store = daemon.store();
     let all = store.all_plugins_everyone()?;
     let everyone = store.everyone_plugins()?;
-    let claude: Vec<BotId> = store
-        .bots(None, false)?
-        .into_iter()
-        .filter(on_claude_code)
-        .map(|bot| bot.id)
-        .collect();
+    let bots = store.bots(None, false)?;
+    let bots: Vec<BotId> = bots.into_iter().map(|bot| bot.id).collect();
     let mut plugins = Vec::new();
     for name in names {
         let (dir, source) = match found.get(&name) {
@@ -156,12 +169,12 @@ pub fn list(daemon: &Daemon) -> ApiResult<PluginList> {
         };
         let for_everyone = everyone.contains(&name);
         let bot_ids = if all || for_everyone {
-            claude.clone()
+            bots.clone()
         } else {
             store
                 .plugin_bots(&name)?
                 .into_iter()
-                .filter(|bot| claude.contains(bot))
+                .filter(|bot| bots.contains(bot))
                 .collect()
         };
         plugins.push(Plugin {
@@ -176,15 +189,33 @@ pub fn list(daemon: &Daemon) -> ApiResult<PluginList> {
     })
 }
 
+/// What each skill and command of `plugins` says it does, by the name the
+/// owner calls it with (`plugin:name`).
+pub(crate) fn descriptions(daemon: &Daemon, plugins: &[String]) -> BTreeMap<String, String> {
+    if plugins.is_empty() {
+        return BTreeMap::new();
+    }
+    let found = found(daemon);
+    let of = |name: &String| {
+        let dir = found
+            .get(name)
+            .map_or_else(|| library(daemon).join(name), |found| found.dir.clone());
+        meta::descriptions(&dir, name)
+    };
+    plugins.iter().flat_map(of).collect()
+}
+
 /// Writes the agent's plugins before it starts (spec 41.3): Botloft's copy
 /// of each one it has, fresh from the owner's Claude Code when the plugin
-/// is still there, in its `.claude\plugins`. Answers the folders it loads
-/// with `--plugin-dir`.
-pub(crate) fn launch(daemon: &Daemon, bot: &BotId, workspace: &Path) -> io::Result<Vec<PathBuf>> {
+/// is still there, where its engine has them. Answers what it loads of
+/// them.
+pub(crate) fn launch(
+    daemon: &Daemon,
+    bot: &BotId,
+    agent: AgentKind,
+    workspace: &Path,
+) -> io::Result<Loaded> {
     let _copies = daemon.plugins.copies();
-    if !crate::connectors::on_claude(daemon, bot) {
-        return copy::sync(&library(daemon), workspace, &[]);
-    }
     let found = found(daemon);
     let chosen = names(daemon, &found)
         .and_then(|names| chosen(daemon, bot, &names))
@@ -197,7 +228,8 @@ pub(crate) fn launch(daemon: &Daemon, bot: &BotId, workspace: &Path) -> io::Resu
             }
         }
     }
-    copy::sync(&library(daemon), workspace, &chosen)
+    let copies = copy::sync(&library(daemon), workspace, agent, &chosen)?;
+    Ok(loaded::read(copies, agent))
 }
 
 /// The plugins Claude Code could not load, from its `system/init` (spec

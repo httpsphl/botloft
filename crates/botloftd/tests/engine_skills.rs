@@ -4,51 +4,29 @@
 
 mod common;
 
-use botloft_core::ids::BotId;
-use botloft_core::protocol::{AgentKind, BotIdParams, BotState, SkillsShareParams, SlashSource};
-use botloftd::runtime::fake::FakeProcess;
+use botloft_core::protocol::{AgentKind, BotState, SkillsShareParams, SlashSource};
 use botloftd::skills;
 use common::conversations::{nth_process, send};
+use common::engines::One;
 use common::skills::owner_skills;
-use common::{Client, TestDaemon, agy, codex};
-use serde_json::{Value, json};
-
-/// An agent on `kind`, the owner's skills folder and the first process.
-struct One {
-    t: TestDaemon,
-    app: Client,
-    bot: Value,
-    id: BotId,
-    first: FakeProcess,
-    _root: tempfile::TempDir,
-}
+use common::{agy, codex};
+use serde_json::json;
 
 async fn one(kind: AgentKind) -> One {
-    let t = TestDaemon::start_supervised().await;
-    let root = tempfile::tempdir().expect("root");
-    owner_skills(root.path());
-    t.daemon.skills.use_root(root.path().to_path_buf());
-    let supervisor = &t.daemon.supervisor;
-    supervisor.set_experimental_agents(vec!["agy".to_owned(), "codex".to_owned()]);
-    supervisor.set_program(AgentKind::Agy, r"C:\Agy\agy.exe".to_owned());
-    supervisor.set_program(AgentKind::Codex, r"C:\Codex\codex.exe".to_owned());
-    let mut app = t.session().await;
-    let crew = app.call("crews.create", json!({ "name": "Ops" })).await;
-    let bot = json!({ "crewId": crew.expect("crew")["id"], "name": "Scout", "role": "",
-        "instructions": "", "agent": kind.as_str() });
-    let bot = app.call("bots.create", bot).await.expect("bot");
-    let first = nth_process(&t, 0).await;
-    One {
-        id: bot["id"].as_str().expect("id").parse().expect("bot id"),
-        t,
-        app,
-        bot,
-        first,
-        _root: root,
-    }
+    One::start(kind, |t, root| {
+        owner_skills(root);
+        t.daemon.skills.use_root(root.to_path_buf());
+    })
+    .await
 }
 
-impl One {
+/// What these tests ask of the agent.
+trait Skills {
+    fn share(&self, on: bool);
+    fn has_deploy(&self);
+}
+
+impl Skills for One {
     /// Gives it `deploy`, or takes it back, once it rests.
     fn share(&self, on: bool) {
         let given = SkillsShareParams {
@@ -57,21 +35,6 @@ impl One {
         };
         let skill = skills::share(&self.t.daemon, given).expect("share");
         assert_eq!(skill.bot_ids.len(), usize::from(on));
-    }
-
-    fn read(&self, file: &str) -> String {
-        let file = self.first.spec.cwd.join(file);
-        std::fs::read_to_string(&file).unwrap_or_else(|err| panic!("{}: {err}", file.display()))
-    }
-
-    fn menu(&self) -> Vec<(String, SlashSource, String)> {
-        let bot_id = self.id.clone();
-        let listed = skills::commands(&self.t.daemon, BotIdParams { bot_id }).expect("commands");
-        listed
-            .commands
-            .into_iter()
-            .map(|command| (command.name, command.from, command.description))
-            .collect()
     }
 
     /// What the agent has once it was given `deploy`, besides a skill it

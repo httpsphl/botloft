@@ -167,7 +167,7 @@ pub(super) fn launch_spec(
     // The owner's skills it was given, copied into its folder (spec 38.3).
     crate::skills::launch(daemon, &bot.id, bot.agent, &workspace)?;
     // And the owner's plugins, each loaded from its copy there (spec 41.3).
-    let plugins = crate::plugins::launch(daemon, &bot.id, &workspace)?;
+    let plugins = crate::plugins::launch(daemon, &bot.id, bot.agent, &workspace)?;
     let agent_model = crate::engine_models::launch_model(daemon, bot);
     let args = agent.args(&LaunchPlan {
         session: &session,
@@ -181,7 +181,7 @@ pub(super) fn launch_spec(
         connectors: &connectors.chosen,
         blocked_servers: &connectors.blocked,
         chrome,
-        plugin_dirs: &plugins,
+        plugin_dirs: &plugins.dirs,
     });
 
     let mut env = platform::user_environment()?;
@@ -204,6 +204,7 @@ pub(super) fn launch_spec(
     ] {
         env.push((OsString::from(name), value));
     }
+    crate::plugins::on_path(&mut env, &plugins.programs);
     // What the agent sets replaces what the user environment has.
     for (name, value) in agent.extra_env(&workspace) {
         env.retain(|(have, _)| !have.eq_ignore_ascii_case(&name));
@@ -247,6 +248,7 @@ pub(super) fn launch_spec(
                 work_folder: extra_folder.map(std::path::Path::to_path_buf),
                 permission_mode: bot.permission_mode,
                 connected,
+                plugins,
             },
             token_hash: TokenHash::of(&token).to_hex(),
             resumed,

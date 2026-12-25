@@ -37,6 +37,7 @@ fn input(resume: Option<&str>) -> AttachInput {
         work_folder: None,
         permission_mode: PermissionMode::Default,
         connected: Vec::new(),
+        plugins: Default::default(),
     }
 }
 

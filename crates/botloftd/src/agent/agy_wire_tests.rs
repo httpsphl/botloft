@@ -60,6 +60,7 @@ fn begin(change: impl FnOnce(&mut AttachInput)) -> (Sink, Arc<Shared>) {
         work_folder: None,
         permission_mode: PermissionMode::Default,
         connected: Vec::new(),
+        plugins: Default::default(),
     };
     change(&mut input);
     let sink = Sink::default();

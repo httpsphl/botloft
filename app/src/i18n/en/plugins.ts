@@ -5,7 +5,7 @@
 export const plugins = {
   title: "Plugins",
   intro:
-    "The plugins turned on in your own Claude Code, installed there or from your claude.ai account. A plugin brings skills, commands and helpers together. Choose which agents use each one: an agent gets a copy in its folder. Only agents on Claude Code can.",
+    "The plugins turned on in your own Claude Code, installed there or from your claude.ai account. A plugin brings skills, commands and helpers together. Choose which agents use each one: an agent gets a copy in its folder.",
   none: "No plugins found. The plugins you install and turn on in Claude Code show up here.",
   loadFailed: "Could not load the plugins",
   source: {
@@ -28,7 +28,7 @@ export const plugins = {
   },
   warnings: {
     title: "Before giving it",
-    runs: "It runs commands by itself, without asking you, at moments of the conversation.",
+    runs: "It runs commands by itself, without asking you, at moments of the conversation. Only in agents on Claude Code: on Codex and Antigravity this part is left out.",
     detail: (list: string) => `In detail: ${list}`,
     programs:
       "It brings programs the agent can run in its terminal. Each one still asks you, like any other command.",
@@ -38,22 +38,22 @@ export const plugins = {
   },
   who: "Who may use it",
   canUse: (bot: string) => `${bot} can use it`,
-  noAgents: "No agents on Claude Code yet.",
+  noAgents: "No agents yet.",
   shareFailed: "Could not change who uses this plugin.",
   search: "Search plugins",
   nothingFound: (query: string) => `No plugin matches "${query}".`,
   everyone: {
     all: "Every plugin for every agent",
     allHint:
-      "The agents on Claude Code use all your plugins, the ones you turn on later too, and so do the agents you make later.",
+      "The agents use all your plugins, the ones you turn on later too, and so do the agents you make later.",
     allAsk: (count: number) =>
       count === 1 ? "Give the plugin to every agent?" : `Give all ${count} plugins to every agent?`,
     allBody:
-      "Each agent on Claude Code gets a copy of each one and starts again when it finishes what it is doing, in the same conversation. Each agent reads a summary of the skills of every plugin in every conversation, which uses a little more of your plan.",
+      "Each agent gets a copy of each one and starts again when it finishes what it is doing, in the same conversation. Each agent reads a summary of the skills of every plugin in every conversation, which uses a little more of your plan.",
     allRisky: (count: number) =>
       count === 1
-        ? "1 of them runs commands by itself, without asking you."
-        : `${count} of them run commands by themselves, without asking you.`,
+        ? "1 of them runs commands by itself, without asking you, in agents on Claude Code."
+        : `${count} of them run commands by themselves, without asking you, in agents on Claude Code.`,
     allGive: "Give to every agent",
     one: "Every agent",
     oneHint: "The agents you make later too.",

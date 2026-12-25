@@ -3,7 +3,7 @@ import type { plugins as en } from "../en/plugins";
 export const plugins: typeof en = {
   title: "Plugins",
   intro:
-    "Los plugins activados en tu propio Claude Code, instalados en él o desde tu cuenta de claude.ai. Un plugin reúne skills, comandos y ayudantes. Elige qué agentes usan cada uno: el agente recibe una copia en su carpeta. Solo agentes de Claude Code.",
+    "Los plugins activados en tu propio Claude Code, instalados en él o desde tu cuenta de claude.ai. Un plugin reúne skills, comandos y ayudantes. Elige qué agentes usan cada uno: el agente recibe una copia en su carpeta.",
   none: "No se encontraron plugins. Los plugins que instalas y activas en Claude Code aparecen aquí.",
   loadFailed: "No se pudieron cargar los plugins",
   source: {
@@ -25,7 +25,7 @@ export const plugins: typeof en = {
   },
   warnings: {
     title: "Antes de darlo",
-    runs: "Ejecuta comandos por sí solo, sin preguntarte, en momentos de la conversación.",
+    runs: "Ejecuta comandos por sí solo, sin preguntarte, en momentos de la conversación. Solo en los agentes de Claude Code: en los de Codex y Antigravity esa parte se queda fuera.",
     detail: (list) => `En detalle: ${list}`,
     programs:
       "Trae programas que el agente puede ejecutar en su terminal. Cada uno todavía te pide permiso, como cualquier comando.",
@@ -35,24 +35,24 @@ export const plugins: typeof en = {
   },
   who: "Quién puede usarlo",
   canUse: (bot) => `${bot} puede usarlo`,
-  noAgents: "Aún no hay agentes de Claude Code.",
+  noAgents: "Aún no hay agentes.",
   shareFailed: "No se pudo cambiar quién usa este plugin.",
   search: "Buscar plugins",
   nothingFound: (query) => `Ningún plugin con "${query}".`,
   everyone: {
     all: "Todos los plugins para todos los agentes",
     allHint:
-      "Los agentes de Claude Code usan todos tus plugins, también los que actives después, y los agentes que crees después también.",
+      "Los agentes usan todos tus plugins, también los que actives después, y los agentes que crees después también.",
     allAsk: (count) =>
       count === 1
         ? "¿Dar el plugin a todos los agentes?"
         : `¿Dar los ${count} plugins a todos los agentes?`,
     allBody:
-      "Cada agente de Claude Code recibe una copia de cada uno y vuelve a empezar cuando termina lo que está haciendo, en la misma conversación. Cada agente lee un resumen de las skills de todos los plugins en cada conversación, lo que gasta un poco más de tu plan.",
+      "Cada agente recibe una copia de cada uno y vuelve a empezar cuando termina lo que está haciendo, en la misma conversación. Cada agente lee un resumen de las skills de todos los plugins en cada conversación, lo que gasta un poco más de tu plan.",
     allRisky: (count) =>
       count === 1
-        ? "1 de ellos ejecuta comandos por sí solo, sin preguntarte."
-        : `${count} de ellos ejecutan comandos por sí solos, sin preguntarte.`,
+        ? "1 de ellos ejecuta comandos por sí solo, sin preguntarte, en los agentes de Claude Code."
+        : `${count} de ellos ejecutan comandos por sí solos, sin preguntarte, en los agentes de Claude Code.`,
     allGive: "Dar a todos",
     one: "Todos los agentes",
     oneHint: "También los agentes que crees después.",

@@ -67,7 +67,7 @@ describe("Settings > Plugins (spec 41.5)", () => {
     expect(within(dialog).getByText("vercel:deployment-expert")).toBeDefined();
     expect(
       within(dialog).getByText(
-        /It runs commands by itself, without asking you, at moments of the conversation./,
+        /It runs commands by itself.* on Codex and Antigravity this part is left out\./,
       ),
     ).toBeDefined();
     expect(within(dialog).getByText("In detail: SessionStart")).toBeDefined();
@@ -76,8 +76,8 @@ describe("Settings > Plugins (spec 41.5)", () => {
         "Its connected tools do not come along: vercel. To give an agent a tool, use Tools.",
       ),
     ).toBeDefined();
-    // Only agents on Claude Code have a switch.
-    expect(within(dialog).queryByRole("switch", { name: "Cody can use it" })).toBeNull();
+    // An agent on another engine has a switch too.
+    expect(within(dialog).getByRole("switch", { name: "Cody can use it" })).toBeDefined();
     fireEvent.click(within(dialog).getByRole("switch", { name: "Scout can use it" }));
     await waitFor(() => expect(fake.plugins.plugins[1]?.botIds).toEqual([scout.id]));
     expect(fake.calls.find((each) => each.method === "plugins.share")?.params).toEqual({
@@ -115,7 +115,9 @@ describe("Settings > Plugins (spec 41.5)", () => {
     fireEvent.click(all);
     const ask = await screen.findByRole("dialog", { name: "Give all 2 plugins to every agent?" });
     expect(
-      within(ask).getByText("1 of them runs commands by itself, without asking you."),
+      within(ask).getByText(
+        "1 of them runs commands by itself, without asking you, in agents on Claude Code.",
+      ),
     ).toBeDefined();
     fireEvent.click(within(ask).getByRole("button", { name: "Give to every agent" }));
     await waitFor(() => expect(fake.plugins.everyone).toBe(true));

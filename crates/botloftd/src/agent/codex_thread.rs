@@ -1,7 +1,7 @@
 //! What a `codex app-server` thread is made with, and a message as the input
 //! of its turn (spec 30.3.2).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use botloft_core::protocol::PermissionMode;
 use serde_json::{Value, json};
@@ -47,6 +47,13 @@ pub(super) fn thread_params(
         if !off.is_empty() {
             params["config"]["skills"] = json!({ "config": off });
         }
+        // The subagents of the plugins it was given (spec 41.10).
+        for helper in &input.plugins.helpers {
+            params["config"]["agents"][&helper.name] = json!({
+                "description": helper.description,
+                "config_file": helper.file,
+            });
+        }
         // Without a sandbox, a bot that may not ask cannot even read: Codex
         // refuses every command.
         if planning && !sandboxed {
@@ -66,8 +73,17 @@ pub(super) fn about_config(error: &Value) -> bool {
 /// The skills to switch off in a thread, out of what `skills/list` gave:
 /// the owner's own, which an agent only has when it was given them (spec
 /// 38.3), and the ones they switched off, since this takes the place of what
-/// their configuration says.
-pub(super) fn skills_off(listed: &Value) -> Vec<Value> {
+/// their configuration says. Those in `given`, the folders of its plugins,
+/// count as the owner's to Codex, and stay.
+pub(super) fn skills_off(listed: &Value, given: &[PathBuf]) -> Vec<Value> {
+    let is_given = |path: &str| {
+        let path = Path::new(path);
+        given.iter().any(|folder| {
+            path.starts_with(folder)
+                // A folder reached through a link, as macOS's `/var`.
+                || std::fs::canonicalize(folder).is_ok_and(|real| path.starts_with(real))
+        })
+    };
     listed["data"]
         .as_array()
         .into_iter()
@@ -77,14 +93,14 @@ pub(super) fn skills_off(listed: &Value) -> Vec<Value> {
         .filter(|skill| {
             matches!(skill["scope"].as_str(), Some("user" | "admin")) || skill["enabled"] == false
         })
-        .filter(|skill| skill["path"].is_string())
+        .filter(|skill| skill["path"].as_str().is_some_and(|path| !is_given(path)))
         .map(|skill| json!({ "path": skill["path"], "enabled": false }))
         .collect()
 }
 
 /// The blocks of a message: text as it is, and an image as the data URL
 /// `turn/start` takes. One that begins by calling a skill of the agent's
-/// folder (`/name`) brings the skill along: Codex does not know the slash.
+/// folder or of a plugin (`/name`) brings the skill along: Codex does not know the slash.
 pub(super) fn input_of(content: &Value, workspace: &Path) -> Vec<Value> {
     let called = content[0]["text"]
         .as_str()
@@ -126,6 +142,7 @@ mod tests {
             work_folder: None,
             permission_mode,
             connected: Vec::new(),
+            plugins: Default::default(),
         }
     }
 
@@ -152,7 +169,7 @@ mod tests {
             skill("user", true), skill("repo", true), skill("system", true), skill("admin", true),
             { "name": "x", "scope": "system", "path": "x/SKILL.md", "enabled": false },
         ] }] });
-        let off = skills_off(&listed);
+        let off = skills_off(&listed, &[]);
         let paths: Vec<_> = off.iter().map(|skill| skill["path"].clone()).collect();
         assert_eq!(paths, ["user/SKILL.md", "admin/SKILL.md", "x/SKILL.md"]);
         let params = thread_params(&input(PermissionMode::Default), false, true, &off);
@@ -160,7 +177,7 @@ mod tests {
         // A Codex that did not take the settings, or has no such list.
         let plain = thread_params(&input(PermissionMode::Default), true, true, &off);
         assert!(plain["config"]["skills"].is_null());
-        assert!(skills_off(&Value::Null).is_empty());
+        assert!(skills_off(&Value::Null, &[]).is_empty());
     }
 
     #[test]

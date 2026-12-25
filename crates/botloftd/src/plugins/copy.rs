@@ -1,5 +1,5 @@
 //! Copies of plugins (spec 41.3): Botloft's own copy of each plugin given to
-//! an agent, and the copy in the agent's `.claude\plugins`. A copy never
+//! an agent, and the copy in the agent's own folder of plugins. A copy never
 //! follows a link, leaves the plugin's MCP servers out, and has a mark with
 //! a print of what it was copied from, so an unchanged plugin is not copied
 //! again and Botloft only ever replaces or removes what it put there.
@@ -9,8 +9,11 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
+use botloft_core::protocol::AgentKind;
 use serde_json::Value;
 use tracing::warn;
+
+use super::adapt::{self, adapt};
 
 /// The file that marks a copy as Botloft's.
 const MARK: &str = ".botloft-plugin";
@@ -73,8 +76,19 @@ pub(super) fn is_ours(dir: &Path) -> bool {
 /// is a copy of it as it is now. Whatever was at `to` goes: callers check
 /// that it was Botloft's.
 pub(super) fn copy_plugin(from: &Path, to: &Path) -> io::Result<()> {
+    copy_changed(from, to, "", |_| Ok(()))
+}
+
+/// The same, with `change` done to the copy before it takes its place;
+/// `how` tells copies changed in another way apart.
+fn copy_changed(
+    from: &Path,
+    to: &Path,
+    how: &str,
+    change: impl FnOnce(&Path) -> io::Result<()>,
+) -> io::Result<()> {
     let print = print(from)?;
-    let mark = format!("Copied by Botloft (spec 41.3).\nfrom {print}\n");
+    let mark = format!("Copied by Botloft (spec 41.3).\nfrom {print}\n{how}");
     if mark_of(to).as_deref() == Some(mark.as_str()) {
         return Ok(());
     }
@@ -87,6 +101,7 @@ pub(super) fn copy_plugin(from: &Path, to: &Path) -> io::Result<()> {
     let mut budget = (MAX_FILES, MAX_BYTES);
     let copied = copy_dir(from, from, &staging, &mut budget)
         .and_then(|()| without_servers(&staging))
+        .and_then(|()| change(&staging))
         .and_then(|()| std::fs::write(staging.join(MARK), &mark));
     if let Err(err) = copied {
         let _ = std::fs::remove_dir_all(&staging);
@@ -144,21 +159,22 @@ fn without_servers(dir: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// The agent's `.claude\plugins` holds Botloft's copies of `chosen`, from
-/// `library`, and none of the others Botloft put there. A folder of the
-/// same name that the agent made stays as it is. Answers the folders the
-/// agent loads with `--plugin-dir`.
+/// The folder where `agent` has its plugins holds Botloft's copies of
+/// `chosen`, from `library`, and none of the others Botloft put there or
+/// where another engine has them. A folder of the same name that the agent
+/// made stays as it is. Answers the copies, by name.
 pub(super) fn sync(
     library: &Path,
     workspace: &Path,
+    agent: AgentKind,
     chosen: &[String],
-) -> io::Result<Vec<PathBuf>> {
-    let dir = workspace.join(".claude").join("plugins");
-    if let Ok(entries) = std::fs::read_dir(&dir) {
-        for entry in entries.filter_map(Result::ok) {
+) -> io::Result<Vec<(String, PathBuf)>> {
+    let dir = super::folder(workspace, agent);
+    for each in super::folders(workspace) {
+        for entry in std::fs::read_dir(&each).into_iter().flatten().flatten() {
             let name = entry.file_name().to_string_lossy().into_owned();
             let path = entry.path();
-            if is_ours(&path) && !chosen.contains(&name) {
+            if is_ours(&path) && (each != dir || !chosen.contains(&name)) {
                 std::fs::remove_dir_all(&path)?;
             }
         }
@@ -177,8 +193,18 @@ pub(super) fn sync(
         std::fs::create_dir_all(&dir)?;
         // One plugin that cannot be copied does not keep the agent from
         // starting with the others.
-        match copy_plugin(&from, &to) {
-            Ok(()) => loaded.push(to),
+        let how = match agent {
+            AgentKind::Claude => String::new(),
+            // The copy has its own path written in it.
+            _ => format!(
+                "for {} {} at {}\n",
+                agent.as_str(),
+                adapt::VERSION,
+                to.display()
+            ),
+        };
+        match copy_changed(&from, &to, &how, |copy| adapt(copy, &to, name, agent)) {
+            Ok(()) => loaded.push((name.clone(), to)),
             Err(err) => warn!("could not give an agent a plugin: {err}"),
         }
     }
@@ -249,14 +275,22 @@ mod tests {
         plugin(&library.join("data"));
         // A plugin folder the agent made itself, with a name it was given.
         write(&workspace, ".claude/plugins/data/own.md", "its own");
-        let loaded = sync(&library, &workspace, &["data".into(), "kit".into()]).expect("sync");
+        let both = ["data".to_owned(), "kit".to_owned()];
+        let loaded = sync(&library, &workspace, AgentKind::Claude, &both).expect("sync");
         let kit = workspace.join(".claude/plugins/kit");
-        assert_eq!(loaded, std::slice::from_ref(&kit));
+        assert_eq!(loaded, [("kit".to_owned(), kit.clone())]);
         assert!(kit.join("skills/review/SKILL.md").is_file());
         assert!(workspace.join(".claude/plugins/data/own.md").is_file());
 
-        assert!(sync(&library, &workspace, &[]).expect("none").is_empty());
+        // On another engine they go where that one looks, in its own way.
+        let moved = sync(&library, &workspace, AgentKind::Codex, &both).expect("codex");
+        assert_eq!(moved.len(), 2);
         assert!(!kit.exists());
+        let there = workspace.join(".agents/plugins/kit");
+        assert!(there.join("plugin.json").is_file());
+
+        let none = sync(&library, &workspace, AgentKind::Claude, &[]).expect("none");
+        assert!(none.is_empty() && !there.exists());
         assert!(workspace.join(".claude/plugins/data").is_dir());
     }
 }

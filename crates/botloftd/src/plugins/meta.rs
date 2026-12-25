@@ -2,11 +2,12 @@
 //! anything: its manifest, skills, commands, subagents, hooks, language
 //! servers, MCP servers and programs.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde_json::Value;
 
 use super::found::{manifest, read_json};
+use super::parts::{agents, commands, inside, many, skills};
 
 /// What the owner sees of a plugin.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -32,18 +33,25 @@ pub(super) fn read(dir: &Path, name: &str) -> Option<Meta> {
     }
     let manifest = manifest(dir);
     let text = |key: &str| manifest[key].as_str().map(str::to_owned);
-    let mut skills = skills(dir, name, &manifest["skills"]);
-    skills.extend(commands(dir, &manifest["commands"]));
+    let mut called: Vec<String> = skills(dir, name, &manifest["skills"])
+        .into_iter()
+        .map(|skill| skill.name)
+        .collect();
+    called.extend(
+        commands(dir, &manifest["commands"])
+            .into_iter()
+            .map(|command| command.name),
+    );
     let mut meta = Meta {
         description: text("description").unwrap_or_default(),
         version: text("version"),
-        skills: skills
+        skills: called
             .into_iter()
             .map(|each| format!("{name}:{each}"))
             .collect(),
         agents: agents(dir, &manifest["agents"])
             .into_iter()
-            .map(|each| format!("{name}:{each}"))
+            .map(|each| format!("{name}:{}", each.name))
             .collect(),
         hooks: Vec::new(),
         language_servers: servers(dir, ".lsp.json", &manifest["lspServers"]),
@@ -63,7 +71,11 @@ pub(super) fn read(dir: &Path, name: &str) -> Option<Meta> {
     );
     for each in many(&manifest["hooks"]) {
         match each.as_str() {
-            Some(path) => events(&read_json(&dir.join(path))["hooks"], &mut meta.hooks),
+            Some(path) => {
+                if let Some(file) = inside(dir, path) {
+                    events(&read_json(&file)["hooks"], &mut meta.hooks);
+                }
+            }
             None => events(each, &mut meta.hooks),
         }
     }
@@ -74,111 +86,6 @@ pub(super) fn read(dir: &Path, name: &str) -> Option<Meta> {
     Some(meta)
 }
 
-/// A manifest key that takes one value or a list of them.
-fn many(value: &Value) -> Vec<&Value> {
-    match value {
-        Value::Array(list) => list.iter().collect(),
-        Value::Null => Vec::new(),
-        one => vec![one],
-    }
-}
-
-/// The paths a manifest key names, inside the plugin.
-fn paths(dir: &Path, value: &Value) -> Vec<PathBuf> {
-    many(value)
-        .into_iter()
-        .filter_map(Value::as_str)
-        .filter(|path| !path.contains(".."))
-        .map(|path| dir.join(path))
-        .collect()
-}
-
-fn names_in(dir: &Path, wanted: impl Fn(&Path) -> Option<String>) -> Vec<String> {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return Vec::new();
-    };
-    entries
-        .filter_map(Result::ok)
-        .filter_map(|entry| wanted(&entry.path()))
-        .collect()
-}
-
-fn stem(path: &Path) -> Option<String> {
-    (path.extension()? == "md").then(|| {
-        path.file_stem()
-            .unwrap_or_default()
-            .to_string_lossy()
-            .into_owned()
-    })
-}
-
-fn folder_name(path: &Path) -> String {
-    path.file_name()
-        .unwrap_or_default()
-        .to_string_lossy()
-        .into_owned()
-}
-
-/// Its skills: each `<name>/SKILL.md` in `skills/` and in the folders the
-/// manifest adds; a folder with a `SKILL.md` of its own is one skill. With
-/// none of those, a `SKILL.md` at the root makes the plugin one skill.
-fn skills(dir: &Path, name: &str, extra: &Value) -> Vec<String> {
-    let default = dir.join("skills");
-    let mut found = Vec::new();
-    for folder in std::iter::once(default.clone()).chain(paths(dir, extra)) {
-        if folder.join("SKILL.md").is_file() {
-            let own = if folder == dir {
-                name.to_owned()
-            } else {
-                folder_name(&folder)
-            };
-            found.push(own);
-        } else {
-            found.extend(names_in(&folder, |path| {
-                path.join("SKILL.md").is_file().then(|| folder_name(path))
-            }));
-        }
-    }
-    if found.is_empty() && !default.is_dir() && extra.is_null() && dir.join("SKILL.md").is_file() {
-        found.push(name.to_owned());
-    }
-    found
-}
-
-/// Its commands: the `.md` files in `commands/`, or what the manifest names
-/// in its place (files, folders, or a map of names).
-fn commands(dir: &Path, listed: &Value) -> Vec<String> {
-    if let Some(map) = listed.as_object() {
-        return map.keys().cloned().collect();
-    }
-    let places = if listed.is_null() {
-        vec![dir.join("commands")]
-    } else {
-        paths(dir, listed)
-    };
-    let mut found = Vec::new();
-    for place in places {
-        if place.is_dir() {
-            found.extend(names_in(&place, stem));
-        } else if let Some(one) = stem(&place) {
-            found.push(one);
-        }
-    }
-    found
-}
-
-/// Its subagents: the `.md` files in `agents/`, or the files the manifest
-/// names in its place.
-fn agents(dir: &Path, listed: &Value) -> Vec<String> {
-    if listed.is_null() {
-        return names_in(&dir.join("agents"), stem);
-    }
-    paths(dir, listed)
-        .iter()
-        .filter_map(|path| stem(path))
-        .collect()
-}
-
 /// The names of the servers in the plugin's own file (`.mcp.json`,
 /// `.lsp.json`) and in what its manifest declares: a map of servers, a file
 /// of them, or for MCP a bundle, named by its file.
@@ -187,8 +94,10 @@ fn servers(dir: &Path, file: &str, declared: &Value) -> Vec<String> {
     take_servers(&read_json(&dir.join(file)), &mut found);
     for each in many(declared) {
         match each.as_str() {
-            Some(path) if path.ends_with(".json") && !path.contains("..") => {
-                take_servers(&read_json(&dir.join(path)), &mut found);
+            Some(path) if path.ends_with(".json") => {
+                if let Some(file) = inside(dir, path) {
+                    take_servers(&read_json(&file), &mut found);
+                }
             }
             Some(path) => found.push(path.rsplit('/').next().unwrap_or(path).to_owned()),
             None => take_servers(each, &mut found),
@@ -213,6 +122,25 @@ fn events(config: &Value, into: &mut Vec<String>) {
     if let Some(map) = config.as_object() {
         into.extend(map.keys().cloned());
     }
+}
+
+/// What each of its skills and commands says it does, by the name the agent
+/// calls it with. A skill wins over a command of the same name.
+pub(super) fn descriptions(dir: &Path, name: &str) -> Vec<(String, String)> {
+    let manifest = manifest(dir);
+    let mut found: Vec<(String, String)> = commands(dir, &manifest["commands"])
+        .into_iter()
+        .map(|command| (format!("{name}:{}", command.name), command.description()))
+        .collect();
+    found.extend(
+        skills(dir, name, &manifest["skills"])
+            .into_iter()
+            .map(|skill| {
+                let says = crate::skills::description(&skill.at.join("SKILL.md"));
+                (format!("{name}:{}", skill.name), says.unwrap_or_default())
+            }),
+    );
+    found
 }
 
 #[cfg(test)]
