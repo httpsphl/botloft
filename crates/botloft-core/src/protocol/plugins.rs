@@ -46,10 +46,9 @@ pub struct Plugin {
     /// It asks for settings (`userConfig`) the agents do not get.
     pub needs_settings: bool,
     /// The agents that have it: the ones chosen and, when it is for
-    /// everyone, every agent on Claude Code.
+    /// everyone, every agent.
     pub bot_ids: Vec<BotId>,
-    /// Every agent on Claude Code uses it, the ones made later included
-    /// (spec 41.3). `everyone` in the list gives every plugin to every
+    /// Every agent uses it, the ones made later included (spec 41.3). `everyone` in the list gives every plugin to every
     /// agent.
     pub everyone: bool,
 }
@@ -61,8 +60,8 @@ pub struct Plugin {
 pub struct PluginList {
     /// By name.
     pub plugins: Vec<Plugin>,
-    /// Every agent on Claude Code uses every plugin, the ones that come
-    /// later included (spec 41.3).
+    /// Every agent uses every plugin, the ones that come later included
+    /// (spec 41.3).
     pub everyone: bool,
 }
 
@@ -77,7 +76,7 @@ pub struct PluginsShareParams {
 }
 
 /// `plugins.everyone`: one plugin, or with no name every plugin, for every
-/// agent on Claude Code, or not any more.
+/// agent, or not any more.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]

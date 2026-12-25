@@ -59,23 +59,30 @@ pub fn commands(daemon: &Daemon, params: BotIdParams) -> ApiResult<SlashCommandL
     let mut chosen: BTreeMap<String, SlashSource> = BTreeMap::new();
     // What Botloft manages, given to this agent or not.
     let mut managed: Vec<String> = Vec::new();
+    // What they do comes from the owner's: an asleep agent gets its copies
+    // only as it wakes.
+    let mut says: BTreeMap<String, String> = BTreeMap::new();
     for skill in super::list(daemon)?.skills {
         if skill.bot_ids.contains(&bot) {
             chosen.insert(skill.name.clone(), SlashSource::Owner);
+            says.insert(skill.name.clone(), skill.description);
         }
         managed.push(skill.name);
     }
-    if agent == AgentKind::Claude {
-        for plugin in crate::plugins::list(daemon)?.plugins {
-            let given = plugin.bot_ids.contains(&bot);
-            for name in plugin.skills {
-                if given {
-                    chosen.insert(name.clone(), SlashSource::Plugin);
-                }
-                managed.push(name);
+    let mut plugins: Vec<String> = Vec::new();
+    for plugin in crate::plugins::list(daemon)?.plugins {
+        let given = plugin.bot_ids.contains(&bot);
+        for name in plugin.skills {
+            if given {
+                chosen.insert(name.clone(), SlashSource::Plugin);
             }
+            managed.push(name);
+        }
+        if given {
+            plugins.push(plugin.name);
         }
     }
+    says.extend(crate::plugins::descriptions(daemon, &plugins));
     let listed = match agent {
         AgentKind::Claude => daemon.skills.seen_by(&bot),
         AgentKind::Codex | AgentKind::Agy => made_by_the_agent(&folder),
@@ -96,7 +103,10 @@ pub fn commands(daemon: &Daemon, params: BotIdParams) -> ApiResult<SlashCommandL
     let commands = chosen
         .into_iter()
         .map(|(name, from)| SlashCommand {
-            description: describe(&workspace, &folder, &name),
+            description: short(
+                says.remove(&name)
+                    .unwrap_or_else(|| describe(&folder, &name)),
+            ),
             name,
             from,
         })
@@ -130,40 +140,37 @@ fn own_skill(folder: &Path, name: &str) -> bool {
 }
 
 /// The skill a message begins by calling (`/name`), out of the ones in the
-/// folder of an agent whose engine does not know the slash: its name and its
-/// file. The longest name wins: a name may have spaces.
+/// folder of an agent whose engine does not know the slash and the ones of
+/// its plugins (`/plugin:name`): its name and its file. The longest name
+/// wins: a name may have spaces.
 pub(crate) fn called(workspace: &Path, text: &str) -> Option<(String, PathBuf)> {
     let text = text.strip_prefix('/')?;
     let folder = workspace.join(folder(AgentKind::Codex));
-    let name = names_in(&folder)
+    names_in(&folder)
         .into_iter()
-        .filter(|name| {
+        .map(|name| {
+            let file = folder.join(&name).join("SKILL.md");
+            (name, file)
+        })
+        .chain(crate::plugins::skills_in(workspace))
+        .filter(|(name, _)| {
             text.strip_prefix(name.as_str())
                 .is_some_and(|rest| rest.is_empty() || rest.starts_with(char::is_whitespace))
         })
-        .max_by_key(String::len)?;
-    let file = folder.join(&name).join("SKILL.md");
-    Some((name, file))
+        .max_by_key(|(name, _)| name.len())
 }
 
-/// What the skill or command says it does, from its file in the agent's
-/// folder; empty when there is none (the ones that come with Claude Code).
-fn describe(workspace: &Path, folder: &Path, name: &str) -> String {
-    let files: Vec<PathBuf> = match name.split_once(':') {
-        Some((plugin, item)) if valid(plugin) && valid(item) => {
-            let plugin = workspace.join(".claude/plugins").join(plugin);
-            vec![
-                plugin.join("skills").join(item).join("SKILL.md"),
-                plugin.join("commands").join(format!("{item}.md")),
-            ]
-        }
-        None if valid(name) => vec![folder.join(name).join("SKILL.md")],
-        _ => Vec::new(),
-    };
-    let text = files
-        .iter()
-        .find_map(|file| meta::description(file))
-        .unwrap_or_default();
+/// What a skill the agent made says it does, from its file in the agent's
+/// `folder` of skills; empty when there is none (the ones that come with
+/// Claude Code).
+fn describe(folder: &Path, name: &str) -> String {
+    Some(name)
+        .filter(|name| valid(name))
+        .and_then(|name| meta::description(&folder.join(name).join("SKILL.md")))
+        .unwrap_or_default()
+}
+
+fn short(text: String) -> String {
     if text.chars().count() <= DESCRIPTION_MAX {
         return text;
     }
@@ -181,7 +188,7 @@ mod tests {
         let root = tempfile::tempdir().expect("dir");
         let ws = root.path();
         let folder = ws.join(".claude/skills");
-        let describe = |name: &str| describe(ws, &folder, name);
+        let describe = |name: &str| describe(&folder, name);
         let skill = folder.join("notes");
         std::fs::create_dir_all(&skill).expect("skill");
         std::fs::write(
@@ -189,19 +196,11 @@ mod tests {
             "---\ndescription: Keeps notes.\n---\n",
         )
         .expect("md");
-        let commands = ws.join(".claude/plugins/vercel/commands");
-        std::fs::create_dir_all(&commands).expect("commands");
-        let long = "x".repeat(300);
-        std::fs::write(
-            commands.join("deploy.md"),
-            format!("---\ndescription: {long}\n---\n"),
-        )
-        .expect("md");
         assert_eq!(describe("notes"), "Keeps notes.");
         assert!(own_skill(&folder, "notes"));
-        let deploy = describe("vercel:deploy");
-        assert_eq!(deploy.chars().count(), DESCRIPTION_MAX);
-        assert!(deploy.ends_with('…'));
+        let long = short("x".repeat(300));
+        assert_eq!(long.chars().count(), DESCRIPTION_MAX);
+        assert!(long.ends_with('…'));
         assert_eq!(describe("code-review"), "");
         // A name that would leave the folder reads nothing.
         assert_eq!(describe("../secrets"), "");

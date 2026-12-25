@@ -226,8 +226,8 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
   the conversation that asked.
 - **Stop an agent.** While an agent works, a Stop button takes the place of Send. The turn ends
   where it was, and a request still waiting for you is denied.
-- **Run a skill by name.** Type `/` at the start of a message: a menu lists the agent's skills, and
-  its plugin commands on Claude Code, with what each one does, and narrows as you type.
+- **Run a skill by name.** Type `/` at the start of a message: a menu lists the agent's skills and
+  the commands of its plugins, with what each one does, and narrows as you type.
 - **Approve or deny.** When an agent wants to run a command, edit a file or open a website, a card
   asks you first, unless you told that agent it may. Each file edit shows how many lines it added
   and removed, and opens to its diff.
@@ -296,7 +296,8 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
   switch for each agent, on any engine. One switch gives a skill to every agent, and another gives
   every skill to every agent, the ones that come later too.
 - **Your Claude Code plugins.** Settings > Plugins gives the plugins on in your Claude Code to
-  agents, with their skills, commands and agents: one agent at a time, or every agent.
+  agents on any engine, with their skills, commands and helpers: one agent at a time, or every
+  agent. What a plugin runs by itself (its hooks) runs only in agents on Claude Code.
 - **Keys stay out of the chat.** When an agent needs a token or password for another service, it
   asks for it by name; you type it in a hidden field and the agent gets it as an environment
   variable.
@@ -436,7 +437,7 @@ Claude Code and Antigravity compare like this:
 | Conversation size, "Compact", plan usage | yes | yes |
 | Several conversations | yes | yes |
 | Your skills, by themselves or with `/` | yes | yes |
-| Plugins | yes | not yet |
+| Your Claude Code plugins | yes | skills, commands, helpers and programs; not hooks |
 | Isolation between crews | yes | folders are fenced for its file tools, not for commands you allow |
 
 Antigravity needs version 1.5.30 or newer, and uses the sign-in you already have on this computer.
@@ -444,8 +445,8 @@ Antigravity needs version 1.5.30 or newer, and uses the sign-in you already have
 A Codex agent asks you before it changes a file or runs a command, like Claude Code. You can stop it
 midway, follow its list of steps, and see its helpers and the commands it leaves running. It shows
 the exact size of its conversation and the use of its plan, has its own model list and effort
-picker, understands images, and uses the skills you give it; it can still read any file. What
-Antigravity does not do yet, it does not do yet either.
+picker, understands images, and uses the skills and plugins you give it; it can still read any file.
+What Antigravity does not do yet, it does not do yet either.
 
 ## Get started
 

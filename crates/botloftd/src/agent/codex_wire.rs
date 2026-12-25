@@ -231,6 +231,13 @@ impl Shared {
                 self.send(&json!({ "method": "initialized", "params": {} }));
                 // Whether Codex is signed in: asked in parallel with the thread.
                 self.request(&mut state, "account/read", json!({}), Pending::Account);
+                // Only this process hears of them: nothing of the owner's
+                // Codex changes (spec 41.10).
+                let folders = &self.input.plugins.skill_folders;
+                if !folders.is_empty() {
+                    let folders = json!({ "extraRoots": folders });
+                    self.tell(&mut state, "skills/extraRoots/set", folders);
+                }
                 // The thread says which of the skills there are it leaves out.
                 let here = json!({ "cwds": [self.input.workspace] });
                 self.request(&mut state, "skills/list", here, Pending::Skills);
@@ -238,7 +245,8 @@ impl Shared {
             }
             Pending::Skills => {
                 // An older Codex may not have the list: its thread starts too.
-                state.skills_off = skills_off(&event["result"]);
+                let given = &self.input.plugins.skill_folders;
+                state.skills_off = skills_off(&event["result"], given);
                 self.open(&mut state, self.input.resume.as_deref());
                 // After the thread, so the thread's request keeps its place.
                 self.request(

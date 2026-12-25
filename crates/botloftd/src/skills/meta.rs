@@ -38,16 +38,21 @@ pub(super) fn read(dir: &Path) -> Option<Meta> {
 /// What the Markdown file at `file` says it does (`description` with
 /// `when_to_use`): a skill's `SKILL.md` or a plugin's command. `None`
 /// without the file or a description.
-pub(super) fn description(file: &Path) -> Option<String> {
+pub(crate) fn description(file: &Path) -> Option<String> {
     if std::fs::metadata(file).ok()?.len() > SKILL_MD_MAX {
         return None;
     }
     let text = std::fs::read_to_string(file).ok()?;
-    Some(parse(&text).description).filter(|description| !description.is_empty())
+    Some(says(&text)).filter(|description| !description.is_empty())
+}
+
+/// The same, of its text.
+pub(crate) fn says(text: &str) -> String {
+    parse(text).description
 }
 
 /// The frontmatter between the first two `---` lines, and the body after.
-pub(super) fn split(text: &str) -> (&str, &str) {
+pub(crate) fn split(text: &str) -> (&str, &str) {
     let text = text.trim_start_matches('\u{feff}');
     let Some(rest) = text
         .strip_prefix("---\n")
@@ -67,11 +72,33 @@ pub(super) fn split(text: &str) -> (&str, &str) {
     }
 }
 
-pub(super) fn parse(text: &str) -> Meta {
-    let (front, body) = split(text);
-    let mut meta = Meta::default();
+/// One key of a header.
+pub(crate) struct Field {
+    pub key: String,
+    /// What it says, on its line or on the indented ones under it.
+    pub value: String,
+    /// The lines under it that begin with `- `.
+    items: Vec<String>,
+}
+
+impl Field {
+    /// Its tools, one a line or all on one (`Read, Bash(git status *)`).
+    pub(crate) fn tools(self) -> Vec<String> {
+        if self.items.is_empty() {
+            let value = self.value.trim_start_matches('[').trim_end_matches(']');
+            return tools(value)
+                .iter()
+                .map(|tool| unquote(tool).to_owned())
+                .collect();
+        }
+        self.items
+    }
+}
+
+/// The keys of a header, without a YAML library.
+pub(crate) fn fields(front: &str) -> Vec<Field> {
+    let mut found = Vec::new();
     let mut lines = front.lines().peekable();
-    let mut extra = String::new();
     while let Some(line) = lines.next() {
         let Some((key, value)) = line.split_once(':') else {
             continue;
@@ -98,13 +125,26 @@ pub(super) fn parse(text: &str) -> Meta {
                 }
             }
         }
-        match key.trim() {
-            "description" => meta.description = unquote(&value).to_owned(),
-            "when_to_use" => extra = unquote(&value).to_owned(),
-            "allowed-tools" if items.is_empty() => meta.allowed_tools = tools(unquote(&value)),
-            "allowed-tools" => meta.allowed_tools = items,
+        found.push(Field {
+            key: key.trim().to_owned(),
+            value: unquote(&value).to_owned(),
+            items,
+        });
+    }
+    found
+}
+
+pub(super) fn parse(text: &str) -> Meta {
+    let (front, body) = split(text);
+    let mut meta = Meta::default();
+    let mut extra = String::new();
+    for field in fields(front) {
+        match field.key.as_str() {
+            "description" => meta.description = field.value,
+            "when_to_use" => extra = field.value,
+            "allowed-tools" => meta.allowed_tools = field.tools(),
             "hooks" => meta.runs_commands = true,
-            "disable-model-invocation" => meta.only_by_name = unquote(&value) == "true",
+            "disable-model-invocation" => meta.only_by_name = field.value == "true",
             _ => {}
         }
     }

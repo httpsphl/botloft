@@ -1,6 +1,5 @@
 // A plugin's dialog (spec 41.5): what it does and brings, what to know
-// before giving it, and who may use it: every agent, or a switch per agent
-// on Claude Code.
+// before giving it, and who may use it: every agent, or a switch per agent.
 
 import { useId } from "react";
 import { useShallow } from "zustand/react/shallow";
@@ -29,9 +28,7 @@ export function PluginDialog({
   const words = useT().plugins;
   const id = useId();
   const bots = useApp(
-    useShallow((state) =>
-      Object.values(state.bots).filter((bot) => bot.archivedAt === null && bot.agent === "claude"),
-    ),
+    useShallow((state) => Object.values(state.bots).filter((bot) => bot.archivedAt === null)),
   );
   const everyone = allForEveryone || plugin.everyone;
   const origin = [words.source[plugin.source], plugin.version && words.version(plugin.version)];

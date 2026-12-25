@@ -3,13 +3,13 @@
 // chosen one by one or for every agent.
 
 import type { FakeBotloft, Handlers } from "./fake";
-import { conflict, notFound } from "./fakeRules";
+import { notFound } from "./fakeRules";
 import type { BotId, Plugin, PluginList } from "./protocol.gen";
 
 export class FakePlugins {
   /** Each with the agents chosen one by one in `botIds`. */
   readonly plugins: Plugin[] = [];
-  /** Every plugin for every agent on Claude Code. */
+  /** Every plugin for every agent. */
   everyone = false;
 
   constructor(private readonly fake: FakeBotloft) {}
@@ -38,11 +38,11 @@ export class FakePlugins {
 
   /** The plugin as the daemon answers it: the agents that use it. */
   private shown(plugin: Plugin): Plugin {
-    const claude = [...this.fake.bots.values()]
-      .filter((bot) => bot.archivedAt === null && bot.agent === "claude")
+    const bots = [...this.fake.bots.values()]
+      .filter((bot) => bot.archivedAt === null)
       .map((bot) => bot.id);
     const botIds =
-      this.everyone || plugin.everyone ? claude : plugin.botIds.filter((id) => claude.includes(id));
+      this.everyone || plugin.everyone ? bots : plugin.botIds.filter((id) => bots.includes(id));
     return { ...plugin, botIds };
   }
 
@@ -65,9 +65,7 @@ export class FakePlugins {
         const plugin = this.find(name);
         const wanted: BotId[] = [];
         for (const botId of botIds) {
-          if (this.fake.bot(botId).agent !== "claude") {
-            throw conflict("only agents on Claude Code can use plugins");
-          }
+          this.fake.bot(botId);
           if (!wanted.includes(botId)) {
             wanted.push(botId);
           }

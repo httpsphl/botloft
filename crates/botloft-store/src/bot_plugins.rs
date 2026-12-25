@@ -6,7 +6,7 @@ use rusqlite::params;
 
 use crate::{Result, Store, parse_column};
 
-/// The setting that gives every plugin to every agent on Claude Code.
+/// The setting that gives every plugin to every agent.
 const ALL_PLUGINS_EVERYONE: &str = "all_plugins_everyone";
 
 impl Store {
@@ -51,7 +51,7 @@ impl Store {
         Ok(())
     }
 
-    /// The plugins every agent on Claude Code uses, by name.
+    /// The plugins every agent uses, by name.
     pub fn everyone_plugins(&self) -> Result<Vec<String>> {
         let mut stmt = self
             .conn
@@ -60,7 +60,7 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
-    /// Gives the plugin `name` to every agent on Claude Code, or takes that
+    /// Gives the plugin `name` to every agent, or takes that
     /// back: then the agents chosen one by one keep it.
     pub fn set_plugin_everyone(&self, name: &str, on: bool) -> Result<()> {
         let sql = if on {
@@ -72,12 +72,12 @@ impl Store {
         Ok(())
     }
 
-    /// Whether every agent on Claude Code uses every plugin.
+    /// Whether every agent uses every plugin.
     pub fn all_plugins_everyone(&self) -> Result<bool> {
         Ok(self.setting(ALL_PLUGINS_EVERYONE)?.is_some())
     }
 
-    /// Gives every plugin to every agent on Claude Code, or takes that back.
+    /// Gives every plugin to every agent, or takes that back.
     pub fn set_all_plugins_everyone(&self, on: bool) -> Result<()> {
         let sql = if on {
             "INSERT OR IGNORE INTO settings (key, value) VALUES (?1, '1')"

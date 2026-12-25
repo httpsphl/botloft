@@ -15,8 +15,9 @@ const CODEX_NAME_MAX: usize = 64;
 /// Longest description made from the skill's own text, in characters.
 const FIRST_LINE_MAX: usize = 200;
 
-/// Changes the copy in `dir` of the skill `name` for `agent`.
-pub(super) fn adapt(dir: &Path, name: &str, agent: AgentKind) -> io::Result<()> {
+/// Changes the copy in `dir` of the skill `name` for `agent`, which will read
+/// it at `place`.
+pub(crate) fn adapt(dir: &Path, place: &Path, name: &str, agent: AgentKind) -> io::Result<()> {
     if agent == AgentKind::Claude {
         return Ok(());
     }
@@ -29,7 +30,10 @@ pub(super) fn adapt(dir: &Path, name: &str, agent: AgentKind) -> io::Result<()> 
         AgentKind::Codex => name.chars().take(CODEX_NAME_MAX).collect(),
         _ => name.to_owned(),
     };
-    std::fs::write(&file, with_header(&text, &name))?;
+    // Claude Code puts the folder in as it reads the skill; the others leave
+    // the name of the variable.
+    let filled = text.replace("${CLAUDE_SKILL_DIR}", &slashed(place));
+    std::fs::write(&file, with_header(&filled, &name))?;
     // Antigravity knows this line of the header; Codex has a file for it.
     if agent == AgentKind::Codex && meta::parse(&text).only_by_name {
         only_by_name(dir)?;
@@ -82,8 +86,13 @@ fn with_header(text: &str, name: &str) -> String {
     out
 }
 
+/// A path as every shell and language takes it.
+pub(crate) fn slashed(path: &Path) -> String {
+    path.to_string_lossy().replace('\\', "/")
+}
+
 /// A JSON string is a YAML one too.
-fn quoted(value: &str) -> String {
+pub(crate) fn quoted(value: &str) -> String {
     serde_json::Value::from(value).to_string()
 }
 
@@ -169,9 +178,9 @@ mod tests {
         let skill = "---\nname: ship\ndescription: Ships.\ndisable-model-invocation: true\n---\n";
         let yaml = root.path().join("agents/openai.yaml");
         std::fs::write(root.path().join("SKILL.md"), skill).expect("skill");
-        adapt(root.path(), "ship", AgentKind::Agy).expect("agy");
+        adapt(root.path(), root.path(), "ship", AgentKind::Agy).expect("agy");
         assert!(!yaml.exists());
-        adapt(root.path(), "ship", AgentKind::Codex).expect("codex");
+        adapt(root.path(), root.path(), "ship", AgentKind::Codex).expect("codex");
         assert_eq!(
             std::fs::read_to_string(&yaml).expect("yaml"),
             "policy:\n  allow_implicit_invocation: false\n"
@@ -190,15 +199,18 @@ mod tests {
     fn codex_gets_a_name_it_takes_and_claude_code_the_skill_as_it_is() {
         let root = tempfile::tempdir().expect("dir");
         let file = root.path().join("SKILL.md");
+        let place = Path::new("w/.agents/skills/tea");
         std::fs::write(&file, "Just text.\n").expect("skill");
-        adapt(root.path(), "tea", AgentKind::Claude).expect("claude");
+        adapt(root.path(), place, "tea", AgentKind::Claude).expect("claude");
         assert_eq!(
             std::fs::read_to_string(&file).expect("same"),
             "Just text.\n"
         );
-        adapt(root.path(), &"n".repeat(90), AgentKind::Codex).expect("codex");
+        std::fs::write(&file, "Just text.\nRun ${CLAUDE_SKILL_DIR}/x.py\n").expect("skill");
+        adapt(root.path(), place, &"n".repeat(90), AgentKind::Codex).expect("codex");
         let text = std::fs::read_to_string(&file).expect("codex");
         assert!(text.contains(&format!("name: \"{}\"\n", "n".repeat(64))));
         assert!(text.contains("description: \"Just text.\"\n"));
+        assert!(text.contains("Run w/.agents/skills/tea/x.py\n"), "{text}");
     }
 }
