@@ -57,6 +57,7 @@ fn begin(change: impl FnOnce(&mut AttachInput)) -> (Sink, Arc<Shared>) {
         model: None,
         effort: None,
         fenced: Vec::new(),
+        work_folder: None,
         permission_mode: PermissionMode::Default,
         connected: Vec::new(),
     };

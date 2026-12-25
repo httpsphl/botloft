@@ -14,27 +14,13 @@ use std::sync::Arc;
 
 use botloft_core::protocol::AgentKind;
 use bytes::Bytes;
-use serde_json::{Value, json};
 
 use super::agy_decoder::AgyDecoder;
+use super::agy_settings::{gemini_dir, own_settings, set_aside, settings};
 use super::agy_wire::{AgyControl, Shared};
 use super::{Agent, AttachInput, LaunchFiles, LaunchPlan, OutputDecoder, Turn};
 use crate::runtime::ProcessControl;
 use crate::workspace;
-
-/// What `agy` takes for the owner's `~/.gemini`.
-fn gemini_dir(workspace: &Path) -> PathBuf {
-    workspace.join(".botloft").join("agy-home").join(".gemini")
-}
-
-/// The files that say what the bot may do: not for the bot to change.
-fn own_settings(workspace: &Path) -> [PathBuf; 2] {
-    let dir = gemini_dir(workspace);
-    [
-        dir.join("antigravity-cli").join("settings.json"),
-        dir.join("config"),
-    ]
-}
 
 /// What only a bot on Antigravity needs to hear, after the bot's rules.
 const RULES: &str = "
@@ -72,19 +58,17 @@ impl Agent for AgyAgent {
     fn args(&self, plan: &LaunchPlan<'_>) -> Vec<OsString> {
         // `<bot folder>/.botloft/mcp.json`: the folder is two up.
         let workspace = plan.mcp_config.ancestors().nth(2).unwrap_or(Path::new(""));
-        let mut args: Vec<OsString> = vec![
+        // The crew's work folder is not one of `agy`'s own with `--add-dir`:
+        // it would run the hooks and servers of a project the owner only
+        // opened. The settings let the bot read it.
+        vec![
             "acp".into(),
             "--gemini-dir".into(),
             gemini_dir(workspace).into_os_string(),
             // What the owner chose about it is in their own settings, which
             // are not read here.
             "--disable-telemetry".into(),
-        ];
-        if let Some(folder) = plan.work_folder {
-            args.push("--add-dir".into());
-            args.push(folder.as_os_str().to_owned());
-        }
-        args
+        ]
     }
 
     fn extra_env(&self, _workspace: &Path) -> Vec<(OsString, OsString)> {
@@ -103,14 +87,10 @@ impl Agent for AgyAgent {
             Err(err) if err.kind() != io::ErrorKind::NotFound => return Err(err),
             _ => {}
         }
-        let settings = settings(
-            files.fenced,
-            &own_settings(files.workspace),
-            files.allowed_commands,
-        );
+        set_aside(files.workspace)?;
         // Whole at every moment: another conversation of the bot may be
         // reading them, and the fence is in the first.
-        let settings = serde_json::to_vec_pretty(&settings)?;
+        let settings = serde_json::to_vec_pretty(&settings(files))?;
         workspace::write_atomic(&settings_file, &settings)?;
         super::write_agents_md(files.workspace, RULES)
     }
@@ -143,41 +123,17 @@ impl Agent for AgyAgent {
     ) -> (Box<dyn ProcessControl>, Box<dyn OutputDecoder>) {
         let mut fenced = input.fenced.clone();
         fenced.extend(own_settings(&input.workspace));
+        let work_folder = input.work_folder.clone();
         let shared = Shared::begin(control, input);
-        let decoder = AgyDecoder::new(Arc::clone(&shared), fenced);
+        let decoder = AgyDecoder::new(Arc::clone(&shared), fenced, work_folder);
         (Box::new(AgyControl { shared }), Box::new(decoder))
     }
 }
 
-/// A path as `agy`'s rules match it: forward slashes, drive letter kept
-/// (without the drive the rule matched nothing).
-fn rule_path(path: &Path) -> String {
-    let text = path.to_string_lossy();
-    let text = text.strip_prefix(r"\\?\").unwrap_or(&text);
-    text.replace('\\', "/")
-}
-
-/// `settings.json` (spec 30.3): Botloft's own tools and the commands the
-/// owner allowed run without asking; the fenced folders are out of reach, in
-/// every mode, and so are the bot's own settings, `own`.
-fn settings(fenced: &[PathBuf], own: &[PathBuf], commands: &[String]) -> Value {
-    let mut deny = Vec::new();
-    for folder in fenced {
-        let folder = rule_path(folder);
-        deny.push(format!("read_file({folder})"));
-        deny.push(format!("write_file({folder})"));
-    }
-    deny.extend(
-        own.iter()
-            .map(|path| format!("write_file({})", rule_path(path))),
-    );
-    let mut allow = vec!["mcp(botloft/*)".to_owned()];
-    allow.extend(commands.iter().map(|command| format!("command({command})")));
-    json!({ "permissions": { "allow": allow, "deny": deny } })
-}
-
 #[cfg(test)]
 mod tests {
+    use serde_json::Value;
+
     use super::*;
     use crate::agent::TurnImage;
 
@@ -195,30 +151,5 @@ mod tests {
         let json: Value = serde_json::from_slice(&line).expect("json");
         assert_eq!(json["message"]["content"][0]["text"], "hi");
         assert_eq!(json["message"]["content"][1]["data"], "AAAA");
-    }
-
-    #[test]
-    fn rules_name_folders_with_the_drive_and_forward_slashes() {
-        assert_eq!(
-            rule_path(Path::new(r"C:\Users\x\Botloft\a")),
-            "C:/Users/x/Botloft/a"
-        );
-        assert_eq!(rule_path(Path::new(r"\\?\C:\Users\x")), "C:/Users/x");
-        let settings = settings(
-            &[PathBuf::from(r"C:\Data")],
-            &[PathBuf::from(r"C:\Bot\settings.json")],
-            &["git status".to_owned()],
-        );
-        assert_eq!(
-            settings["permissions"],
-            json!({
-                "allow": ["mcp(botloft/*)", "command(git status)"],
-                "deny": [
-                    "read_file(C:/Data)",
-                    "write_file(C:/Data)",
-                    "write_file(C:/Bot/settings.json)",
-                ],
-            })
-        );
     }
 }

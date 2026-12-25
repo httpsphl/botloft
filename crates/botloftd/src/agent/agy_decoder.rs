@@ -1,7 +1,8 @@
 //! What `agy acp` prints, as the chat, the bot's state and the owner's
 //! questions (spec 30.3). It asks before what its mode does not allow: a
 //! folder Botloft fences is refused at once, a bot that asks for nothing goes
-//! on, and otherwise the owner is asked in the chat as for Claude Code.
+//! on, one that accepts edits also makes them in the crew's work folder, and
+//! otherwise the owner is asked in the chat as for Claude Code.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -11,6 +12,7 @@ use serde_json::{Value, json};
 
 use super::agy_wire::{Answer, Kind, Over, Shared};
 use super::asking::{self, touches};
+use super::work_edits::in_work_folder;
 use super::{OutputDecoder, agy_tools, agy_turn, agy_usage};
 use crate::chat::live;
 use crate::chat::sink::{self, Stopped};
@@ -32,6 +34,8 @@ struct Open {
 pub(super) struct AgyDecoder {
     shared: Arc<Shared>,
     fenced: Vec<PathBuf>,
+    /// The crew's, which `agy` does not take for one of its own.
+    work_folder: Option<PathBuf>,
     /// The reply text written since the last tool.
     said: String,
     /// Where in `said` the last piece starts, when it is a complaint.
@@ -40,10 +44,15 @@ pub(super) struct AgyDecoder {
 }
 
 impl AgyDecoder {
-    pub(super) fn new(shared: Arc<Shared>, fenced: Vec<PathBuf>) -> Self {
+    pub(super) fn new(
+        shared: Arc<Shared>,
+        fenced: Vec<PathBuf>,
+        work_folder: Option<PathBuf>,
+    ) -> Self {
         Self {
             shared,
             fenced,
+            work_folder,
             said: String::new(),
             complaint: None,
             open: Vec::new(),
@@ -251,8 +260,16 @@ impl AgyDecoder {
             self.shared.deny(id, deny, &tool, FENCED);
             return;
         }
+        let mode = asking::mode(daemon, bot);
+        let accepted = mode == PermissionMode::AcceptEdits
+            && matches!(tool.as_str(), "Write" | "Edit" | "MultiEdit")
+            && self
+                .work_folder
+                .as_ref()
+                .is_some_and(|folder| in_work_folder(folder, about[0]));
         if tool.starts_with("mcp__botloft__")
-            || asking::mode(daemon, bot) == PermissionMode::BypassPermissions
+            || mode == PermissionMode::BypassPermissions
+            || accepted
         {
             self.shared.respond(id, allow);
             return;

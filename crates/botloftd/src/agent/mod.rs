@@ -8,6 +8,7 @@ mod agy_acp;
 mod agy_cli;
 mod agy_decoder;
 mod agy_models;
+mod agy_settings;
 mod agy_tools;
 mod agy_turn;
 mod agy_usage;
@@ -28,6 +29,7 @@ mod codex_turn;
 mod codex_usage;
 mod codex_wire;
 mod find;
+mod work_edits;
 
 use std::ffi::OsString;
 use std::io;
@@ -97,6 +99,8 @@ pub struct LaunchPlan<'a> {
 pub struct LaunchFiles<'a> {
     pub workspace: &'a Path,
     pub port: u16,
+    /// The crew's work folder, as in [`LaunchPlan`].
+    pub work_folder: Option<&'a Path>,
     pub token: &'a str,
     /// Folders the bot must not read or edit with its own tools (spec 7.5).
     pub fenced: &'a [PathBuf],
@@ -121,6 +125,8 @@ pub struct AttachInput {
     /// refused without asking the owner.
     pub fenced: Vec<PathBuf>,
     pub permission_mode: PermissionMode,
+    /// The crew's work folder, as in [`LaunchPlan`].
+    pub work_folder: Option<PathBuf>,
     /// The owner's connected tools (spec 25) by slug, secrets in place
     /// (`workspace::connected::with_secrets`).
     pub connected: Vec<(String, Value)>,

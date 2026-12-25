@@ -123,6 +123,7 @@ mod tests {
             model: None,
             effort: None,
             fenced: Vec::new(),
+            work_folder: None,
             permission_mode,
             connected: Vec::new(),
         }

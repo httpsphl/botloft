@@ -213,6 +213,7 @@ pub(super) fn launch_spec(
     fenced.push(daemon.paths.secrets());
     agent.write_launch_files(&LaunchFiles {
         workspace: &workspace,
+        work_folder: extra_folder,
         port: daemon.port,
         token: &token,
         fenced: &fenced,
@@ -243,6 +244,7 @@ pub(super) fn launch_spec(
                 model: agent_model,
                 effort: bot.effort.cli_value().map(str::to_owned),
                 fenced: fenced.clone(),
+                work_folder: extra_folder.map(std::path::Path::to_path_buf),
                 permission_mode: bot.permission_mode,
                 connected,
             },

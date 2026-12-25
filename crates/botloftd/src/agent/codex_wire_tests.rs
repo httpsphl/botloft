@@ -34,6 +34,7 @@ fn input(resume: Option<&str>) -> AttachInput {
         model: Some("gpt-5.5".into()),
         effort: None,
         fenced: Vec::new(),
+        work_folder: None,
         permission_mode: PermissionMode::Default,
         connected: Vec::new(),
     }
