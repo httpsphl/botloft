@@ -1,7 +1,6 @@
 //! Giving the owner's skills (spec 38.3): to the agents the owner chose,
-//! or to every agent on Claude Code, the ones made later included. Each
-//! agent whose skills changed starts again, with `--resume`, once nothing
-//! is under way.
+//! or to every agent, the ones made later included. Each agent whose skills
+//! changed starts again, in the same conversation, once nothing is under way.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -12,7 +11,7 @@ use botloft_core::protocol::{
 };
 use tracing::info;
 
-use super::{chosen, copy, found, library, list, meta, names, on_claude_code, valid};
+use super::{chosen, copy, found, library, list, meta, names, valid};
 use crate::service::bots::active;
 use crate::service::{ApiError, ApiResult};
 use crate::state::Daemon;
@@ -34,14 +33,6 @@ pub fn share(daemon: &Daemon, params: SkillsShareParams) -> ApiResult<Skill> {
                 wanted.push(bot);
             }
         }
-    }
-    if let Some(bot) = wanted
-        .iter()
-        .find(|bot| !crate::connectors::on_claude(daemon, bot))
-    {
-        return Err(ApiError::Conflict(format!(
-            "only agents on Claude Code can use skills, and {bot} is not one"
-        )));
     }
     keep_copy(daemon, &name, source.as_deref())?;
     let before = uses(daemon)?;
@@ -72,9 +63,8 @@ pub fn share(daemon: &Daemon, params: SkillsShareParams) -> ApiResult<Skill> {
     Ok(skill)
 }
 
-/// `skills.everyone`: one skill, or every skill, for every agent on Claude
-/// Code, or not any more. Taking it back leaves each agent with the ones
-/// chosen for it.
+/// `skills.everyone`: one skill, or every skill, for every agent, or not any
+/// more. Taking it back leaves each agent with the ones chosen for it.
 pub fn everyone(daemon: &Daemon, params: SkillsEveryoneParams) -> ApiResult<SkillList> {
     let before = uses(daemon)?;
     match params.name {
@@ -135,14 +125,13 @@ fn keep_copy(daemon: &Daemon, name: &str, source: Option<&Path>) -> ApiResult<()
     Ok(())
 }
 
-/// The skills each agent on Claude Code uses now.
+/// The skills each agent uses now.
 fn uses(daemon: &Daemon) -> ApiResult<BTreeMap<BotId, Vec<String>>> {
     let names = names(daemon, &found(daemon))?;
     let bots: Vec<BotId> = daemon
         .store()
         .bots(None, false)?
         .into_iter()
-        .filter(on_claude_code)
         .map(|bot| bot.id)
         .collect();
     let mut uses = BTreeMap::new();

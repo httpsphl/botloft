@@ -3,8 +3,8 @@ import type { skills as en } from "../en/skills";
 export const skills: typeof en = {
   title: "Skills",
   intro:
-    "As skills do seu próprio Claude Code, da sua pasta de skills e da sua conta do claude.ai. Escolha quais agentes usam cada uma: o agente recebe uma cópia na pasta dele. Só agentes do Claude Code.",
-  none: "Nenhuma skill encontrada. Uma skill é uma pasta com um SKILL.md em .claude\\skills, na sua pasta de usuário.",
+    "As suas skills: das pastas que o seu Claude Code, o Codex e o Antigravity usam, e da sua conta do claude.ai. Escolha quais agentes usam cada uma: o agente recebe uma cópia na pasta dele.",
+  none: "Nenhuma skill encontrada. Uma skill é uma pasta com um SKILL.md em .claude\\skills ou .agents\\skills, na sua pasta de usuário.",
   failed: "Não foi possível carregar as suas skills",
   source: {
     personal: "Sua",
@@ -17,27 +17,28 @@ export const skills: typeof en = {
   noDescription: "Sem descrição.",
   warnings: {
     title: "Antes de dar",
-    tools: (tools) => `Enquanto é usada, ela roda isto sem perguntar a você: ${tools}`,
-    commands: "Ela roda comandos sozinha quando é usada.",
+    tools: (tools) =>
+      `Num agente do Claude Code, ela roda isto sem perguntar a você enquanto é usada: ${tools}`,
+    commands: "Num agente do Claude Code, ela roda comandos sozinha quando é usada.",
     files: "Ela traz outros arquivos, como scripts.",
   },
   who: "Quem pode usar",
   canUse: (bot) => `${bot} pode usar`,
-  noAgents: "Nenhum agente do Claude Code ainda.",
+  noAgents: "Nenhum agente ainda.",
   shareFailed: "Não deu para mudar quem usa esta skill.",
   search: "Buscar skills",
   nothingFound: (query) => `Nenhuma skill com "${query}".`,
   everyone: {
     all: "Todas as skills para todos os agentes",
     allHint:
-      "Os agentes do Claude Code usam todas as suas skills, inclusive as que você adicionar depois, e os agentes que você criar depois também.",
+      "Os seus agentes usam todas as suas skills, inclusive as que você adicionar depois, e os agentes que você criar depois também.",
     allAsk: (count) => `Dar as ${count} skills a todos os agentes?`,
     allBody:
-      "Cada agente do Claude Code recebe uma cópia de cada uma e recomeça quando terminar o que está fazendo, na mesma conversa. Cada agente lê um resumo de todas as skills em toda conversa, o que gasta um pouco mais do seu plano.",
+      "Cada agente recebe uma cópia de cada uma e recomeça quando terminar o que está fazendo, na mesma conversa. Cada agente lê um resumo de todas as skills em toda conversa, o que gasta um pouco mais do seu plano.",
     allRisky: (count) =>
       count === 1
-        ? "1 delas roda ferramentas sem perguntar a você, ou comandos sozinha."
-        : `${count} delas rodam ferramentas sem perguntar a você, ou comandos sozinhas.`,
+        ? "Nos agentes do Claude Code, 1 delas roda ferramentas sem perguntar a você, ou comandos sozinha."
+        : `Nos agentes do Claude Code, ${count} delas rodam ferramentas sem perguntar a você, ou comandos sozinhas.`,
     allGive: "Dar a todos",
     one: "Todos os agentes",
     oneHint: "Inclusive os agentes que você criar depois.",

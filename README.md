@@ -227,8 +227,8 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
   the conversation that asked.
 - **Stop an agent.** While an agent works, a Stop button takes the place of Send. The turn ends
   where it was, and a request still waiting for you is denied.
-- **Run a skill by name.** Type `/` at the start of a message to an agent on Claude Code: a menu
-  lists its skills and plugin commands, with what each one does, and narrows as you type.
+- **Run a skill by name.** Type `/` at the start of a message: a menu lists the agent's skills, and
+  its plugin commands on Claude Code, with what each one does, and narrows as you type.
 - **Approve or deny.** When an agent wants to run a command, edit a file or open a website, a card
   asks you first, unless you told that agent it may. Each file edit shows how many lines it added
   and removed, and opens to its diff.
@@ -292,9 +292,10 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
   Settings > Tools; an agent that needs one asks for it in the chat.
 - **Tools of your own.** Add any MCP server, like a LinkedIn reader or your company's system, or
   bring the ones you set up in Claude Code. Agents still ask you before using them.
-- **Your skills.** Settings > Skills lists the skills of your Claude Code and of claude.ai, says what
-  each one runs before you give it, and has a switch for each agent. One switch gives a skill to
-  every agent, and another gives every skill to every agent, the ones that come later too.
+- **Your skills.** Settings > Skills lists the skills in your Claude Code, Codex and Antigravity
+  folders and in your claude.ai account, says what each one runs before you give it, and has a
+  switch for each agent, on any engine. One switch gives a skill to every agent, and another gives
+  every skill to every agent, the ones that come later too.
 - **Your Claude Code plugins.** Settings > Plugins gives the plugins on in your Claude Code to
   agents, with their skills, commands and agents: one agent at a time, or every agent.
 - **Keys stay out of the chat.** When an agent needs a token or password for another service, it
@@ -435,7 +436,8 @@ Claude Code and Antigravity compare like this:
 | Model | your plan's default, or one you pick | its own list; the effort is part of the name |
 | Conversation size, "Compact", plan usage | yes | yes |
 | Several conversations | yes | yes |
-| Skills and plugins | yes | not yet |
+| Your skills, by themselves or with `/` | yes | yes |
+| Plugins | yes | not yet |
 | Isolation between crews | yes | folders are fenced for its file tools, not for commands you allow |
 
 Antigravity needs version 1.5.30 or newer, and uses the sign-in you already have on this computer.
@@ -443,8 +445,9 @@ Antigravity needs version 1.5.30 or newer, and uses the sign-in you already have
 A Codex agent asks you before it changes a file or runs a command, like Claude Code. You can stop it
 midway, follow its list of steps, and see its helpers and the commands it leaves running. It shows
 the exact size of its conversation and the use of its plan, has its own model list and effort
-picker, and understands images; it can still read any file. What Antigravity does not do yet, it
-does not do yet either. See [spec section 30](docs/spec.md) for what was checked.
+picker, understands images, and uses the skills you give it; it can still read any file. What
+Antigravity does not do yet, it does not do yet either. See [spec section 30](docs/spec.md) for what
+was checked.
 
 ## Get started
 

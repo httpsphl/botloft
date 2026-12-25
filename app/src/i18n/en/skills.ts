@@ -5,8 +5,8 @@
 export const skills = {
   title: "Skills",
   intro:
-    "The skills of your own Claude Code, from your skills folder and your claude.ai account. Choose which agents use each one: an agent gets a copy in its folder. Only agents on Claude Code can.",
-  none: "No skills found. A skill is a folder with a SKILL.md in .claude\\skills, in your user folder.",
+    "Your own skills: from the folders your Claude Code, Codex and Antigravity use, and from your claude.ai account. Choose which agents use each one: an agent gets a copy in its folder.",
+  none: "No skills found. A skill is a folder with a SKILL.md in .claude\\skills or .agents\\skills, in your user folder.",
   failed: "Could not load your skills",
   source: {
     personal: "Yours",
@@ -19,27 +19,28 @@ export const skills = {
   noDescription: "No description.",
   warnings: {
     title: "Before you give it",
-    tools: (tools: string) => `While it is used, it runs these without asking you: ${tools}`,
-    commands: "It runs commands by itself when it is used.",
+    tools: (tools: string) =>
+      `In an agent on Claude Code, it runs these without asking you while it is used: ${tools}`,
+    commands: "In an agent on Claude Code, it runs commands by itself when it is used.",
     files: "It brings other files, such as scripts.",
   },
   who: "Who can use",
   canUse: (bot: string) => `${bot} can use it`,
-  noAgents: "No agent on Claude Code yet.",
+  noAgents: "No agent yet.",
   shareFailed: "Could not change who uses this skill.",
   search: "Search skills",
   nothingFound: (query: string) => `No skill matches "${query}".`,
   everyone: {
     all: "Every skill for every agent",
     allHint:
-      "Agents on Claude Code use all your skills, the ones you add later too, and so do the agents you make later.",
+      "Your agents use all your skills, the ones you add later too, and so do the agents you make later.",
     allAsk: (count: number) => `Give all ${count} skills to every agent?`,
     allBody:
-      "Each agent on Claude Code gets a copy of every one and starts again once it finishes what it is doing, in the same conversation. Each agent reads a short summary of every skill in every conversation, which uses a little more of your plan.",
+      "Each agent gets a copy of every one and starts again once it finishes what it is doing, in the same conversation. Each agent reads a short summary of every skill in every conversation, which uses a little more of your plan.",
     allRisky: (count: number) =>
       count === 1
-        ? "1 of them runs tools without asking you, or commands by itself."
-        : `${count} of them run tools without asking you, or commands by themselves.`,
+        ? "In agents on Claude Code, 1 of them runs tools without asking you, or commands by itself."
+        : `In agents on Claude Code, ${count} of them run tools without asking you, or commands by themselves.`,
     allGive: "Give to every agent",
     one: "Every agent",
     oneHint: "The agents you make later too.",

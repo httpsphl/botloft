@@ -8,7 +8,7 @@ use crate::ids::BotId;
 text_enum!(
     /// Where a skill comes from.
     SkillSource, "skill source" {
-        /// The owner's own folder, `~/.claude/skills`.
+        /// One of the owner's own folders, as `~/.claude/skills`.
         Personal => "personal",
         /// The owner's claude.ai account, kept in `~/.claude/skills/synced`.
         ClaudeAi => "claude_ai",
@@ -28,16 +28,16 @@ pub struct Skill {
     pub description: String,
     pub source: SkillSource,
     /// Tools Claude Code runs without asking while the skill is used
-    /// (`allowed-tools`).
+    /// (`allowed-tools`); the other engines ask all the same.
     pub allowed_tools: Vec<String>,
     /// It runs commands by itself: hooks, or `` !`command` `` lines.
     pub runs_commands: bool,
     /// It brings other files than `SKILL.md`: scripts, references.
     pub has_files: bool,
     /// The agents that have it: the ones chosen and, when it is for
-    /// everyone, every agent on Claude Code.
+    /// everyone, every agent.
     pub bot_ids: Vec<BotId>,
-    /// Every agent on Claude Code uses it, the ones made later included
+    /// Every agent uses it, the ones made later included
     /// (spec 38.3). `everyone` in the list gives every skill to every agent.
     #[serde(default)]
     pub everyone: bool,
@@ -54,8 +54,8 @@ pub struct Skill {
 pub struct SkillList {
     /// By name.
     pub skills: Vec<Skill>,
-    /// Every agent on Claude Code uses every skill, the ones that come
-    /// later included (spec 38.3).
+    /// Every agent uses every skill, the ones that come later included
+    /// (spec 38.3).
     #[serde(default)]
     pub everyone: bool,
 }
@@ -96,7 +96,7 @@ pub struct SlashCommand {
 }
 
 /// What `bots.commands` answers: the agent's skills and plugin commands, by
-/// name. Empty for an agent that is not on Claude Code.
+/// name.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -105,7 +105,7 @@ pub struct SlashCommandList {
 }
 
 /// `skills.everyone`: one skill, or with no name every skill, for every
-/// agent on Claude Code, or not any more.
+/// agent, or not any more.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]

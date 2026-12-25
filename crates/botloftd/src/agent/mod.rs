@@ -241,9 +241,9 @@ pub(crate) fn neutral_turn_with_images(turn: &Turn) -> Bytes {
 fn write_agents_md(workspace: &Path, own: &str) -> io::Result<()> {
     let rules = workspace.join(".claude").join("rules");
     if let Ok(mut text) = std::fs::read_to_string(rules.join("botloft.md")) {
-        // The owner's instructions for every agent, and the agent's keys and
-        // logins, when there are any (spec 7.10, 32.4, 35.3).
-        for more in ["owner.md", "keys.md", "logins.md"] {
+        // The owner's instructions for every agent, and the agent's keys,
+        // logins and skills, when there are any (spec 7.10, 32.4, 35.3, 38.6).
+        for more in ["owner.md", "keys.md", "logins.md", "skills.md"] {
             if let Ok(extra) = std::fs::read_to_string(rules.join(more)) {
                 text.push('\n');
                 text.push_str(&extra);

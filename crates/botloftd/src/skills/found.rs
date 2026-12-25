@@ -1,6 +1,6 @@
-//! Where the owner's skills are (spec 38.1): the skills in the owner's own
-//! Claude Code folder and the claude.ai ones kept there, and what each
-//! agent's Claude Code listed, for the menu of `/` (38.11).
+//! Where the owner's skills are (spec 38.1): the folders of their own Claude
+//! Code, Codex and Antigravity, and the claude.ai ones Claude Code keeps, and
+//! what each agent's Claude Code listed, for the menu of `/` (38.11).
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -11,7 +11,16 @@ use botloft_core::protocol::SkillSource;
 
 use crate::state::Daemon;
 
-/// Where the owner's skills are looked for; the owner's own folder unless
+/// The owner's own skills, in their user folder: Claude Code's, the one
+/// Codex and Antigravity share, and the older one of each.
+const OWNER_FOLDERS: [&str; 4] = [
+    ".claude/skills",
+    ".agents/skills",
+    ".codex/skills",
+    ".gemini/config/skills",
+];
+
+/// Where the owner's skills are looked for; the owner's own folders unless
 /// a test says otherwise.
 #[derive(Default)]
 pub struct Skills {
@@ -22,17 +31,20 @@ pub struct Skills {
 }
 
 impl Skills {
-    /// Looks for the owner's skills in `root` instead of
-    /// `~/.claude/skills`.
+    /// Looks for the owner's skills only in `root`, as in `~/.claude/skills`.
     pub fn use_root(&self, root: PathBuf) {
         *self.root.lock().unwrap_or_else(|p| p.into_inner()) = Some(root);
     }
 
-    pub(super) fn root(&self) -> Option<PathBuf> {
+    /// The folders to look in, Claude Code's first.
+    fn roots(&self) -> Vec<PathBuf> {
         let set = self.root.lock().unwrap_or_else(|p| p.into_inner()).clone();
-        set.or_else(|| {
-            crate::platform::agents_home().map(|home| home.join(".claude").join("skills"))
-        })
+        match set {
+            Some(root) => vec![root],
+            None => crate::platform::agents_home()
+                .map(|home| OWNER_FOLDERS.map(|folder| home.join(folder)).to_vec())
+                .unwrap_or_default(),
+        }
     }
 
     /// Keeps what the agent's Claude Code listed.
@@ -93,17 +105,53 @@ fn skills_in(dir: &Path, source: SkillSource, into: &mut BTreeMap<String, Found>
     }
 }
 
-/// The owner's skills by name: their own win over the claude.ai ones.
+/// The owner's skills by name: their own win over the claude.ai ones, and
+/// Claude Code's over the other folders'.
 pub(super) fn found(daemon: &Daemon) -> BTreeMap<String, Found> {
+    in_roots(&daemon.skills.roots())
+}
+
+fn in_roots(roots: &[PathBuf]) -> BTreeMap<String, Found> {
     let mut all = BTreeMap::new();
-    let Some(root) = daemon.skills.root() else {
-        return all;
-    };
-    skills_in(&root, SkillSource::Personal, &mut all);
-    if let Ok(accounts) = std::fs::read_dir(root.join("synced")) {
-        for account in accounts.filter_map(Result::ok) {
-            skills_in(&account.path(), SkillSource::ClaudeAi, &mut all);
-        }
+    for root in roots {
+        skills_in(root, SkillSource::Personal, &mut all);
+    }
+    let accounts = roots
+        .first()
+        .and_then(|root| std::fs::read_dir(root.join("synced")).ok());
+    for account in accounts.into_iter().flatten().filter_map(Result::ok) {
+        skills_in(&account.path(), SkillSource::ClaudeAi, &mut all);
     }
     all
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_skill_in_two_folders_is_claude_codes_and_the_accounts_come_last() {
+        let home = tempfile::tempdir().expect("home");
+        let roots = OWNER_FOLDERS.map(|folder| home.path().join(folder));
+        let add = |folder: &Path, name: &str| {
+            std::fs::create_dir_all(folder.join(name)).expect("skill");
+            std::fs::write(folder.join(name).join("SKILL.md"), "Text").expect("skill");
+        };
+        add(&roots[0], "deploy");
+        add(&roots[1], "deploy");
+        add(&roots[1], "notes");
+        // The skills that come with Codex are in a folder with a dot.
+        add(&roots[2].join(".system"), "imagegen");
+        add(&roots[3], "maps");
+        add(&roots[0].join("synced/account"), "notes");
+        add(&roots[0].join("synced/account"), "pdf");
+        let all = in_roots(&roots);
+        assert_eq!(
+            all.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["deploy", "maps", "notes", "pdf"]
+        );
+        assert!(all["deploy"].dir.starts_with(&roots[0]));
+        assert!(all["notes"].dir.starts_with(&roots[1]));
+        assert_eq!(all["pdf"].source, SkillSource::ClaudeAi);
+    }
 }

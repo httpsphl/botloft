@@ -1,7 +1,7 @@
 // The menu of "/" in the composer (spec 38.11): while the message is only
 // "/" and part of a name, it lists the skills and plugin commands the agent
 // can run, and the arrows, Enter and Tab pick one. Esc closes it until the
-// text changes. Only agents on Claude Code have it.
+// text changes.
 
 import { type KeyboardEvent, useId, useState } from "react";
 import type { Bot, SlashCommand } from "../../lib/protocol.gen";
@@ -30,7 +30,7 @@ export function useSlashMenu(bot: Bot, text: string, setText: (text: string) => 
   /** The highlighted row, for the query it was chosen on. */
   const [pick, setPick] = useState({ query: "", index: 0 });
   const [closedAt, setClosedAt] = useState<string | null>(null);
-  const query = bot.agent === "claude" ? slashQuery(text) : null;
+  const query = slashQuery(text);
   const open = query !== null && closedAt !== text;
 
   // Read each time it opens: skills may have been given since. A Botloft
@@ -82,14 +82,11 @@ export function useSlashMenu(bot: Bot, text: string, setText: (text: string) => 
 
   // The field stays a text box; the list it controls is read out through
   // the highlighted row.
-  const inputProps =
-    bot.agent === "claude"
-      ? {
-          "aria-controls": open ? listId : undefined,
-          "aria-autocomplete": "list" as const,
-          "aria-activedescendant": open && matches.length > 0 ? `${listId}-${active}` : undefined,
-        }
-      : {};
+  const inputProps = {
+    "aria-controls": open ? listId : undefined,
+    "aria-autocomplete": "list" as const,
+    "aria-activedescendant": open && matches.length > 0 ? `${listId}-${active}` : undefined,
+  };
 
   const menu: SlashMenuState = {
     open,
