@@ -3,9 +3,15 @@
 use std::io;
 use std::path::Path;
 
-/// `.claude/rules/skills.md`: the skills the agent has and the others it
-/// can ask for, by name only. Nothing when the owner has none.
-pub(super) fn write(workspace: &Path, chosen: &[String], others: &[String]) -> io::Result<()> {
+/// `.claude/rules/skills.md`: the skills the agent has, in `folder`, and the
+/// others it can ask for, by name only. Nothing when the owner has none.
+/// An agent on another engine reads it in its `AGENTS.md` (spec 30.2).
+pub(super) fn write(
+    workspace: &Path,
+    folder: &str,
+    chosen: &[String],
+    others: &[String],
+) -> io::Result<()> {
     let path = workspace.join(".claude").join("rules").join("skills.md");
     if chosen.is_empty() && others.is_empty() {
         return match std::fs::remove_file(&path) {
@@ -15,10 +21,9 @@ pub(super) fn write(workspace: &Path, chosen: &[String], others: &[String]) -> i
     }
     let mut text = String::from("# The owner's skills\n");
     if !chosen.is_empty() {
-        text.push_str(
-            "\nThe owner gave you these skills, from their own Claude Code. They are in \
-             `.claude/skills`: use them as usual.\n\n",
-        );
+        text.push_str(&format!(
+            "\nThe owner gave you these skills. They are in `{folder}`: use them as usual.\n\n"
+        ));
         for name in chosen {
             text.push_str(&format!("- {name}\n"));
         }

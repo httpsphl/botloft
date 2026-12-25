@@ -11,7 +11,7 @@ use botloft_core::protocol::{BotState, ChatBody, CrewsCreateParams, ToolStatus};
 use botloftd::runtime::fake::FakeProcess;
 use botloftd::service::crews;
 use common::codex::{
-    Codex, answer_for, answer_of, card, codex_bot, handshake, notify, owner, sent,
+    Codex, answer_for, answer_of, card, codex_bot, handshake, hello, notify, owner, sent,
 };
 use serde_json::json;
 
@@ -428,8 +428,7 @@ async fn the_next_start_resumes_the_thread_and_a_lost_one_starts_again() {
 
     first.exit(1).await;
     let second = codex.runtime.process(2).await;
-    let init = sent(&second, "initialize").await;
-    second.emit(json!({ "id": init["id"], "result": {} })).await;
+    hello(&second).await;
     let resume = sent(&second, "thread/resume").await;
     assert_eq!(resume["params"]["threadId"], "th-7");
     // Codex does not have it: a new thread takes its place.
@@ -622,10 +621,7 @@ async fn the_owners_connected_tools_are_in_the_thread_with_their_secrets() {
     // The bot restarts to read its new tools.
     let process = codex.runtime.process(2).await;
     assert!(first.killed());
-    let init = sent(&process, "initialize").await;
-    process
-        .emit(json!({ "id": init["id"], "result": {} }))
-        .await;
+    hello(&process).await;
     let start = sent(&process, "thread/start").await;
     let servers = &start["params"]["config"]["mcp_servers"];
     assert_eq!(servers["linkedin"]["url"], "http://127.0.0.1:8000/mcp");

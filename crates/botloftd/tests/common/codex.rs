@@ -126,12 +126,21 @@ pub async fn sent(process: &FakeProcess, method: &str) -> Value {
     panic!("never sent {method}: {:?}", methods(process));
 }
 
-/// The handshake: `initialize`, then the thread.
-pub async fn handshake(process: &FakeProcess, thread: &str) {
+/// What comes before the thread: `initialize` and the skills there are.
+pub async fn hello(process: &FakeProcess) {
     let init = sent(process, "initialize").await;
     process
         .emit(json!({ "id": init["id"], "result": { "userAgent": "codex" } }))
         .await;
+    let skills = sent(process, "skills/list").await;
+    process
+        .emit(json!({ "id": skills["id"], "result": { "data": [] } }))
+        .await;
+}
+
+/// The handshake, up to the thread.
+pub async fn handshake(process: &FakeProcess, thread: &str) {
+    hello(process).await;
     let start = sent(process, "thread/start").await;
     process
         .emit(json!({ "id": start["id"], "result": { "thread": { "id": thread }, "model": "gpt-5.5" } }))

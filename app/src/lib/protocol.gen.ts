@@ -2343,7 +2343,7 @@ name: string,
 description: string, source: SkillSource, 
 /**
  * Tools Claude Code runs without asking while the skill is used
- * (`allowed-tools`).
+ * (`allowed-tools`); the other engines ask all the same.
  */
 allowedTools: Array<string>, 
 /**
@@ -2356,11 +2356,11 @@ runsCommands: boolean,
 hasFiles: boolean, 
 /**
  * The agents that have it: the ones chosen and, when it is for
- * everyone, every agent on Claude Code.
+ * everyone, every agent.
  */
 botIds: Array<BotId>, 
 /**
- * Every agent on Claude Code uses it, the ones made later included
+ * Every agent uses it, the ones made later included
  * (spec 38.3). `everyone` in the list gives every skill to every agent.
  */
 everyone: boolean, 
@@ -2379,8 +2379,8 @@ export type SkillList = {
  */
 skills: Array<Skill>, 
 /**
- * Every agent on Claude Code uses every skill, the ones that come
- * later included (spec 38.3).
+ * Every agent uses every skill, the ones that come later included
+ * (spec 38.3).
  */
 everyone: boolean, };
 
@@ -2392,7 +2392,7 @@ export type SkillsShareParams = { name: string, botIds: Array<BotId>, };
 
 /**
  * `skills.everyone`: one skill, or with no name every skill, for every
- * agent on Claude Code, or not any more.
+ * agent, or not any more.
  */
 export type SkillsEveryoneParams = { name?: string, on: boolean, };
 
@@ -2412,7 +2412,7 @@ description: string, from: SlashSource, };
 
 /**
  * What `bots.commands` answers: the agent's skills and plugin commands, by
- * name. Empty for an agent that is not on Claude Code.
+ * name.
  */
 export type SlashCommandList = { commands: Array<SlashCommand>, };
 

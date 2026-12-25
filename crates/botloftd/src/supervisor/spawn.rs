@@ -165,7 +165,7 @@ pub(super) fn launch_spec(
     // The owner's own Chrome, when they gave it (spec 37.2).
     let chrome = crate::chrome::launch(daemon, &bot.id, &workspace)?;
     // The owner's skills it was given, copied into its folder (spec 38.3).
-    crate::skills::launch(daemon, &bot.id, &workspace)?;
+    crate::skills::launch(daemon, &bot.id, bot.agent, &workspace)?;
     // And the owner's plugins, each loaded from its copy there (spec 41.3).
     let plugins = crate::plugins::launch(daemon, &bot.id, &workspace)?;
     let agent_model = crate::engine_models::launch_model(daemon, bot);

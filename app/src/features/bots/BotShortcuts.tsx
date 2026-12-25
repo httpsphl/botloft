@@ -114,14 +114,12 @@ export function BotShortcuts({ bot }: { bot: Bot }) {
           summary={toolNames === null ? null : names(toolNames, words.none)}
           onOpen={() => openSettingsPart("tools")}
         />
-        {claude && (
-          <Shortcut
-            icon={Sparkles}
-            title={words.skills}
-            summary={skillNames === undefined ? null : names(skillNames, words.none)}
-            onOpen={() => openSettingsPart("skills")}
-          />
-        )}
+        <Shortcut
+          icon={Sparkles}
+          title={words.skills}
+          summary={skillNames === undefined ? null : names(skillNames, words.none)}
+          onOpen={() => openSettingsPart("skills")}
+        />
       </ul>
     </section>
   );

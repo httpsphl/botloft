@@ -1,8 +1,8 @@
 //! The menu of `/` in the chat (spec 38.11): the skills and plugin commands
-//! an agent on Claude Code can run by name. What Botloft gave it comes from
-//! Botloft, as it stands now; the rest (the skills that come with Claude
-//! Code, the ones the agent made) from the last `system/init` of its Claude
-//! Code. Claude Code's own commands (`/model`, `/clear`...) stay out.
+//! an agent can run by name. What Botloft gave it comes from Botloft, as it
+//! stands now, and the skills it made from its folder; on Claude Code, the
+//! rest (the ones that come with it) from its last `system/init`. An engine's
+//! own commands (`/model`, `/clear`...) stay out.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -11,7 +11,7 @@ use botloft_core::ids::BotId;
 use botloft_core::protocol::{AgentKind, BotIdParams, SlashCommand, SlashCommandList, SlashSource};
 use serde_json::Value;
 
-use super::{copy, meta, valid};
+use super::{copy, folder, meta, valid};
 use crate::service::ApiResult;
 use crate::service::bots::active;
 use crate::state::Daemon;
@@ -46,7 +46,7 @@ pub(crate) fn seen(daemon: &Daemon, bot: &BotId, init: &Value) {
 }
 
 /// `bots.commands`: what the owner can type after `/` to the agent, by
-/// name. Empty for an agent that is not on Claude Code.
+/// name.
 pub fn commands(daemon: &Daemon, params: BotIdParams) -> ApiResult<SlashCommandList> {
     let bot = params.bot_id;
     let (agent, workspace) = {
@@ -55,11 +55,7 @@ pub fn commands(daemon: &Daemon, params: BotIdParams) -> ApiResult<SlashCommandL
         let workspace = daemon.paths.bot_workspace(&crew, &record.slug);
         (record.agent, workspace)
     };
-    if agent != AgentKind::Claude {
-        return Ok(SlashCommandList {
-            commands: Vec::new(),
-        });
-    }
+    let folder = workspace.join(folder(agent));
     let mut chosen: BTreeMap<String, SlashSource> = BTreeMap::new();
     // What Botloft manages, given to this agent or not.
     let mut managed: Vec<String> = Vec::new();
@@ -69,22 +65,28 @@ pub fn commands(daemon: &Daemon, params: BotIdParams) -> ApiResult<SlashCommandL
         }
         managed.push(skill.name);
     }
-    for plugin in crate::plugins::list(daemon)?.plugins {
-        let given = plugin.bot_ids.contains(&bot);
-        for name in plugin.skills {
-            if given {
-                chosen.insert(name.clone(), SlashSource::Plugin);
+    if agent == AgentKind::Claude {
+        for plugin in crate::plugins::list(daemon)?.plugins {
+            let given = plugin.bot_ids.contains(&bot);
+            for name in plugin.skills {
+                if given {
+                    chosen.insert(name.clone(), SlashSource::Plugin);
+                }
+                managed.push(name);
             }
-            managed.push(name);
         }
     }
-    for name in daemon.skills.seen_by(&bot) {
+    let listed = match agent {
+        AgentKind::Claude => daemon.skills.seen_by(&bot),
+        AgentKind::Codex | AgentKind::Agy => made_by_the_agent(&folder),
+    };
+    for name in listed {
         if managed.contains(&name) || chosen.contains_key(&name) {
             continue;
         }
         let from = if name.contains(':') {
             SlashSource::Plugin
-        } else if own_skill(&workspace, &name) {
+        } else if own_skill(&folder, &name) {
             SlashSource::Agent
         } else {
             SlashSource::ClaudeCode
@@ -94,7 +96,7 @@ pub fn commands(daemon: &Daemon, params: BotIdParams) -> ApiResult<SlashCommandL
     let commands = chosen
         .into_iter()
         .map(|(name, from)| SlashCommand {
-            description: describe(&workspace, &name),
+            description: describe(&workspace, &folder, &name),
             name,
             from,
         })
@@ -102,27 +104,60 @@ pub fn commands(daemon: &Daemon, params: BotIdParams) -> ApiResult<SlashCommandL
     Ok(SlashCommandList { commands })
 }
 
-/// A skill folder the agent made itself, not a copy Botloft put there.
-fn own_skill(workspace: &Path, name: &str) -> bool {
+/// The names of the skills in `folder`.
+fn names_in(folder: &Path) -> Vec<String> {
+    std::fs::read_dir(folder)
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| valid(name) && folder.join(name).join("SKILL.md").is_file())
+        .collect()
+}
+
+fn made_by_the_agent(folder: &Path) -> Vec<String> {
+    let mut names = names_in(folder);
+    names.retain(|name| own_skill(folder, name));
+    names
+}
+
+/// A skill the agent made itself, not a copy Botloft put there.
+fn own_skill(folder: &Path, name: &str) -> bool {
     valid(name) && {
-        let dir = workspace.join(".claude").join("skills").join(name);
+        let dir = folder.join(name);
         dir.join("SKILL.md").is_file() && !copy::is_ours(&dir)
     }
 }
 
+/// The skill a message begins by calling (`/name`), out of the ones in the
+/// folder of an agent whose engine does not know the slash: its name and its
+/// file. The longest name wins: a name may have spaces.
+pub(crate) fn called(workspace: &Path, text: &str) -> Option<(String, PathBuf)> {
+    let text = text.strip_prefix('/')?;
+    let folder = workspace.join(folder(AgentKind::Codex));
+    let name = names_in(&folder)
+        .into_iter()
+        .filter(|name| {
+            text.strip_prefix(name.as_str())
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with(char::is_whitespace))
+        })
+        .max_by_key(String::len)?;
+    let file = folder.join(&name).join("SKILL.md");
+    Some((name, file))
+}
+
 /// What the skill or command says it does, from its file in the agent's
 /// folder; empty when there is none (the ones that come with Claude Code).
-fn describe(workspace: &Path, name: &str) -> String {
-    let claude = workspace.join(".claude");
+fn describe(workspace: &Path, folder: &Path, name: &str) -> String {
     let files: Vec<PathBuf> = match name.split_once(':') {
         Some((plugin, item)) if valid(plugin) && valid(item) => {
-            let plugin = claude.join("plugins").join(plugin);
+            let plugin = workspace.join(".claude/plugins").join(plugin);
             vec![
                 plugin.join("skills").join(item).join("SKILL.md"),
                 plugin.join("commands").join(format!("{item}.md")),
             ]
         }
-        None if valid(name) => vec![claude.join("skills").join(name).join("SKILL.md")],
+        None if valid(name) => vec![folder.join(name).join("SKILL.md")],
         _ => Vec::new(),
     };
     let text = files
@@ -145,7 +180,9 @@ mod tests {
     fn descriptions_come_from_the_agents_folder_and_stay_short() {
         let root = tempfile::tempdir().expect("dir");
         let ws = root.path();
-        let skill = ws.join(".claude/skills/notes");
+        let folder = ws.join(".claude/skills");
+        let describe = |name: &str| describe(ws, &folder, name);
+        let skill = folder.join("notes");
         std::fs::create_dir_all(&skill).expect("skill");
         std::fs::write(
             skill.join("SKILL.md"),
@@ -160,14 +197,14 @@ mod tests {
             format!("---\ndescription: {long}\n---\n"),
         )
         .expect("md");
-        assert_eq!(describe(ws, "notes"), "Keeps notes.");
-        assert!(own_skill(ws, "notes"));
-        let deploy = describe(ws, "vercel:deploy");
+        assert_eq!(describe("notes"), "Keeps notes.");
+        assert!(own_skill(&folder, "notes"));
+        let deploy = describe("vercel:deploy");
         assert_eq!(deploy.chars().count(), DESCRIPTION_MAX);
         assert!(deploy.ends_with('…'));
-        assert_eq!(describe(ws, "code-review"), "");
+        assert_eq!(describe("code-review"), "");
         // A name that would leave the folder reads nothing.
-        assert_eq!(describe(ws, "../secrets"), "");
-        assert_eq!(describe(ws, "a:../b"), "");
+        assert_eq!(describe("../secrets"), "");
+        assert_eq!(describe("a:../b"), "");
     }
 }

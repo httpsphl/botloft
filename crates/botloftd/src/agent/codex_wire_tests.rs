@@ -65,18 +65,22 @@ fn a_message_waits_for_the_thread_and_then_for_the_turn_before_it() {
     shared.enqueue(&user("two")).expect("queued");
     assert_eq!(methods(), ["initialize"]);
 
+    // The thread comes once it is known which skills are the owner's.
     shared.answered(&json!({ "id": 1, "result": {} }));
     assert_eq!(
         methods(),
-        [
-            "initialize",
-            "initialized",
-            "account/read",
-            "thread/start",
-            "account/rateLimits/read"
-        ]
+        ["initialize", "initialized", "account/read", "skills/list"]
     );
-    let start = written.lock().expect("lock")[3].clone();
+    shared.answered(&json!({ "id": 3, "result": { "data": [{ "skills": [
+        { "name": "theirs", "scope": "user", "enabled": true, "path": "theirs/SKILL.md" },
+        { "name": "given", "scope": "repo", "enabled": true, "path": "given/SKILL.md" },
+    ] }] } }));
+    assert_eq!(methods()[4..], ["thread/start", "account/rateLimits/read"]);
+    let start = written.lock().expect("lock")[4].clone();
+    assert_eq!(
+        start["params"]["config"]["skills"]["config"],
+        json!([{ "path": "theirs/SKILL.md", "enabled": false }])
+    );
     assert_eq!(start["params"]["approvalPolicy"], "on-request");
     assert_eq!(start["params"]["sandbox"], "read-only");
     assert_eq!(start["params"]["model"], "gpt-5.5");
@@ -86,7 +90,7 @@ fn a_message_waits_for_the_thread_and_then_for_the_turn_before_it() {
     );
 
     shared.answered(&json!({ "id": 2, "result": { "account": { "type": "chatgpt" } } }));
-    let answer = shared.answered(&json!({ "id": 3, "result": { "thread": { "id": "th-1" } } }));
+    let answer = shared.answered(&json!({ "id": 4, "result": { "thread": { "id": "th-1" } } }));
     assert!(matches!(answer, Answer::Thread { thread, .. } if thread == "th-1"));
     // Only the first message goes; the second waits for its turn.
     let turns: Vec<Value> = written
@@ -122,11 +126,14 @@ fn a_conversation_that_is_gone_starts_a_new_one() {
     let written = Arc::clone(&sink.0);
     let shared = Shared::begin(Box::new(sink), input(Some("old")));
     shared.answered(&json!({ "id": 1, "result": {} }));
-    let resume = written.lock().expect("lock")[3].clone();
+    // A Codex without the list opens the conversation all the same.
+    shared.answered(&json!({ "id": 3, "error": { "code": -32601, "message": "unknown" } }));
+    let resume = written.lock().expect("lock")[4].clone();
+    assert!(resume["params"]["config"]["skills"].is_null());
     assert_eq!(resume["method"], "thread/resume");
     assert_eq!(resume["params"]["threadId"], "old");
 
-    let answer = shared.answered(&json!({ "id": 3, "error": { "message": "no rollout" } }));
+    let answer = shared.answered(&json!({ "id": 4, "error": { "message": "no rollout" } }));
     assert!(matches!(answer, Answer::Lost));
     let last = written.lock().expect("lock").last().cloned().expect("line");
     assert_eq!(last["method"], "thread/start");
@@ -138,7 +145,8 @@ fn an_image_goes_as_a_data_url_with_the_text() {
     let written = Arc::clone(&sink.0);
     let shared = Shared::begin(Box::new(sink), input(None));
     shared.answered(&json!({ "id": 1, "result": {} }));
-    shared.answered(&json!({ "id": 3, "result": { "thread": { "id": "th" } } }));
+    shared.answered(&json!({ "id": 3, "result": {} }));
+    shared.answered(&json!({ "id": 4, "result": { "thread": { "id": "th" } } }));
     let line = json!({ "event": "user", "message": { "role": "user", "content": [
         { "type": "text", "text": "look" },
         { "type": "image", "media_type": "image/png", "data": "AAAA" },

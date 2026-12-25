@@ -140,10 +140,7 @@ async fn session_on(process: &FakeProcess, model: &str, others: &[&str]) {
 /// Codex's handshake up to its thread, which it says runs on `model`.
 /// Returns the model it was asked for.
 async fn thread_on(process: &FakeProcess, model: &str) -> Value {
-    let init = sent(process, "initialize").await;
-    process
-        .emit(json!({ "id": init["id"], "result": { "userAgent": "codex" } }))
-        .await;
+    common::codex::hello(process).await;
     let start = sent(process, "thread/start").await;
     let result = json!({ "thread": { "id": "th-1" }, "model": model });
     process

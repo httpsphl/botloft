@@ -171,8 +171,7 @@ async fn two_codex_conversations_work_at_once_each_in_its_thread() {
     assert_eq!(state(&two.main), Some(BotState::Busy));
 
     let again = two.restarted(2).await;
-    let init = codex::sent(&again, "initialize").await;
-    again.emit(json!({ "id": init["id"], "result": {} })).await;
+    codex::hello(&again).await;
     let resume = codex::sent(&again, "thread/resume").await;
     assert_eq!(resume["params"]["threadId"], "th-other");
     assert!(!main.killed(), "the main one goes on");

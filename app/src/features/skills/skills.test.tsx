@@ -35,8 +35,8 @@ async function openSkills() {
 }
 
 describe("Settings > Skills (spec 38.4)", () => {
-  test("each skill is a card, and its dialog gives it to agents on Claude Code", async () => {
-    const { fake, scout } = crewOf();
+  test("each skill is a card, and its dialog gives it to agents on any engine", async () => {
+    const { fake, scout, cody } = crewOf();
     renderApp(fake);
     const page = await openSkills();
     const deploy = await within(page).findByRole("button", { name: /deploy/ });
@@ -48,20 +48,21 @@ describe("Settings > Skills (spec 38.4)", () => {
     const dialog = await screen.findByRole("dialog", { name: "deploy" });
     expect(
       within(dialog).getByText(
-        "While it is used, it runs these without asking you: Bash(npm run build *)",
+        "In an agent on Claude Code, it runs these without asking you while it is used: Bash(npm run build *)",
       ),
     ).toBeDefined();
     expect(within(dialog).getByText("It brings other files, such as scripts.")).toBeDefined();
-    // Only agents on Claude Code have a switch.
-    expect(within(dialog).queryByRole("switch", { name: "Cody can use it" })).toBeNull();
     fireEvent.click(within(dialog).getByRole("switch", { name: "Scout can use it" }));
     await waitFor(() => expect(fake.skills.skills[0]?.botIds).toEqual([scout.id]));
     expect(fake.calls.find((each) => each.method === "skills.share")?.params).toEqual({
       name: "deploy",
       botIds: [scout.id],
     });
+    // Cody is on Codex.
+    fireEvent.click(within(dialog).getByRole("switch", { name: "Cody can use it" }));
+    await waitFor(() => expect(fake.skills.skills[0]?.botIds).toEqual([scout.id, cody.id]));
     fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
-    expect(await within(page).findByText("Yours · 1 agent")).toBeDefined();
+    expect(await within(page).findByText("Yours · 2 agents")).toBeDefined();
   });
 
   test("one switch gives a skill to every agent, and taking it back leaves the choices", async () => {
@@ -99,7 +100,9 @@ describe("Settings > Skills (spec 38.4)", () => {
     fireEvent.click(all);
     const ask = await screen.findByRole("dialog", { name: "Give all 2 skills to every agent?" });
     expect(
-      within(ask).getByText("1 of them runs tools without asking you, or commands by itself."),
+      within(ask).getByText(
+        "In agents on Claude Code, 1 of them runs tools without asking you, or commands by itself.",
+      ),
     ).toBeDefined();
     fireEvent.click(within(ask).getByRole("button", { name: "Give to every agent" }));
     await waitFor(() => expect(fake.skills.everyone).toBe(true));

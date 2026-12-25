@@ -1,5 +1,5 @@
 // A skill's dialog (spec 38.4): what it does, what to know before giving
-// it, and who may use it: every agent, or a switch per agent on Claude Code.
+// it, and who may use it: every agent, or a switch per agent.
 
 import { useId } from "react";
 import { useShallow } from "zustand/react/shallow";
@@ -29,9 +29,7 @@ export function SkillDialog({
   const words = useT().skills;
   const id = useId();
   const bots = useApp(
-    useShallow((state) =>
-      Object.values(state.bots).filter((bot) => bot.archivedAt === null && bot.agent === "claude"),
-    ),
+    useShallow((state) => Object.values(state.bots).filter((bot) => bot.archivedAt === null)),
   );
   const everyone = allForEveryone || skill.everyone;
   return (
