@@ -12,6 +12,7 @@ pub mod context;
 pub mod conversations;
 #[cfg(windows)]
 pub mod desktop;
+pub mod engines;
 pub mod google;
 pub mod google_drive;
 pub mod maker;
@@ -20,6 +21,7 @@ pub mod mobile;
 pub mod news;
 pub mod phone_asks;
 pub mod phone_chat;
+pub mod plugins;
 pub mod routines;
 pub mod site;
 pub mod skills;

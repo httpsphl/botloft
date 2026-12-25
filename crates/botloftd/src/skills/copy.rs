@@ -133,7 +133,7 @@ pub(super) fn sync(
             continue;
         }
         std::fs::create_dir_all(&dir)?;
-        copy_changed(&from, &to, |copy| adapt(copy, name, agent))?;
+        copy_changed(&from, &to, |copy| adapt(copy, &to, name, agent))?;
     }
     Ok(())
 }

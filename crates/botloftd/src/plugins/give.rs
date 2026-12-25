@@ -1,7 +1,6 @@
 //! Giving the owner's plugins (spec 41.3): to the agents the owner chose,
-//! or to every agent on Claude Code, the ones made later included. Each
-//! agent whose plugins changed starts again, with `--resume`, once nothing
-//! is under way.
+//! or to every agent, the ones made later included. Each agent whose plugins
+//! changed starts again, in the same conversation, once nothing is under way.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -12,7 +11,7 @@ use botloft_core::protocol::{
 };
 use tracing::info;
 
-use super::{chosen, copy, found, library, list, meta, names, on_claude_code, plugin, valid};
+use super::{chosen, copy, found, library, list, meta, names, plugin, valid};
 use crate::service::bots::active;
 use crate::service::{ApiError, ApiResult};
 use crate::state::Daemon;
@@ -31,14 +30,6 @@ pub fn share(daemon: &Daemon, params: PluginsShareParams) -> ApiResult<Plugin> {
                 wanted.push(bot);
             }
         }
-    }
-    if let Some(bot) = wanted
-        .iter()
-        .find(|bot| !crate::connectors::on_claude(daemon, bot))
-    {
-        return Err(ApiError::Conflict(format!(
-            "only agents on Claude Code can use plugins, and {bot} is not one"
-        )));
     }
     keep_copy(daemon, &name, source.as_deref())?;
     let before = uses(daemon)?;
@@ -59,8 +50,8 @@ pub fn share(daemon: &Daemon, params: PluginsShareParams) -> ApiResult<Plugin> {
     Ok(given)
 }
 
-/// `plugins.everyone`: one plugin, or every plugin, for every agent on
-/// Claude Code, or not any more. Taking it back leaves each agent with the
+/// `plugins.everyone`: one plugin, or every plugin, for every agent, or not
+/// any more. Taking it back leaves each agent with the
 /// ones chosen for it.
 pub fn everyone(daemon: &Daemon, params: PluginsEveryoneParams) -> ApiResult<PluginList> {
     let before = uses(daemon)?;
@@ -112,14 +103,13 @@ fn keep_copy(daemon: &Daemon, name: &str, source: Option<&Path>) -> ApiResult<()
     Ok(())
 }
 
-/// The plugins each agent on Claude Code uses now.
+/// The plugins each agent uses now.
 fn uses(daemon: &Daemon) -> ApiResult<BTreeMap<BotId, Vec<String>>> {
     let names = names(daemon, &found(daemon))?;
     let bots: Vec<BotId> = daemon
         .store()
         .bots(None, false)?
         .into_iter()
-        .filter(on_claude_code)
         .map(|bot| bot.id)
         .collect();
     let mut uses = BTreeMap::new();

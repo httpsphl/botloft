@@ -11,8 +11,10 @@ mod meta;
 mod rules;
 mod slash;
 
+pub(crate) use adapt::{adapt, quoted, slashed};
 pub use found::Skills;
 pub use give::{everyone, share};
+pub(crate) use meta::{description, fields, says, split};
 pub use slash::commands;
 pub(crate) use slash::{called, seen};
 

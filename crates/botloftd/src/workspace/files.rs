@@ -216,7 +216,7 @@ pub fn rules_md(crew: &Crew, bot: &BotRecord, work_folder: &Path) -> String {
         decide = DECIDE_MD,
         plan = plan,
         intro = team::intro(crew, bot),
-        team = team::section(crew, work_folder),
+        team = team::section(crew, bot.agent, work_folder),
         lead = lead,
         memory = memory,
     )

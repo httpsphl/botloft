@@ -138,6 +138,38 @@ async fn a_bot_with_full_access_asks_for_nothing_but_fences_hold() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_bot_that_accepts_edits_makes_them_in_the_work_folder_too() {
+    let (agy, _first) = Agy::ready().await;
+    botloftd::service::modes::set_permission_mode(
+        &agy.daemon,
+        BotsSetPermissionModeParams {
+            bot_id: agy.bot.clone(),
+            mode: PermissionMode::AcceptEdits,
+        },
+    )
+    .expect("mode");
+    let process = agy.runtime.process(2).await;
+    agy::handshake(&process, "s-1").await;
+    // The crew's folder is beside the bot's own.
+    let shared = process.spec.cwd.with_file_name("shared");
+    assert!(shared.is_dir());
+    let write = |file: &str| {
+        let file = shared.join(file);
+        json!({ "Path": file.to_string_lossy(), "Content": "a", "Overwrite": false })
+    };
+    agy::asks(&process, "1", "t-1", "write_file", write("a.txt")).await;
+    assert_eq!(chosen(&process, "1").await, "allow");
+    // What git would run is still for the owner, and so is a command.
+    let hook = write(".git/hooks/pre-commit");
+    agy::calls(&process, "t-2", "write_file", hook.clone()).await;
+    agy::asks(&process, "2", "t-2", "write_file", hook).await;
+    let card = agy.card().await;
+    assert_eq!(card.tool_name, "Write");
+    owner(&agy, &card, false);
+    assert_eq!(chosen(&process, "2").await, "deny");
+}
+
+#[tokio::test(start_paused = true)]
 async fn the_owner_stops_a_turn_and_the_bot_goes_on_with_the_next() {
     let (agy, process, prompt) = Agy::busy("count to a million").await;
     says(&process, "One, two").await;

@@ -59,6 +59,19 @@ async fn an_agy_bot_has_its_own_settings_and_the_owners_sign_in() {
     // Not even its own rules are for it to change.
     let mine = own.join("antigravity-cli").join("settings.json");
     assert!(deny.contains(&rule(&mine)), "{deny:?}");
+    // Nor what `agy` would run by itself from its folder.
+    for alone in ["hooks.json", "mcp_config.json", "plugins"] {
+        let alone = workspace.join(".agents").join(alone);
+        assert!(deny.contains(&rule(&alone)), "{deny:?}");
+    }
+    // The crew's work folder is open to read and not one of `agy`'s own: the
+    // hooks and servers of a project there would run without asking.
+    assert!(!args.iter().any(|arg| arg == "--add-dir"), "{args:?}");
+    let shared = settings["permissions"]["allow"][1].as_str().expect("read");
+    assert!(
+        shared.starts_with("read_file(") && shared.ends_with("/shared)"),
+        "{shared}"
+    );
 
     // The rules the bot reads, in the file `agy` loads from its folder.
     let rules = std::fs::read_to_string(workspace.join("AGENTS.md")).expect("AGENTS.md");
@@ -360,7 +373,7 @@ async fn the_commands_the_owner_allows_reach_the_rules_of_the_next_process() {
             .expect("json");
     assert_eq!(
         before["permissions"]["allow"].as_array().map(Vec::len),
-        Some(1)
+        Some(2)
     );
 
     let bot = bots::update(

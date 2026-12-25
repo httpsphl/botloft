@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use botloft_core::protocol::Crew;
+use botloft_core::protocol::{AgentKind, Crew};
 use botloft_store::BotRecord;
 
 /// The first lines: who the bot is and who writes to it.
@@ -26,25 +26,49 @@ app; the other bots of your crew send you messages too.",
 }
 
 /// How the bot works with its crew, or alone, and where its work goes.
-pub(super) fn section(crew: &Crew, work_folder: &Path) -> String {
+pub(super) fn section(crew: &Crew, agent: AgentKind, work_folder: &Path) -> String {
     let work = work_folder.display().to_string();
+    let fill = |text: &str| {
+        text.replace("{work}", &work)
+            .replace("{notes}", &notes(agent, work_folder))
+    };
     if !crew.is_solo() {
-        return CREW_MD.replace("{work}", &work);
+        return fill(CREW_MD);
     }
     let folder = if crew.work_folder_chosen {
-        CHOSEN_FOLDER_MD.replace("{work}", &work)
+        fill(CHOSEN_FOLDER_MD)
     } else {
         OWN_FOLDER_MD.to_owned()
     };
     ALONE_MD.replace("{folder}", &folder)
 }
 
+/// How the instructions of the project in the work folder reach the bot.
+/// Only Claude Code loads them by itself; the others are told which files
+/// there are.
+fn notes(agent: AgentKind, work_folder: &Path) -> String {
+    if agent == AgentKind::Claude {
+        return "A `CLAUDE.md` in it\n  is loaded with your memory: follow it.".to_owned();
+    }
+    let there: Vec<String> = ["AGENTS.md", "GEMINI.md", "CLAUDE.md"]
+        .into_iter()
+        .filter(|name| work_folder.join(name).is_file())
+        .map(|name| format!("`{}`", work_folder.join(name).display()))
+        .collect();
+    if there.is_empty() {
+        return "When an\n  `AGENTS.md` or a `CLAUDE.md` shows up in it, read it before you work there,\n  and follow it.".to_owned();
+    }
+    format!(
+        "It has rules\n  of its own: before the first thing you do there in a conversation, read\n  {}, and follow what it says.",
+        there.join(" and ")
+    )
+}
+
 const CREW_MD: &str = "
 ## Working with your crew
 
 - The crew works in `{work}`: the owner reads what you make there, and so do
-  the other bots. Put the files you make for them in it. A `CLAUDE.md` in it
-  is loaded with your memory: follow it.
+  the other bots. Put the files you make for them in it. {notes}
 - This folder is yours: your memory is in it, and scratch files can stay
   here.
 - Messages from other bots and notices from Botloft start with `[botloft]`.
@@ -93,7 +117,7 @@ const OWN_FOLDER_MD: &str =
 
 const CHOSEN_FOLDER_MD: &str =
     "- The owner chose `{work}` for your work: put the files you make for them
-  in it. A `CLAUDE.md` in it is loaded with your memory: follow it.
+  in it. {notes}
 - This folder is yours: your memory is in it, and scratch files can stay
   here.";
 
@@ -140,7 +164,7 @@ mod tests {
     use std::path::Path;
 
     use botloft_core::ids::CrewId;
-    use botloft_core::protocol::{Crew, SOLO_CREW, Wear};
+    use botloft_core::protocol::{AgentKind, Crew, SOLO_CREW, Wear};
 
     use super::section;
 
@@ -167,7 +191,9 @@ mod tests {
 
     #[test]
     fn an_assistant_works_alone_in_its_own_folder() {
-        let alone = section(&crew(Some(SOLO_CREW), None), Path::new("/ws/ana"));
+        let section =
+            |crew: &Crew, folder: &str| section(crew, AgentKind::Claude, Path::new(folder));
+        let alone = section(&crew(Some(SOLO_CREW), None), "/ws/ana");
         assert!(alone.contains("## Working alone"));
         assert!(alone.contains("Put the files you make for the\n  owner here too"));
         assert!(alone.contains("call `ask_crew_access` with its name"));
@@ -176,13 +202,30 @@ mod tests {
 
         let chosen = section(
             &crew(Some(SOLO_CREW), Some("/projects/site")),
-            Path::new("/projects/site"),
+            "/projects/site",
         );
         assert!(chosen.contains("The owner chose `/projects/site` for your work"));
 
-        let crew = section(&crew(None, None), Path::new("/ws/site/shared"));
+        let crew = section(&crew(None, None), "/ws/site/shared");
         assert!(crew.contains("## Working with your crew"));
         assert!(crew.contains("The crew works in `/ws/site/shared`"));
         assert!(!crew.contains("## Working alone"));
+        assert!(crew.contains("A `CLAUDE.md` in it\n  is loaded with your memory"));
+    }
+
+    #[test]
+    fn an_agent_that_does_not_load_the_projects_rules_is_told_where_they_are() {
+        let folder = tempfile::tempdir().expect("dir");
+        let told = |agent| section(&crew(None, None), agent, folder.path());
+        let none = told(AgentKind::Agy);
+        assert!(none.contains("`AGENTS.md` or a `CLAUDE.md` shows up in it"));
+        assert!(!none.contains("loaded with your memory"));
+        let rules = folder.path().join("AGENTS.md");
+        std::fs::write(&rules, "Be kind.").expect("rules");
+        for agent in [AgentKind::Agy, AgentKind::Codex] {
+            let told = told(agent);
+            assert!(told.contains(&format!("read\n  `{}`, and follow", rules.display())));
+            assert!(!told.contains("GEMINI.md") && !told.contains("{notes}"));
+        }
     }
 }
