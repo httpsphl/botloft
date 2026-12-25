@@ -339,6 +339,7 @@ pub struct Client {
     ws: WebSocketStream<MaybeTlsStream<TcpStream>>,
     next_id: u64,
     notifications: VecDeque<Value>,
+    wait: Duration,
 }
 
 impl Client {
@@ -353,7 +354,14 @@ impl Client {
             ws,
             next_id: 1,
             notifications: VecDeque::new(),
+            wait: WAIT,
         })
+    }
+
+    /// How long each answer may take from here on, for a call that is
+    /// slow by nature.
+    pub fn wait_up_to(&mut self, wait: Duration) {
+        self.wait = wait;
     }
 
     pub async fn send_raw(&mut self, text: &str) {
@@ -363,7 +371,7 @@ impl Client {
     /// The next JSON frame, or `None` once the server closed the connection.
     pub async fn recv(&mut self) -> Option<Value> {
         loop {
-            let frame = tokio::time::timeout(WAIT, self.ws.next())
+            let frame = tokio::time::timeout(self.wait, self.ws.next())
                 .await
                 .expect("timed out waiting for the server");
             match frame {

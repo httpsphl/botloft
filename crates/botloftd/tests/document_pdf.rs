@@ -4,10 +4,16 @@
 
 mod common;
 
+use std::time::Duration;
+
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use common::TestDaemon;
 use serde_json::json;
+
+/// Longer than the daemon itself waits for the browser to start (30 s) and
+/// to print: the first start on a new machine is slow, on macOS above all.
+const PRINT_WAIT: Duration = Duration::from_secs(90);
 
 const PAGE: &str = r#"<!doctype html>
 <html data-theme="light"><head><meta charset="utf-8">
@@ -23,6 +29,7 @@ async fn a_page_is_printed_to_pdf() {
     }
     let t = TestDaemon::start().await;
     let mut app = t.session().await;
+    app.wait_up_to(PRINT_WAIT);
     let printed = app
         .call("documents.pdf", json!({ "html": PAGE }))
         .await
