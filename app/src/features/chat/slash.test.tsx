@@ -22,7 +22,7 @@ function crewOf() {
     { name: "humanizer", description: "Rewrites text so it reads like a person.", from: "owner" },
     { name: "vercel:deploy", description: "Ships the site.", from: "plugin" },
   ]);
-  return { fake, scout, writer };
+  return { fake, scout, writer, cody };
 }
 
 async function fieldOf(name: string) {
@@ -95,8 +95,9 @@ describe("the menu of / (spec 38.11)", () => {
     expect(await screen.findByText('No skill has "zzz" in its name.')).toBeDefined();
   });
 
-  test("an agent with no skills says so, and one on another engine has no menu", async () => {
-    const { fake } = crewOf();
+  test("an agent with no skills says so, and one on another engine has the menu too", async () => {
+    const { fake, cody } = crewOf();
+    fake.skills.slash.set(cody.id, [{ name: "tea", description: "Makes tea.", from: "agent" }]);
     renderApp(fake);
     const writer = await fieldOf("Writer");
     fireEvent.change(writer, { target: { value: "/" } });
@@ -106,9 +107,9 @@ describe("the menu of / (spec 38.11)", () => {
       ),
     ).toBeDefined();
 
-    const cody = await fieldOf("Cody");
-    fireEvent.change(cody, { target: { value: "/" } });
-    expect(screen.queryByRole("listbox")).toBeNull();
-    expect(screen.queryByText(/Looking for skills/)).toBeNull();
+    const field = await fieldOf("Cody");
+    fireEvent.change(field, { target: { value: "/" } });
+    fireEvent.click(await screen.findByRole("option", { name: /tea/ }));
+    expect(field.value).toBe("/tea ");
   });
 });

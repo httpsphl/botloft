@@ -1,5 +1,5 @@
-//! `ask_skill` (spec 38.5): an agent asks the owner for one of the skills
-//! of the owner's own Claude Code, listed in its rules. The owner allows or
+//! `ask_skill` (spec 38.5): an agent asks the owner for one of the owner's
+//! skills, listed in its rules. The owner allows or
 //! declines in the agent's chat and the call waits; allowed, the agent gets
 //! the skill when it starts again, once its turn ends, and a note tells it
 //! to go on.
@@ -27,10 +27,10 @@ pub(super) fn tool() -> Value {
     json!({
         "name": ASK_SKILL,
         "title": "Ask for one of the owner's skills",
-        "description": "Asks the owner to give you one of the skills of their own Claude Code, \
-            listed in your rules. The owner allows or declines it in your chat; the call waits \
-            for that. Allowed, the skill comes when you start again, right after this turn: \
-            end the turn, and a note will tell you to go on.",
+        "description": "Asks the owner to give you one of their own skills, listed in your \
+            rules. The owner allows or declines it in your chat; the call waits for that. \
+            Allowed, the skill comes when you start again, right after this turn: end the turn, \
+            and a note will tell you to go on.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -63,9 +63,6 @@ async fn run(daemon: &Daemon, bot: &BotId, generation: u64, args: Value) -> Resu
     {
         return Err(format!("why must be at most {WHY_MAX} characters"));
     }
-    if !crate::connectors::on_claude(daemon, bot) {
-        return Err("Only agents on Claude Code can use the owner's skills.".to_owned());
-    }
     let name = crate::skills::known(daemon, &args.name).ok_or_else(|| {
         format!(
             "\"{}\" is not one of the owner's skills. Ask for one your rules list.",
@@ -79,9 +76,10 @@ async fn run(daemon: &Daemon, bot: &BotId, generation: u64, args: Value) -> Resu
         ));
     }
     if crate::skills::given(daemon, bot, &name) {
+        let folder = crate::skills::folder_of(daemon, bot).map_err(explain)?;
         return Ok(json!({
             "done": true,
-            "note": format!("You already have {name}: it is in .claude/skills."),
+            "note": format!("You already have {name}: it is in {folder}."),
         }));
     }
     let input = json!({ "name": name, "why": args.why });

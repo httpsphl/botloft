@@ -15,6 +15,8 @@ pub(super) struct Meta {
     pub allowed_tools: Vec<String>,
     pub runs_commands: bool,
     pub has_files: bool,
+    /// It runs only when it is called by name, never by the agent's choice.
+    pub only_by_name: bool,
 }
 
 /// The skill in `dir`; `None` without a readable `SKILL.md`.
@@ -45,7 +47,7 @@ pub(super) fn description(file: &Path) -> Option<String> {
 }
 
 /// The frontmatter between the first two `---` lines, and the body after.
-fn split(text: &str) -> (&str, &str) {
+pub(super) fn split(text: &str) -> (&str, &str) {
     let text = text.trim_start_matches('\u{feff}');
     let Some(rest) = text
         .strip_prefix("---\n")
@@ -65,7 +67,7 @@ fn split(text: &str) -> (&str, &str) {
     }
 }
 
-fn parse(text: &str) -> Meta {
+pub(super) fn parse(text: &str) -> Meta {
     let (front, body) = split(text);
     let mut meta = Meta::default();
     let mut lines = front.lines().peekable();
@@ -102,6 +104,7 @@ fn parse(text: &str) -> Meta {
             "allowed-tools" if items.is_empty() => meta.allowed_tools = tools(unquote(&value)),
             "allowed-tools" => meta.allowed_tools = items,
             "hooks" => meta.runs_commands = true,
+            "disable-model-invocation" => meta.only_by_name = unquote(&value) == "true",
             _ => {}
         }
     }

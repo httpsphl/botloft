@@ -14,7 +14,8 @@ use botloft_core::protocol::{
 use botloftd::runtime::fake::FakeProcess;
 use botloftd::service::interrupt;
 use common::codex::{
-    Codex, answer_for, answer_of, card, codex_bot, handshake, notify, owner, owner_says, sent,
+    Codex, answer_for, answer_of, card, codex_bot, handshake, hello, notify, owner, owner_says,
+    sent,
 };
 use serde_json::{Value, json};
 
@@ -520,10 +521,7 @@ async fn a_pause_says_how_long_and_one_cut_by_the_turn_fails() {
 async fn a_codex_that_does_not_know_a_setting_gets_the_thread_without_it() {
     let codex = codex_bot().await;
     let process = codex.runtime.process(1).await;
-    let hello = sent(&process, "initialize").await;
-    process
-        .emit(json!({ "id": hello["id"], "result": {} }))
-        .await;
+    hello(&process).await;
     let start = sent(&process, "thread/start").await;
     process
         .emit(json!({ "id": start["id"], "error": { "code": -32600,

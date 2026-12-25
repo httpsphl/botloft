@@ -3,13 +3,13 @@
 // every agent.
 
 import type { FakeBotloft, Handlers } from "./fake";
-import { conflict, notFound } from "./fakeRules";
+import { notFound } from "./fakeRules";
 import type { BotId, Skill, SkillList, SlashCommand } from "./protocol.gen";
 
 export class FakeSkills {
   /** Each with the agents chosen one by one in `botIds`. */
   readonly skills: Skill[] = [];
-  /** Every skill for every agent on Claude Code. */
+  /** Every skill for every agent. */
   everyone = false;
   /** What each agent's menu of "/" lists (spec 38.11). */
   readonly slash = new Map<BotId, SlashCommand[]>();
@@ -36,14 +36,14 @@ export class FakeSkills {
 
   /** The skill as the daemon answers it: the agents that use it. */
   private shown(skill: Skill): Skill {
-    const claude = [...this.fake.bots.values()]
-      .filter((bot) => bot.archivedAt === null && bot.agent === "claude")
+    const agents = [...this.fake.bots.values()]
+      .filter((bot) => bot.archivedAt === null)
       .map((bot) => bot.id);
     const botIds = skill.tooBig
       ? []
       : this.everyone || skill.everyone
-        ? claude
-        : skill.botIds.filter((id) => claude.includes(id));
+        ? agents
+        : skill.botIds.filter((id) => agents.includes(id));
     return { ...skill, botIds };
   }
 
@@ -62,18 +62,16 @@ export class FakeSkills {
   handlers(): Pick<Handlers, "skills.list" | "skills.share" | "skills.everyone" | "bots.commands"> {
     return {
       "bots.commands": ({ botId }) => ({
-        commands: this.fake.bot(botId).agent === "claude" ? (this.slash.get(botId) ?? []) : [],
+        commands: this.slash.get(this.fake.bot(botId).id) ?? [],
       }),
       "skills.list": () => this.list(),
       "skills.share": ({ name, botIds }) => {
         const skill = this.find(name);
         const wanted: BotId[] = [];
         for (const botId of botIds) {
-          if (this.fake.bot(botId).agent !== "claude") {
-            throw conflict("only agents on Claude Code can use skills");
-          }
-          if (!wanted.includes(botId)) {
-            wanted.push(botId);
+          const { id } = this.fake.bot(botId);
+          if (!wanted.includes(id)) {
+            wanted.push(id);
           }
         }
         skill.botIds = wanted;

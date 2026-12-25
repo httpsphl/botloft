@@ -120,7 +120,7 @@ describe("the tools of the owner's claude.ai account (spec 34.7)", () => {
     ).toEqual(["Payments and finance"]);
   });
 
-  test("an agent's details list its tools, and an agent on another engine has none", async () => {
+  test("an agent's details list its tools, and an agent on another engine has none of the account's", async () => {
     await setUp(["Google Calendar"]);
     openBot("Scout");
     await screen.findByRole("button", { name: /^Panels/ });
@@ -135,7 +135,7 @@ describe("the tools of the owner's claude.ai account (spec 34.7)", () => {
     const codyDetails = await screen.findByRole("complementary", { name: "About Cody" });
     const codyTools = await within(codyDetails).findByRole("button", { name: /^Tools/ });
     await waitFor(() => expect(codyTools.textContent).toContain("None yet"));
-    expect(within(codyDetails).queryByRole("button", { name: /^Skills/ })).toBeNull();
+    expect(within(codyDetails).getByRole("button", { name: /^Skills/ })).toBeDefined();
   });
 });
 

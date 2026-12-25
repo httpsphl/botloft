@@ -77,6 +77,6 @@ describe("the tools on the rail", () => {
     expect(screen.getByRole("tabpanel", { name: "Tools" })).toBeDefined();
     openTab("Skills");
     expect(screen.getByRole("tabpanel", { name: "Skills" })).toBeDefined();
-    expect(await screen.findByText(/^The skills of your own Claude Code/)).toBeDefined();
+    expect(await screen.findByText(/^Your own skills: /)).toBeDefined();
   });
 });

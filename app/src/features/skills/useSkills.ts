@@ -18,7 +18,7 @@ export function useSkills(
   /** Why the skills could not be read. */
   error: unknown | null;
   retry(): Promise<void>;
-  /** Every skill for every agent on Claude Code. */
+  /** Every skill for every agent. */
   everyone: boolean;
   share(name: string, botIds: BotId[]): Promise<unknown>;
   /** One skill (with its name) or all of them for every agent, or not. */

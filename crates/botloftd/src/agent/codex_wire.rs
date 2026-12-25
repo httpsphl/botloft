@@ -17,7 +17,7 @@ use self::stop::Ending;
 use super::AttachInput;
 use super::codex::sandboxed;
 use super::codex_models::is_signed_out;
-use super::codex_thread::{about_config, input_of, thread_params};
+use super::codex_thread::{about_config, input_of, skills_off, thread_params};
 use crate::runtime::ProcessControl;
 
 /// What a request that was sent is waiting for.
@@ -25,6 +25,7 @@ use crate::runtime::ProcessControl;
 enum Pending {
     Initialize,
     Account,
+    Skills,
     ThreadStart,
     ThreadResume,
     Turn,
@@ -82,6 +83,8 @@ pub(super) struct State {
     refused: HashMap<String, Refused>,
     /// This Codex did not take the settings that only some versions know.
     plain: bool,
+    /// The skills the thread must not see.
+    skills_off: Vec<Value>,
 }
 
 pub(super) struct Shared {
@@ -107,6 +110,7 @@ impl Shared {
                 commands: HashMap::new(),
                 refused: HashMap::new(),
                 plain: false,
+                skills_off: Vec::new(),
             }),
         });
         let hello = json!({
@@ -146,7 +150,7 @@ impl Shared {
 
     /// Asks for the thread: the one to resume, or a new one.
     fn open(&self, state: &mut State, resume: Option<&str>) {
-        let mut params = thread_params(&self.input, state.plain, sandboxed());
+        let mut params = thread_params(&self.input, state.plain, sandboxed(), &state.skills_off);
         match resume {
             Some(thread) => {
                 params["threadId"] = json!(thread);
@@ -171,7 +175,10 @@ impl Shared {
         let work = if event["event"] == "compact" {
             Work::Compact
         } else {
-            Work::Turn(input_of(&event["message"]["content"]))
+            Work::Turn(input_of(
+                &event["message"]["content"],
+                &self.input.workspace,
+            ))
         };
         state.queue.push_back(work);
         self.pump(&mut state);
@@ -224,6 +231,14 @@ impl Shared {
                 self.send(&json!({ "method": "initialized", "params": {} }));
                 // Whether Codex is signed in: asked in parallel with the thread.
                 self.request(&mut state, "account/read", json!({}), Pending::Account);
+                // The thread says which of the skills there are it leaves out.
+                let here = json!({ "cwds": [self.input.workspace] });
+                self.request(&mut state, "skills/list", here, Pending::Skills);
+                Answer::None
+            }
+            Pending::Skills => {
+                // An older Codex may not have the list: its thread starts too.
+                state.skills_off = skills_off(&event["result"]);
                 self.open(&mut state, self.input.resume.as_deref());
                 // After the thread, so the thread's request keeps its place.
                 self.request(

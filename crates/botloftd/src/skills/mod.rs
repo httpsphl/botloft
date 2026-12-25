@@ -1,8 +1,9 @@
 //! The owner's skills in the agents (spec 38): the skills in the owner's
-//! own Claude Code folder and the claude.ai ones kept there, which agents
-//! may use each one (chosen one by one, or every agent), and the copy each
-//! agent gets in its `.claude\skills`. Only agents on Claude Code get them.
+//! own folders and the claude.ai ones Claude Code keeps, which agents may
+//! use each one (chosen one by one, or every agent), and the copy each agent
+//! gets where its engine looks.
 
+mod adapt;
 mod copy;
 mod found;
 mod give;
@@ -13,7 +14,7 @@ mod slash;
 pub use found::Skills;
 pub use give::{everyone, share};
 pub use slash::commands;
-pub(crate) use slash::seen;
+pub(crate) use slash::{called, seen};
 
 use found::{Found, found, valid};
 
@@ -25,12 +26,28 @@ use botloft_core::ids::{BotId, MessageId};
 use botloft_core::protocol::{
     AgentKind, Message, MessageKind, SenderKind, Skill, SkillList, SkillSource, SkillsShareParams,
 };
-use botloft_store::BotRecord;
 use tracing::warn;
 
 use crate::service::ApiResult;
 use crate::service::bots::active;
 use crate::state::Daemon;
+
+/// Where the engines look for skills in an agent's own folder.
+const FOLDERS: [&str; 2] = [".claude/skills", ".agents/skills"];
+
+/// The one `agent` looks in: Codex and Antigravity share theirs.
+fn folder(agent: AgentKind) -> &'static str {
+    match agent {
+        AgentKind::Claude => FOLDERS[0],
+        AgentKind::Codex | AgentKind::Agy => FOLDERS[1],
+    }
+}
+
+/// Where the skills of `bot` are, for what Botloft tells it.
+pub(crate) fn folder_of(daemon: &Daemon, bot: &BotId) -> ApiResult<&'static str> {
+    let store = daemon.store();
+    Ok(folder(active(&store, bot)?.1.agent))
+}
 
 /// Botloft's own copies of the skills it gave (spec 38.3).
 fn library(daemon: &Daemon) -> PathBuf {
@@ -62,8 +79,7 @@ fn names(daemon: &Daemon, found: &BTreeMap<String, Found>) -> botloft_store::Res
     Ok(names)
 }
 
-/// The skills an agent on Claude Code uses, out of `names` (spec 38.3): the
-/// ones chosen for it, the ones for every agent, and all of them when the
+/// The skills an agent uses, out of `names` (spec 38.3): the ones chosen for it, the ones for every agent, and all of them when the
 /// owner gave every skill to every agent.
 fn chosen(daemon: &Daemon, bot: &BotId, names: &[String]) -> botloft_store::Result<Vec<String>> {
     let store = daemon.store();
@@ -76,10 +92,6 @@ fn chosen(daemon: &Daemon, bot: &BotId, names: &[String]) -> botloft_store::Resu
     chosen.sort();
     chosen.dedup();
     Ok(chosen)
-}
-
-fn on_claude_code(bot: &BotRecord) -> bool {
-    bot.agent == AgentKind::Claude
 }
 
 /// `skills.list`: the owner's skills, and the ones only Botloft's copy is
@@ -98,10 +110,9 @@ pub fn list(daemon: &Daemon) -> ApiResult<SkillList> {
     let store = daemon.store();
     let all = store.all_skills_everyone()?;
     let everyone = store.everyone_skills()?;
-    let claude: Vec<BotId> = store
+    let agents: Vec<BotId> = store
         .bots(None, false)?
         .into_iter()
-        .filter(on_claude_code)
         .map(|bot| bot.id)
         .collect();
     let mut skills = Vec::new();
@@ -118,12 +129,12 @@ pub fn list(daemon: &Daemon) -> ApiResult<SkillList> {
         let bot_ids = if too_big {
             Vec::new()
         } else if all || for_everyone {
-            claude.clone()
+            agents.clone()
         } else {
             store
                 .skill_bots(&name)?
                 .into_iter()
-                .filter(|bot| claude.contains(bot))
+                .filter(|bot| agents.contains(bot))
                 .collect()
         };
         skills.push(Skill {
@@ -146,12 +157,13 @@ pub fn list(daemon: &Daemon) -> ApiResult<SkillList> {
 
 /// Writes the agent's skills before it starts (spec 38.3): Botloft's copy
 /// of each one it has, fresh from the owner's folder when the skill is
-/// still there, in its `.claude\skills`, and its rules.
-pub(crate) fn launch(daemon: &Daemon, bot: &BotId, workspace: &Path) -> io::Result<()> {
-    if !crate::connectors::on_claude(daemon, bot) {
-        copy::sync(&library(daemon), workspace, &[])?;
-        return rules::write(workspace, &[], &[]);
-    }
+/// still there, where its engine looks, and its rules.
+pub(crate) fn launch(
+    daemon: &Daemon,
+    bot: &BotId,
+    agent: AgentKind,
+    workspace: &Path,
+) -> io::Result<()> {
     let found = found(daemon);
     let chosen = names(daemon, &found)
         .and_then(|names| chosen(daemon, bot, &names))
@@ -165,13 +177,13 @@ pub(crate) fn launch(daemon: &Daemon, bot: &BotId, workspace: &Path) -> io::Resu
             }
         }
     }
-    copy::sync(&library(daemon), workspace, &chosen)?;
+    copy::sync(&library(daemon), workspace, agent, &chosen)?;
     let others: Vec<String> = found
         .into_iter()
         .filter(|(name, found)| found.fits && !chosen.contains(name))
         .map(|(name, _)| name)
         .collect();
-    rules::write(workspace, &chosen, &others)
+    rules::write(workspace, folder(agent), &chosen, &others)
 }
 
 /// The owner's skill called `name`, by its folder's name, whatever the
@@ -215,7 +227,8 @@ pub(crate) fn grant(daemon: &Daemon, bot: &BotId, name: &str) -> ApiResult<()> {
         },
     )?;
     let store = daemon.store();
-    let (crew, _) = active(&store, bot)?;
+    let (crew, record) = active(&store, bot)?;
+    let folder = folder(record.agent);
     let note = Message {
         id: MessageId::generate(),
         crew_id: crew.id,
@@ -224,8 +237,8 @@ pub(crate) fn grant(daemon: &Daemon, bot: &BotId, name: &str) -> ApiResult<()> {
         to_bot_id: bot.clone(),
         kind: MessageKind::System,
         body: format!(
-            "The owner gave you the skill {name}. It is in .claude/skills now: go on with what \
-             you were doing."
+            "The owner gave you the skill {name}. It is in {folder} now: go on with what you \
+             were doing."
         ),
         task_id: None,
         routine_id: None,
