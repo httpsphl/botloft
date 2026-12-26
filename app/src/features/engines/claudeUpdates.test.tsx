@@ -45,7 +45,7 @@ describe("updating Claude Code", () => {
     const fake = new FakeBotloft();
     fake.system = { ...fake.system, server: true };
     const page = await agentsPage(fake);
-    await within(page).findByText("Experimental agents");
+    await within(page).findByRole("switch", { name: "Claude Code" });
     expect(within(page).queryByRole("switch", { name: LABEL })).toBeNull();
   });
 });

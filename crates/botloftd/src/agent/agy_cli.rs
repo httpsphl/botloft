@@ -13,6 +13,26 @@ use crate::runtime::claude::finish;
 /// How long an answer may take; it asks Google's servers.
 const LIMIT: Duration = Duration::from_secs(30);
 
+/// Whether someone is signed in: `agy login --status` is documented to end
+/// with 0 when so and with 1 when not (spec 19).
+pub(super) fn signed_in(program: &Path) -> io::Result<bool> {
+    let mut command = Command::new(program);
+    command
+        .args(["login", "--status"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    crate::platform::as_agent(&mut command);
+    ProcessJob::prepare(&mut command);
+    match finish(&mut command.spawn()?, LIMIT)?.code() {
+        Some(0) => Ok(true),
+        Some(1) => Ok(false),
+        other => Err(io::Error::other(format!(
+            "`agy login --status` ended with {other:?}"
+        ))),
+    }
+}
+
 /// What `agy <args>` prints. Any run of `agy` may start its own updater
 /// (spec 19), which outlives it: it is not put in a job that would end both,
 /// and its output is not waited for past the end of `agy` itself.

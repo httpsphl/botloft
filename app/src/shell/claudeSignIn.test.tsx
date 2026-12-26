@@ -1,6 +1,7 @@
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../lib/fake";
+import { changeFakeEngine } from "../lib/fakeEngines";
 import { FakeHost } from "../lib/fakeHost";
 import { crewOpened, renderApp } from "../test/app";
 import { endsSoon } from "./ClaudeSignInNotice";
@@ -48,6 +49,7 @@ describe("Claude's sign-in for the agents", () => {
   test("signed out on a server, the agents' stop is said with the command", async () => {
     await withCrew((fake) => {
       fake.system = { ...fake.system, server: true, claudeSignedIn: false };
+      changeFakeEngine(fake, "claude", { signedIn: false });
     });
     expect(await screen.findByText(/Your agents stopped/)).toBeTruthy();
     expect(screen.getByText("sudo -u botloft-agents -i claude auth login")).toBeTruthy();

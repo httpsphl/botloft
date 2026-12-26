@@ -58,46 +58,11 @@ export const onboarding = {
     runningNotAtStart:
       "Running in the background, so your agents keep working after you close this window.",
     runningWhileOpen: "Running while this window is open. Closing it stops your agents.",
-    claudeCode: "Claude Code",
-    checking: "Checking…",
-    version: (version: string) => `Version ${version}`,
-    account: "Claude account",
-    signedIn: "Signed in.",
-    signedOut: "Your agents work with your Claude account. Sign in once and they are ready.",
     ready: "ready",
-    notReady: "not ready",
-    stillChecking: "checking",
     askFirstTitle: "Agents ask before they change things",
     askFirstBody:
       "When an agent wants to run a command or edit a file, it asks in its chat and waits for you to allow or deny it.",
     ideasTitle: "Or tap an idea",
-    claudeOptional: "Not installed. You only need it for agents that run on Claude Code.",
-    agentMissing: "Not found. Install it and open Botloft again.",
-    notNeeded: "not needed",
     createCrew: "Create your first crew",
-  },
-  claudeCode: {
-    help: "Your agents run on Claude Code, a free program from Anthropic. Botloft can install it for you: a window opens, does the work, and closes. Then you sign in with your Claude account.",
-    installNow: "Install Claude Code",
-    installing: "Installing…",
-    installingNote: "A window opened with the installer. Leave it open; it closes when it is done.",
-    signingIn: "Waiting for you to sign in…",
-    signingInNote:
-      "Installed. Now finish the sign-in in your browser; Botloft continues by itself.",
-    failedTitle: "The install didn't finish",
-    failedBody: "Try again. If it fails again, the guide below shows how to install it by hand.",
-    install: "Install it by hand",
-    openFailed: "Could not open the link",
-  },
-  signIn: {
-    button: "Sign in to Claude",
-    waiting: "Waiting for you to sign in…",
-    waitingNote:
-      "A window opened with Claude's sign-in. Finish it in your browser; Botloft continues by itself.",
-    agyButton: "Sign in to Antigravity",
-    agyWaitingNote:
-      "A window opened with Antigravity's sign-in. Finish it in your browser; Botloft continues by itself.",
-    failedTitle: "The sign-in didn't finish",
-    failedBody: "Try again, and finish the sign-in in the browser before closing its window.",
   },
 };

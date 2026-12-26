@@ -15,7 +15,7 @@ async fn settings_are_read_and_changed_one_at_a_time() {
     let settings = app.call("settings.get", json!(null)).await.expect("get");
     assert_eq!(
         settings,
-        json!({ "startWithWindows": true, "keepAwake": true, "approvalWaitMinutes": 0, "sleepAfterMinutes": 0, "defaultAgent": "claude", "showExperimentalAgents": false, "makerBuildsWithoutAsking": false, "historyDays": 0, "maxRunning": 0, "updateClaude": true, "updateCodex": true })
+        json!({ "startWithWindows": true, "keepAwake": true, "approvalWaitMinutes": 0, "sleepAfterMinutes": 0, "defaultAgent": "claude", "engines": { "claude": true, "agy": false, "codex": false }, "makerBuildsWithoutAsking": false, "historyDays": 0, "maxRunning": 0, "updateClaude": true, "updateCodex": true })
     );
 
     let changed = app
@@ -24,7 +24,7 @@ async fn settings_are_read_and_changed_one_at_a_time() {
         .expect("update");
     assert_eq!(
         changed,
-        json!({ "startWithWindows": true, "keepAwake": false, "approvalWaitMinutes": 0, "sleepAfterMinutes": 0, "defaultAgent": "claude", "showExperimentalAgents": false, "makerBuildsWithoutAsking": false, "historyDays": 0, "maxRunning": 0, "updateClaude": true, "updateCodex": true })
+        json!({ "startWithWindows": true, "keepAwake": false, "approvalWaitMinutes": 0, "sleepAfterMinutes": 0, "defaultAgent": "claude", "engines": { "claude": true, "agy": false, "codex": false }, "makerBuildsWithoutAsking": false, "historyDays": 0, "maxRunning": 0, "updateClaude": true, "updateCodex": true })
     );
     assert!(!*t.daemon.settings.keep_awake().borrow());
 
@@ -34,7 +34,7 @@ async fn settings_are_read_and_changed_one_at_a_time() {
         .expect("update");
     assert_eq!(
         changed,
-        json!({ "startWithWindows": false, "keepAwake": false, "approvalWaitMinutes": 0, "sleepAfterMinutes": 0, "defaultAgent": "claude", "showExperimentalAgents": false, "makerBuildsWithoutAsking": false, "historyDays": 0, "maxRunning": 0, "updateClaude": true, "updateCodex": true })
+        json!({ "startWithWindows": false, "keepAwake": false, "approvalWaitMinutes": 0, "sleepAfterMinutes": 0, "defaultAgent": "claude", "engines": { "claude": true, "agy": false, "codex": false }, "makerBuildsWithoutAsking": false, "historyDays": 0, "maxRunning": 0, "updateClaude": true, "updateCodex": true })
     );
     assert_eq!(
         app.call("settings.get", json!(null)).await.expect("get"),
@@ -68,53 +68,59 @@ async fn settings_are_read_and_changed_one_at_a_time() {
     assert_eq!(t.daemon.settings.sleep_after(), None);
 }
 
+/// Which engines the status says are on.
+async fn engines_on(app: &mut common::Client) -> serde_json::Value {
+    let status = app.call("system.status", json!(null)).await;
+    status.expect("status")["enabledAgents"].clone()
+}
+
+/// The owner picks the engines one by one, and Claude Code may be off
+/// (spec 30.6).
 #[tokio::test]
-async fn the_experimental_agents_are_switched_on_and_off_in_settings() {
+async fn each_engine_is_switched_on_and_off_in_settings() {
     let t = TestDaemon::start().await;
     std::fs::create_dir_all(&t.paths.home).expect("home");
     let mut app = t.session().await;
-    let agents = |status: serde_json::Value| status["enabledAgents"].clone();
-    let status = app
-        .call("system.status", json!(null))
-        .await
-        .expect("status");
-    assert_eq!(agents(status), json!(["claude"]));
+    assert_eq!(engines_on(&mut app).await, json!(["claude"]));
 
+    let both = json!({ "claude": true, "agy": false, "codex": true });
     let on = app
-        .call(
-            "settings.update",
-            json!({ "showExperimentalAgents": true, "makerBuildsWithoutAsking": false, "historyDays": 0 }),
-        )
+        .call("settings.update", json!({ "engines": both }))
         .await
         .expect("on");
-    assert_eq!(on["showExperimentalAgents"], json!(true));
-    let status = app
-        .call("system.status", json!(null))
-        .await
-        .expect("status");
-    assert_eq!(agents(status), json!(["claude", "agy", "codex"]));
+    assert_eq!(on["engines"], both);
+    assert_eq!(on["defaultAgent"], "claude", "still one that is on");
+    assert_eq!(engines_on(&mut app).await, json!(["claude", "codex"]));
 
     app.call("settings.update", json!({ "defaultAgent": "codex" }))
         .await
         .expect("default");
-    let off = app
-        .call(
-            "settings.update",
-            json!({ "showExperimentalAgents": false, "makerBuildsWithoutAsking": false, "historyDays": 0 }),
-        )
+    let agy = json!({ "claude": false, "agy": true, "codex": false });
+    let only = app
+        .call("settings.update", json!({ "engines": agy }))
         .await
-        .expect("off");
-    assert_eq!(off["showExperimentalAgents"], json!(false));
-    assert_eq!(
-        off["defaultAgent"],
-        json!("claude"),
-        "no default that cannot be chosen"
-    );
-    let status = app
-        .call("system.status", json!(null))
-        .await
-        .expect("status");
-    assert_eq!(agents(status), json!(["claude"]));
+        .expect("only Antigravity");
+    assert_eq!(only["defaultAgent"], "agy", "none that cannot be chosen");
+    assert_eq!(engines_on(&mut app).await, json!(["agy"]));
+
+    // A new crew's chief runs on what is on.
+    let crew = app.call("crews.create", json!({ "name": "Ops" })).await;
+    let crew = crew.expect("crew");
+    let new = json!({ "crewId": crew["id"], "name": "Lia", "role": "Chief", "instructions": "" });
+    let bot = app.call("bots.create", new.clone()).await.expect("bot");
+    assert_eq!(bot["agent"], "agy");
+    let mut claude = new;
+    claude["name"] = json!("Bruno");
+    claude["agent"] = json!("claude");
+    let refused = app.call("bots.create", claude).await.expect_err("off");
+    assert!(refused.message.contains("not available"), "{refused:?}");
+
+    let none = json!({ "claude": false, "agy": false, "codex": false });
+    let refused = app
+        .call("settings.update", json!({ "engines": none }))
+        .await;
+    assert!(refused.is_err(), "one stays on");
+    assert_eq!(engines_on(&mut app).await, json!(["agy"]));
 }
 
 #[tokio::test]
@@ -122,14 +128,12 @@ async fn the_owner_tells_where_an_agents_program_is() {
     let t = TestDaemon::start().await;
     std::fs::create_dir_all(&t.paths.home).expect("home");
     let mut app = t.session().await;
-    app.call(
-        "settings.update",
-        json!({ "showExperimentalAgents": true, "makerBuildsWithoutAsking": false, "historyDays": 0 }),
-    )
-    .await
-    .expect("on");
+    let on = json!({ "claude": true, "agy": false, "codex": true });
+    app.call("settings.update", json!({ "engines": on }))
+        .await
+        .expect("on");
 
-    // A file that is not there is refused, and Claude Code has its own key.
+    // A file that is not there is refused.
     let missing = app
         .call(
             "agents.setPath",

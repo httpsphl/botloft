@@ -11,7 +11,7 @@ use botloftd::skills;
 use serde_json::{Value, json};
 
 use super::conversations::nth_process;
-use super::{Client, TestDaemon};
+use super::{Client, TestDaemon, every_engine};
 
 pub struct One {
     pub t: TestDaemon,
@@ -25,7 +25,7 @@ pub struct One {
 /// Switches on Codex and Antigravity, each with a program to run.
 pub fn both(t: &TestDaemon) {
     let supervisor = &t.daemon.supervisor;
-    supervisor.set_experimental_agents(vec!["agy".to_owned(), "codex".to_owned()]);
+    supervisor.set_engines(every_engine());
     supervisor.set_program(AgentKind::Agy, r"C:\Agy\agy.exe".to_owned());
     supervisor.set_program(AgentKind::Codex, r"C:\Codex\codex.exe".to_owned());
 }

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { App } from "./App";
 import type { Client } from "./lib/client";
 import { FakeBotloft } from "./lib/fake";
+import { changeFakeEngine, engineMissing } from "./lib/fakeEngines";
 import { FakeHost } from "./lib/fakeHost";
 import { crewOpened, openPanel } from "./test/app";
 
@@ -32,7 +33,7 @@ describe("app", () => {
   test("a first run shows what is ready and opens the first crew", async () => {
     renderApp();
     expect(await screen.findByRole("heading", { name: "Welcome to Botloft" })).toBeDefined();
-    expect(screen.getByText("Version 2.1.284")).toBeDefined();
+    expect(screen.getByText("Ready: version 2.1.284, signed in.")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Create your first crew" }));
     const chooser = await screen.findByRole("dialog", { name: "Start from a template" });
     fireEvent.click(within(chooser).getByRole("button", { name: /Start with an empty crew/ }));
@@ -128,12 +129,11 @@ describe("app", () => {
   test("a missing Claude Code says why agents cannot start and where to get it", async () => {
     const fake = new FakeBotloft();
     const host = new FakeHost();
-    fake.addCrew("Ops");
-    fake.system = {
-      ...fake.system,
-      claudeVersion: null,
-      runtimeError: "claude.exe was not found on PATH.",
-    };
+    fake.addBot(fake.addCrew("Ops").id, "Scout");
+    changeFakeEngine(fake, "claude", {
+      ...engineMissing("claude"),
+      error: "claude.exe was not found on PATH.",
+    });
     renderApp(fake, host);
     const banner = await screen.findByText("Agents can't start");
     const alert = banner.closest("[role=alert]") as HTMLElement;

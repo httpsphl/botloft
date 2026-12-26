@@ -3,6 +3,7 @@
 // then a new Codex one for an agent on Codex (spec 53.8).
 
 import type { FakeBotloft } from "../lib/fake";
+import { engineCheck, setFakeEngines } from "../lib/fakeEngines";
 import { AFTER, BEFORE } from "../test/models";
 
 export function seedModels(fake: FakeBotloft, arrived: boolean): void {
@@ -20,13 +21,12 @@ export function seedModels(fake: FakeBotloft, arrived: boolean): void {
 }
 
 function arrivedOnCodex(fake: FakeBotloft): void {
-  fake.settings = { ...fake.settings, showExperimentalAgents: true };
   const path = "C:\\Users\\owner\\AppData\\Local\\Programs\\OpenAI\\Codex\\bin\\codex.exe";
-  fake.system = {
-    ...fake.system,
-    enabledAgents: ["claude", "codex"],
-    agentChecks: [{ agent: "codex", version: "0.179.0", path, updatable: true }],
-  };
+  setFakeEngines(
+    fake,
+    ["claude", "codex"],
+    engineCheck("codex", { version: "0.179.0", path, updatable: true }),
+  );
   for (const bot of fake.bots.values()) {
     if (bot.name === "Watcher") {
       bot.agent = "codex";

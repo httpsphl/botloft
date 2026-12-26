@@ -26,7 +26,7 @@ export function useDaemonSettings(): {
         approvalWaitMinutes: update.approvalWaitMinutes ?? before.approvalWaitMinutes,
         sleepAfterMinutes: update.sleepAfterMinutes ?? before.sleepAfterMinutes,
         defaultAgent: update.defaultAgent ?? before.defaultAgent,
-        showExperimentalAgents: update.showExperimentalAgents ?? before.showExperimentalAgents,
+        engines: update.engines ?? before.engines,
         makerBuildsWithoutAsking:
           update.makerBuildsWithoutAsking ?? before.makerBuildsWithoutAsking,
         historyDays: update.historyDays ?? before.historyDays,
@@ -37,9 +37,9 @@ export function useDaemonSettings(): {
     }
     attempt(failed, async () => {
       putSettings(await api.call("settings.update", update));
-      // The agents to choose from follow this setting; the status has no
+      // The engines to choose from follow this setting; the status has no
       // notification, so it is read again now.
-      if (update.showExperimentalAgents !== undefined) {
+      if (update.engines !== undefined) {
         putSystem(await api.call("system.status"));
       }
     }).then((saved) => saved || putSettings(before));

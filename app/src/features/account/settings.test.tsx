@@ -59,7 +59,7 @@ describe("settings", () => {
         approvalWaitMinutes: 60,
         sleepAfterMinutes: 30,
         defaultAgent: "claude",
-        showExperimentalAgents: false,
+        engines: { claude: true, agy: false, codex: false },
         makerBuildsWithoutAsking: false,
         historyDays: 0,
         maxRunning: 0,
@@ -97,53 +97,6 @@ describe("settings", () => {
     fireEvent.click(screen.getByRole("option", { name: "1 year" }));
     await waitFor(() => expect(fake.settings.historyDays).toBe(365));
     expect(screen.queryByRole("dialog", question)).toBeNull();
-  });
-
-  test("the experimental agents are switched on here, with what that means", async () => {
-    const { fake } = renderApp();
-    const dialog = await openSettings();
-    fireEvent.click(within(dialog).getByRole("tab", { name: "Agents" }));
-    const show = within(dialog).getByRole("switch", {
-      name: "Let me choose Antigravity and Codex",
-    });
-    await waitFor(() => expect(show.hasAttribute("disabled")).toBe(false));
-    expect(dialog.textContent).toContain("new agents always run on Claude Code");
-    expect(within(dialog).queryByText("New agents run on")).toBeNull();
-
-    fireEvent.click(show);
-    expect(show.getAttribute("aria-checked")).toBe("true");
-    expect(dialog.textContent).toContain("can read any file on this computer");
-    // The choice of agent for new agents appears without waiting.
-    expect(await within(dialog).findByText("New agents run on")).toBeDefined();
-    expect(
-      fake.calls.filter((call) => call.method === "settings.update").map((c) => c.params),
-    ).toEqual([{ showExperimentalAgents: true }]);
-  });
-
-  test("an agent that is not found says so, and the path the owner gives is used", async () => {
-    const fake = new FakeBotloft();
-    fake.settings = { ...fake.settings, showExperimentalAgents: true };
-    fake.system = {
-      ...fake.system,
-      enabledAgents: ["claude", "codex"],
-      agentChecks: [{ agent: "codex", version: null, path: null, updatable: false }],
-    };
-    renderApp(fake);
-    const dialog = await openSettings();
-    fireEvent.click(within(dialog).getByRole("tab", { name: "Agents" }));
-    expect(await within(dialog).findByText(/Codex was not found on this computer/)).toBeDefined();
-    // The instructions for all have their own Save above.
-    const save = within(dialog).getAllByRole("button", { name: "Save" }).at(-1) as HTMLElement;
-    expect(save.hasAttribute("disabled")).toBe(true);
-
-    fireEvent.change(within(dialog).getByLabelText("Where Codex is"), {
-      target: { value: "C:/tools/mise/codex.exe" },
-    });
-    fireEvent.click(save);
-    expect(await within(dialog).findByText(/Found: C:\/tools\/mise\/codex\.exe/)).toBeDefined();
-    expect(
-      fake.calls.filter((call) => call.method === "agents.setPath").map((c) => c.params),
-    ).toEqual([{ agent: "codex", path: "C:/tools/mise/codex.exe" }]);
   });
 
   test("the icon and the window at sign-in show only where they apply", async () => {

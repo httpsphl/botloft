@@ -15,5 +15,5 @@ export function useEngines(): AgentKind[] {
 export function useNewAgentEngine(): AgentKind {
   const engines = useEngines();
   const preferred = useApp((state) => state.settings?.defaultAgent ?? "claude");
-  return engines.includes(preferred) ? preferred : "claude";
+  return engines.includes(preferred) ? preferred : (engines[0] ?? "claude");
 }

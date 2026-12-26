@@ -1,36 +1,36 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
+import { engineMissing, setFakeEngines } from "../../lib/fakeEngines";
 import { crewOpened, renderApp, sidebar } from "../../test/app";
 
 afterEach(cleanup);
 
-describe("the first screen for someone who does not use Claude Code", () => {
-  test("Claude Code missing is not a blocker when another agent is ready", async () => {
+describe("the engines on the first screen", () => {
+  test("Claude Code missing is not a blocker: it can be turned off for another", async () => {
     const fake = new FakeBotloft();
-    fake.system = {
-      ...fake.system,
-      claudeVersion: null,
-      runtimeError: "Claude Code was not found",
-      enabledAgents: ["claude", "agy"],
-      agentChecks: [{ agent: "agy", version: "1.3.1", path: "C:agyagy.exe", updatable: false }],
-    };
+    setFakeEngines(fake, ["claude", "agy"], engineMissing("claude"));
     renderApp(fake);
-    expect(await screen.findByText("Antigravity (experimental)")).toBeDefined();
-    expect(screen.getByText("Version 1.3.1")).toBeDefined();
-    expect(screen.getByText(/only need it for agents that run on Claude Code/)).toBeDefined();
-    expect(screen.queryByText(/Install Claude Code/i)).toBeNull();
+    expect(await screen.findByText("What your agents run on")).toBeDefined();
+    expect(screen.getByText("Ready: version 1.0.0, signed in.")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Install Claude Code" })).toBeDefined();
+    fireEvent.click(screen.getByRole("switch", { name: "Claude Code" }));
+    await waitFor(() => expect(fake.system.enabledAgents).toEqual(["agy"]));
+    expect(screen.queryByRole("button", { name: "Install Claude Code" })).toBeNull();
   });
+});
 
-  test("an agent that is not found says so", async () => {
+describe("without Claude Code", () => {
+  test("nothing asks for its sign-in, and the Maker, which runs on it, is away", async () => {
     const fake = new FakeBotloft();
-    fake.system = {
-      ...fake.system,
-      enabledAgents: ["claude", "agy"],
-      agentChecks: [{ agent: "agy", version: null, path: null, updatable: false }],
-    };
+    setFakeEngines(fake, ["agy"], engineMissing("claude"));
+    fake.system = { ...fake.system, claudeSignedIn: false, runtimeError: "not found" };
+    const crew = fake.addCrew("Ops");
+    fake.bot(fake.addBot(crew.id, "Zed").id).agent = "agy";
     renderApp(fake);
-    expect(await screen.findByText(/Not found\. Install it/)).toBeDefined();
+    await crewOpened("Ops");
+    expect(screen.queryByText("Agents can't start")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Claude/ })).toBeNull();
   });
 });
 

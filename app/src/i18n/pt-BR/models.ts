@@ -20,7 +20,6 @@ export const models: Messages["models"] = {
     move: (count) => (count === 1 ? "Passar 1 agente" : `Passar ${count} agentes`),
   },
   updates: {
-    title: "Claude Code",
     label: "Manter o Claude Code atualizado",
     on: "Uma vez por dia o Botloft busca o Claude Code mais novo, que traz os modelos novos, sem interromper ninguém.",
     off: "Desligado: um modelo novo só aparece aqui depois que você atualizar o Claude Code.",

@@ -21,6 +21,10 @@ async function openInstructions(fake: FakeBotloft) {
   return page;
 }
 
+/** The button of the instructions: each engine's card has a Save of its own. */
+const saveOf = (field: HTMLElement) =>
+  within(field.closest("section") as HTMLElement).getByRole("button", { name: "Save" });
+
 describe("instructions for every agent", () => {
   test("show what the agents have and save a change with the button", async () => {
     const fake = new FakeBotloft();
@@ -28,7 +32,7 @@ describe("instructions for every agent", () => {
     const page = await openInstructions(fake);
     const field = within(page).getByRole("textbox", { name: "What every agent follows" });
     await waitFor(() => expect((field as HTMLTextAreaElement).value).toBe("Answer me in English."));
-    const save = within(page).getByRole("button", { name: "Save" });
+    const save = saveOf(field);
     expect(save.hasAttribute("disabled")).toBe(true);
 
     fireEvent.change(field, { target: { value: "Answer me in English.\nBe brief.\n\n" } });
@@ -46,7 +50,7 @@ describe("instructions for every agent", () => {
     const field = within(page).getByRole("textbox", { name: "What every agent follows" });
     await waitFor(() => expect(field.hasAttribute("disabled")).toBe(false));
     fireEvent.change(field, { target: { value: "x".repeat(FIELD_LIMITS.instructions + 1) } });
-    expect(within(page).getByRole("button", { name: "Save" }).hasAttribute("disabled")).toBe(true);
+    expect(saveOf(field).hasAttribute("disabled")).toBe(true);
     expect(fake.ownerInstructions).toBe("");
   });
 

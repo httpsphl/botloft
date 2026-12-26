@@ -24,6 +24,7 @@ import { crewHandlers } from "./fakeCrews";
 import { FakeDesktop } from "./fakeDesktop";
 import { deviceHandlers } from "./fakeDevices";
 import { driveHandlers } from "./fakeDrive";
+import { enginesOf, enginesOn, fakeEngineChecks, fakeEnginePath } from "./fakeEngines";
 import { FakeFiles } from "./fakeFiles";
 import { homeHandlers } from "./fakeHome";
 import { FakeImports } from "./fakeImports";
@@ -104,7 +105,7 @@ export class FakeBotloft implements BotloftApi {
     deliveries: { pending: 0, dead: 0 },
     usage: null,
     enabledAgents: ["claude"],
-    agentChecks: [],
+    agentChecks: fakeEngineChecks(),
     agentUsage: [],
     server: false,
   };
@@ -118,7 +119,7 @@ export class FakeBotloft implements BotloftApi {
     approvalWaitMinutes: 60,
     sleepAfterMinutes: 30,
     defaultAgent: "claude",
-    showExperimentalAgents: false,
+    engines: enginesOn("claude"),
     makerBuildsWithoutAsking: false,
     historyDays: 0,
     maxRunning: 0,
@@ -344,20 +345,7 @@ export class FakeBotloft implements BotloftApi {
       daemonVersion: this.system.daemonVersion,
       protocol: PROTOCOL_VERSION,
     }),
-    "agents.setPath": ({ agent, path }) => {
-      const check = {
-        agent,
-        version: path === "" ? null : "1.0.0",
-        path: path === "" ? null : path,
-        // One the owner points at is theirs to update.
-        updatable: false,
-      };
-      this.system = {
-        ...this.system,
-        agentChecks: this.system.agentChecks.map((have) => (have.agent === agent ? check : have)),
-      };
-      return check;
-    },
+    "agents.setPath": ({ agent, path }) => fakeEnginePath(this, agent, path),
     "session.ping": () => null,
     "session.setLocale": ({ locale }) => {
       this.locale = locale;
@@ -381,8 +369,7 @@ export class FakeBotloft implements BotloftApi {
         approvalWaitMinutes: change.approvalWaitMinutes ?? this.settings.approvalWaitMinutes,
         sleepAfterMinutes: change.sleepAfterMinutes ?? this.settings.sleepAfterMinutes,
         defaultAgent: change.defaultAgent ?? this.settings.defaultAgent,
-        showExperimentalAgents:
-          change.showExperimentalAgents ?? this.settings.showExperimentalAgents,
+        engines: change.engines ?? this.settings.engines,
         makerBuildsWithoutAsking:
           change.makerBuildsWithoutAsking ?? this.settings.makerBuildsWithoutAsking,
         historyDays: change.historyDays ?? this.settings.historyDays,
@@ -390,11 +377,8 @@ export class FakeBotloft implements BotloftApi {
         updateClaude: change.updateClaude ?? this.settings.updateClaude,
         updateCodex: change.updateCodex ?? this.settings.updateCodex,
       };
-      if (change.showExperimentalAgents !== undefined) {
-        this.system = {
-          ...this.system,
-          enabledAgents: change.showExperimentalAgents ? ["claude", "agy", "codex"] : ["claude"],
-        };
+      if (change.engines !== undefined) {
+        this.system = { ...this.system, enabledAgents: enginesOf(change.engines) };
       }
       return this.settings;
     },

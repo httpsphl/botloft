@@ -30,7 +30,7 @@ pub struct Agy {
 
 pub async fn agy_bot() -> Agy {
     let mut settings = test_settings();
-    settings.experimental_agents = vec!["agy".to_owned()];
+    settings.engines.agy = true;
     settings.agy_path = r"C:\Agy\agy.exe".to_owned();
     let parts = new_daemon(settings);
     let crew = crews::create(&parts.daemon, crew("Ops")).expect("crew");

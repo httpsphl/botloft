@@ -27,7 +27,7 @@ pub struct Codex {
 
 pub async fn codex_bot() -> Codex {
     let mut settings = test_settings();
-    settings.experimental_agents = vec!["codex".to_owned()];
+    settings.engines.codex = true;
     settings.codex_path = r"C:\Codex\codex.exe".to_owned();
     let parts = new_daemon(settings);
     let crew = crews::create(

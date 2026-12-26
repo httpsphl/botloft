@@ -12,10 +12,6 @@ use tokio::sync::watch;
 
 use crate::config::Config;
 
-/// The agents the "experimental agents" setting switches on, by their name
-/// in `config.toml`.
-pub const EXPERIMENTAL_AGENTS: [&str; 2] = ["agy", "codex"];
-
 pub struct LiveSettings {
     /// Where they are saved; `None` keeps them in memory (tests).
     file: Option<PathBuf>,
@@ -46,7 +42,7 @@ impl LiveSettings {
             sleep_after_minutes: sleep,
             // A name this build does not know is Claude Code.
             default_agent: config.default_agent.parse().unwrap_or(AgentKind::Claude),
-            show_experimental_agents: !config.experimental_agents.is_empty(),
+            engines: crate::engines_on::from_config(config),
             maker_builds_without_asking: config.maker_builds_without_asking,
             update_claude: config.update_claude,
             update_codex: config.update_codex,
@@ -160,8 +156,8 @@ impl LiveSettings {
         if let Some(agent) = update.default_agent {
             current.settings.default_agent = agent;
         }
-        if let Some(show) = update.show_experimental_agents {
-            current.settings.show_experimental_agents = show;
+        if let Some(engines) = update.engines {
+            current.settings.engines = engines;
         }
         if let Some(without_asking) = update.maker_builds_without_asking {
             current.settings.maker_builds_without_asking = without_asking;
@@ -182,13 +178,13 @@ impl LiveSettings {
         Ok(current.settings)
     }
 
-    /// Saves the program of `kind` in `config.toml` (`agy_path` or
-    /// `codex_path`); empty goes back to looking for it.
+    /// Saves the program of `kind` in `config.toml` (`claude_path`,
+    /// `agy_path` or `codex_path`); empty goes back to looking for it.
     pub fn save_program(&self, kind: AgentKind, path: &str) -> io::Result<()> {
         let key = match kind {
             AgentKind::Agy => "agy_path",
             AgentKind::Codex => "codex_path",
-            AgentKind::Claude => return Ok(()),
+            AgentKind::Claude => "claude_path",
         };
         let _guard = self.lock();
         match &self.file {
@@ -246,12 +242,11 @@ fn write(file: &Path, update: SettingsUpdateParams) -> io::Result<()> {
     if let Some(update_codex) = update.update_codex {
         set(config.as_table_mut(), "update_codex", update_codex);
     }
-    if let Some(show) = update.show_experimental_agents {
-        let mut names = toml_edit::Array::new();
-        if show {
-            names.extend(EXPERIMENTAL_AGENTS);
-        }
-        set(config.as_table_mut(), "experimental_agents", names);
+    if let Some(engines) = update.engines {
+        let names: toml_edit::Array = engines.kinds().map(AgentKind::as_str).collect();
+        set(config.as_table_mut(), "engines", names);
+        // The key from before says the same in another way.
+        config.as_table_mut().remove("experimental_agents");
     }
     if let Some(minutes) = update.approval_wait_minutes {
         let bots = config["bots"]
@@ -313,6 +308,8 @@ fn set(table: &mut dyn toml_edit::TableLike, key: &str, value: impl Into<toml_ed
 
 #[cfg(test)]
 mod tests {
+    use botloft_core::protocol::EnginesOn;
+
     use super::*;
 
     #[test]
@@ -339,7 +336,7 @@ mod tests {
                 approval_wait_minutes: 30,
                 sleep_after_minutes: 30,
                 default_agent: AgentKind::Claude,
-                show_experimental_agents: false,
+                engines: EnginesOn::default(),
                 maker_builds_without_asking: false,
                 update_claude: true,
                 update_codex: true,
@@ -363,7 +360,7 @@ mod tests {
                 approval_wait_minutes: Some(240),
                 sleep_after_minutes: Some(0),
                 default_agent: None,
-                show_experimental_agents: None,
+                engines: None,
                 maker_builds_without_asking: Some(true),
                 update_claude: Some(false),
                 update_codex: Some(false),
@@ -396,7 +393,7 @@ mod tests {
                 approval_wait_minutes: 240,
                 sleep_after_minutes: 0,
                 default_agent: AgentKind::Claude,
-                show_experimental_agents: false,
+                engines: EnginesOn::default(),
                 maker_builds_without_asking: true,
                 update_claude: false,
                 update_codex: false,
@@ -412,32 +409,38 @@ mod tests {
     }
 
     #[test]
-    fn the_experimental_agents_are_listed_in_the_file_and_taken_out_again() {
+    fn the_engines_are_listed_in_the_file_in_place_of_the_older_key() {
         let dir = tempfile::tempdir().expect("dir");
         let file = dir.path().join("config.toml");
-        let settings = LiveSettings::new(Some(file.clone()), &Config::default());
-        assert!(!settings.get().show_experimental_agents);
-        let on = SettingsUpdateParams {
-            show_experimental_agents: Some(true),
-            ..SettingsUpdateParams::default()
+        let old = "# mine\nexperimental_agents = [\"agy\", \"codex\"]\nport = 45999\n";
+        std::fs::write(&file, old).expect("write");
+        let read = || Config::parse(&std::fs::read_to_string(&file).expect("read")).expect("valid");
+        let settings = LiveSettings::new(Some(file.clone()), &read());
+        let every = EnginesOn {
+            claude: true,
+            agy: true,
+            codex: true,
         };
-        assert!(settings.save(on).expect("save").show_experimental_agents);
-        let config = Config::parse(&std::fs::read_to_string(&file).expect("read")).expect("parse");
-        assert_eq!(config.experimental_agents, ["agy", "codex"]);
-        // A daemon started now shows them.
-        assert!(
-            LiveSettings::new(None, &config)
-                .get()
-                .show_experimental_agents
-        );
+        assert_eq!(settings.get().engines, every, "as before");
 
-        let off = SettingsUpdateParams {
-            show_experimental_agents: Some(false),
-            ..SettingsUpdateParams::default()
+        let without_claude = EnginesOn {
+            claude: false,
+            ..every
         };
-        assert!(!settings.save(off).expect("save").show_experimental_agents);
-        let config = Config::parse(&std::fs::read_to_string(&file).expect("read")).expect("parse");
+        let saved = settings.save(SettingsUpdateParams {
+            engines: Some(without_claude),
+            ..SettingsUpdateParams::default()
+        });
+        assert_eq!(saved.expect("save").engines, without_claude);
+        let config = read();
+        assert_eq!(config.engines, ["agy", "codex"]);
         assert!(config.experimental_agents.is_empty());
+        assert_eq!(config.port, 45999);
+        // A daemon started now has the same.
+        assert_eq!(
+            LiveSettings::new(None, &config).get().engines,
+            without_claude
+        );
     }
 
     #[test]
@@ -464,9 +467,13 @@ port = 45999
         let config = Config::parse(&text).expect("valid");
         assert_eq!(config.codex_path, "C:/tools/codex.exe");
         assert_eq!(config.agy_path, "");
+        settings
+            .save_program(AgentKind::Claude, "C:/tools/claude.exe")
+            .expect("save");
         settings.save_program(AgentKind::Codex, "").expect("clear");
         let config = Config::parse(&std::fs::read_to_string(&file).expect("read")).expect("valid");
         assert_eq!(config.codex_path, "");
+        assert_eq!(config.claude_path, "C:/tools/claude.exe");
     }
 
     #[test]

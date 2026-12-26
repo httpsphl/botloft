@@ -1,6 +1,12 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
+import {
+  changeFakeEngine,
+  engineCheck,
+  engineMissing,
+  setFakeEngines,
+} from "../../lib/fakeEngines";
 import { FakeHost } from "../../lib/fakeHost";
 import { crewOpened, openBot, renderApp, sidebar } from "../../test/app";
 
@@ -69,10 +75,11 @@ describe("an agent that runs on another agent", () => {
 describe("an Antigravity agent without a sign-in", () => {
   async function signedOut(host: FakeHost) {
     const fake = new FakeBotloft();
-    fake.system = {
-      ...fake.system,
-      agentChecks: [{ agent: "agy", version: "1.6.3", path: "C:/agy/agy.exe", updatable: false }],
-    };
+    setFakeEngines(
+      fake,
+      ["claude", "agy"],
+      engineCheck("agy", { path: "C:/agy/agy.exe", signedIn: false }),
+    );
     const crew = fake.addCrew("Ops");
     for (const name of ["Zed", "Yan"]) {
       const bot = fake.addBot(crew.id, name);
@@ -90,11 +97,12 @@ describe("an Antigravity agent without a sign-in", () => {
   test("asks for Antigravity's sign-in, not Claude's, and all of them start again", async () => {
     const host = new FakeHost();
     const fake = await signedOut(host);
+    host.onSignIn = () => changeFakeEngine(fake, "agy", { signedIn: true });
     expect(await screen.findByText(/^Antigravity is not signed in/)).toBeDefined();
     expect(screen.queryByRole("button", { name: "Sign in to Claude" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Sign in to Antigravity" }));
     await waitFor(() => expect(restarts(fake)).toBe(2));
-    expect(host.signIns).toEqual(["C:/agy/agy.exe"]);
+    expect(host.signIns).toEqual([{ engine: "agy", path: "C:/agy/agy.exe" }]);
   });
 
   test("a sign-in that did not finish says so and restarts nobody", async () => {
@@ -132,7 +140,7 @@ describe("Claude Code missing", () => {
   test("is only a warning for someone who has an agent that runs on it", async () => {
     const make = async (agent: "claude" | "agy") => {
       const fake = new FakeBotloft();
-      fake.system = { ...fake.system, runtimeError: "Claude Code was not found" };
+      changeFakeEngine(fake, "claude", engineMissing("claude"));
       const crew = fake.addCrew("Ops");
       fake.bot(fake.addBot(crew.id, "Zed").id).agent = agent;
       renderApp(fake);

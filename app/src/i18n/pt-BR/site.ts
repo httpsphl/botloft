@@ -192,7 +192,7 @@ export const site: SiteMessages = {
       },
       anthropic: {
         q: "O Botloft é feito pela Anthropic?",
-        a: "Não. O Botloft é um projeto independente. Ele usa o Claude Code, o Antigravity e o Codex instalados no seu computador e não tem ligação nem endosso da Anthropic, do Google ou da OpenAI.",
+        a: "Não. O Botloft é um projeto independente. Ele usa o Claude Code, o Antigravity e o Codex instalados no seu computador e não tem ligação nem endosso da Anthropic, do Google ou da OpenAI. Os nomes e as logos são deles e só mostram onde cada agente roda. Se um deles é seu e você quer mudar ou tirar, escreva para nós em github.com/httpsphl/botloft/issues.",
       },
     },
   },

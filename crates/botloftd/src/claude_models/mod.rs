@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use botloft_core::protocol::{ClaudeModel, ClaudeModels};
+use botloft_core::protocol::{AgentKind, ClaudeModel, ClaudeModels};
 use serde::{Deserialize, Serialize};
 use tokio::sync::Notify;
 use tokio::time::Instant;
@@ -165,7 +165,9 @@ pub async fn run(daemon: Arc<Daemon>) {
     // Whoever opens a list right after the start waits for the first tick.
     let mut asked = false;
     loop {
-        if let Some(program) = daemon.supervisor.claude_path() {
+        if let Some(program) = daemon.supervisor.claude_path()
+            && crate::engines_on::wanted(&daemon, AgentKind::Claude)
+        {
             tick(&daemon, &mut watch, program, asked).await;
         }
         asked = tokio::select! {

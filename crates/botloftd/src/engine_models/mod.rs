@@ -19,6 +19,7 @@ use serde::{Deserialize, Serialize};
 use tokio::time::Instant;
 use tracing::{debug, info, warn};
 
+use crate::engines_on::has_agents;
 use crate::kept::{KeptFile, is_old, lock, stamp};
 use crate::self_update::Wait;
 use crate::service::{ApiError, ApiResult};
@@ -200,12 +201,6 @@ pub fn learned(daemon: &Daemon, kind: AgentKind, models: Vec<AgentModel>) {
     }
 }
 
-/// Whether some agent runs on `kind`: an engine nobody uses is left alone.
-fn in_use(daemon: &Daemon, kind: AgentKind) -> bool {
-    let bots = daemon.store().bots(None, false).unwrap_or_default();
-    bots.iter().any(|bot| bot.agent == kind)
-}
-
 /// Keeps the lists and Codex itself up to date, for the daemon's life.
 pub async fn run(daemon: Arc<Daemon>) {
     let mut wait = Wait::default();
@@ -226,7 +221,8 @@ pub async fn run(daemon: Arc<Daemon>) {
 
 fn tick(daemon: &Daemon, wait: &mut Wait) {
     for kind in ENGINES {
-        if !in_use(daemon, kind) {
+        // One nobody uses is left alone.
+        if !has_agents(daemon, kind) {
             continue;
         }
         if kind == AgentKind::Codex {

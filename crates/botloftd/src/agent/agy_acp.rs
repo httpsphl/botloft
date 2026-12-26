@@ -13,12 +13,17 @@ const OLDEST: (u32, u32, u32) = (1, 5, 30);
 /// Why an `agy` of this version does not run a bot. One that cannot be read
 /// passes.
 pub(super) fn too_old(version: &str) -> Option<String> {
+    let needs = needs(version)?;
+    Some(format!(
+        "Antigravity {version} is too old, Botloft needs {needs} or newer; run `agy update`"
+    ))
+}
+
+/// The oldest version that works, when `version` is older.
+pub(super) fn needs(version: &str) -> Option<String> {
     parts(version).filter(|version| *version < OLDEST)?;
     let (major, minor, patch) = OLDEST;
-    Some(format!(
-        "Antigravity {version} is too old, Botloft needs {major}.{minor}.{patch} or newer; run \
-         `agy update`"
-    ))
+    Some(format!("{major}.{minor}.{patch}"))
 }
 
 /// The `initialize` of Botloft. Nothing is offered: files and commands are

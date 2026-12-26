@@ -37,6 +37,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
+use botloft_core::protocol::{AgentKind, EnginesOn};
 use botloftd::autobackup::{MemorySecrets, SecretStore};
 use botloftd::clock::ManualClock;
 use botloftd::courier::{self, CourierSettings};
@@ -80,12 +81,19 @@ pub fn test_settings() -> SupervisorSettings {
         }),
         agy_path: String::new(),
         codex_path: String::new(),
-        experimental_agents: Vec::new(),
+        engines: EnginesOn::default(),
         backoff_initial: Duration::from_millis(40),
         backoff_max: Duration::from_millis(200),
         fresh_start_if_dies_within: Duration::from_secs(15),
         ready_after: Duration::from_millis(20),
     }
+}
+
+/// Claude Code, Antigravity and Codex on.
+pub fn every_engine() -> EnginesOn {
+    EnginesOn::ALL
+        .into_iter()
+        .fold(EnginesOn::NONE, |on, kind: AgentKind| on.with(kind))
 }
 
 pub fn bot_settings() -> BotSettings {

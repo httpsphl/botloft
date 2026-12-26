@@ -320,6 +320,7 @@ fn export_bindings() {
     out.decl::<ChatDelta>();
     out.decl::<ChatHistoryParams>();
     out.decl::<ApprovalsAnswerParams>();
+    out.decl::<EnginesOn>();
     out.decl::<Settings>();
     out.decl::<SettingsUpdateParams>();
     out.decl::<OwnerInstructions>();

@@ -31,6 +31,7 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         // Asks for a new check and answers at once; the app polls the result.
         method::SYSTEM_REFRESH => {
             daemon.supervisor.refresh_claude();
+            daemon.engine_checks.forget();
             reply(service::status(daemon))
         }
         // The connection closes once the daemon stops; the app connects

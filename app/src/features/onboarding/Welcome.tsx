@@ -1,7 +1,6 @@
-import { CircleCheck, CircleX, LoaderCircle, Minus, Plus } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { CircleCheck, Plus } from "lucide-react";
+import { useState } from "react";
 import { useT } from "../../i18n";
-import type { AgentCheck } from "../../lib/protocol.gen";
 import { SYSTEM } from "../../lib/system";
 import { prefs, usePref } from "../../shell/prefs";
 import { useApp } from "../../store/context";
@@ -12,11 +11,8 @@ import { BotAvatar } from "../bots/BotAvatar";
 import { BrandMark } from "../bots/BrandMark";
 import { CrewDialog } from "../crews/CrewDialog";
 import { CREW_TEMPLATES, type CrewTemplate } from "../crews/crewTemplates";
+import { EngineCards } from "../engines/EngineCards";
 import { useShownMaker } from "../maker/useShownMaker";
-import { ClaudeCodeHelp } from "./ClaudeCodeHelp";
-import { SignInButton } from "./SignIn";
-
-const NO_CHECKS: AgentCheck[] = [];
 
 /** Templates shown as ideas on the first screen. */
 const IDEAS = 4;
@@ -29,16 +25,13 @@ export function Welcome() {
   const t = useT();
   const w = t.onboarding.welcome;
   const ideas = t.crewTemplates.items;
-  const system = useApp((state) => state.system);
   const [creating, setCreating] = useState(false);
   const [idea, setIdea] = useState<CrewTemplate | undefined>(undefined);
-  const checks = useApp((state) => state.system?.agentChecks ?? NO_CHECKS);
   // The same rule as the sidebar's Maker entry.
   const maker = useShownMaker()?.maker;
   // An older Botloft knows no main assistant: offering one would fail.
   const knowsMain = useApp((state) => state.knowsMain);
   const selectBot = useApp((state) => state.selectBot);
-  const otherReady = checks.some((check) => check.path !== null);
   const whenClosed = usePref(prefs.whenClosed);
   const { settings } = useDaemonSettings();
   const running =
@@ -47,64 +40,6 @@ export function Welcome() {
       : settings?.startWithWindows === false
         ? w.runningNotAtStart
         : w.running(SYSTEM);
-
-  let claude: ReactNode;
-  if (!system || (system.claudeVersion === null && system.runtimeError === null)) {
-    claude = <Check state="pending" title={w.claudeCode} detail={w.checking} />;
-  } else if (system.runtimeError && otherReady) {
-    // Another agent is ready: Claude Code is only for the bots that use it.
-    claude = <Check state="skipped" title={w.claudeCode} detail={w.claudeOptional} />;
-  } else if (system.runtimeError) {
-    claude = (
-      <Check
-        state="bad"
-        title={w.claudeCode}
-        detail={<ClaudeCodeHelp error={system.runtimeError} />}
-      />
-    );
-  } else {
-    claude = (
-      <Check state="ok" title={w.claudeCode} detail={w.version(system.claudeVersion ?? "")} />
-    );
-  }
-
-  const agents = checks.map((check) => (
-    <Check
-      key={check.agent}
-      state={check.path === null ? "bad" : "ok"}
-      title={t.bots.dialog.agent.names[check.agent]}
-      detail={
-        check.version !== null
-          ? w.version(check.version)
-          : check.path !== null
-            ? check.path
-            : w.agentMissing
-      }
-    />
-  ));
-
-  // Only once Claude Code is there: signing in needs it.
-  let account: ReactNode = null;
-  if (system && !system.runtimeError && system.claudeVersion !== null) {
-    if (system.claudeSignedIn === true) {
-      account = <Check state="ok" title={w.account} detail={w.signedIn} />;
-    } else if (system.claudeSignedIn === false) {
-      account = (
-        <Check
-          state="bad"
-          title={w.account}
-          detail={
-            <>
-              <p>{w.signedOut}</p>
-              <SignInButton />
-            </>
-          }
-        />
-      );
-    } else {
-      account = <Check state="pending" title={w.account} detail={w.checking} />;
-    }
-  }
 
   return (
     <main className="min-h-0 flex-1 overflow-y-auto bg-panel p-8">
@@ -119,12 +54,23 @@ export function Welcome() {
             <MainInvite title={w.mainTitle} body={w.mainBody} />
           </div>
         )}
-        <ul className="mt-6 flex flex-col gap-0.5 rounded-2xl bg-bubble p-1.5">
-          <Check state="ok" title={w.botloft} detail={running} />
-          {claude}
-          {account}
-          {agents}
-        </ul>
+        <div className="mt-6 flex items-start gap-3 rounded-2xl bg-bubble p-4 text-sm">
+          <CircleCheck aria-hidden size={18} className="mt-0.5 shrink-0 text-ok" />
+          <div>
+            <p className="font-semibold">
+              {w.botloft}
+              <span className="sr-only">: {w.ready}</span>
+            </p>
+            <p className="text-ink-soft">{running}</p>
+          </div>
+        </div>
+        <section aria-label={t.engines.title} className="mt-6">
+          <h2 className="font-semibold text-base">{t.engines.title}</h2>
+          <p className="mt-1 text-ink-soft text-sm">{t.engines.intro}</p>
+          <div className="mt-3 rounded-2xl bg-bubble">
+            <EngineCards />
+          </div>
+        </section>
         <div className="mt-4 rounded-2xl bg-bubble p-4 text-sm leading-relaxed">
           <p className="font-semibold">{w.askFirstTitle}</p>
           <p className="mt-1 text-ink-soft">{w.askFirstBody}</p>
@@ -179,53 +125,5 @@ export function Welcome() {
       </div>
       {creating && <CrewDialog start={idea} onClose={() => setCreating(false)} />}
     </main>
-  );
-}
-
-function Check({
-  state,
-  title,
-  detail,
-}: {
-  state: "ok" | "bad" | "pending" | "skipped";
-  title: string;
-  detail: ReactNode;
-}) {
-  const w = useT().onboarding.welcome;
-  const Icon =
-    state === "ok"
-      ? CircleCheck
-      : state === "bad"
-        ? CircleX
-        : state === "skipped"
-          ? Minus
-          : LoaderCircle;
-  const tone = state === "ok" ? "text-ok" : state === "bad" ? "text-danger" : "text-muted";
-  return (
-    <li className="flex items-start gap-3 rounded-xl px-3 py-2.5">
-      <Icon
-        aria-hidden
-        size={18}
-        className={`mt-0.5 shrink-0 ${tone} ${state === "pending" ? "animate-spin" : ""}`}
-      />
-      <div className="text-sm">
-        <p className="font-semibold">
-          {title}
-          <span className="sr-only">
-            :{" "}
-            {state === "ok"
-              ? w.ready
-              : state === "bad"
-                ? w.notReady
-                : state === "skipped"
-                  ? w.notNeeded
-                  : w.stillChecking}
-          </span>
-        </p>
-        <div className="text-ink-soft" data-selectable>
-          {detail}
-        </div>
-      </div>
-    </li>
   );
 }

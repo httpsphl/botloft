@@ -6,17 +6,20 @@ import { prefs, usePref } from "../../shell/prefs";
 import { makerBot } from "../../store/app";
 import { mainAssistant } from "../../store/assistants";
 import { useApp } from "../../store/context";
+import { useEngines } from "../bots/useEngines";
 
 /**
- * The Maker and its crew, unless the owner hid it (spec 36.3) or has a main
- * assistant, who builds the crews in its place (spec 49.9).
+ * The Maker and its crew, unless the owner hid it (spec 36.3), has a main
+ * assistant, who builds the crews in its place (spec 49.9), or turned off
+ * Claude Code, which it runs on (spec 30.6).
  */
 export function useShownMaker(): { maker: Bot; crew: Crew } | null {
   const shown = usePref(prefs.showMaker);
   const hasMain = useApp((state) => mainAssistant(state) !== undefined);
   const maker = useApp(makerBot);
   const crew = useApp((state) => (maker ? state.crews[maker.crewId] : undefined));
-  if (!shown || hasMain || !maker || !crew) {
+  const runs = useEngines().includes("claude");
+  if (!shown || hasMain || !runs || !maker || !crew) {
     return null;
   }
   return { maker, crew };
