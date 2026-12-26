@@ -27,18 +27,25 @@ const engine = (dialog: ReturnType<typeof within>) =>
   dialog.getByLabelText("Runs on") as HTMLSelectElement;
 
 describe("an agent goes on with another engine", () => {
-  test("it says what stays and what starts over, then changes", async () => {
+  test("it says what goes along and to whom, then changes", async () => {
     const { fake, scout, dialog } = await editScout("claude");
+    act(() => {
+      fake.chat.add(scout.id, { kind: "reply", text: "The word is kiwi." });
+    });
     expect(dialog.queryByRole("note")).toBeNull();
     fireEvent.change(engine(dialog), { target: { value: "codex" } });
     const note = dialog.getByRole("note").textContent;
     expect(note).toMatch(/Scout keeps its memory, chat and routines/);
+    expect(note).toMatch(/takes the last ones along/);
+    expect(note).toMatch(/Those messages go to OpenAI/);
     expect(note).toMatch(/It can still read any file/);
     // Claude's models are not that engine's.
     expect(dialog.queryByLabelText("Model")).toBeNull();
     fireEvent.click(dialog.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(fake.bot(scout.id).agent).toBe("codex"));
     expect(fake.calls.some((call) => call.method === "bots.setModel")).toBe(false);
+    // In the chat, and in the agent's line on the left.
+    expect(await screen.findAllByText(/^On Codex from here on/)).toHaveLength(2);
   });
 
   test("on Claude Code it can start on a model picked at once", async () => {

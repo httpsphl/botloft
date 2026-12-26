@@ -59,13 +59,13 @@ impl One {
         kept.expect("conversation").session_id
     }
 
-    async fn fresh_starts(&mut self) -> usize {
+    async fn changes_told(&mut self) -> usize {
         let history = json!({ "botId": self.bot["id"] });
         let chat = self.app.call("chat.history", history).await;
         let chat = chat.expect("history");
         let items = chat.as_array().expect("items").iter();
         items
-            .filter(|item| item["body"]["code"] == "fresh_start")
+            .filter(|item| item["body"]["code"] == "engine_changed")
             .count()
     }
 }
@@ -87,7 +87,7 @@ async fn an_agent_goes_to_codex_and_comes_back_with_what_is_its_own() {
     one.t.until_state(&one.bot, BotState::Idle).await;
     // A new thread there, which the chat says; the talk is still in it.
     assert!(!codex::methods(&second).contains(&"thread/resume".to_owned()));
-    assert_eq!(one.fresh_starts().await, 1);
+    assert_eq!(one.changes_told().await, 1);
     assert_eq!(replies(&mut one.app, &one.bot, None).await, ["Hello!"]);
     let kept = |file: &str| std::fs::read_to_string(folder(&one.bot).join(file));
     assert_eq!(kept("MEMORY.md").expect("memory"), "Likes tea");
@@ -124,7 +124,7 @@ async fn it_waits_for_the_work_and_for_an_engine_that_can_run() {
     // The one it is on is no change, whatever it does.
     let same = one.to("claude").await.expect("the same");
     assert_eq!(same["agent"], "claude");
-    assert_eq!(one.fresh_starts().await, 0);
+    assert_eq!(one.changes_told().await, 0);
 }
 
 /// One that its engine stopped for want of a sign-in runs on the other.

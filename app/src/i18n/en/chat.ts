@@ -465,6 +465,9 @@ export const chat = {
     autoCompacted:
       "The conversation was full, so it was compacted: what came before is now a summary.",
     freshStart: "A new conversation started here: what came before is not remembered.",
+    /** The agent goes on with this conversation on another engine. */
+    engineChanged: (engine: string) =>
+      `On ${engine} from here on. The last messages go along, and the agent searches the chat for the rest.`,
     stuckTurn:
       "Nothing happened in this turn for 30 minutes, so Botloft stopped it. Write to the agent to try again.",
     compactFailed: (detail: string) => `The conversation could not be compacted: ${detail}`,
