@@ -186,7 +186,8 @@ async fn mistakes_come_back_as_tool_errors() {
     assert_eq!(
         roster["bots"],
         json!([{ "handle": "writer", "name": "Writer", "role": "Writer role", "state": "idle",
-            "model": "default", "effort": "default", "week_cost_usd": 0.0, "chief": false }])
+            "runs_on": "Claude Code", "model": "default", "effort": "default",
+            "week_cost_usd": 0.0, "chief": false }])
     );
 
     let err = |out: Result<Value, String>| out.expect_err("refused");

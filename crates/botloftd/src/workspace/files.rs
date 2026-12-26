@@ -40,11 +40,17 @@ pub fn settings_json(botloft_home: &Path, crew_dir: &Path, fenced: &[PathBuf]) -
     })
 }
 
+/// How long an engine waits for a tool of Botloft's, when the owner has
+/// `approval_timeout` to answer a request.
+pub fn tool_wait(approval_timeout: Duration) -> Duration {
+    approval_timeout + MCP_TIMEOUT_MARGIN
+}
+
 /// `.botloft/mcp.json` (spec 10). The token is expanded by Claude Code from
 /// the bot's environment, so it is never written to disk. `timeout` lets a
 /// permission request wait for the owner.
 pub fn mcp_json(port: u16, approval_timeout: Duration) -> Value {
-    let timeout = approval_timeout + MCP_TIMEOUT_MARGIN;
+    let timeout = tool_wait(approval_timeout);
     json!({
         "mcpServers": {
             "botloft": {

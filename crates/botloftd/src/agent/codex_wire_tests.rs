@@ -38,6 +38,7 @@ fn input(resume: Option<&str>) -> AttachInput {
         permission_mode: PermissionMode::Default,
         connected: Vec::new(),
         plugins: Default::default(),
+        tool_wait: std::time::Duration::from_secs(3720),
     }
 }
 

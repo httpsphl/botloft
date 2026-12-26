@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::calls::{explain, parse, tool_result};
+use super::model;
 use crate::approvals::{self, Answer};
 use crate::catalog;
 use crate::service::bots::{self, NewBot};
@@ -59,6 +60,7 @@ async fn run(
     let mut suggestion: Suggestion = parse(arguments)?;
     let alone = assistants::is_assistant(&daemon.store(), bot).map_err(explain)?;
     resolve(&mut suggestion, alone)?;
+    fit(daemon, &mut suggestion);
     let new = check(daemon, &suggestion, bots::default_agent(daemon))?;
     // Nothing impossible goes to the owner.
     lead::check_suggestion(daemon, bot, &new).map_err(explain)?;
@@ -84,8 +86,9 @@ async fn run(
             input: Some(changed),
             ..
         }) => {
-            let changed: Suggestion = serde_json::from_str(&changed)
+            let mut changed: Suggestion = serde_json::from_str(&changed)
                 .map_err(|err| format!("the owner's changes could not be read: {err}"))?;
+            fit(daemon, &mut changed);
             let created = create(
                 daemon,
                 bot,
@@ -154,6 +157,16 @@ fn resolve(suggestion: &mut Suggestion, alone: bool) -> Result<(), String> {
         .effort
         .get_or_insert_with(|| sheet.effort.as_str().to_owned());
     Ok(())
+}
+
+/// Leaves out the model and effort the owner's engine for new bots does not
+/// take (spec 30.3).
+fn fit(daemon: &Daemon, suggestion: &mut Suggestion) {
+    (suggestion.model, suggestion.effort) = model::fitting(
+        bots::default_agent(daemon),
+        suggestion.model.take(),
+        suggestion.effort.take(),
+    );
 }
 
 /// Creates the bot, then sets the effort it was suggested with.
@@ -240,7 +253,8 @@ fn created_note(bot: &Bot, how: &str, alone: bool) -> Value {
         "handle": bot.handle,
         "name": bot.name,
         "role": bot.role,
-        "model": bot.model,
+        "runs_on": model::engine(bot.agent),
+        "model": model::of(bot),
         "effort": bot.effort,
         "note": note,
     })

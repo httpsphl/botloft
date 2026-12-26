@@ -30,6 +30,22 @@ impl Supervisor {
         })
     }
 
+    /// The stopped bot starts on another engine (spec 30.5): what kept it
+    /// from running on the old one (a sign-in, starts that failed) says
+    /// nothing of the new one.
+    pub fn forget_trouble(&self, bot: &BotId) {
+        let mut inner = self.lock();
+        for slot in inner.slots.values_mut().filter(|slot| slot.bot == *bot) {
+            slot.backoff.reset();
+            slot.trouble.clear();
+            slot.restart_at = None;
+            slot.limited_until = None;
+            if slot.state == BotState::AuthError {
+                self.set_state(bot, slot, BotState::Offline);
+            }
+        }
+    }
+
     /// Lets the bot run again; with `fresh`, each of its conversations
     /// starts anew instead of resuming.
     pub fn unhold(&self, bot: &BotId, fresh: bool) {

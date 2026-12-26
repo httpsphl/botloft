@@ -249,6 +249,7 @@ pub(super) fn launch_spec(
                 permission_mode: bot.permission_mode,
                 connected,
                 plugins,
+                tool_wait: workspace::tool_wait(daemon.settings.approval_wait()),
             },
             token_hash: TokenHash::of(&token).to_hex(),
             resumed,

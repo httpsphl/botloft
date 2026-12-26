@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
 import { SUGGEST_TOOL } from "../../lib/fakeChat";
+import type { AgentKind } from "../../lib/protocol.gen";
 import { crewOpened, openBot, openNewCrewForm, renderApp, sidebar } from "../../test/app";
 
 afterEach(cleanup);
@@ -14,9 +15,14 @@ const DESIGNER = {
   reason: "The site needs a look before anyone builds it.",
 };
 
-/** A crew "Site" with its chief, open on the chief's chat. */
-async function openChief() {
+/**
+ * A crew "Site" with its chief, open on the chief's chat, for an owner whose
+ * new agents run on `engine`.
+ */
+async function openChief(engine: AgentKind = "claude") {
   const fake = new FakeBotloft();
+  fake.system = { ...fake.system, enabledAgents: ["claude", "agy", "codex"] };
+  fake.settings = { ...fake.settings, defaultAgent: engine };
   const site = fake.call("crews.create", {
     name: "Site",
     lead: { name: "Chief", role: "Leads the crew", instructions: "Build the site" },
@@ -65,6 +71,21 @@ describe("the crew's chief", () => {
     });
     // The crown, in the header and the conversation list.
     expect(screen.getAllByTitle(/^Leads Bakery/)).toHaveLength(2);
+  });
+
+  test("the models offered are of the engine new agents run on", async () => {
+    // Codex takes an effort, in words both know; its models are its own.
+    const { fake, chiefId } = await openChief("codex");
+    const card = suggest(fake, chiefId);
+    expect(within(card).queryByLabelText("Model")).toBeNull();
+    expect(within(card).getByLabelText("Effort")).toBeDefined();
+    cleanup();
+
+    const agy = await openChief("agy");
+    const other = suggest(agy.fake, agy.chiefId);
+    expect(within(other).queryByLabelText("Effort")).toBeNull();
+    const dialog = await openNewCrewForm();
+    expect(within(dialog).queryByLabelText("Chief's model")).toBeNull();
   });
 
   test("the owner creates the agent the chief suggests", async () => {

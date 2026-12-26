@@ -6,6 +6,7 @@ import type { BotId } from "../../lib/protocol.gen";
 import { assistantList, isMain } from "../../store/assistants";
 import { useApi, useApp } from "../../store/context";
 import { attempt } from "../../ui/toast";
+import { useNewAgentEngine } from "../bots/useEngines";
 
 /** Whether the bot is the main assistant. */
 export function useIsMain(botId: BotId): boolean {
@@ -32,20 +33,25 @@ export function useCreateMain(): () => Promise<boolean> {
   const putBot = useApp((state) => state.putBot);
   const put = useApp((state) => state.putMainAssistant);
   const selectBot = useApp((state) => state.selectBot);
+  const agent = useNewAgentEngine();
   const taken = useApp(useShallow((state) => assistantList(state).map((bot) => bot.name)));
   return () =>
     attempt(words.main.failed, async () => {
       const { names, role, instructions } = words.welcome;
       const name = names.find((each) => !taken.includes(each)) ?? names[0] ?? words.place;
-      // On Opus at medium, as the one Botloft makes (spec 49.1).
+      // As the one Botloft makes (spec 49.1): where new agents run, and on
+      // Claude Code on Opus at medium.
+      const onClaude = agent === "claude";
       const made = await api.call("bots.create", {
         name,
         role,
         instructions,
-        agent: "claude",
-        model: "opus",
+        agent,
+        ...(onClaude && { model: "opus" }),
       });
-      const bot = await api.call("bots.setEffort", { botId: made.id, effort: "medium" });
+      const bot = onClaude
+        ? await api.call("bots.setEffort", { botId: made.id, effort: "medium" })
+        : made;
       putBot(bot);
       put((await api.call("assistants.setMain", { botId: bot.id })).botId);
       selectBot(bot.id);

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
 import { ClientErrorCode, RpcError } from "../../lib/rpc";
@@ -47,6 +47,20 @@ describe("bringing the Claude Code history", () => {
     const toMaker = fake.conversation.messages.find((each) => each.id === sent?.sentMessageId);
     expect(toMaker?.toBotId).toBe(maker.id);
     expect(toMaker?.attachments[0]?.name).toBe("claude-code-history.md");
+  });
+
+  test("on another engine it is read with that one's models", async () => {
+    const { fake, maker, dialog } = await openHistory();
+    act(() => {
+      fake.changedBot(Object.assign(fake.bot(maker.id), { agent: "agy" }));
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Make the summary" }));
+    const card = (await within(dialog).findByText("Read it with")).closest("div.relative");
+    const inside = within(card as HTMLElement);
+    // How hard it thinks is in the name of each of its models.
+    expect(inside.queryByRole("button", { name: /^Effort/ })).toBeNull();
+    fireEvent.click(inside.getByRole("button", { name: /^Model/ }));
+    expect(inside.getByRole("menu", { name: "Model" }).className).toContain("left-0");
   });
 
   test("the effort and model menus open over the card that holds them", async () => {

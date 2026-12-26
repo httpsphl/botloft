@@ -200,6 +200,11 @@ pub(super) fn changed_profile(
             )
         })?;
     }
+    super::model::refuse_other_engine(
+        record,
+        args.model.map(|_| &next.model),
+        args.effort.map(|_| next.effort),
+    )?;
     Ok(next)
 }
 

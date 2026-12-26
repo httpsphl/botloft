@@ -7,7 +7,7 @@
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use botloft_core::ids::CrewId;
+use botloft_core::ids::{BotId, CrewId};
 use botloft_core::protocol::{
     Bot, BotsMoveParams, ChatBody, Crew, CrewDeleted, NoticeCode, NoticeItem, NoticeLevel,
     PermissionMode,
@@ -37,7 +37,7 @@ pub fn move_bot(daemon: &Daemon, params: BotsMoveParams) -> ApiResult<Bot> {
         ));
     }
     daemon.supervisor.hold(&params.bot_id);
-    let moved = settle(daemon, &params).and_then(|()| place(daemon, &params));
+    let moved = settle(daemon, &params.bot_id).and_then(|()| place(daemon, &params));
     daemon.supervisor.unhold(&params.bot_id, moved.is_ok());
     let bot = moved?;
     crate::chat::items::add_to(
@@ -85,9 +85,9 @@ fn target(
 }
 
 /// Waits for every process of the held agent to end.
-fn settle(daemon: &Daemon, params: &BotsMoveParams) -> ApiResult<()> {
+pub(super) fn settle(daemon: &Daemon, bot: &BotId) -> ApiResult<()> {
     let started = Instant::now();
-    while daemon.supervisor.runs(&params.bot_id) {
+    while daemon.supervisor.runs(bot) {
         if started.elapsed() > SETTLE {
             return Err(ApiError::Conflict(
                 "the agent did not stop in time; try again".to_owned(),

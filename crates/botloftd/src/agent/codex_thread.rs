@@ -8,6 +8,9 @@ use serde_json::{Value, json};
 
 use super::AttachInput;
 
+/// The most of an `AGENTS.md` Codex reads, in bytes: more than one can have.
+const RULES_MAX: usize = 1024 * 1024;
+
 /// Where the thread works, what it asks before doing, the model, and the MCP
 /// servers: Botloft's, with the token of this process, and those the owner
 /// connected. `plain` leaves out what only some versions of Codex know, and
@@ -27,10 +30,16 @@ pub(super) fn thread_params(
         "approvalPolicy": if planning { "never" } else { "on-request" },
         "sandbox": "read-only",
         "config": {
+            // Its rules, whole: Codex cuts an `AGENTS.md` at 32 KiB, and the
+            // owner's instructions alone may be that long.
+            "project_doc_max_bytes": RULES_MAX,
             "mcp_servers": {
                 "botloft": {
                     "url": format!("http://127.0.0.1:{}/mcp", input.port),
                     "http_headers": { "Authorization": format!("Bearer {}", input.token) },
+                    // By itself it gives up after 5 minutes, and the request
+                    // the owner was about to answer expires.
+                    "tool_timeout_sec": input.tool_wait.as_secs(),
                 },
             },
         },
@@ -143,6 +152,7 @@ mod tests {
             permission_mode,
             connected: Vec::new(),
             plugins: Default::default(),
+            tool_wait: std::time::Duration::from_secs(3720),
         }
     }
 
