@@ -72,7 +72,7 @@ export const engines = {
     move: (name: string) => `Move to ${name}`,
     keep: "Leave them as they are",
     moveNote: (name: string) =>
-      `They keep their memory, chat and routines, and their conversations start over on ${name}. Whoever is working now stays, and you can move it later in Edit.`,
+      `They keep their memory, chat and routines, and go on with the last messages of each conversation on ${name}. Whoever is working now stays, and you can move it later in Edit.`,
     keepNote: (name: string) => `They go on working on ${name}. Only new agents can't choose it.`,
     notReady: (name: string) => `${name} is not ready on this computer yet.`,
     confirm: "Turn off",

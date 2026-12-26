@@ -11,7 +11,7 @@ use crate::service::{ApiError, ApiResult};
 use crate::state::Daemon;
 
 /// What the owner calls an engine.
-pub(super) fn engine(agent: AgentKind) -> &'static str {
+pub(crate) fn engine(agent: AgentKind) -> &'static str {
     match agent {
         AgentKind::Claude => "Claude Code",
         AgentKind::Agy => "Antigravity",

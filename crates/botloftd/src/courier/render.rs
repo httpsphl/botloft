@@ -40,6 +40,8 @@ pub(super) struct Context<'a> {
     pub reactions: &'a [(String, String)],
     /// The notes the owner took out of the bot's memory (spec 8.14).
     pub forgotten: &'a [String],
+    /// What was said before the agent changed its engine (spec 30.5).
+    pub recap: Option<&'a str>,
 }
 
 pub(super) struct Rendered {
@@ -92,6 +94,7 @@ pub(super) fn render(
         },
     };
     let text = super::forgotten::told(context.forgotten, &text);
+    let text = super::recap::before(context.recap, text);
     let images = message
         .attachments
         .iter()
@@ -193,6 +196,7 @@ mod tests {
             card: None,
             reactions: &[],
             forgotten: &[],
+            recap: None,
         };
         let owner = render(
             &message(SenderKind::Owner, "Ship it"),
@@ -233,6 +237,7 @@ mod tests {
             card: None,
             reactions: &[],
             forgotten: &[],
+            recap: None,
         };
         let mut owner = message(SenderKind::Owner, "Make it yearly");
         owner.reply_to = Some(MessageReply {
@@ -281,6 +286,7 @@ Make it yearly"
             card: None,
             reactions: &[],
             forgotten: &[],
+            recap: None,
         };
         let line = parse(&render(&owner, &context, 0, &ClaudeAgent));
         let content = line["message"]["content"].as_array().expect("blocks");

@@ -1,5 +1,6 @@
-//! How `search_history` tells a chat item to the bot (spec 8.8): who wrote
-//! it, when, what kind it is and its text.
+//! How a chat item is told to the bot, by `search_history` (spec 8.8) and
+//! when it goes on with another engine (30.5): who wrote it, when, what kind
+//! it is and its text.
 
 use botloft_core::cards::as_markdown;
 use botloft_core::ids::BotId;
@@ -10,7 +11,7 @@ use jiff::tz::TimeZone;
 
 /// The parts of a chat the bot reads around a hit: what was said, not the
 /// work (tools, approvals, notices, ends of turns).
-pub(super) fn conversational(item: &ChatItem) -> bool {
+pub(crate) fn conversational(item: &ChatItem) -> bool {
     matches!(
         item.body,
         ChatBody::Inbound(_) | ChatBody::Reply(_) | ChatBody::Question(_) | ChatBody::Card(_)
@@ -31,7 +32,7 @@ pub(super) fn kind_of(item: &ChatItem) -> &'static str {
 
 /// An item's whole text: a message with the names of its files, a
 /// question with the owner's answer, a card as markdown.
-pub(super) fn text_of(item: &ChatItem) -> String {
+pub(crate) fn text_of(item: &ChatItem) -> String {
     match &item.body {
         ChatBody::Inbound(inbound) => {
             let message = &inbound.message;
@@ -56,7 +57,7 @@ pub(super) fn text_of(item: &ChatItem) -> String {
 }
 
 /// At most `max` characters of `text`, with a mark when it was cut.
-pub(super) fn cut(text: &str, max: usize) -> String {
+pub(crate) fn cut(text: &str, max: usize) -> String {
     match text.char_indices().nth(max) {
         Some((at, _)) => format!("{}… (cut)", &text[..at]),
         None => text.to_owned(),
@@ -64,13 +65,13 @@ pub(super) fn cut(text: &str, max: usize) -> String {
 }
 
 /// Names the writers and times of the bot's chat items.
-pub(super) struct Teller<'a> {
+pub(crate) struct Teller<'a> {
     store: &'a Store,
     zone: TimeZone,
 }
 
 impl<'a> Teller<'a> {
-    pub(super) fn new(store: &'a Store) -> Self {
+    pub(crate) fn new(store: &'a Store) -> Self {
         Self {
             store,
             zone: TimeZone::system(),
@@ -83,7 +84,7 @@ impl<'a> Teller<'a> {
     }
 
     /// `at` in the computer's time zone, like `2026-11-10 14:05`.
-    pub(super) fn at(&self, at: i64) -> String {
+    pub(crate) fn at(&self, at: i64) -> String {
         Timestamp::from_millisecond(at)
             .map(|ts| {
                 ts.to_zoned(self.zone.clone())
@@ -95,7 +96,7 @@ impl<'a> Teller<'a> {
 
     /// Who wrote the item: `owner`, `Botloft`, another bot's `@handle`
     /// (`a deleted bot` once it is gone) or `you`.
-    pub(super) fn from(&self, item: &ChatItem) -> String {
+    pub(crate) fn from(&self, item: &ChatItem) -> String {
         let ChatBody::Inbound(inbound) = &item.body else {
             return "you".to_owned();
         };

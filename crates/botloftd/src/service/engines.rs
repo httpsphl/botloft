@@ -1,7 +1,8 @@
 //! `bots.setAgent` (spec 30.5): an agent goes on with another engine. Its
-//! folder, memory, chat, routines and what it was given stay; the engines
+//! folder, memory, chat, routines and what it was given stay. The engines
 //! keep a conversation each in its own way, so every one of the agent's
-//! starts anew, with what was said before still there to search.
+//! starts anew there, and its first message takes the end of the talk along
+//! (`courier::recap`); the rest is still there to search.
 
 use botloft_core::ids::BotId;
 use botloft_core::protocol::{
@@ -16,6 +17,7 @@ use super::{ApiError, ApiResult, bots, main_assistant, maker, moves};
 use crate::claude_models;
 use crate::seat::Seat;
 use crate::state::Daemon;
+use crate::tools::model::engine;
 
 pub fn set_agent(daemon: &Daemon, params: BotsSetAgentParams) -> ApiResult<Bot> {
     let BotsSetAgentParams { bot_id, agent } = params;
@@ -52,9 +54,8 @@ pub fn set_agent(daemon: &Daemon, params: BotsSetAgentParams) -> ApiResult<Bot> 
             seat,
             ChatBody::Notice(NoticeItem {
                 level: NoticeLevel::Info,
-                code: Some(NoticeCode::FreshStart),
-                text: "A new conversation started here: what came before is not remembered."
-                    .to_owned(),
+                code: Some(NoticeCode::EngineChanged),
+                text: engine(agent).to_owned(),
             }),
         );
     }
@@ -93,8 +94,17 @@ fn change(daemon: &Daemon, bot: &BotId, agent: AgentKind) -> ApiResult<(Bot, Vec
     record.effort_default = None;
     record.model_in_use = None;
     let mut begun = Vec::new();
-    for conversation in store.conversations(Some(&record.id))? {
-        if conversation.session_id.is_some() {
+    // An archived one may come back, and its session was the old engine's too.
+    let mut conversations = store.conversations(Some(&record.id))?;
+    conversations.extend(store.archived_conversations(&record.id)?);
+    for conversation in conversations {
+        let talked = conversation.session_id.is_some()
+            && store.conversation_activity(&conversation.id)?.is_some();
+        // One that changed before anything was said there still has it to tell.
+        if talked || store.recap_waits(&conversation.id)? {
+            store.set_recap(&conversation.id, daemon.clock.now_ms())?;
+        }
+        if talked {
             begun.push(Seat::new(record.id.clone(), conversation.id.clone()));
         }
         store.set_conversation_session(&record.id, &conversation.id, None)?;

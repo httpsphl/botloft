@@ -56,6 +56,9 @@ text_enum!(
         /// The owner started a new conversation: what came before is not
         /// remembered.
         FreshStart => "fresh_start",
+        /// The agent goes on with this conversation on another engine: the
+        /// end of the talk goes with it (spec 30.5). `text` is its name.
+        EngineChanged => "engine_changed",
         /// The turn printed nothing for half an hour and Botloft stopped
         /// it (spec 7.9).
         StuckTurn => "stuck_turn",

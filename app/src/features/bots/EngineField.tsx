@@ -5,6 +5,7 @@ import { useT } from "../../i18n";
 import type { AgentKind, Bot } from "../../lib/protocol.gen";
 import { useApp } from "../../store/context";
 import { SelectField } from "../../ui/Field";
+import { COMPANY } from "../engines/company";
 import { useEngines } from "./useEngines";
 
 interface Props {
@@ -28,6 +29,7 @@ export function EngineField({ bot, engine, onChange }: Props) {
   const changed = bot !== undefined && engine !== bot.agent;
   const notes = [
     changed && words.changes(bot.name),
+    changed && words.goesTo(COMPANY[engine]),
     (!bot || changed) && engine === "agy" && words.experimental,
     (!bot || changed) && engine === "codex" && words.experimentalCodex,
   ].filter((note) => note !== false);

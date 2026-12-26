@@ -88,6 +88,7 @@ pub(crate) const MIGRATIONS: &[(u32, &str)] = &[
     (65, include_str!("../migrations/0065_question_hints.sql")),
     (66, include_str!("../migrations/0066_memory_forgets.sql")),
     (67, include_str!("../migrations/0067_model_versions.sql")),
+    (68, include_str!("../migrations/0068_recaps.sql")),
 ];
 
 /// Schema version after every migration has run.

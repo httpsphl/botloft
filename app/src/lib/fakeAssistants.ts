@@ -75,6 +75,10 @@ export function moveHandlers(fake: FakeBotloft): Pick<Handlers, MoveMethods> {
       }
       Object.assign(bot, { agent, agentModel: null, modelVersion: null, modelInUse: null });
       bot.allowedCommands = [];
+      if (fake.chat.items.some((item) => item.botId === botId)) {
+        const text = { claude: "Claude Code", agy: "Antigravity", codex: "Codex" }[agent];
+        fake.chat.add(botId, { kind: "notice", level: "info", code: "engine_changed", text });
+      }
       return fake.changedBot(bot);
     },
     "bots.move": ({ botId, crewId }) => {
