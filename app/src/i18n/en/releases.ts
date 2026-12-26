@@ -18,6 +18,10 @@ export const releases = {
       title: "Sign in to a site only once",
       body: "When an agent is signed out of a site, it now offers to save the login in Botloft. After that, no agent you choose has to ask you again.",
     },
+    pictures: {
+      title: "Watch a picture being made, then look closer",
+      body: "An agent on Antigravity that makes pictures now shows a frame that comes alive and turns into the picture. Click any picture to zoom in where you want, with the mouse wheel, by dragging or with two fingers.",
+    },
     models: {
       title: "Switch models without leaving the chat",
       body: "The model menu shows the ones of every AI you turned on and what each is good for. When you switch, the agent takes the last messages along. New models join the list by themselves.",

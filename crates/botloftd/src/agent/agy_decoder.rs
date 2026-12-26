@@ -10,7 +10,9 @@ use std::sync::Arc;
 use botloft_core::protocol::{AgentKind, PermissionMode};
 use serde_json::{Value, json};
 
+use super::agy_pictures::{self, Pictures};
 use super::agy_wire::{Answer, Kind, Over, Shared};
+use super::agy_words::{chunk, shown, without_dots};
 use super::asking::{self, touches};
 use super::work_edits::in_work_folder;
 use super::{OutputDecoder, agy_tools, agy_turn};
@@ -42,6 +44,7 @@ pub(super) struct AgyDecoder {
     /// Where in `said` the last piece starts, when it is a complaint.
     complaint: Option<usize>,
     open: Vec<Open>,
+    pictures: Arc<Pictures>,
 }
 
 impl AgyDecoder {
@@ -49,35 +52,18 @@ impl AgyDecoder {
         shared: Arc<Shared>,
         fenced: Vec<PathBuf>,
         work_folder: Option<PathBuf>,
+        pictures: Arc<Pictures>,
     ) -> Self {
         Self {
             shared,
             fenced,
             work_folder,
+            pictures,
             said: String::new(),
             complaint: None,
             open: Vec::new(),
         }
     }
-}
-
-/// The text of a piece of the reply.
-fn chunk(event: &Value) -> Option<&str> {
-    let update = &event["params"]["update"];
-    if update["sessionUpdate"] != "agent_message_chunk" {
-        return None;
-    }
-    update["content"]["text"]
-        .as_str()
-        .filter(|text| !text.is_empty())
-}
-
-/// Whether a piece of the reply shows at once. What Google's service refused
-/// waits: it may be how the turn ends.
-fn shown(piece: &str) -> bool {
-    agy_turn::complaint(piece)
-        .and_then(agy_turn::code)
-        .is_none()
 }
 
 impl OutputDecoder for AgyDecoder {
@@ -115,6 +101,9 @@ impl AgyDecoder {
     fn answered(&mut self, daemon: &Arc<Daemon>, bot: &Seat, generation: u64, event: &Value) {
         match self.shared.answered(event) {
             Answer::Ready => {
+                if let Some(session) = self.shared.session() {
+                    self.pictures.of_session(&session);
+                }
                 if let Some(model) = self.shared.model() {
                     crate::service::models::reported(daemon, bot, &model);
                 }
@@ -133,7 +122,7 @@ impl AgyDecoder {
 
     fn update(
         &mut self,
-        daemon: &Daemon,
+        daemon: &Arc<Daemon>,
         bot: &Seat,
         generation: u64,
         event: &Value,
@@ -152,7 +141,7 @@ impl AgyDecoder {
             Some("agent_thought_chunk") => self.began(daemon, bot, generation),
             Some("tool_call" | "tool_call_update") => {
                 self.began(daemon, bot, generation);
-                self.tool(daemon, bot, update);
+                self.tool(daemon, bot, generation, update);
             }
             // It names every conversation by itself (spec 40.6).
             Some("session_info_update") => {
@@ -195,7 +184,7 @@ impl AgyDecoder {
         }
     }
 
-    fn tool(&mut self, daemon: &Daemon, bot: &Seat, call: &Value) {
+    fn tool(&mut self, daemon: &Arc<Daemon>, bot: &Seat, generation: u64, call: &Value) {
         let id = call["toolCallId"].as_str().unwrap_or_default();
         if id.is_empty() {
             return;
@@ -204,6 +193,12 @@ impl AgyDecoder {
         if known.is_none() && call["sessionUpdate"] == "tool_call" {
             // What came before the tool is a reply of its own.
             self.reply(daemon, bot);
+            if let Some(asked) = agy_pictures::asked(call) {
+                self.pictures.begin(daemon, bot, generation, asked);
+                return;
+            }
+            // One a helper made without being called again.
+            self.pictures.look(daemon, bot, false);
             let plan = agy_tools::plan(call).map(str::to_owned);
             if plan.is_none() {
                 let (name, input) = agy_tools::named(call);
@@ -220,11 +215,15 @@ impl AgyDecoder {
             Some("failed") => true,
             _ => return,
         };
+        let output = agy_tools::output(call);
         let Some(at) = self.open.iter().position(|open| open.id == id) else {
+            // A picture is not there yet when its call ends well.
+            if failed {
+                self.pictures.refused(daemon, bot, id, &output);
+            }
             return;
         };
         let open = self.open.remove(at);
-        let output = agy_tools::output(call);
         close(daemon, bot, &open, failed, &output);
     }
 
@@ -232,7 +231,7 @@ impl AgyDecoder {
     fn reply(&mut self, daemon: &Daemon, bot: &Seat) {
         let said = std::mem::take(&mut self.said);
         self.complaint = None;
-        sink::reply(daemon, bot, said.trim_start_matches('\n'));
+        sink::reply(daemon, bot, without_dots(&said));
     }
 
     /// Botloft's own tools go through; for the rest, the owner decides.
@@ -304,6 +303,7 @@ impl AgyDecoder {
             self.said.truncate(at);
             Some(error)
         });
+        self.pictures.over(daemon, bot);
         self.reply(daemon, bot);
         let result = match refused.map_or(over.outcome, Err) {
             Ok(result) => result,

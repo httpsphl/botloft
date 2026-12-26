@@ -23,6 +23,7 @@ export const tools: Messages["tools"] = {
     LS: "Listar una carpeta",
     WebFetch: "Leer una página web",
     WebSearch: "Buscar en la web",
+    GenerateImage: "Crear una imagen",
     TodoWrite: "Actualizar la lista de tareas",
     TaskCreate: "Añadir una tarea a la lista",
     TaskUpdate: "Actualizar la lista de tareas",

@@ -14,6 +14,10 @@ export const releases: Messages["releases"] = {
       title: "Entra en un sitio una sola vez",
       body: "Cuando un agente pierde la sesión de un sitio, ahora ofrece guardarla en Botloft. Después, los agentes que elijas ya no te la piden.",
     },
+    pictures: {
+      title: "Mira cómo nace la imagen y acércate",
+      body: "Un agente en Antigravity que crea imágenes ahora muestra un cuadro que cobra vida y se vuelve la imagen. Haz clic en cualquier foto para acercarte al punto que quieras, con la rueda, arrastrando o con dos dedos.",
+    },
     models: {
       title: "Cambia de modelo sin salir del chat",
       body: "El menú de modelos muestra los de cada IA que activaste y para qué sirve cada uno. Al cambiar, el agente lleva los últimos mensajes. Los modelos nuevos entran solos en la lista.",

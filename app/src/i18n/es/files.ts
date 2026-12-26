@@ -70,6 +70,13 @@ export const files: Messages["files"] = {
   picture: {
     enlarge: (name) => `Ver ${name} más grande`,
     viewer: (name) => `Imagen: ${name}`,
+    made: (bot) => `Imágenes que creó ${bot}`,
+    making: "Creando la imagen",
+    unfinished: "No terminó",
+    size: "Zoom",
+    closer: "Acercar",
+    farther: "Alejar",
+    whole: "Ver la imagen entera",
   },
   made: {
     heading: "También hizo",

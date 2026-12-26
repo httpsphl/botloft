@@ -67,6 +67,7 @@ const ICONS: Record<string, LucideIcon> = {
   Glob: FileSearch,
   WebFetch: Globe,
   WebSearch: Globe,
+  GenerateImage: ImageIcon,
   TodoWrite: ListChecks,
   ExitPlanMode: ListTodo,
   show_plan: ListChecks,

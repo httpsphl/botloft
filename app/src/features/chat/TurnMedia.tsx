@@ -7,6 +7,7 @@ import { useT } from "../../i18n";
 import type { ChatItem } from "../../lib/protocol.gen";
 import { useArrival } from "../../ui/motion";
 import { FileCard } from "./FileCard";
+import { isCopyOf, picturesIn } from "./picture";
 import { madeInTurn, sharedIn, TURN_MEDIA_MAX, TurnFiles } from "./turnFiles";
 
 export function TurnMedia({
@@ -25,11 +26,15 @@ export function TurnMedia({
   const known = useContext(TurnFiles);
   const arrival = useArrival(turn.createdAt);
   const durationMs = turn.body.kind === "turn" ? turn.body.durationMs : 0;
-  const made = useMemo(
-    () =>
-      known ? madeInTurn(known.files, { at: turn.createdAt, durationMs }, sharedIn(items)) : [],
-    [known, turn.createdAt, durationMs, items],
-  );
+  const made = useMemo(() => {
+    if (!known) {
+      return [];
+    }
+    const drawn = picturesIn(items);
+    return madeInTurn(known.files, { at: turn.createdAt, durationMs }, sharedIn(items)).filter(
+      (file) => !isCopyOf(drawn, file),
+    );
+  }, [known, turn.createdAt, durationMs, items]);
   if (!known || made.length === 0) {
     return null;
   }

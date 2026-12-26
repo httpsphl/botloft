@@ -29,6 +29,7 @@ import { useFileActions } from "./fileActions";
 import { fileKind, previewKind } from "./kinds";
 import { MediaPlayer } from "./MediaPlayer";
 import { type MediaKind, mediaKind } from "./media";
+import { OpenBig } from "./OpenBig";
 
 /** Characters of text shown; a longer file shows its start. */
 const TEXT_MAX = 200_000;
@@ -235,8 +236,14 @@ function Body({ shown, botId, file }: { shown: Shown; botId: string; file: BotFi
       );
     case "image":
       return (
-        <div className="grid min-h-0 flex-1 place-items-center p-3">
-          <img src={shown.src} alt={shown.alt} className="max-h-full max-w-full object-contain" />
+        <div className="min-h-0 flex-1 p-3">
+          <OpenBig
+            src={shown.src}
+            name={shown.alt}
+            className="grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] place-items-center"
+          >
+            <img src={shown.src} alt={shown.alt} className="max-h-full max-w-full object-contain" />
+          </OpenBig>
         </div>
       );
     case "pdf":

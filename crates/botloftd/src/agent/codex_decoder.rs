@@ -15,7 +15,7 @@ use super::codex_tokens::Tally;
 use super::codex_tools::{self, Tool};
 use super::codex_turn::compact_failed;
 use super::codex_wire::{Answer, NOTE_ID, Shared};
-use super::{codex_questions, codex_usage};
+use super::{codex_questions, codex_usage, pictures};
 use crate::chat::sink;
 use crate::seat::Seat;
 use crate::state::Daemon;
@@ -199,9 +199,14 @@ impl CodexDecoder {
                 self.helpers.named(item);
                 self.open.remove(id);
                 self.shared.tell_refused(id, thread);
-                if item["type"] == "agentMessage" {
-                    let said = item["text"].as_str().unwrap_or_default();
-                    self.helpers.said(thread, said);
+                match item["type"].as_str() {
+                    Some("agentMessage") => {
+                        let said = item["text"].as_str().unwrap_or_default();
+                        self.helpers.said(thread, said);
+                    }
+                    // The owner sees a picture whoever made it.
+                    Some("imageGeneration") => self.drew(daemon, bot, id, item),
+                    _ => {}
                 }
             }
             "thread/tokenUsage/updated" => self.tally.updated(thread, &params["tokenUsage"]),
@@ -237,6 +242,10 @@ impl CodexDecoder {
             }
             Some("sleep") => {
                 sink::pause_started(daemon, bot, id, item["durationMs"].as_u64());
+                self.keep(id, codex_tools::of(item), false);
+            }
+            Some("imageGeneration") => {
+                pictures::begin(daemon, bot, id, prompt(item), None);
                 self.keep(id, codex_tools::of(item), false);
             }
             Some(kind) => {
@@ -277,6 +286,7 @@ impl CodexDecoder {
                 let done = json!({ "compact_metadata": { "trigger": trigger } });
                 context::compacted(daemon, bot, &done);
             }
+            Some("imageGeneration") => self.drew(daemon, bot, id, item),
             Some("agentMessage") if codex_questions::asked(daemon, bot, item) => {}
             Some("agentMessage") => {
                 sink::reply(daemon, bot, item["text"].as_str().unwrap_or_default());
@@ -296,6 +306,19 @@ impl CodexDecoder {
                     self.report_left(daemon, bot, generation);
                 }
             }
+        }
+    }
+
+    /// A picture is ready, or will not be.
+    fn drew(&mut self, daemon: &Daemon, bot: &Seat, id: &str, item: &Value) {
+        if self.open.remove(id).is_none() {
+            pictures::begin(daemon, bot, id, prompt(item), None);
+        }
+        match codex_tools::picture(item) {
+            Ok(bytes) => {
+                pictures::landed(daemon, bot, id, &pictures::name_of(prompt(item)), &bytes);
+            }
+            Err(why) => pictures::failed(daemon, bot, id, why),
         }
     }
 
@@ -362,4 +385,9 @@ impl CodexDecoder {
         sink::tool_finished(daemon, bot, &id, false, "");
         todos::finished(daemon, bot, &id, false, "", &Value::Null);
     }
+}
+
+/// What a picture is to show, as Codex words it.
+fn prompt(item: &Value) -> &str {
+    item["revisedPrompt"].as_str().unwrap_or_default()
 }
