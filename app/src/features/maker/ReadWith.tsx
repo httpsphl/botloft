@@ -6,8 +6,7 @@
 
 import { useT } from "../../i18n";
 import { notify } from "../../ui/toast";
-import { EffortPicker } from "../chat/EffortPicker";
-import { ModelPicker } from "../chat/ModelPicker";
+import { BotPickers } from "../chat/BotPickers";
 import { useBuilder } from "./useBuilder";
 
 export function ReadWith() {
@@ -21,8 +20,7 @@ export function ReadWith() {
         <p className="text-muted text-xs">{h.readWithHint}</p>
       </div>
       <div className="-ml-2.5 flex items-center gap-1">
-        <EffortPicker bot={maker} onLater={notify} opensFrom="start" />
-        <ModelPicker bot={maker} onLater={notify} opensFrom="start" />
+        <BotPickers bot={maker} onLater={notify} opensFrom="start" />
       </div>
     </div>
   );

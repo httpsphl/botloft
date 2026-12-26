@@ -19,6 +19,7 @@ use super::card::{self, SHOW_CARD};
 use super::catalog::{COMPLETE_TASK, CREW_ROSTER, MY_TASKS, SEND_MESSAGE};
 use super::document::{self, SHOW_DOCUMENT};
 use super::key::{self, ASK_KEY};
+use super::model;
 use super::question::{self, ASK_OWNER, TELL_OWNER};
 use super::share::{self, SHARE_FILE};
 use super::signal::{self, SEND_SIGNAL};
@@ -174,7 +175,8 @@ fn roster(daemon: &Daemon, bot: &BotId) -> Outcome {
                 "name": other.name,
                 "role": other.role,
                 "state": other.state,
-                "model": other.model,
+                "runs_on": model::engine(other.agent),
+                "model": model::of(other),
                 "effort": other.effort,
                 // No number when part of it ran on a model with no known price.
                 "week_cost_usd": Some(week.get(&other.id).copied().unwrap_or_default())

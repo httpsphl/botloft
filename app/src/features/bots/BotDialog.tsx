@@ -22,10 +22,9 @@ import { Toggle } from "../account/settingsParts";
 import { useModelChoices } from "../models/useModelChoices";
 import { AgentLookField, UNSET_COLOR } from "./AgentLookField";
 import { BotAvatar } from "./BotAvatar";
+import { EngineField } from "./EngineField";
+import { useNewAgentEngine } from "./useEngines";
 import { useIsMaker } from "./useIsMaker";
-
-/** Stable, for a selector: a new array each time would render in a loop. */
-const CLAUDE_ONLY: AgentKind[] = ["claude"];
 
 type Props = { onClose(): void } & (
   | { crewId: CrewId | null; crews?: Crew[]; bot?: undefined; chief?: boolean }
@@ -88,11 +87,9 @@ export function BotDialog(props: Props) {
   // One command prefix per line, for a bot whose agent cannot ask (spec 30).
   const [commands, setCommands] = useState((editing?.allowedCommands ?? []).join("\n"));
   const [planFirst, setPlanFirst] = useState(editing?.planFirst ?? false);
-  // Which agent runs the bot is chosen once, when it is made (spec 30).
-  const agents = useApp((state) => state.system?.enabledAgents ?? CLAUDE_ONLY);
-  const preferred = useApp((state) => state.settings?.defaultAgent ?? "claude");
-  const [agent, setAgent] = useState<AgentKind>(agents.includes(preferred) ? preferred : "claude");
-  const runsOn: AgentKind = editing?.agent ?? agent;
+  // The engine it runs on (spec 30): the owner's setting for a new one.
+  const newOn = useNewAgentEngine();
+  const [runsOn, setRunsOn] = useState<AgentKind>(editing?.agent ?? newOn);
   const fullAccess = commands
     .split("\n")
     .map((line) => line.trim())
@@ -107,6 +104,10 @@ export function BotDialog(props: Props) {
     try {
       let bot: Bot;
       if (editing) {
+        // First, as it is the one that may be refused: nothing else changed.
+        if (runsOn !== editing.agent) {
+          await api.call("bots.setAgent", { botId: editing.id, agent: runsOn });
+        }
         bot = await api.call("bots.update", {
           botId: editing.id,
           ...(name !== editing.name && { name }),
@@ -114,12 +115,13 @@ export function BotDialog(props: Props) {
           ...(instructions !== editing.instructions && { instructions }),
           ...(color !== undefined && color !== editing.color && { color }),
           ...(planFirst !== editing.planFirst && { planFirst }),
-          ...(editing.agent !== "claude" &&
+          ...(runsOn === editing.agent &&
+            runsOn !== "claude" &&
             commands !== editing.allowedCommands.join("\n") && {
               allowedCommands: commands.split("\n"),
             }),
         });
-        if (model !== modelNow) {
+        if (runsOn === "claude" && model !== modelNow) {
           // The bot restarts on it once nothing is in progress.
           bot = await api.call("bots.setModel", { botId: editing.id, model });
         }
@@ -253,24 +255,8 @@ export function BotDialog(props: Props) {
           }
           hint={editing ? t.bots.dialog.instructionsHint : undefined}
         />
-        {!editing && agents.length > 1 && (
-          <div className="flex flex-col gap-2">
-            <SelectField
-              label={t.bots.dialog.agent.title}
-              value={agent}
-              onChange={(event) => setAgent(event.target.value as AgentKind)}
-              options={agents.map((value) => ({ value, label: t.bots.dialog.agent.names[value] }))}
-            />
-            {agent !== "claude" && (
-              <p role="note" className="rounded-lg bg-sunken p-2.5 text-ink-soft text-xs">
-                {agent === "codex"
-                  ? t.bots.dialog.agent.experimentalCodex
-                  : t.bots.dialog.agent.experimental}
-              </p>
-            )}
-          </div>
-        )}
-        {editing && editing.agent === "agy" && (
+        {!maker && <EngineField bot={editing} engine={runsOn} onChange={setRunsOn} />}
+        {editing?.agent === "agy" && runsOn === "agy" && (
           <>
             <Toggle
               label={t.bots.dialog.fullAccess.title}

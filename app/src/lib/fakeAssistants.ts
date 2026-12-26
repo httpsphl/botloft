@@ -57,11 +57,26 @@ export function refuseSolo(crew: Crew, why: string): void {
   }
 }
 
-export type MoveMethods = "bots.move";
+export type MoveMethods = "bots.move" | "bots.setAgent";
 
-/** `bots.move` (spec 46.8): into a crew, or out of it to the assistants. */
+/**
+ * `bots.move` (spec 46.8): into a crew, or out of it to the assistants; and
+ * `bots.setAgent` (30.5): on with another engine.
+ */
 export function moveHandlers(fake: FakeBotloft): Pick<Handlers, MoveMethods> {
   return {
+    "bots.setAgent": ({ botId, agent }) => {
+      const bot = fake.bot(botId);
+      if (!fake.system.enabledAgents.includes(agent)) {
+        throw invalid(`bots that run on ${agent} are not available yet`);
+      }
+      if (bot.state === "busy" || bot.state === "needs_approval") {
+        throw invalid("the agent is working: change its engine when it is done");
+      }
+      Object.assign(bot, { agent, agentModel: null, modelVersion: null, modelInUse: null });
+      bot.allowedCommands = [];
+      return fake.changedBot(bot);
+    },
     "bots.move": ({ botId, crewId }) => {
       const bot = fake.bot(botId);
       const from = fake.crew(bot.crewId);

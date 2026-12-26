@@ -61,6 +61,7 @@ fn begin(change: impl FnOnce(&mut AttachInput)) -> (Sink, Arc<Shared>) {
         permission_mode: PermissionMode::Default,
         connected: Vec::new(),
         plugins: Default::default(),
+        tool_wait: std::time::Duration::from_secs(3720),
     };
     change(&mut input);
     let sink = Sink::default();

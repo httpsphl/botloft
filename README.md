@@ -441,14 +441,19 @@ Claude Code and Antigravity compare like this:
 | Several conversations | yes | yes |
 | Your skills, by themselves or with `/` | yes | yes |
 | Your Claude Code plugins | yes | skills, commands, helpers and programs; not hooks |
+| Your main assistant, which builds and changes crews | yes | yes |
 | Isolation between crews | yes | folders are fenced for its file tools, not for commands you allow |
 
 Antigravity needs version 1.5.30 or newer, and uses the sign-in you already have on this computer.
 
+An agent can change engines later: edit it and pick another under "Runs on". Its memory,
+chat and routines stay, and its conversations start over.
+
 A Codex agent asks you before it changes a file or runs a command, like Claude Code. You can stop it
 midway, follow its list of steps, and see its helpers and the commands it leaves running. It shows
 the exact size of its conversation and the use of its plan, has its own model list and effort
-picker, understands images, and uses the skills and plugins you give it; it can still read any file.
+picker, understands images, uses the skills and plugins you give it, and can be your main assistant;
+it can still read any file.
 What Antigravity does not do yet, it does not do yet either. See [spec section 30](docs/spec.md) for
 what was checked.
 

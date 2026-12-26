@@ -23,13 +23,11 @@ import { playSound } from "../../shell/sounds";
 import { useApi } from "../../store/context";
 import { pastedKeys } from "../keys/pasted";
 import { ShortcutMenu } from "../routines/ShortcutMenu";
-import { AgentModelPicker } from "./AgentModelPicker";
+import { BotPickers } from "./BotPickers";
 import { ContextMeter } from "./ContextMeter";
 import { draftOf, keepDraft, takeStarted } from "./drafts";
-import { EffortPicker } from "./EffortPicker";
 import { FileChip } from "./FileChip";
 import { rememberImage } from "./images";
-import { ModelPicker } from "./ModelPicker";
 import { ModePicker } from "./ModePicker";
 import { ReplyBar, type ReplyTarget } from "./Replying";
 import { SendButtons } from "./SendButtons";
@@ -256,20 +254,7 @@ export const ChatComposer = memo(function ChatComposer({
           </span>
           <div className="ml-auto flex min-w-0 max-w-full items-center gap-1">
             <ContextMeter bot={bot} onLater={setLater} />
-            {/* Another agent's effort is part of its model's name (spec 30). */}
-            {bot.agent === "claude" ? (
-              <>
-                <EffortPicker bot={bot} onLater={setLater} />
-                <ModelPicker bot={bot} onLater={setLater} />
-              </>
-            ) : bot.agent === "codex" ? (
-              <>
-                <EffortPicker bot={bot} onLater={setLater} />
-                <AgentModelPicker bot={bot} onLater={setLater} />
-              </>
-            ) : (
-              <AgentModelPicker bot={bot} onLater={setLater} />
-            )}
+            <BotPickers bot={bot} onLater={setLater} />
             <SendButtons bot={bot} empty={empty} disabled={empty || tooLong || busy} />
           </div>
         </div>

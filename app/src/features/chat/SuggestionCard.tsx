@@ -10,6 +10,7 @@ import type { ApprovalItem, Bot, BotEffort, BotModel } from "../../lib/protocol.
 import { Button } from "../../ui/Button";
 import { NoteArea, SectionCard, SettledLine } from "../../ui/ChatCard";
 import { SelectField, TextArea, TextField } from "../../ui/Field";
+import { useNewAgentEngine } from "../bots/useEngines";
 import { useSuggestedModel } from "../models/useModelChoices";
 import { useAnswer } from "./useAnswer";
 
@@ -53,6 +54,9 @@ export function SuggestionCard({ approval, bot }: { approval: ApprovalItem; bot:
     deny: s.declineFailed,
   });
   const pending = approval.status === "pending";
+  // The models offered are Claude's; another engine has its own, picked in
+  // the new agent's chat, and an Antigravity model's effort is in its name.
+  const engine = useNewAgentEngine();
   const { choices, model } = useSuggestedModel(edited.model, pending);
   if (!pending) {
     return <Answered approval={approval} />;
@@ -104,20 +108,24 @@ export function SuggestionCard({ approval, bot }: { approval: ApprovalItem; bot:
           value={edited.name}
           onChange={(event) => set("name")(event.target.value)}
         />
-        <div className="grid grid-cols-2 gap-3">
-          <SelectField
-            label={s.model}
-            value={model}
-            onChange={(event) => set("model")(event.target.value)}
-            options={modelOptions(choices, t.chat.model)}
-          />
-          <SelectField
-            label={t.chat.effort.title}
-            value={edited.effort ?? "default"}
-            onChange={(event) => set("effort")(event.target.value)}
-            options={EFFORTS.map((value) => ({ value, label: effortName(value) }))}
-          />
-        </div>
+        {engine !== "agy" && (
+          <div className={`grid gap-3 ${engine === "claude" ? "grid-cols-2" : ""}`}>
+            {engine === "claude" && (
+              <SelectField
+                label={s.model}
+                value={model}
+                onChange={(event) => set("model")(event.target.value)}
+                options={modelOptions(choices, t.chat.model)}
+              />
+            )}
+            <SelectField
+              label={t.chat.effort.title}
+              value={edited.effort ?? "default"}
+              onChange={(event) => set("effort")(event.target.value)}
+              options={EFFORTS.map((value) => ({ value, label: effortName(value) }))}
+            />
+          </div>
+        )}
         <TextField
           label={s.role}
           value={edited.role}
@@ -157,8 +165,12 @@ function Answered({ approval }: { approval: ApprovalItem }) {
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
           <dt className="text-muted">{s.role}</dt>
           <dd>{suggestion.role}</dd>
-          <dt className="text-muted">{s.model}</dt>
-          <dd>{modelLabel(suggestion.model ?? "default", t.chat.model)}</dd>
+          {suggestion.model && (
+            <>
+              <dt className="text-muted">{s.model}</dt>
+              <dd>{modelLabel(suggestion.model, t.chat.model)}</dd>
+            </>
+          )}
           {suggestion.effort && suggestion.effort !== "default" && (
             <>
               <dt className="text-muted">{t.chat.effort.title}</dt>

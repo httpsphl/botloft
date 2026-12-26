@@ -140,6 +140,9 @@ export const bots: Messages["bots"] = {
         "Experimental. Este agente pergunta a você antes de mudar um arquivo ou rodar um comando, como o Claude Code.",
       experimentalCodex:
         "Experimental. Este agente pergunta a você antes de mudar um arquivo ou rodar um comando, como o Claude Code. Ele ainda pode ler qualquer arquivo.",
+      changes: (name: string) =>
+        `${name} continua com a memória, o chat e as rotinas. As conversas recomeçam: o que vocês falaram antes fica no chat, mas ${name} deixa de lembrar.`,
+      working: (name: string) => `${name} está trabalhando. Dá para trocar quando terminar.`,
     },
     color: "Cor",
     swatch: (color: string) => `Cor ${color}`,

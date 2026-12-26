@@ -10,7 +10,7 @@ use crate::approvals;
 use crate::service::{
     self, ApiError, ApiResult, agents, archive, attachments, autobackup, backup, bots, catalog,
     chat, cloud, cloud_key, cloud_profile, cloud_support, conversations, crew_access, crew_logo,
-    crew_order, crews, delete, deliveries, desktop, drive, files, home, keys, lead, links,
+    crew_order, crews, delete, deliveries, desktop, drive, engines, files, home, keys, lead, links,
     main_assistant, mascot, mcp, mcp_claude, messages, mobile, models, modes, moves, permissions,
     posts, questions, reactions, routine_runs, routines, rules, screens, settings, storage, tasks,
     trackers, usage, versions,
@@ -114,6 +114,7 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::BOTS_DELETE => reply(delete::bot(daemon, parse(params)?)),
         method::BOTS_RESTART => reply(bots::restart(daemon, parse(params)?)),
         method::BOTS_MOVE => reply(moves::move_bot(daemon, parse(params)?)),
+        method::BOTS_SET_AGENT => reply(engines::set_agent(daemon, parse(params)?)),
         method::ASSISTANTS_MAIN => reply(main_assistant::main(daemon)),
         method::ASSISTANTS_SET_MAIN => reply(main_assistant::set_main(daemon, parse(params)?)),
         method::ASSISTANTS_MEET => reply(service::welcome::meet(daemon, parse(params)?)),

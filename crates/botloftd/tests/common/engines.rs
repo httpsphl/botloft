@@ -2,6 +2,7 @@
 //! the owner's to be given.
 
 use std::path::Path;
+use std::sync::Arc;
 
 use botloft_core::ids::BotId;
 use botloft_core::protocol::{AgentKind, BotIdParams, SlashSource};
@@ -21,16 +22,27 @@ pub struct One {
     pub root: tempfile::TempDir,
 }
 
+/// Switches on Codex and Antigravity, each with a program to run.
+pub fn both(t: &TestDaemon) {
+    let supervisor = &t.daemon.supervisor;
+    supervisor.set_experimental_agents(vec!["agy".to_owned(), "codex".to_owned()]);
+    supervisor.set_program(AgentKind::Agy, r"C:\Agy\agy.exe".to_owned());
+    supervisor.set_program(AgentKind::Codex, r"C:\Codex\codex.exe".to_owned());
+}
+
+/// Starts the agents of a daemon that ran none yet: a test makes them and
+/// sets them up first, so each starts once, as it is to stay.
+pub fn supervise(t: &TestDaemon) {
+    tokio::spawn(botloftd::supervisor::run(Arc::clone(&t.daemon)));
+}
+
 impl One {
     /// `owner` puts what the owner has in a folder before the agent starts.
     pub async fn start(kind: AgentKind, owner: impl FnOnce(&TestDaemon, &Path)) -> Self {
         let t = TestDaemon::start_supervised().await;
         let root = tempfile::tempdir().expect("root");
         owner(&t, root.path());
-        let supervisor = &t.daemon.supervisor;
-        supervisor.set_experimental_agents(vec!["agy".to_owned(), "codex".to_owned()]);
-        supervisor.set_program(AgentKind::Agy, r"C:\Agy\agy.exe".to_owned());
-        supervisor.set_program(AgentKind::Codex, r"C:\Codex\codex.exe".to_owned());
+        both(&t);
         let mut app = t.session().await;
         let crew = app.call("crews.create", json!({ "name": "Ops" })).await;
         let bot = json!({ "crewId": crew.expect("crew")["id"], "name": "Scout", "role": "",

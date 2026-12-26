@@ -35,8 +35,9 @@ pub(super) fn hello() -> Value {
     })
 }
 
-/// A session: where the bot works and its MCP servers, the crew's tools in
-/// the model's sight from the start.
+/// A session: where the bot works and its MCP servers. Which of the crew's
+/// tools are in the model's sight from the start is said by each tool
+/// (`tools/plain.rs`).
 pub(super) fn session_params(input: &AttachInput) -> Value {
     let mut servers = vec![json!({
         "type": "http",
@@ -49,7 +50,6 @@ pub(super) fn session_params(input: &AttachInput) -> Value {
     json!({
         "cwd": input.workspace,
         "mcpServers": servers,
-        "_meta": { "antigravity": { "eagerMcpServers": ["botloft"] } },
     })
 }
 

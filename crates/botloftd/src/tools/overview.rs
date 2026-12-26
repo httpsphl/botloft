@@ -11,6 +11,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::calls::explain;
+use super::model;
 use crate::service::{bots, lead, main_assistant, maker, routines};
 use crate::state::Daemon;
 
@@ -32,8 +33,8 @@ pub(super) fn tool() -> Value {
         "title": "The owner's crews",
         "description": "Only for the Maker and the owner's main assistant. The owner's \
             crews as they are set up: each crew's chief and goal, its bots (handle, name, \
-            role, model, effort, state, and what of theirs waits for the owner) and its \
-            routines (name, bot, when, on or off). The main assistant sees the other \
+            role, engine, model, effort, state, and what of theirs waits for the owner) and its \
+            routines (name, bot, when, on or off), and what a new bot runs on. The main assistant sees the other \
             assistants too, each as a crew of one with `assistant: true`. Give `crew` (a crew's name) to see that crew \
             in full, with each bot's instructions and each routine's text, before you change \
             them with build. It never shows messages, tasks or files.",
@@ -74,7 +75,7 @@ pub(super) fn call(daemon: &Daemon, bot: &BotId, args: Args) -> Result<Value, St
             .iter()
             .map(|crew| shown(daemon, crew, false))
             .collect::<Result<Vec<_>, _>>()?;
-        return Ok(json!({ "crews": list }));
+        return Ok(json!({ "crews": list, "new_agents": model::for_new(daemon) }));
     };
     let key = wanted.trim().to_lowercase();
     let crew = crews
@@ -118,7 +119,8 @@ fn shown(daemon: &Daemon, crew: &Crew, full: bool) -> Result<Value, String> {
             "name": bot.name,
             "role": bot.role,
             "chief": chief,
-            "model": bot.model,
+            "runs_on": model::engine(bot.agent),
+            "model": model::of(bot),
             "effort": bot.effort,
             "state": bot.state,
         });

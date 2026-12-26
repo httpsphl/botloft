@@ -110,6 +110,25 @@ describe("the Maker", () => {
     expect(within(sidebar()).queryByRole("button", { name: /^Blog/ })).toBeNull();
   });
 
+  test("Claude's models are only offered when new agents run on Claude Code", async () => {
+    const { fake, maker } = await openMaker();
+    expect(within(propose(fake, maker.id)).getByLabelText("Model")).toBeDefined();
+    cleanup();
+    const other = new FakeBotloft();
+    other.addCrew("Ops");
+    other.system = { ...other.system, enabledAgents: ["claude", "agy"] };
+    other.settings = { ...other.settings, defaultAgent: "agy" };
+    const id = other.maker.ensure().id;
+    other.setBotState(id, "idle");
+    renderApp(other);
+    await crewOpened("Ops");
+    openBot("^The Maker");
+    await screen.findByRole("list", { name: "Messages" });
+    const card = propose(other, id);
+    expect(within(card).getByDisplayValue("Writer")).toBeDefined();
+    expect(within(card).queryByLabelText("Model")).toBeNull();
+  });
+
   test("leaving out an agent leaves out its routines", async () => {
     const { fake, maker } = await openMaker();
     const card = propose(fake, maker.id);

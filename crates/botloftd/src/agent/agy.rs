@@ -11,6 +11,7 @@ use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
 
 use botloft_core::protocol::AgentKind;
 use bytes::Bytes;
@@ -30,6 +31,10 @@ const RULES: &str = "
   it is forgotten when your process stops.
 - To ask the owner something, use Botloft's `ask_owner`. Never use your own `ask_question`.
 ";
+
+/// Antigravity ends a call to a tool at 180 s, whatever its session asks for
+/// (seen on 1.6.4): Botloft answers before that.
+const TOOL_PATIENCE: Duration = Duration::from_secs(150);
 
 pub struct AgyAgent;
 
@@ -105,6 +110,10 @@ impl Agent for AgyAgent {
 
     fn can_interrupt(&self) -> bool {
         true
+    }
+
+    fn tool_patience(&self) -> Option<Duration> {
+        Some(TOOL_PATIENCE)
     }
 
     fn encode_turn(&self, _uuid: &str, turn: &Turn) -> Bytes {
