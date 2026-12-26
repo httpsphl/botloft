@@ -1,0 +1,13 @@
+#!/bin/sh
+# Botloft's source is private (spec 15.5): it may be pushed only to
+# github.com/httpsphl/botloft-source. The public repository,
+# github.com/httpsphl/botloft, gets its pages from
+# `node app/scripts/public-repo.mjs push`, which pushes from a clone of its
+# own. Installed with `node app/scripts/public-repo.mjs guard`.
+case "$2" in
+  *github.com[:/]httpsphl/botloft-source | *github.com[:/]httpsphl/botloft-source.git)
+    exit 0
+    ;;
+esac
+echo "pre-push: this is Botloft's private source; push it only to httpsphl/botloft-source, never to $2" >&2
+exit 1

@@ -15,7 +15,7 @@ export const sitePolicy: SiteMessages["policy"] = {
     who: {
       title: "Quem somos",
       body: [
-        "O Botloft é um projeto independente de Phelipe Lorran, com o código aberto no [GitHub](https://github.com/httpsphl/botloft). “Nós”, nesta página, quer dizer o projeto e o servidor da conta que ele mantém em botloft.comitium.com.br. O Botloft não tem ligação com a Anthropic, o Google ou a OpenAI.",
+        "O Botloft é um projeto independente de Phelipe Lorran, com os downloads no [GitHub](https://github.com/httpsphl/botloft). “Nós”, nesta página, quer dizer o projeto e o servidor da conta que ele mantém em botloft.comitium.com.br. O Botloft não tem ligação com a Anthropic, o Google ou a OpenAI.",
       ],
     },
     computer: {
@@ -76,7 +76,7 @@ export const sitePolicy: SiteMessages["policy"] = {
         "a Cloudflare leva o tráfego do site e guarda as cópias lacradas e os arquivos do celular;",
         "o Resend entrega os e-mails de entrada e de confirmação, e leva até a nossa caixa de e-mail os relatos de problema e as mensagens ao suporte que você nos manda;",
         "o Google, se você entra com o Google ou faz um backup completo no seu Drive, e porque a nossa caixa de e-mail, onde chegam os relatos de problema e as mensagens ao suporte, fica no Gmail;",
-        "o GitHub hospeda o código, os downloads e as atualizações.",
+        "o GitHub hospeda os downloads e as atualizações.",
       ],
     },
     keep: {
