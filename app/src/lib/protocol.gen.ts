@@ -1068,13 +1068,13 @@ account: OwnerAccount, deliveries: DeliveryBacklog,
  */
 usage: AccountUsage | null, 
 /**
- * The agents a bot may be made for (spec 30): Claude Code, and the
- * experimental ones the owner switched on.
+ * The engines a bot may be made for: the ones the owner switched on
+ * (spec 30.6).
  */
 enabledAgents: Array<AgentKind>, 
 /**
- * Whether each enabled agent other than Claude Code is installed
- * (spec 30). Claude Code has its own fields above.
+ * What was found of each engine on this computer, on or off
+ * (spec 30.6). Claude Code has its own fields above too.
  */
 agentChecks: Array<AgentCheck>, 
 /**
@@ -1213,7 +1213,9 @@ export type AgentModel = { id: string,
 name: string, };
 
 /**
- * What looking for an agent's program found.
+ * What looking for an engine's program found. One that is off and that no
+ * agent runs on is only looked for, never run: it has no `version`, no
+ * `needs` and no `signed_in` (spec 30.6).
  */
 export type AgentCheck = { agent: AgentKind, 
 /**
@@ -1229,7 +1231,21 @@ path: string | null,
  * Botloft can keep this program up to date (spec 53.8): Codex, when it
  * is the one OpenAI's own installer put there.
  */
-updatable: boolean, };
+updatable: boolean, 
+/**
+ * The oldest version Botloft works with, when the one found is older.
+ */
+needs: string | null, 
+/**
+ * Whether someone is signed in to it; `null` until it is known.
+ */
+signedIn: boolean | null, 
+/**
+ * Why there is no program to run, as Botloft says it to someone
+ * technical. With no `path`, no `version` and none of this, it is still
+ * being looked for.
+ */
+error: string | null, };
 
 /**
  * The usage of an agent's account, with the plan it is on.
@@ -4860,6 +4876,11 @@ always?: boolean,
 once?: boolean, };
 
 /**
+ * Which engines the owner switched on (spec 30.6).
+ */
+export type EnginesOn = { claude: boolean, agy: boolean, codex: boolean, };
+
+/**
  * The daemon's part of the app's Settings.
  */
 export type Settings = { 
@@ -4888,10 +4909,10 @@ sleepAfterMinutes: number,
  */
 defaultAgent: AgentKind, 
 /**
- * The experimental agents (Antigravity and Codex) can be chosen for
- * new bots. Off, bots that already use one keep working (spec 30).
+ * The engines new bots may run on, one or more. Bots already on one
+ * that is off keep working (spec 30.6).
  */
-showExperimentalAgents: boolean, 
+engines: EnginesOn, 
 /**
  * The Maker builds its plans without the owner's card; each build can
  * still be undone (spec 36.4).
@@ -4929,7 +4950,11 @@ approvalWaitMinutes?: number,
 /**
  * From 0 (never) to [`SLEEP_AFTER_MAX_MINUTES`].
  */
-sleepAfterMinutes?: number, defaultAgent?: AgentKind, showExperimentalAgents?: boolean, makerBuildsWithoutAsking?: boolean, 
+sleepAfterMinutes?: number, defaultAgent?: AgentKind, 
+/**
+ * All of them at once; at least one on.
+ */
+engines?: EnginesOn, makerBuildsWithoutAsking?: boolean, 
 /**
  * From 0 (for good) to [`HISTORY_MAX_DAYS`].
  */

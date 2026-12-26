@@ -98,7 +98,7 @@ fn update(daemon: &Daemon, program: &Path) {
         Ok(()) => {
             if stamp(program) != before {
                 info!("Codex was updated");
-                crate::service::agents::forget_checks();
+                daemon.engine_checks.forget();
             }
             None
         }

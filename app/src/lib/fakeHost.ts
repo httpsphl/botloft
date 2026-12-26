@@ -3,7 +3,7 @@
 import { FakeTransfers } from "./fakeTransfers";
 import { FakeTunnel } from "./fakeTunnel";
 import type { AppUpdate, DaemonStatus, Host, OpenedAs, TrayActions, TrayView } from "./host";
-import { PROTOCOL_VERSION } from "./protocol.gen";
+import { type AgentKind, PROTOCOL_VERSION } from "./protocol.gen";
 
 /** A current daemon on the default port. */
 export function running(
@@ -53,15 +53,16 @@ export class FakeHost implements Host {
   /** The icon near the clock, while shown, and what its menu does. */
   tray: { view: TrayView; actions: TrayActions } | null = null;
   private readonly reopenListeners = new Set<() => void>();
-  /** Paths `signInToClaude` and `signInToAgy` ran, and what they answer. */
-  readonly signIns: string[] = [];
+  /** What `signInToEngine` ran, and what it answers. */
+  readonly signIns: { engine: AgentKind; path: string }[] = [];
   signInResult: boolean | Error = true;
   /** Runs when a sign-in ends, before it resolves (e.g. to sign the fake daemon in). */
   onSignIn: () => void = () => {};
-  /** How many times `installClaude` ran, and what it answers. */
-  claudeInstalls = 0;
+  /** The engines installed and updated, and what both answer. */
+  readonly engineInstalls: AgentKind[] = [];
+  readonly engineUpdates: AgentKind[] = [];
   installResult: boolean | Error = true;
-  /** Runs when an install ends, before it resolves (e.g. to give the fake daemon Claude Code). */
+  /** Runs when one ends, before it resolves (e.g. to give the fake daemon the engine). */
   onInstall: () => void = () => {};
   /** What `checkForUpdate` finds, or its error. */
   update: AppUpdate | null | Error = null;
@@ -133,26 +134,19 @@ export class FakeHost implements Host {
     return Promise.resolve();
   }
 
-  signInToClaude(claudePath: string): Promise<boolean> {
-    this.signIns.push(claudePath);
-    if (this.signInResult instanceof Error) {
-      return Promise.reject(this.signInResult);
-    }
-    this.onSignIn();
-    return Promise.resolve(this.signInResult);
+  signInToEngine(engine: AgentKind, path: string): Promise<boolean> {
+    this.signIns.push({ engine, path });
+    return answer(this.signInResult, this.onSignIn);
   }
 
-  signInToAgy(agyPath: string): Promise<boolean> {
-    return this.signInToClaude(agyPath);
+  installEngine(engine: AgentKind): Promise<boolean> {
+    this.engineInstalls.push(engine);
+    return answer(this.installResult, this.onInstall);
   }
 
-  installClaude(): Promise<boolean> {
-    this.claudeInstalls += 1;
-    if (this.installResult instanceof Error) {
-      return Promise.reject(this.installResult);
-    }
-    this.onInstall();
-    return Promise.resolve(this.installResult);
+  updateEngine(engine: AgentKind): Promise<boolean> {
+    this.engineUpdates.push(engine);
+    return answer(this.installResult, this.onInstall);
   }
 
   setZoom(factor: number): Promise<void> {
@@ -278,4 +272,13 @@ export class FakeUpdate implements AppUpdate {
     progress(0.5);
     return this.failure ? Promise.reject(this.failure) : new Promise(() => {});
   }
+}
+
+/** How a window of an engine's own ends: `ended` runs unless it failed to open. */
+function answer(result: boolean | Error, ended: () => void): Promise<boolean> {
+  if (result instanceof Error) {
+    return Promise.reject(result);
+  }
+  ended();
+  return Promise.resolve(result);
 }

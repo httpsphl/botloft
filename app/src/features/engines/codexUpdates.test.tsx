@@ -5,6 +5,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { App } from "../../App";
 import type { Client } from "../../lib/client";
 import { FakeBotloft } from "../../lib/fake";
+import { engineCheck, setFakeEngines } from "../../lib/fakeEngines";
 import { FakeHost } from "../../lib/fakeHost";
 
 afterEach(cleanup);
@@ -13,15 +14,11 @@ const LABEL = "Keep Codex up to date";
 
 async function agentsPage(updatable: boolean) {
   const fake = new FakeBotloft();
-  fake.settings = { ...fake.settings, showExperimentalAgents: true };
-  fake.system = {
-    ...fake.system,
-    enabledAgents: ["claude", "agy", "codex"],
-    agentChecks: [
-      { agent: "agy", version: "1.6.1", path: "C:/agy/agy.exe", updatable: false },
-      { agent: "codex", version: "0.179.0", path: "C:/codex/codex.exe", updatable },
-    ],
-  };
+  setFakeEngines(
+    fake,
+    ["claude", "agy", "codex"],
+    engineCheck("codex", { version: "0.179.0", updatable }),
+  );
   render(<App host={new FakeHost()} connect={() => fake as Client} />);
   fireEvent.click(await screen.findByRole("button", { name: /Ana Lima/ }));
   fireEvent.click(screen.getByRole("menuitem", { name: "Settings" }));

@@ -12,7 +12,8 @@ use axum::extract::State;
 use axum::http::{HeaderMap, header};
 use botloft_core::ids::{ApprovalId, BotId};
 use botloft_core::protocol::{
-    AgentKind, ApprovalStatus, ApprovalsAnswerParams, BotState, BotsCreateParams, CrewsCreateParams,
+    AgentKind, ApprovalStatus, ApprovalsAnswerParams, BotState, BotsCreateParams,
+    CrewsCreateParams, EnginesOn,
 };
 use botloft_store::MessageFilter;
 use botloftd::runtime::fake::FakeProcess;
@@ -33,7 +34,7 @@ async fn one() -> One {
     let parts = new_daemon_waiting(test_settings(), Duration::from_secs(60 * 60));
     let (daemon, runtime) = (parts.daemon, parts.runtime);
     let agents = &daemon.supervisor;
-    agents.set_experimental_agents(vec!["agy".to_owned()]);
+    agents.set_engines(EnginesOn::default().with(AgentKind::Agy));
     agents.set_program(AgentKind::Agy, r"C:\Agy\agy.exe".to_owned());
     let crew = CrewsCreateParams {
         auto_mode: None,

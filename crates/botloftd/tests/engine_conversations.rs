@@ -11,7 +11,7 @@ use botloft_core::ids::{BotId, ConversationId};
 use botloft_core::protocol::{AgentKind, BotState};
 use botloftd::runtime::fake::FakeProcess;
 use common::conversations::{nth_process, open, replies, send, until_reply};
-use common::{Client, TestDaemon, agy, codex};
+use common::{Client, TestDaemon, agy, codex, every_engine};
 use serde_json::{Value, json};
 
 /// A sleeping agent on `kind`, with a conversation besides its main one.
@@ -29,7 +29,7 @@ async fn two(kind: AgentKind) -> Two {
     let sleep = Some(Duration::from_secs(600));
     t.daemon.settings.set_sleep_after(sleep);
     let supervisor = &t.daemon.supervisor;
-    supervisor.set_experimental_agents(vec!["agy".to_owned(), "codex".to_owned()]);
+    supervisor.set_engines(every_engine());
     supervisor.set_program(AgentKind::Agy, r"C:\Agy\agy.exe".to_owned());
     supervisor.set_program(AgentKind::Codex, r"C:\Codex\codex.exe".to_owned());
     tokio::spawn(botloftd::service::conversations::follow(Arc::clone(

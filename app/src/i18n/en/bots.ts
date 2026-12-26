@@ -172,15 +172,12 @@ export const bots = {
     },
   },
   notices: {
+    programStuck: (name: string) => `${name} is not working on this computer`,
+    engineSignedOut: (engine: string) =>
+      `${engine} is not signed in to your account. Sign in and the agent starts again by itself.`,
     crewPaused: (crew: string) => `${crew} is paused`,
     crewPausedBody: "Its agents stay stopped until you resume the crew.",
-    programMissing: (name: string) => `${name} was not found`,
     /** An agent whose engine is not Claude Code and has no sign-in. */
-    engineSignedOut: (engine: string) =>
-      `${engine} is not signed in to your account. Sign in to ${engine}, then restart the agent.`,
-    agySignedOut:
-      "Antigravity is not signed in to your account. Sign in and the agent starts again by itself.",
-    programMissingBody: "Install it, or tell Botloft where it is in Settings.",
     /** In `auth_error` with a key in the environment (spec 7.4). */
     apiKey: "A key saved in Windows is in the way",
     apiKeyBody:

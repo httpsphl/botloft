@@ -33,14 +33,15 @@ pub fn list(daemon: &Daemon, params: BotsListParams) -> ApiResult<Vec<Bot>> {
         .collect()
 }
 
-/// The agent a bot is made for when nobody chose: the owner's setting, if
-/// that agent can run bots, and Claude Code otherwise (spec 30).
+/// The engine a bot is made for when nobody chose: the owner's setting, if
+/// it is on, and the first one that is otherwise (spec 30.6).
 pub(crate) fn default_agent(daemon: &Daemon) -> AgentKind {
     let agent = daemon.settings.get().default_agent;
-    if daemon.supervisor.agent_enabled(agent) {
+    let on = daemon.supervisor.engines();
+    if on.has(agent) {
         agent
     } else {
-        AgentKind::Claude
+        on.kinds().next().unwrap_or(AgentKind::Claude)
     }
 }
 

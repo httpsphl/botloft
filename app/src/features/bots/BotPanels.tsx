@@ -5,8 +5,9 @@ import { useT } from "../../i18n";
 import type { Bot, Crew } from "../../lib/protocol.gen";
 import { useApp } from "../../store/context";
 import { Callout } from "../../ui/Callout";
-import { AgySignInButton } from "../onboarding/AgySignIn";
-import { SignInButton } from "../onboarding/SignIn";
+import { EngineSetup } from "../engines/EngineSetup";
+import { EngineSignIn } from "../engines/EngineSignIn";
+import { useEngineCheck } from "../engines/useEngineCheck";
 import type { stateView } from "./BotStateBadge";
 
 export function Notices({
@@ -20,17 +21,16 @@ export function Notices({
 }) {
   const t = useT();
   const notices = [];
-  const checks = useApp((state) => state.system?.agentChecks);
+  const { check, stage } = useEngineCheck(bot.agent);
   const apiKeyInEnv = useApp((state) => state.system?.apiKeyInEnv === true);
-  // An agent that is not on the computer is restarted over and over: say why.
-  const missing =
-    bot.agent !== "claude" &&
-    checks?.some((check) => check.agent === bot.agent && check.path === null) === true;
-  if (missing) {
-    const name = t.bots.dialog.agent.names[bot.agent];
+  // An agent whose engine does not run is restarted over and over: say why.
+  // Claude Code's trouble is on the strip over every page.
+  const stuck = stage === "missing" || stage === "broken" || stage === "old";
+  if (bot.agent !== "claude" && stuck) {
+    const name = t.bots.dialog.agent.engine[bot.agent];
     notices.push(
-      <Callout key="program" tone="warn" title={t.bots.notices.programMissing(name)}>
-        {t.bots.notices.programMissingBody}
+      <Callout key="program" tone="warn" title={t.bots.notices.programStuck(name)}>
+        <EngineSetup engine={bot.agent} check={check} stage={stage} />
       </Callout>,
     );
   }
@@ -57,11 +57,8 @@ export function Notices({
       <Callout key="state" tone={view.tone} title={view.label}>
         {bot.state !== "auth_error" || bot.agent === "claude"
           ? view.hint
-          : bot.agent === "agy"
-            ? t.bots.notices.agySignedOut
-            : t.bots.notices.engineSignedOut(t.bots.dialog.agent.engine[bot.agent])}
-        {bot.state === "auth_error" && bot.agent === "claude" && <SignInButton />}
-        {bot.state === "auth_error" && bot.agent === "agy" && <AgySignInButton />}
+          : t.bots.notices.engineSignedOut(t.bots.dialog.agent.engine[bot.agent])}
+        {bot.state === "auth_error" && <EngineSignIn engine={bot.agent} />}
       </Callout>,
     );
   }

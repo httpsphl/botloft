@@ -2,6 +2,8 @@
 
 use std::time::Duration;
 
+use botloft_core::protocol::EnginesOn;
+
 use crate::config::Config;
 use crate::runtime::claude::Claude;
 
@@ -20,8 +22,8 @@ pub struct SupervisorSettings {
     pub agy_path: String,
     /// `codex_path` from the config; empty looks in the usual places.
     pub codex_path: String,
-    /// Agents the owner switched on although they are experimental.
-    pub experimental_agents: Vec<String>,
+    /// The engines the owner switched on (spec 30.6).
+    pub engines: EnginesOn,
     pub backoff_initial: Duration,
     pub backoff_max: Duration,
     pub fresh_start_if_dies_within: Duration,
@@ -38,7 +40,7 @@ impl SupervisorSettings {
             },
             agy_path: config.agy_path.clone(),
             codex_path: config.codex_path.clone(),
-            experimental_agents: config.experimental_agents.clone(),
+            engines: crate::engines_on::from_config(config),
             backoff_initial: Duration::from_millis(config.supervisor.restart_backoff_initial_ms),
             backoff_max: Duration::from_millis(config.supervisor.restart_backoff_max_ms),
             fresh_start_if_dies_within: Duration::from_secs(

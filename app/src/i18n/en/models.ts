@@ -22,7 +22,6 @@ export const models = {
     move: (count: number) => (count === 1 ? "Move 1 agent" : `Move ${count} agents`),
   },
   updates: {
-    title: "Claude Code",
     label: "Keep Claude Code up to date",
     on: "Once a day Botloft gets the latest Claude Code, which brings the new models, without interrupting anyone.",
     off: "Off: a new model only shows up here after you update Claude Code yourself.",

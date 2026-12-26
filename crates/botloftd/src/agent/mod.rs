@@ -172,6 +172,18 @@ pub trait Agent: Send + Sync + 'static {
     /// `claude` is the Claude Code the supervisor found, when it found one.
     fn locate(&self, configured: &str, claude: Option<&Path>) -> io::Result<PathBuf>;
 
+    /// The oldest version that runs bots, when `version`, as `--version`
+    /// said it, is older.
+    fn needs(&self, _version: &str) -> Option<String> {
+        None
+    }
+
+    /// Whether someone is signed in, asked of `program` itself; it may take
+    /// seconds. The supervisor asks Claude Code (spec 7.3).
+    fn signed_in(&self, _program: &Path) -> io::Result<bool> {
+        Err(io::Error::other("asked elsewhere"))
+    }
+
     /// The arguments of the process, after the program.
     fn args(&self, plan: &LaunchPlan<'_>) -> Vec<OsString>;
 

@@ -27,8 +27,11 @@ pub struct Config {
     /// The agent for new bots: `"claude"`, or an enabled experimental one
     /// (spec 30). Changed in the app's Settings.
     pub default_agent: String,
-    /// Agents not meant for everyone yet, by name (`"agy"`, spec 30). A bot
-    /// can only be made for one of these when it is listed here.
+    /// The engines new bots may run on, by name (`"claude"`, `"agy"`,
+    /// `"codex"`, spec 30.6). Empty is Claude Code and whatever
+    /// `experimental_agents` lists. Changed in the app's Settings.
+    pub engines: Vec<String>,
+    /// Before `engines`: the ones on besides Claude Code. Only read.
     pub experimental_agents: Vec<String>,
     /// Start when the owner signs in to Windows (spec 14).
     pub start_with_windows: bool,
@@ -73,6 +76,7 @@ impl Default for Config {
             agy_path: String::new(),
             codex_path: String::new(),
             default_agent: "claude".to_owned(),
+            engines: Vec::new(),
             experimental_agents: Vec::new(),
             start_with_windows: true,
             keep_awake: true,

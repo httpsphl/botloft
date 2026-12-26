@@ -57,50 +57,11 @@ export const onboarding: Messages["onboarding"] = {
       "Funcionando en segundo plano, así que tus agentes siguen trabajando después de cerrar esta ventana.",
     runningWhileOpen:
       "Funcionando mientras esta ventana está abierta. Al cerrarla, tus agentes se detienen.",
-    claudeCode: "Claude Code",
-    checking: "Comprobando…",
-    version: (version: string) => `Versión ${version}`,
-    account: "Cuenta de Claude",
-    signedIn: "Sesión iniciada.",
-    signedOut:
-      "Tus agentes trabajan con tu cuenta de Claude. Inicia sesión una vez y quedan listos.",
     ready: "listo",
-    notReady: "no está listo",
-    stillChecking: "comprobando",
     askFirstTitle: "Los agentes preguntan antes de cambiar cosas",
     askFirstBody:
       "Cuando un agente quiere ejecutar un comando o editar un archivo, lo pregunta en su chat y espera a que lo permitas o lo deniegues.",
     ideasTitle: "O toca una idea",
-    claudeOptional: "No instalado. Solo lo necesitas para los agentes que corren en Claude Code.",
-    agentMissing: "No encontrado. Instálalo y abre Botloft otra vez.",
-    notNeeded: "no hace falta",
     createCrew: "Crear tu primer equipo",
-  },
-  claudeCode: {
-    help: "Tus agentes funcionan con Claude Code, un programa gratuito de Anthropic. Botloft lo instala por ti: se abre una ventana, hace todo y se cierra. Después solo inicias sesión con tu cuenta de Claude.",
-    installNow: "Instalar Claude Code",
-    installing: "Instalando…",
-    installingNote:
-      "Se abrió una ventana con el instalador. Déjala abierta; se cierra cuando termina.",
-    signingIn: "Esperando a que inicies sesión…",
-    signingInNote:
-      "Instalado. Ahora termina de iniciar sesión en el navegador; Botloft sigue solo.",
-    failedTitle: "La instalación no terminó",
-    failedBody:
-      "Inténtalo de nuevo. Si vuelve a fallar, la guía de abajo muestra cómo instalarlo a mano.",
-    install: "Instalarlo a mano",
-    openFailed: "No se pudo abrir el enlace",
-  },
-  signIn: {
-    button: "Iniciar sesión en Claude",
-    waiting: "Esperando a que inicies sesión…",
-    waitingNote:
-      "Se abrió una ventana con el inicio de sesión de Claude. Termínalo en el navegador; Botloft continúa solo.",
-    agyButton: "Iniciar sesión en Antigravity",
-    agyWaitingNote:
-      "Se abrió una ventana con el inicio de sesión de Antigravity. Termínalo en el navegador; Botloft continúa solo.",
-    failedTitle: "El inicio de sesión no terminó",
-    failedBody:
-      "Vuelve a intentarlo y termina el inicio de sesión en el navegador antes de cerrar su ventana.",
   },
 };

@@ -1,8 +1,8 @@
 //! Tauri shell for the Botloft app. The UI talks to `botloftd` over
 //! WebSocket; these commands cover what a web page cannot do (spec 15.2).
 
-mod claude;
 mod daemon;
+mod engines;
 #[cfg(windows)]
 mod lost_page;
 mod open;
@@ -17,6 +17,7 @@ mod window;
 use std::path::Path;
 
 use daemon::DaemonStatus;
+use engines::Engine;
 
 /// Runs blocking work off the main thread.
 async fn blocking<T: Send + 'static>(
@@ -54,25 +55,24 @@ async fn daemon_stop() -> Result<(), String> {
     blocking(|| daemon::stop(&daemon::endpoint()?)).await
 }
 
-/// Opens Claude Code's sign-in in its own window and waits for it to end.
+/// Opens an engine's sign-in in its own window and waits for it to end.
 /// Returns whether it signed in.
 #[tauri::command]
-async fn claude_sign_in(path: String) -> Result<bool, String> {
-    blocking(move || claude::sign_in(Path::new(&path))).await
+async fn engine_sign_in(engine: Engine, path: String) -> Result<bool, String> {
+    blocking(move || engines::sign_in(engine, Path::new(&path))).await
 }
 
-/// Opens Antigravity's sign-in in its own window and waits for it to end.
-/// Returns whether it signed in.
+/// Updates an engine with its own command, in its own window.
 #[tauri::command]
-async fn agy_sign_in(path: String) -> Result<bool, String> {
-    blocking(move || claude::sign_in_to_agy(Path::new(&path))).await
+async fn engine_update(engine: Engine, path: String) -> Result<bool, String> {
+    blocking(move || engines::update(engine, Path::new(&path))).await
 }
 
-/// Installs Claude Code with its official installer in its own window.
+/// Installs an engine with its official installer in its own window.
 /// Returns whether it finished.
 #[tauri::command]
-async fn claude_install() -> Result<bool, String> {
-    blocking(claude::install).await
+async fn engine_install(engine: Engine) -> Result<bool, String> {
+    blocking(move || engines::install(engine)).await
 }
 
 #[tauri::command]
@@ -205,9 +205,9 @@ pub fn run() {
             daemon_install,
             daemon_restart,
             daemon_stop,
-            claude_sign_in,
-            agy_sign_in,
-            claude_install,
+            engine_sign_in,
+            engine_update,
+            engine_install,
             read_owner_token,
             open_path,
             open_file,

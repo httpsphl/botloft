@@ -126,9 +126,9 @@ export function tauriHost(): Host {
     showTray: (view, actions) =>
       showTray(import.meta.env.DEV ? { ...view, tooltip: `${view.tooltip} (dev)` } : view, actions),
     hideTray,
-    signInToClaude: (path) => invoke<boolean>("claude_sign_in", { path }),
-    signInToAgy: (path) => invoke<boolean>("agy_sign_in", { path }),
-    installClaude: () => invoke<boolean>("claude_install"),
+    installEngine: (engine) => invoke<boolean>("engine_install", { engine }),
+    signInToEngine: (engine, path) => invoke<boolean>("engine_sign_in", { engine, path }),
+    updateEngine: (engine, path) => invoke<boolean>("engine_update", { engine, path }),
     setZoom: (factor) => getCurrentWebview().setZoom(factor),
     checkForUpdate,
     readOwnerToken: () => invoke<string>("read_owner_token"),

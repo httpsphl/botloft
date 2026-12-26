@@ -31,7 +31,7 @@ use std::time::Duration;
 
 use botloft_core::ids::{BotId, ConversationId};
 use botloft_core::now_ms;
-use botloft_core::protocol::BotState;
+use botloft_core::protocol::{BotState, EnginesOn};
 use bytes::Bytes;
 use tokio::sync::{Notify, broadcast, watch};
 use tokio::time::Instant;
@@ -62,12 +62,12 @@ pub struct Supervisor {
     daemon: Weak<Daemon>,
     runtime: Arc<dyn Runtime>,
     settings: SupervisorSettings,
-    /// The experimental agents the owner switched on: `settings` has what
-    /// `config.toml` said at start, the Settings screen changes this.
-    experimental: Mutex<Vec<String>>,
-    /// The programs of `agy` and `codex` the owner set: the config at
-    /// start, then what the Settings screen says.
-    programs: Mutex<(String, String)>,
+    /// The engines the owner switched on: `settings` has what `config.toml`
+    /// said at start, the Settings screen changes this.
+    engines: Mutex<EnginesOn>,
+    /// The program of each engine the owner set: the config at start, then
+    /// what the Settings screen says.
+    programs: Mutex<program::Programs>,
     events: broadcast::Sender<Event>,
     inner: Mutex<Inner>,
     /// Generations are unique across bots and daemon restarts, so a client
@@ -108,7 +108,7 @@ enum ClaudeStatus {
     Unknown,
     Ready(Claude),
     Failed {
-        error: String,
+        why: program::NoClaude,
         at: Instant,
     },
 }
@@ -123,8 +123,8 @@ impl Supervisor {
         Self {
             daemon,
             runtime,
-            experimental: Mutex::new(settings.experimental_agents.clone()),
-            programs: Mutex::new((settings.agy_path.clone(), settings.codex_path.clone())),
+            engines: Mutex::new(settings.engines),
+            programs: Mutex::new(program::Programs::new(&settings)),
             settings,
             events,
             inner: Mutex::default(),
@@ -184,61 +184,6 @@ impl Supervisor {
         self.busy.subscribe()
     }
 
-    /// Whether bots of `kind` may be made: Claude Code always, an
-    /// experimental agent only when the owner switched it on, in Settings
-    /// or by listing it in `config.toml` (spec 30).
-    pub fn agent_enabled(&self, kind: botloft_core::protocol::AgentKind) -> bool {
-        use botloft_core::protocol::AgentKind;
-        let name = match kind {
-            AgentKind::Claude => return true,
-            AgentKind::Agy => "agy",
-            AgentKind::Codex => "codex",
-        };
-        self.experimental
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .iter()
-            .any(|listed| listed == name)
-    }
-
-    /// Switches the experimental agents on (the names listed) or off. Bots
-    /// that already exist keep their agent.
-    pub fn set_experimental_agents(&self, names: Vec<String>) {
-        *self
-            .experimental
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()) = names;
-    }
-
-    /// The program of an agent the owner set; empty looks in the usual
-    /// places.
-    pub fn program_setting(&self, kind: botloft_core::protocol::AgentKind) -> String {
-        use botloft_core::protocol::AgentKind;
-        let programs = self
-            .programs
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        match kind {
-            AgentKind::Claude => String::new(),
-            AgentKind::Agy => programs.0.clone(),
-            AgentKind::Codex => programs.1.clone(),
-        }
-    }
-
-    /// Uses `path` as the program of `kind` from the next start on.
-    pub fn set_program(&self, kind: botloft_core::protocol::AgentKind, path: String) {
-        use botloft_core::protocol::AgentKind;
-        let mut programs = self
-            .programs
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        match kind {
-            AgentKind::Claude => {}
-            AgentKind::Agy => programs.0 = path,
-            AgentKind::Codex => programs.1 = path,
-        }
-    }
-
     /// The Claude Code executable the bots run, once found.
     pub fn claude_path(&self) -> Option<std::path::PathBuf> {
         match &self.lock().claude {
@@ -257,7 +202,7 @@ impl Supervisor {
     /// Why bots cannot start, if Claude Code is missing or too old.
     pub fn runtime_error(&self) -> Option<String> {
         match &self.lock().claude {
-            ClaudeStatus::Failed { error, .. } => Some(error.clone()),
+            ClaudeStatus::Failed { why, .. } => Some(why.error.clone()),
             _ => None,
         }
     }

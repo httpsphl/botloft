@@ -60,23 +60,8 @@ export const settings: Messages["settings"] = {
   pages: "Partes das configurações",
   general: "Geral",
   defaultAgent: "Os agentes novos rodam em",
-  experimentalAgents: "Agentes experimentais",
-  showExperimental: "Deixar-me escolher Antigravity e Codex",
-  showExperimentalOff: "Desligado: os agentes novos sempre rodam no Claude Code.",
-  showExperimentalOn:
-    "Ainda em teste. Um agente que roda no Codex pode ler qualquer arquivo deste computador. Os agentes que já foram feitos neles continuam funcionando de qualquer jeito.",
   defaultAgentHint:
     "Vale para agentes novos, o chefe de uma equipe nova e os agentes que um modelo de equipe adiciona. Cada agente guarda o motor com que foi criado.",
-  programFound: (version: string, path: string) => `Encontrado: ${path} (${version})`,
-  programFoundNoVersion: (path: string) => `Encontrado: ${path}`,
-  programMissing: (name: string) =>
-    `${name} não foi encontrado neste computador. Instale ou diga abaixo onde ele está.`,
-  programPath: (name: string) => `Onde está o ${name}`,
-  programPlaceholder: "Caminho completo do programa",
-  programSave: "Salvar",
-  programFailed: "Não foi possível salvar o caminho",
-  programHint:
-    "Deixe como está se o agente foi encontrado. Se você o instalou por um gerenciador como mise ou npm, cole o caminho completo do programa dele.",
   chat: "Conversa",
   enterSends: "Enter envia a mensagem",
   enterSendsOn: "Shift+Enter começa uma nova linha.",
@@ -143,7 +128,6 @@ export const settings: Messages["settings"] = {
   backupNeedsAccount: "As cópias na nuvem precisam da sua conta.",
   goToAccount: "Ir para Conta",
   copiesTitle: "Cópias na nuvem",
-  claudeCode: (version: string) => `Claude Code ${version}`,
   botloft: (version: string) => `Botloft ${version}`,
   checkUpdates: "Procurar atualizações",
   checking: "Procurando…",

@@ -424,10 +424,14 @@ The screenshots and animations show sample crews, not real data.
 
 ## Engines
 
-Claude Code is the full experience. Antigravity and Codex are experimental and off until you turn
-on "Let me choose Antigravity and Codex" in Settings (or list them in Botloft's `config.toml`,
-`experimental_agents = ["agy"]`, `["codex"]` or both); then a new agent can be made on them, and
-Settings has "New agents run on".
+You choose what your agents run on: Claude Code, Antigravity, Codex or any mix of them, each with
+its own switch in Settings > Agents and on the first screen. Use only Antigravity, only Codex, or
+turn Claude Code off: at least one stays on. Each card says whether Botloft found that engine on
+your computer, which version it is and whether you are signed in, and has the button that fixes
+what is missing. (In `config.toml` it is `engines = ["claude", "agy", "codex"]`.)
+
+A crew can mix them: a chief on Antigravity can lead agents on Claude Code, and the other way
+round. Claude Code is the full experience; Antigravity and Codex are experimental.
 
 Claude Code and Antigravity compare like this:
 
@@ -474,10 +478,10 @@ what was checked.
    check your download.
 2. Open Botloft and sign in with Google or a link sent to your e-mail. It sets itself up; there is
    nothing to configure. On a new computer, signing in brings your agents back.
-3. If Claude Code is missing, click **Install Claude Code** on the welcome screen. A window runs
-   Claude Code's official installer and closes, and then Claude's sign-in opens: sign in once with
-   your own account. (You can also [install it by hand](https://code.claude.com/docs/en/setup).
-   Antigravity and Codex work with their own accounts; see [Engines](#engines).)
+3. On the first screen, turn on what your agents will run on: Claude Code, Antigravity, Codex or
+   more than one. If it is not on your computer, click **Install**: a window runs its official
+   installer and closes, and then its sign-in opens. Sign in once with your own account. (Each card
+   also links to the page on installing it by hand; see [Engines](#engines).)
 4. Create your first crew and tell it what it is for, or ask your main assistant for one.
 
 When a new version is out, an **Update available** button shows in the title bar.
@@ -635,7 +639,9 @@ Linux server, with the app on your computer (see [On a Linux server](#on-a-linux
 <summary><b>Is Botloft made by Anthropic?</b></summary>
 
 No. Botloft is an independent project. It uses Claude Code, Antigravity and Codex as installed on
-your computer and is not affiliated with or endorsed by Anthropic, Google or OpenAI.
+your computer and is not made, sponsored or endorsed by Anthropic, Google or OpenAI. Their names
+and logos belong to them and only show what each agent runs on. If one of them is yours and you
+want it changed or taken out, [write to us](https://github.com/httpsphl/botloft/issues).
 </details>
 
 ## Status

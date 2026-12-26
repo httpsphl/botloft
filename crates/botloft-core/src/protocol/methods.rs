@@ -99,11 +99,11 @@ pub struct SystemStatus {
     pub deliveries: DeliveryBacklog,
     /// The Claude account's usage as last reported; `null` before any turn.
     pub usage: Option<AccountUsage>,
-    /// The agents a bot may be made for (spec 30): Claude Code, and the
-    /// experimental ones the owner switched on.
+    /// The engines a bot may be made for: the ones the owner switched on
+    /// (spec 30.6).
     pub enabled_agents: Vec<AgentKind>,
-    /// Whether each enabled agent other than Claude Code is installed
-    /// (spec 30). Claude Code has its own fields above.
+    /// What was found of each engine on this computer, on or off
+    /// (spec 30.6). Claude Code has its own fields above too.
     pub agent_checks: Vec<AgentCheck>,
     /// The account usage of the agents other than Claude Code, as each last
     /// reported it (spec 30); `usage` above is Claude's.
@@ -126,7 +126,9 @@ pub struct AgentUsage {
     pub usage: AccountUsage,
 }
 
-/// What looking for an agent's program found.
+/// What looking for an engine's program found. One that is off and that no
+/// agent runs on is only looked for, never run: it has no `version`, no
+/// `needs` and no `signed_in` (spec 30.6).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -141,6 +143,17 @@ pub struct AgentCheck {
     /// is the one OpenAI's own installer put there.
     #[serde(default)]
     pub updatable: bool,
+    /// The oldest version Botloft works with, when the one found is older.
+    #[serde(default)]
+    pub needs: Option<String>,
+    /// Whether someone is signed in to it; `null` until it is known.
+    #[serde(default)]
+    pub signed_in: Option<bool>,
+    /// Why there is no program to run, as Botloft says it to someone
+    /// technical. With no `path`, no `version` and none of this, it is still
+    /// being looked for.
+    #[serde(default)]
+    pub error: Option<String>,
 }
 
 /// The program of an agent, set by the owner.

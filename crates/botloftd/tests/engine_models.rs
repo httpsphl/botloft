@@ -19,7 +19,7 @@ use botloftd::service::{ApiError, bots, crews, models};
 use botloftd::state::{Daemon, Event};
 use botloftd::supervisor;
 use common::agy::{initialize, session};
-use common::{new_daemon, test_settings};
+use common::{every_engine, new_daemon, test_settings};
 use serde_json::{Value, json};
 
 const SOL_60: &str = "gpt-6-sol";
@@ -35,7 +35,7 @@ struct Setup {
 /// A daemon where both engines are on and neither program is there.
 fn setup() -> Setup {
     let mut settings = test_settings();
-    settings.experimental_agents = vec!["codex".to_owned(), "agy".to_owned()];
+    settings.engines = every_engine();
     settings.codex_path = r"C:\Codex\codex.exe".to_owned();
     settings.agy_path = r"C:\Agy\agy.exe".to_owned();
     let parts = new_daemon(settings);

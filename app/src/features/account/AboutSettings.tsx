@@ -8,6 +8,8 @@ import { useT } from "../../i18n";
 import type { AppUpdate } from "../../lib/host";
 import { useApp, useHost } from "../../store/context";
 import { Button } from "../../ui/Button";
+import { EngineMarks } from "../engines/EngineMarks";
+import { shortVersion } from "../engines/engineFacts";
 import { UpdateDialog } from "../updates/UpdateButton";
 import { Section } from "./settingsParts";
 
@@ -19,7 +21,8 @@ type Check =
   | { stage: "failed" };
 
 export function AboutSettings() {
-  const s = useT().settings;
+  const t = useT();
+  const s = t.settings;
   const host = useHost();
   const system = useApp((state) => state.system);
   const [check, setCheck] = useState<Check>({ stage: "idle" });
@@ -42,29 +45,39 @@ export function AboutSettings() {
   }[check.stage];
 
   return (
-    <Section title={s.about}>
-      <ul className="text-ink-soft text-sm leading-relaxed" data-selectable>
-        {system && <li>{s.botloft(system.daemonVersion)}</li>}
-        {system?.claudeVersion && <li>{s.claudeCode(system.claudeVersion)}</li>}
-        {system?.account.claude?.email && <li>{system.account.claude.email}</li>}
-      </ul>
-      <div className="flex flex-wrap items-center gap-3">
-        {check.stage === "found" ? (
-          <Button variant="primary" onClick={() => setOpen(true)}>
-            {s.seeUpdate}
-          </Button>
-        ) : (
-          <Button icon={RefreshCw} onClick={look} disabled={check.stage === "checking"}>
-            {s.checkUpdates}
-          </Button>
+    <>
+      <Section title={s.about}>
+        <ul className="text-ink-soft text-sm leading-relaxed" data-selectable>
+          {system && <li>{s.botloft(system.daemonVersion)}</li>}
+          {system?.agentChecks.map(
+            ({ agent, version }) =>
+              version && (
+                <li
+                  key={agent}
+                >{`${t.bots.dialog.agent.engine[agent]} ${shortVersion(version)}`}</li>
+              ),
+          )}
+          {system?.account.claude?.email && <li>{system.account.claude.email}</li>}
+        </ul>
+        <div className="flex flex-wrap items-center gap-3">
+          {check.stage === "found" ? (
+            <Button variant="primary" onClick={() => setOpen(true)}>
+              {s.seeUpdate}
+            </Button>
+          ) : (
+            <Button icon={RefreshCw} onClick={look} disabled={check.stage === "checking"}>
+              {s.checkUpdates}
+            </Button>
+          )}
+          <p role="status" className="text-muted text-sm">
+            {said}
+          </p>
+        </div>
+        {open && check.stage === "found" && (
+          <UpdateDialog update={check.update} onClose={() => setOpen(false)} />
         )}
-        <p role="status" className="text-muted text-sm">
-          {said}
-        </p>
-      </div>
-      {open && check.stage === "found" && (
-        <UpdateDialog update={check.update} onClose={() => setOpen(false)} />
-      )}
-    </Section>
+      </Section>
+      <EngineMarks />
+    </>
   );
 }

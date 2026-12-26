@@ -85,6 +85,7 @@ use botloft_core::validate::ValidationError;
 use botloft_store::StoreError;
 
 use crate::state::Daemon;
+use crate::{engine_checks, engines_on};
 
 /// A failed operation, mapped to the error codes of spec 11.4.
 #[derive(Debug, thiserror::Error)]
@@ -182,16 +183,15 @@ pub fn status(daemon: &Daemon) -> ApiResult<SystemStatus> {
             claude: daemon.supervisor.claude_account(),
         },
         deliveries,
-        usage: {
+        usage: if engines_on::wanted(daemon, AgentKind::Claude) {
             // Someone looks: the plan is read again when it is time (spec 8.13).
             daemon.plan_reader.wanted();
             daemon.usage()
+        } else {
+            None
         },
-        enabled_agents: [AgentKind::Claude, AgentKind::Agy, AgentKind::Codex]
-            .into_iter()
-            .filter(|kind| daemon.supervisor.agent_enabled(*kind))
-            .collect(),
-        agent_checks: agents::checks(daemon),
+        enabled_agents: daemon.supervisor.engines().kinds().collect(),
+        agent_checks: engine_checks::all(daemon),
         agent_usage: daemon.agent_usage(),
         server: daemon.server,
     })

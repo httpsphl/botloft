@@ -60,6 +60,10 @@ impl Agent for CodexAgent {
         })
     }
 
+    fn signed_in(&self, program: &Path) -> io::Result<bool> {
+        super::codex_models::signed_in(program)
+    }
+
     fn args(&self, _plan: &LaunchPlan<'_>) -> Vec<OsString> {
         arguments(&without_the_owners())
     }
