@@ -193,7 +193,16 @@ impl Store {
         Ok(usize::try_from(count).unwrap_or(0))
     }
 
-    /// Saves every field except the id, crew, slug and creation time.
+    /// The engine the bot runs on from its next start (spec 30.5).
+    pub fn set_bot_agent(&self, bot: &BotId, agent: AgentKind) -> Result<()> {
+        self.conn.execute(
+            "UPDATE bots SET agent = ?2 WHERE id = ?1",
+            params![bot.as_str(), agent.as_str()],
+        )?;
+        Ok(())
+    }
+
+    /// Saves every field except the id, crew, slug, engine and creation time.
     pub fn update_bot(&self, bot: &BotRecord) -> Result<()> {
         self.conn
             .execute(

@@ -302,6 +302,7 @@ pub mod method {
     pub const BOTS_RESTART: &str = "bots.restart";
     /// Into another crew, or to the assistants (spec 46.8).
     pub const BOTS_MOVE: &str = "bots.move";
+    pub const BOTS_SET_AGENT: &str = "bots.setAgent";
     /// The one assistant the app and the phone open on (spec 49.1).
     pub const ASSISTANTS_MAIN: &str = "assistants.main";
     pub const ASSISTANTS_SET_MAIN: &str = "assistants.setMain";

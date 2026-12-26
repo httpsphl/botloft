@@ -6,6 +6,7 @@ import { useT } from "../../i18n";
 import { modelOptions } from "../../lib/modelChoices";
 import type { BotModel } from "../../lib/protocol.gen";
 import { SelectField, TextArea, TextField } from "../../ui/Field";
+import { useNewAgentEngine } from "../bots/useEngines";
 import { useSuggestedModel } from "../models/useModelChoices";
 import { describeSchedule } from "../routines/describe";
 import type { CrewStep, Plan, Step } from "./plan";
@@ -22,6 +23,8 @@ interface Props {
 export function BuildCrew({ plan, index, out, kept, toggle, edit }: Props) {
   const t = useT();
   const c = t.maker.card;
+  // Another engine's models are its own, picked in each agent's chat.
+  const onClaude = useNewAgentEngine() === "claude";
   const crew = plan.steps[index] as CrewStep;
   const included = !out.has(index);
   const mine = plan.steps
@@ -78,13 +81,15 @@ export function BuildCrew({ plan, index, out, kept, toggle, edit }: Props) {
                   <span className="truncate text-ink-soft text-xs">{step.role}</span>
                 </Include>
                 {kept.has(step) && (
-                  <div className="grid grid-cols-2 gap-2 pl-6">
+                  <div className={`grid gap-2 pl-6 ${onClaude ? "grid-cols-2" : ""}`}>
                     <TextField
                       label={t.chat.suggestion.name}
                       value={step.name}
                       onChange={(event) => edit(at, { name: event.target.value })}
                     />
-                    <AgentModel model={step.model} onChange={(model) => edit(at, { model })} />
+                    {onClaude && (
+                      <AgentModel model={step.model} onChange={(model) => edit(at, { model })} />
+                    )}
                   </div>
                 )}
               </div>

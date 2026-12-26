@@ -16,6 +16,7 @@ import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { SelectField, TextArea, TextField } from "../../ui/Field";
 import { notifyError } from "../../ui/toast";
+import { useNewAgentEngine } from "../bots/useEngines";
 import { useCatalog } from "../catalog/useCatalog";
 import { useModelChoices } from "../models/useModelChoices";
 import { AutoModeSwitch } from "./AutoModeSwitch";
@@ -64,6 +65,8 @@ export function CrewDialog({
   const [goal, setGoal] = useState(start ? t.crewTemplates.items[start.id].goal : "");
   const [chiefModel, setChiefModel] = useState<BotModel>("default");
   const models = useModelChoices(undefined, !crew);
+  // Another engine's models are its own, picked in the chief's chat.
+  const onClaude = useNewAgentEngine() === "claude";
   const selectBot = useApp((state) => state.selectBot);
   const putBot = useApp((state) => state.putBot);
   const [error, setError] = useState<string | null>(null);
@@ -285,12 +288,14 @@ export function CrewDialog({
             />
             <AutoModeSwitch card checked={autoMode} onChange={setAutoMode} />
             <WorkFolderField value={folder} onChange={setFolder} />
-            <SelectField
-              label={t.crews.dialog.chiefModel}
-              value={chiefModel}
-              onChange={(event) => setChiefModel(event.target.value)}
-              options={modelOptions(models, t.chat.model)}
-            />
+            {onClaude && (
+              <SelectField
+                label={t.crews.dialog.chiefModel}
+                value={chiefModel}
+                onChange={(event) => setChiefModel(event.target.value)}
+                options={modelOptions(models, t.chat.model)}
+              />
+            )}
           </>
         )}
         {error && (

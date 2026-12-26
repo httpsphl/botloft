@@ -190,6 +190,20 @@ describe("the main assistant (spec 49.1)", () => {
     expect(within(header as HTMLElement).getByTitle(/^Your main assistant/)).toBeTruthy();
   });
 
+  test("it is made where the owner's new agents run", async () => {
+    const fake = new FakeBotloft();
+    fake.addCrew("Site");
+    fake.system = { ...fake.system, enabledAgents: ["claude", "codex"] };
+    fake.settings = { ...fake.settings, defaultAgent: "codex" };
+    renderApp(fake);
+    fireEvent.click(within(await invite()).getByRole("button", { name: "Create my assistant" }));
+    await screen.findByRole("heading", { level: 1, name: "Juno" });
+    const juno = [...fake.bots.values()].find((bot) => bot.name === "Juno");
+    expect(fake.mainAssistantId).toBe(juno?.id);
+    // Codex picks its own model and effort.
+    expect(juno).toMatchObject({ agent: "codex", model: "default", effort: "default" });
+  });
+
   test("the home says what waits in the news and what it follows", async () => {
     const { fake, ana } = await withAna();
     await setMain(fake, ana);

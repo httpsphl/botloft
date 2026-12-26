@@ -13,7 +13,14 @@ import { attempt } from "../../ui/toast";
 import { useDismiss } from "../../ui/useDismiss";
 import { PickerOption } from "./PickerOption";
 
-export function AgentModelPicker({ bot, onLater }: { bot: Bot; onLater(text: string): void }) {
+interface Props {
+  bot: Bot;
+  onLater(text: string): void;
+  /** The side its menu opens from; the button's end by itself. */
+  opensFrom?: "start" | "end";
+}
+
+export function AgentModelPicker({ bot, onLater, opensFrom = "end" }: Props) {
   const api = useApi();
   const putBot = useApp((state) => state.putBot);
   const m = useT().chat.agentModel;
@@ -72,7 +79,9 @@ export function AgentModelPicker({ bot, onLater }: { bot: Bot; onLater(text: str
           inert={pop.leaving || undefined}
           role="menu"
           aria-label={m.title}
-          className={`absolute right-0 bottom-full mb-2 max-h-80 w-[22rem] max-w-[80vw] origin-bottom-right overflow-y-auto ${POPOVER}`}
+          className={`absolute bottom-full mb-2 max-h-80 w-[22rem] max-w-[80vw] overflow-y-auto ${POPOVER} ${
+            opensFrom === "start" ? "left-0 origin-bottom-left" : "right-0 origin-bottom-right"
+          }`}
         >
           <p className="px-2.5 pt-1.5 pb-1 font-medium text-muted text-xs">{m.title}</p>
           <PickerOption

@@ -29,6 +29,7 @@ pub mod desktop;
 pub mod devices;
 pub mod documents;
 pub mod drive;
+pub mod engines;
 pub mod files;
 pub mod first_assistant;
 pub mod home;

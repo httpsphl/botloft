@@ -16,9 +16,11 @@ use tracing::{info, warn};
 
 use super::plan::{self, Plan, Step};
 use super::undo::{self, Undo};
+use crate::service::bots::default_agent;
 use crate::service::{ApiResult, bots, crews, delete, models, routines};
 use crate::state::Daemon;
 use crate::tools::calls::explain;
+use crate::tools::model::fitting;
 
 const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 
@@ -150,7 +152,8 @@ fn make_crew(daemon: &Daemon, new: &plan::NewCrew) -> Result<Made, String> {
         .lead_bot_id
         .clone()
         .ok_or_else(|| format!("{}: the crew has no chief", new.name))?;
-    set_effort(daemon, &chief, new.lead_effort.as_deref())?;
+    let (_, effort) = fitting(default_agent(daemon), None, new.lead_effort.clone());
+    set_effort(daemon, &chief, effort.as_deref())?;
     if let Some(memory) = new.memory.as_deref().filter(|text| !text.trim().is_empty()) {
         let file = daemon.paths.crew_dir(&crew.slug).join("CLAUDE.md");
         std::fs::write(&file, format!("{}\n", memory.trim())).map_err(|err| {

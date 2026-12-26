@@ -150,6 +150,10 @@ export const bots = {
         "Experimental. This agent asks you before it changes a file or runs a command, like Claude Code.",
       experimentalCodex:
         "Experimental. This agent asks you before it changes a file or runs a command, like Claude Code. It can still read any file.",
+      /** Changing an agent's engine (spec 30.5). */
+      changes: (name: string) =>
+        `${name} keeps its memory, chat and routines. Its conversations start over: what was said before stays in the chat, but ${name} no longer remembers it.`,
+      working: (name: string) => `${name} is working. You can change this when it is done.`,
     },
     color: "Color",
     swatch: (color: string) => `Color ${color}`,

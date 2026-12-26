@@ -35,12 +35,15 @@ mod era;
 mod history;
 mod history_text;
 mod key;
+mod late;
 mod model;
 mod news;
 mod nothing_new;
 mod overview;
+mod plain;
 mod plan;
 mod question;
+mod respond;
 mod retry;
 mod routine;
 mod routine_catalog;
@@ -62,7 +65,7 @@ use axum::extract::State;
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use botloft_core::ids::BotId;
-use botloft_core::protocol::error_code;
+use botloft_core::protocol::{AgentKind, error_code};
 use serde_json::{Value, json};
 use tracing::debug;
 
@@ -89,12 +92,6 @@ const INSTRUCTIONS: &str = "Tools to work with your Botloft crew: see who is in 
     suggest new bots (list_bot_templates and get_bot_template show the catalog of ready-made roles) and, to write the owner a summary, read what the crew's bots did with crew_activity; for the Maker and the owner's main assistant, see the owner's crews with crews_overview and build or change crews with build. schedule_routine asks the owner for work at set times. For the owner's main assistant, track asks to follow something for them (a price, a parcel, a goal), and each check says what it found with tracker_update. post_news leaves the owner a short item to read whenever they want, outside the chat (a finding, a summary, a suggestion with a button), for what needs no answer now: the chat answers what the owner just said, and tell_owner is for what cannot wait. ask_owner asks the owner what only they can settle (a step they did not ask for that cannot be undone, costs money or reaches other people, or what only they know); decide the rest by yourself. It does not wait: go on meanwhile, and the answer arrives later as a message. tell_owner leaves the owner a note they should see soon, and asks nothing. show_card shows the owner a card with tables, charts, buttons or a form, and their answer arrives later as a message. show_document shows the owner something to read (a plan, a decision, a report) as a document in Botloft's own look, instead of a markdown file or a long reply. search_history finds words in your own past conversations, for what is no longer in your context. ask_key asks the owner for a key, such as an API token, without it going through the chat. show_plan shows the owner your plan before long work, when your rules ask for it. send_signal tells the crew something happened, and the routines waiting for it run. wait_for wakes you once when a file appears, a program ends or a page shows some words, without using the owner's plan; use it instead of sleeping or checking again and again. share_file shows the \
     owner files you made, as cards in the chat they can open and save. The browser_ tools drive your own web browser, which the owner can watch \
     live and take over when you ask with browser_ask_owner.";
-
-/// What a bot on a server reads when it calls a tool of the owner's own
-/// computer (spec 42.2).
-const ON_A_SERVER: &str = "This Botloft runs on a server, with no screen and none of the \
-    owner's own apps or Chrome: the desktop_ tools and ask_chrome do not work here. Use your own \
-    browser (browser_ tools) or ask the owner.";
 
 /// Only where the daemon runs on the owner's own computer (spec 42.2).
 const DESKTOP_INSTRUCTIONS: &str = " The desktop_ tools read the apps open on the owner's own \
@@ -183,91 +180,7 @@ pub async fn handle(
         return StatusCode::ACCEPTED.into_response();
     };
     let answered = match era(&headers, &request) {
-        // They hold the request until the owner answers (spec 10.1, 10.2, 10.3, 20.12).
-        Ok(era) if called(&request) == Some(catalog::PERMISSION_PROMPT) => {
-            permission(&daemon, &bot, generation, &request)
-                .await
-                .map(|result| decorate(era, &request, result))
-        }
-        Ok(era) if called(&request) == Some(catalog::SUGGEST_BOT) => {
-            let result = suggest::suggest(&daemon, &bot, generation, arguments(&request)).await;
-            Ok(decorate(era, &request, result))
-        }
-        Ok(era) if called(&request) == Some(build::BUILD) => {
-            let result = build::build(&daemon, &bot, generation, arguments(&request)).await;
-            Ok(decorate(era, &request, result))
-        }
-        Ok(era) if called(&request) == Some(catalog::SCHEDULE_ROUTINE) => {
-            let result = routine::schedule(&daemon, &bot, generation, arguments(&request)).await;
-            Ok(decorate(era, &request, result))
-        }
-        Ok(era) if called(&request) == Some(tracker_catalog::TRACK) => {
-            let result = tracker::track(&daemon, &bot, generation, arguments(&request)).await;
-            Ok(decorate(era, &request, result))
-        }
-        Ok(era) if called(&request) == Some(routine_change::CHANGE_ROUTINE) => {
-            let args = arguments(&request);
-            let result = routine_change::change(&daemon, &bot, generation, args).await;
-            Ok(decorate(era, &request, result))
-        }
-        Ok(era) if called(&request) == Some(routine_change::DELETE_ROUTINE) => {
-            let args = arguments(&request);
-            let result = routine_change::delete(&daemon, &bot, generation, args).await;
-            Ok(decorate(era, &request, result))
-        }
-        Ok(era) if called(&request) == Some(crew_access::ASK_CREW_ACCESS) => {
-            let args = arguments(&request);
-            let result = crew_access::ask(&daemon, &bot, generation, args).await;
-            Ok(decorate(era, &request, result))
-        }
-        Ok(era) if called(&request) == Some(connector::ASK_CONNECTOR) => {
-            let args = arguments(&request);
-            let result = connector::ask(&daemon, &bot, generation, args).await;
-            Ok(decorate(era, &request, result))
-        }
-        // A server lists neither (spec 42.2); a call that comes anyway says
-        // why it cannot work.
-        Ok(era)
-            if daemon.server
-                && called(&request).is_some_and(|name| {
-                    name == chrome::ASK_CHROME || name.starts_with(desktop::PREFIX)
-                }) =>
-        {
-            let result = calls::tool_result(Err(ON_A_SERVER.to_owned()));
-            Ok(decorate(era, &request, result))
-        }
-        Ok(era) if called(&request) == Some(chrome::ASK_CHROME) => {
-            let args = arguments(&request);
-            let result = chrome::ask(&daemon, &bot, generation, args).await;
-            Ok(decorate(era, &request, result))
-        }
-        Ok(era) if called(&request) == Some(skill::ASK_SKILL) => {
-            let args = arguments(&request);
-            let result = skill::ask(&daemon, &bot, generation, args).await;
-            Ok(decorate(era, &request, result))
-        }
-        Ok(era) if called(&request) == Some(plan::SHOW_PLAN) => {
-            let result = plan::show(&daemon, &bot, generation, arguments(&request)).await;
-            Ok(decorate(era, &request, result))
-        }
-        Ok(era) if called(&request) == Some(bot_change::CHANGE_BOT) => {
-            let args = arguments(&request);
-            let result = bot_change::change(&daemon, &bot, generation, args).await;
-            Ok(decorate(era, &request, result))
-        }
-        // They act in a browser and may wait for the owner (spec 21.5).
-        Ok(era) if called(&request).is_some_and(|name| name.starts_with(browser_args::PREFIX)) => {
-            let name = called(&request).unwrap_or_default().to_owned();
-            let result = browser::call(&daemon, &bot, generation, &name, arguments(&request)).await;
-            Ok(decorate(era, &request, result))
-        }
-        // They read the owner's desktop and may wait for the owner (spec 24.2).
-        Ok(era) if called(&request).is_some_and(|name| name.starts_with(desktop::PREFIX)) => {
-            let name = called(&request).unwrap_or_default().to_owned();
-            let result = desktop::call(&daemon, &bot, generation, &name, arguments(&request)).await;
-            Ok(decorate(era, &request, result))
-        }
-        Ok(era) => answer(&daemon, &bot, era, &request),
+        Ok(era) => late::answer(&daemon, &bot, generation, era, &request).await,
         Err(failure) => Err(failure),
     };
     // Method names only: arguments carry message bodies.
@@ -357,7 +270,7 @@ fn answer(daemon: &Daemon, bot: &Seat, era: Era, request: &Request) -> Result<Va
                 "instructions": instructions(daemon.server),
             })
         }
-        (_, "tools/list") => json!({ "tools": catalog::tools(daemon.server) }),
+        (_, "tools/list") => json!({ "tools": tools_of(daemon, bot) }),
         (_, "tools/call") => calls::call(daemon, bot, &params)?,
         (era, method) => {
             // 2026-07-28 answers an unknown method with 404, which tells a
@@ -374,6 +287,25 @@ fn answer(daemon: &Daemon, bot: &Seat, era: Era, request: &Request) -> Result<Va
         }
     };
     Ok(decorate(era, request, result))
+}
+
+/// The engine `bot` runs on.
+fn engine_of(daemon: &Daemon, bot: &BotId) -> AgentKind {
+    let record = daemon.store().bot(bot).ok().flatten();
+    record.map_or(AgentKind::Claude, |record| record.agent)
+}
+
+/// The tools, as the engine of `bot` shows them to its model whole (spec 30.3).
+fn tools_of(daemon: &Daemon, bot: &BotId) -> Value {
+    let mut tools = catalog::tools(daemon.server);
+    let agent = engine_of(daemon, bot);
+    if agent != AgentKind::Claude {
+        plain::plain(&mut tools);
+    }
+    if agent == AgentKind::Agy {
+        plain::load_at_once(&mut tools);
+    }
+    tools
 }
 
 /// What 2026-07-28 adds to every result.

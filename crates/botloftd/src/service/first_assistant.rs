@@ -39,8 +39,9 @@ const SPANISH: Words = Words {
                    empezar algo grande, confirma conmigo lo que quiero.",
 };
 
-/// The model and effort a main assistant starts on, by the owner's choice
-/// (2026-12-06): Opus, the newest of it that day, at medium.
+/// The model and effort a main assistant starts on in Claude Code, by the
+/// owner's choice (2026-12-06): Opus, the newest of it that day, at medium.
+/// On another engine it starts on that one's own.
 pub const MODEL: BotModel = BotModel::Opus;
 pub const EFFORT: BotEffort = BotEffort::Medium;
 
@@ -69,15 +70,20 @@ pub fn ensure(daemon: &Daemon) -> ApiResult<Option<BotId>> {
         }
     }
     let words = words(&daemon.desktop.locale());
+    // Where the owner's new agents run: Claude Code, until they chose another.
+    let agent = bots::default_agent(daemon);
+    let on_claude = agent == AgentKind::Claude;
     let mut new = NewBot::check(
         words.name,
         words.role,
         words.instructions,
         Some(maker::COLOR.to_owned()),
-        Some(MODEL),
-        Some(AgentKind::Claude),
+        on_claude.then_some(MODEL),
+        Some(agent),
     )?;
-    new.effort = EFFORT;
+    if on_claude {
+        new.effort = EFFORT;
+    }
     let bot = assistants::create(daemon, new)?;
     main_assistant::set_main(
         daemon,

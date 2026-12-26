@@ -35,6 +35,7 @@ use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
 
 use botloft_core::protocol::{AgentKind, BotEffort, PermissionMode};
 use bytes::Bytes;
@@ -133,6 +134,9 @@ pub struct AttachInput {
     pub connected: Vec<(String, Value)>,
     /// The owner's plugins it was given (spec 41.10).
     pub plugins: Loaded,
+    /// How long a call to Botloft's tools may take: one that asks the owner
+    /// waits for them (spec 10.1).
+    pub tool_wait: Duration,
 }
 
 /// Reads one process's output, line by line (already JSON). One per process,
@@ -203,6 +207,13 @@ pub trait Agent: Send + Sync + 'static {
     /// `/compact`). An agent that does not shows none of those (spec 30.2).
     fn speaks_control(&self) -> bool;
 
+    /// How long the bot may wait inside a tool of Botloft's, for an engine
+    /// that gives up by itself and cannot be told to wait for the owner
+    /// (`tools/late.rs`). `None` waits as long as the owner takes.
+    fn tool_patience(&self) -> Option<Duration> {
+        None
+    }
+
     /// One turn as the bytes written to the process's stdin; `uuid` is what
     /// the agent gives back when the turn begins, for those that do.
     fn encode_turn(&self, uuid: &str, turn: &Turn) -> Bytes;
@@ -250,9 +261,16 @@ pub(crate) fn neutral_turn_with_images(turn: &Turn) -> Bytes {
 fn write_agents_md(workspace: &Path, own: &str) -> io::Result<()> {
     let rules = workspace.join(".claude").join("rules");
     if let Ok(mut text) = std::fs::read_to_string(rules.join("botloft.md")) {
-        // The owner's instructions for every agent, and the agent's keys,
-        // logins and skills, when there are any (spec 7.10, 32.4, 35.3, 38.6).
-        for more in ["owner.md", "keys.md", "logins.md", "skills.md"] {
+        // What only the main assistant may do, the owner's instructions for
+        // every agent, and the agent's keys, logins and skills, when there
+        // are any (spec 49.8, 7.10, 32.4, 35.3, 38.6).
+        for more in [
+            "main-assistant.md",
+            "owner.md",
+            "keys.md",
+            "logins.md",
+            "skills.md",
+        ] {
             if let Ok(extra) = std::fs::read_to_string(rules.join(more)) {
                 text.push('\n');
                 text.push_str(&extra);
@@ -305,6 +323,7 @@ mod tests {
         std::fs::create_dir_all(&rules).expect("rules");
         std::fs::write(rules.join("botloft.md"), "# You are Scout\n").expect("bot");
         std::fs::write(rules.join("keys.md"), "# Your keys\n").expect("keys");
+        std::fs::write(rules.join("main-assistant.md"), "# The main one\n").expect("main");
         crate::workspace::write_owner_rules(dir.path(), "Answer in Portuguese.").expect("owner");
 
         write_agents_md(dir.path(), "\n## Your own tools\n").expect("write");
@@ -313,7 +332,8 @@ mod tests {
             text.find(part)
                 .unwrap_or_else(|| panic!("{part} in {text}"))
         };
-        assert!(at("# You are Scout") < at("Answer in Portuguese."));
+        assert!(at("# You are Scout") < at("# The main one"));
+        assert!(at("# The main one") < at("Answer in Portuguese."));
         assert!(at("Answer in Portuguese.") < at("# Your keys"));
         assert!(at("# Your keys") < at("## Your own tools"));
     }

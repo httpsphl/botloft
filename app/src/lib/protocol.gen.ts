@@ -351,6 +351,14 @@ export type CrewFolds = { crewIds: Array<CrewId>, };
 export type BotsMoveParams = { botId: BotId, crewId?: CrewId, };
 
 /**
+ * `bots.setAgent`: the agent goes on with another engine, one that is
+ * switched on (`SystemStatus.enabledAgents`). It keeps its folder, memory,
+ * chat and routines, and starts new conversations: each engine keeps its
+ * own. Its model is the new engine's until the owner picks one.
+ */
+export type BotsSetAgentParams = { botId: BotId, agent: AgentKind, };
+
+/**
  * Which assistant is the main one; `null` when the owner chose none. Also
  * the params of `assistants.setMain`, where `null` takes the choice back.
  */
@@ -5546,6 +5554,7 @@ export interface RpcMethods {
   "crews.folds": { params: undefined; result: CrewFolds };
   "crews.setFolds": { params: CrewFolds; result: CrewFolds };
   "bots.move": { params: BotsMoveParams; result: Bot };
+  "bots.setAgent": { params: BotsSetAgentParams; result: Bot };
   "assistants.main": { params: undefined; result: MainAssistant };
   "assistants.setMain": { params: MainAssistant; result: MainAssistant };
   "assistants.meet": { params: MeetParams; result: Bot };
