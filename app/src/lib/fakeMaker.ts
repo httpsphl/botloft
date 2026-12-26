@@ -6,7 +6,16 @@ import { botHandlers } from "./fakeBots";
 import { crewHandlers } from "./fakeCrews";
 import { conflict, notFound } from "./fakeRules";
 import { NO_WEAR } from "./mascot";
-import type { ApprovalId, Bot, Build, BuildId, Crew, CrewId, Schedule } from "./protocol.gen";
+import type {
+  AgentKind,
+  ApprovalId,
+  Bot,
+  Build,
+  BuildId,
+  Crew,
+  CrewId,
+  Schedule,
+} from "./protocol.gen";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -17,6 +26,8 @@ interface Step {
   name: string;
   goal?: string;
   lead_name?: string;
+  lead_runs_on?: AgentKind;
+  runs_on?: AgentKind;
   lead_role?: string;
   role?: string;
   instructions?: string;
@@ -82,6 +93,7 @@ export class FakeMaker {
           name: step.lead_name ?? "Chief",
           role: step.lead_role ?? "Leads the crew",
           instructions: step.goal ?? "",
+          ...(step.lead_runs_on && { agent: step.lead_runs_on }),
         },
       });
       crews.set(step.ref ?? "", crew.id);
@@ -94,6 +106,7 @@ export class FakeMaker {
           name: step.name,
           role: step.role ?? "",
           instructions: step.instructions ?? "",
+          ...(step.runs_on && { agent: step.runs_on }),
         });
         bots.set(`${step.crew}/${step.name.toLowerCase()}`, bot);
       }

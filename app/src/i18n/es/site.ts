@@ -190,7 +190,7 @@ export const site: SiteMessages = {
       },
       anthropic: {
         q: "¿Botloft lo hace Anthropic?",
-        a: "No. Botloft es un proyecto independiente. Usa Claude Code, Antigravity y Codex tal como están instalados en tu computadora y no tiene relación ni respaldo de Anthropic, Google ni OpenAI.",
+        a: "No. Botloft es un proyecto independiente. Usa Claude Code, Antigravity y Codex tal como están instalados en tu computadora y no tiene relación ni respaldo de Anthropic, Google ni OpenAI. Los nombres y logos son de ellos y solo muestran dónde funciona cada agente. Si uno es tuyo y quieres cambiarlo o quitarlo, escríbenos en github.com/httpsphl/botloft/issues.",
       },
     },
   },

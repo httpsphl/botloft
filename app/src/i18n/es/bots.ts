@@ -162,14 +162,11 @@ export const bots: Messages["bots"] = {
     },
   },
   notices: {
+    programStuck: (name) => `${name} no está funcionando en esta computadora`,
+    engineSignedOut: (engine) =>
+      `${engine} no está conectado a tu cuenta. Entra en él y el agente vuelve a iniciar solo.`,
     crewPaused: (crew: string) => `El equipo ${crew} está en pausa`,
     crewPausedBody: "Sus agentes siguen detenidos hasta que reanudes el equipo.",
-    programMissing: (name: string) => `${name} no se encontró`,
-    engineSignedOut: (engine) =>
-      `${engine} no tiene la sesión iniciada en tu cuenta. Inicia sesión en ${engine} y luego reinicia el agente.`,
-    agySignedOut:
-      "Antigravity no tiene la sesión iniciada en tu cuenta. Inicia sesión y el agente vuelve a iniciarse solo.",
-    programMissingBody: "Instálalo o dile a Botloft dónde está, en Configuración.",
     apiKey: "Una clave guardada en Windows está estorbando",
     apiKeyBody:
       "Tus agentes usan ANTHROPIC_API_KEY, guardada en las variables de entorno de Windows, en lugar de tu cuenta de Claude, y no funciona. Quítala (o corrígela) y reinicia el agente.",

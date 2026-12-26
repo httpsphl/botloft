@@ -17,6 +17,7 @@ import { crews } from "./crews";
 import { crewTemplates } from "./crewTemplates";
 import { desktop } from "./desktop";
 import { documents } from "./documents";
+import { engines } from "./engines";
 import { files } from "./files";
 import { gate } from "./gate";
 import { home } from "./home";
@@ -45,6 +46,7 @@ import { phoneTurn } from "./phoneTurn";
 import { places } from "./places";
 import { plugins } from "./plugins";
 import { questions } from "./questions";
+import { releases } from "./releases";
 import { requestOrigin } from "./requestOrigin";
 import { routines } from "./routines";
 import { screens } from "./screens";
@@ -63,6 +65,7 @@ import { tools } from "./tools";
 import { trackers } from "./trackers";
 import { updates } from "./updates";
 import { versions } from "./versions";
+import { whatsNew } from "./whatsNew";
 
 export const en = {
   common,
@@ -88,6 +91,7 @@ export const en = {
   crewTemplates,
   desktop,
   documents,
+  engines,
   files,
   home,
   ideas,
@@ -128,6 +132,8 @@ export const en = {
   todos,
   tools,
   trackers,
+  releases,
+  whatsNew,
 };
 
 export type Messages = typeof en;

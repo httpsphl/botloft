@@ -7,7 +7,7 @@ mod common;
 use std::path::PathBuf;
 
 use botloft_core::ids::BotId;
-use botloft_core::protocol::BotState;
+use botloft_core::protocol::{BotState, EnginesOn};
 use common::conversations::{nth_process, replies, resumes, send, turn};
 use common::{Client, TestDaemon, codex};
 use serde_json::{Value, json};
@@ -118,7 +118,7 @@ async fn it_waits_for_the_work_and_for_an_engine_that_can_run() {
     assert_eq!(one.t.runtime.processes().len(), 1);
 
     let supervisor = &one.t.daemon.supervisor;
-    supervisor.set_experimental_agents(Vec::new());
+    supervisor.set_engines(EnginesOn::default());
     let refused = one.to("codex").await.expect_err("switched off");
     assert!(refused.contains("not available"), "{refused}");
     // The one it is on is no change, whatever it does.

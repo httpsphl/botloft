@@ -5,6 +5,8 @@
 // to look at its crash screen and send box (DevBreak.tsx); `panel` breaks
 // when an agent's panel is opened.
 // `?newmodel` has Claude models that just arrived, to answer about (spec 53).
+// `?engines` has every engine on, two of them waiting for help (spec 30.6).
+// `?news` opens as after an update, with what came in it (spec 15.8).
 // `?live=<port>` talks to a real dev daemon instead; its owner token is read
 // from sessionStorage "botloft.devToken", set by hand, never from the URL.
 
@@ -24,6 +26,7 @@ import { seedCosts } from "./seedCosts";
 import { seedDesktop } from "./seedDesktop";
 import { seedDocuments } from "./seedDocuments";
 import { seedDrive } from "./seedDrive";
+import { seedEngines } from "./seedEngines";
 import { seedHands } from "./seedHands";
 import { seedKeys } from "./seedKeys";
 import { seedLinks } from "./seedLinks";
@@ -64,6 +67,14 @@ export function previewProps(search: string): { host: Host; connect: Connect } {
   } else {
     // The daemon always keeps the Maker (spec 36.2).
     fake.maker.ensure();
+  }
+  if (params.has("news")) {
+    // As the next version opens after an update (spec 15.8).
+    localStorage.removeItem("botloft.newsSeen");
+    host.appVersion = "0.28.0";
+  }
+  if (params.has("engines")) {
+    seedEngines(fake);
   }
   return { host, connect: () => fake as Client };
 }

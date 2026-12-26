@@ -71,7 +71,11 @@ describe("the crew templates", () => {
     );
     expect(
       fake.calls.filter((call) => call.method === "catalog.add").map((call) => call.params),
-    ).toEqual((template?.roles ?? []).map((id) => expect.objectContaining({ templateId: id })));
+    ).toEqual(
+      (template?.roles ?? []).map((id) =>
+        expect.objectContaining({ templateId: id, agent: "claude" }),
+      ),
+    );
     const create = fake.calls.find((call) => call.method === "crews.create");
     expect(create?.params).toMatchObject({ name: "Online store", lead: { name: "Chief" } });
     expect(await within(sidebar()).findByRole("button", { name: /^Bookkeeper/ })).toBeDefined();

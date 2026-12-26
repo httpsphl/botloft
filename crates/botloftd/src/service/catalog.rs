@@ -29,7 +29,7 @@ pub fn add(daemon: &Daemon, params: CatalogAddParams) -> ApiResult<Bot> {
         &template.instructions,
         None,
         Some(template.model.clone()),
-        Some(bots::default_agent(daemon)),
+        Some(bots::agent_for_new(daemon, params.agent)?),
     )?;
     new.effort = template.effort;
     // The sheet says its kind of work, whatever words the owner's language uses.

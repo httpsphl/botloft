@@ -18,12 +18,24 @@ const LIMIT: Duration = Duration::from_secs(30);
 /// bot. Signed out, Codex lists what anyone could have and not what the
 /// account has, so that is an error.
 pub fn models(program: &Path) -> io::Result<Vec<AgentModel>> {
-    let off = ["features.apps=false", "features.plugins=false"].map(str::to_owned);
-    let mut server = Server::start(Command::new(program), &off, LIMIT)?;
+    let mut server = server(program)?;
     if is_signed_out(&server.ask("account/read", json!({}))?) {
         return Err(io::Error::other("Codex is not signed in"));
     }
     Ok(parse(&server.ask("model/list", json!({}))?))
+}
+
+/// Whether an agent of this Codex could work: someone is signed in, or the
+/// owner set it to a provider that needs no account.
+pub(super) fn signed_in(program: &Path) -> io::Result<bool> {
+    Ok(!is_signed_out(
+        &server(program)?.ask("account/read", json!({}))?,
+    ))
+}
+
+fn server(program: &Path) -> io::Result<Server> {
+    let off = ["features.apps=false", "features.plugins=false"].map(str::to_owned);
+    Server::start(Command::new(program), &off, LIMIT)
 }
 
 /// Nobody is signed in, and the owner's Codex needs it: one set to another

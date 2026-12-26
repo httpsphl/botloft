@@ -3,6 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::AgentKind;
 use crate::ids::CrewId;
 
 text_enum!(
@@ -82,4 +83,8 @@ pub struct CatalogAddParams {
     /// In the owner's language, as the app writes it.
     pub name: String,
     pub role: String,
+    /// The engine it runs on; the owner's for new agents when absent.
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub agent: Option<AgentKind>,
 }

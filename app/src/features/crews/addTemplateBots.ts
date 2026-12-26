@@ -1,6 +1,6 @@
 import type { Messages } from "../../i18n";
 import type { BotloftApi } from "../../lib/api";
-import type { Bot, BotTemplate, CrewId } from "../../lib/protocol.gen";
+import type { AgentKind, Bot, BotTemplate, CrewId } from "../../lib/protocol.gen";
 import { roleText } from "../catalog/roleText";
 import { freeName } from "../catalog/useAddRole";
 import type { CrewTemplate } from "./crewTemplates";
@@ -8,7 +8,7 @@ import type { CrewTemplate } from "./crewTemplates";
 /**
  * Adds the bots of `template` to a crew just created, one after the other,
  * each with its name and role in the owner's language (`catalog.add`, as the
- * Bot agency does). A bot that fails does not stop the others: the crew is
+ * Bot agency does), all on `agent`. A bot that fails does not stop the others: the crew is
  * already there, and the owner can add what is missing from the Bot agency.
  */
 export async function addTemplateBots(
@@ -17,6 +17,7 @@ export async function addTemplateBots(
   crewId: CrewId,
   template: CrewTemplate,
   roles: readonly BotTemplate[],
+  agent: AgentKind,
 ): Promise<{ added: Bot[]; failed: number; error: unknown }> {
   const added: Bot[] = [];
   let failed = 0;
@@ -35,6 +36,7 @@ export async function addTemplateBots(
           templateId: role.id,
           name: freeName(text.name, added),
           role: text.role,
+          agent,
         }),
       );
     } catch (caught) {

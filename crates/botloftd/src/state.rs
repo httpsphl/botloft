@@ -205,6 +205,8 @@ pub struct Daemon {
     pub models: crate::claude_models::Models,
     /// The models of the other engines (spec 53.8).
     pub engine_models: crate::engine_models::EngineModels,
+    /// What was found of the other engines on this computer (spec 30.6).
+    pub engine_checks: crate::engine_checks::EngineChecks,
     pub trash: Arc<dyn Trash>,
     pub contexts: Contexts,
     pub background: crate::background::Backgrounds,
@@ -285,6 +287,7 @@ impl Daemon {
             plan_reader: Default::default(),
             models: Default::default(),
             engine_models: Default::default(),
+            engine_checks: Default::default(),
             trash: options.trash,
             contexts: Contexts::default(),
             background: Default::default(),

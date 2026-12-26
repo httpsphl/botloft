@@ -41,6 +41,18 @@ describe("app updates", () => {
     ).toBe(true);
   });
 
+  test("says what the new version brings, before it is installed", async () => {
+    const host = new FakeHost();
+    const update = new FakeUpdate("0.2.0");
+    update.news = { en: [{ title: "Sign in only once", body: "Agents keep it." }] };
+    host.update = update;
+    renderApp(host);
+    fireEvent.click(await screen.findByRole("button", { name: "Update available" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Update Botloft" }));
+    expect(dialog.getByText("What it brings:")).toBeDefined();
+    expect(dialog.getByRole("listitem").textContent).toBe("Sign in only once");
+  });
+
   test("a failed update says so and can be tried again", async () => {
     const host = new FakeHost();
     const update = new FakeUpdate("0.2.0");

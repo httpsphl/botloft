@@ -15,24 +15,28 @@ import { CrewView } from "../features/crews/CrewView";
 import { Sidebar } from "../features/crews/Sidebar";
 import { AwayNotice } from "../features/desktop/AwayNotice";
 import { useLocaleToDaemon } from "../features/desktop/useLocaleToDaemon";
+import { EngineSetup } from "../features/engines/EngineSetup";
+import { needsHelp } from "../features/engines/engineFacts";
+import { agentsOn, useEngineCheck } from "../features/engines/useEngineCheck";
 import { HomeView } from "../features/home/HomeView";
 import { PendingProvider } from "../features/home/pending";
 import { LibraryPage } from "../features/library/LibraryPage";
 import { LinksPage } from "../features/links/LinksPage";
 import { FailedDeliveries } from "../features/messages/FailedDeliveries";
 import { ModelNews } from "../features/models/ModelNews";
-import { ClaudeCodeHelp } from "../features/onboarding/ClaudeCodeHelp";
 import { Welcome } from "../features/onboarding/Welcome";
 import { RoutinesPage } from "../features/routines/RoutinesPage";
 import { SearchPage } from "../features/search/SearchPage";
 import { useSearchKey } from "../features/search/searchKey";
 import { ToolsPlace } from "../features/tools/ToolsPlace";
 import { UpdateButton } from "../features/updates/UpdateButton";
+import { WhatsNew } from "../features/whatsNew/WhatsNew";
 import { useT } from "../i18n";
 import { crewList, makerBot, type Page } from "../store/app";
 import { assistantList, isSolo } from "../store/assistants";
 import { useApp } from "../store/context";
 import { Callout } from "../ui/Callout";
+import { Details } from "../ui/Details";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { LoadError } from "../ui/LoadError";
 import { useBotAlerts } from "./alerts";
@@ -63,15 +67,12 @@ export function Workspace() {
     (state) => state.selectedBotId !== null && makerBot(state)?.id === state.selectedBotId,
   );
   const page = useApp((state) => state.page);
-  // Claude Code missing or signed out only matters to bots that run on it.
-  const needsClaude = useApp((state) => {
-    const bots = Object.values(state.bots);
-    return bots.length === 0 || bots.some((bot) => bot.agent === "claude");
-  });
-  const runtimeError = useApp((state) =>
-    needsClaude ? (state.system?.runtimeError ?? null) : null,
-  );
-  const signedOut = useApp((state) => needsClaude && state.system?.claudeSignedIn === false);
+  // Claude Code missing or signed out only matters to agents that run on it.
+  // Another engine's trouble shows in the chats of its own agents.
+  const needsClaude = useApp((state) => agentsOn(state, "claude").length > 0);
+  const claude = useEngineCheck("claude");
+  const signedOut = needsClaude && claude.stage === "signedOut";
+  const claudeStuck = needsClaude && !signedOut && needsHelp(claude.stage);
   useAttentionMark();
   useTray();
   useBotAlerts();
@@ -134,6 +135,7 @@ export function Workspace() {
         ) : (
           <Welcome />
         )}
+        <WhatsNew fresh />
       </div>
     );
   } else {
@@ -144,10 +146,12 @@ export function Workspace() {
           <Sidebar />
         </SidebarSlot>
         <main className="flex min-w-0 flex-1 flex-col bg-panel">
-          {runtimeError ? (
+          {claudeStuck ? (
             <div className="border-line border-b p-3">
               <Callout tone="danger" title={t.shell.botsCantStart}>
-                <ClaudeCodeHelp error={runtimeError} />
+                {t.engines.stuck(t.bots.dialog.agent.engine.claude)}
+                <EngineSetup engine="claude" check={claude.check} stage={claude.stage} />
+                {claude.check?.error && <Details>{claude.check.error}</Details>}
               </Callout>
             </div>
           ) : (
@@ -158,6 +162,7 @@ export function Workspace() {
           <ModelNews />
           <Selection />
         </main>
+        <WhatsNew />
       </div>
     );
   }

@@ -6,11 +6,12 @@ import { Ban, Check, TimerOff, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { useT } from "../../i18n";
 import { modelLabel, modelOptions } from "../../lib/modelChoices";
-import type { ApprovalItem, Bot, BotEffort, BotModel } from "../../lib/protocol.gen";
+import type { AgentKind, ApprovalItem, Bot, BotEffort, BotModel } from "../../lib/protocol.gen";
 import { Button } from "../../ui/Button";
 import { NoteArea, SectionCard, SettledLine } from "../../ui/ChatCard";
 import { SelectField, TextArea, TextField } from "../../ui/Field";
-import { useNewAgentEngine } from "../bots/useEngines";
+import { RunsOnField } from "../bots/RunsOnField";
+import { engineNamed, useNewAgentEngine } from "../bots/useEngines";
 import { useSuggestedModel } from "../models/useModelChoices";
 import { useAnswer } from "./useAnswer";
 
@@ -24,6 +25,8 @@ interface Suggestion {
   instructions: string;
   model?: BotModel;
   effort?: BotEffort;
+  /** Absent when only one engine is on (spec 30.6). */
+  runs_on?: AgentKind;
   reason: string;
 }
 
@@ -31,12 +34,14 @@ interface Suggestion {
 export function suggestionOf(input: string): Suggestion {
   try {
     const parsed = JSON.parse(input) as Partial<Suggestion>;
+    const engine = engineNamed(parsed.runs_on);
     return {
       name: parsed.name ?? "",
       role: parsed.role ?? "",
       instructions: parsed.instructions ?? "",
       ...(parsed.model && { model: parsed.model }),
       ...(parsed.effort && { effort: parsed.effort }),
+      ...(engine && { runs_on: engine }),
       reason: parsed.reason ?? "",
     };
   } catch {
@@ -56,7 +61,8 @@ export function SuggestionCard({ approval, bot }: { approval: ApprovalItem; bot:
   const pending = approval.status === "pending";
   // The models offered are Claude's; another engine has its own, picked in
   // the new agent's chat, and an Antigravity model's effort is in its name.
-  const engine = useNewAgentEngine();
+  const preferred = useNewAgentEngine();
+  const engine = edited.runs_on ?? preferred;
   const { choices, model } = useSuggestedModel(edited.model, pending);
   if (!pending) {
     return <Answered approval={approval} />;
@@ -108,6 +114,7 @@ export function SuggestionCard({ approval, bot }: { approval: ApprovalItem; bot:
           value={edited.name}
           onChange={(event) => set("name")(event.target.value)}
         />
+        <RunsOnField engine={engine} onChange={set("runs_on")} />
         {engine !== "agy" && (
           <div className={`grid gap-3 ${engine === "claude" ? "grid-cols-2" : ""}`}>
             {engine === "claude" && (
@@ -165,6 +172,12 @@ function Answered({ approval }: { approval: ApprovalItem }) {
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
           <dt className="text-muted">{s.role}</dt>
           <dd>{suggestion.role}</dd>
+          {suggestion.runs_on && (
+            <>
+              <dt className="text-muted">{t.bots.dialog.agent.title}</dt>
+              <dd>{t.bots.dialog.agent.engine[suggestion.runs_on]}</dd>
+            </>
+          )}
           {suggestion.model && (
             <>
               <dt className="text-muted">{s.model}</dt>

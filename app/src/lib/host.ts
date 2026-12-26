@@ -3,6 +3,8 @@
 // window. The Tauri implementation lives in `tauriHost.ts`; tests pass a
 // fake.
 
+import type { AgentKind } from "./protocol.gen";
+
 export type DaemonStatus =
   | {
       state: "running";
@@ -29,6 +31,8 @@ export interface AppUpdate {
   version: string;
   /** Release notes, if the release has any. */
   notes: string | null;
+  /** What it brings, in every language, as the feed says it (spec 15.8). */
+  news: unknown;
   /**
    * Downloads and installs the update. Botloft closes, the installer runs
    * and opens it again, so this only returns if something fails.
@@ -111,19 +115,22 @@ export interface Host {
   showTray(view: TrayView, actions: TrayActions): Promise<void>;
   hideTray(): Promise<void>;
   /**
-   * Opens Claude Code's sign-in (`claude auth login`) in its own window and
-   * waits for it to end. Resolves whether it signed in.
-   */
-  signInToClaude(claudePath: string): Promise<boolean>;
-  /** The same for Antigravity (`agy login`). */
-  signInToAgy(agyPath: string): Promise<boolean>;
-  /**
-   * Installs Claude Code with its official installer in its own window and
+   * Installs an engine with its official installer, in its own window, and
    * waits for it to end. Resolves whether it finished.
    */
-  installClaude(): Promise<boolean>;
+  installEngine(engine: AgentKind): Promise<boolean>;
+  /**
+   * Opens an engine's own sign-in in a window and waits for it to end.
+   * `path` is its program, as the daemon found it. Resolves whether it
+   * signed in.
+   */
+  signInToEngine(engine: AgentKind, path: string): Promise<boolean>;
+  /** Runs an engine's own update the same way. */
+  updateEngine(engine: AgentKind, path: string): Promise<boolean>;
   /** Draws the whole window at `factor` times its size (1 = 100%). */
   setZoom(factor: number): Promise<void>;
+  /** The app's version, or null in a build that is no release. */
+  appVersion: string | null;
   /** A newer version of the app, or null when this one is the latest. */
   checkForUpdate(): Promise<AppUpdate | null>;
   readOwnerToken(): Promise<string>;

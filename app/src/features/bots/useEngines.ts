@@ -3,6 +3,13 @@
 import type { AgentKind } from "../../lib/protocol.gen";
 import { useApp } from "../../store/context";
 
+const KINDS: readonly string[] = ["claude", "agy", "codex"] satisfies AgentKind[];
+
+/** The engine a request names (`runs_on`), when it names one. */
+export function engineNamed(value: unknown): AgentKind | undefined {
+  return typeof value === "string" && KINDS.includes(value) ? (value as AgentKind) : undefined;
+}
+
 /** Stable, for a selector: a new array each time would render in a loop. */
 const CLAUDE_ONLY: AgentKind[] = ["claude"];
 
@@ -15,5 +22,5 @@ export function useEngines(): AgentKind[] {
 export function useNewAgentEngine(): AgentKind {
   const engines = useEngines();
   const preferred = useApp((state) => state.settings?.defaultAgent ?? "claude");
-  return engines.includes(preferred) ? preferred : "claude";
+  return engines.includes(preferred) ? preferred : (engines[0] ?? "claude");
 }

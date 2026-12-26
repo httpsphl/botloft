@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { App } from "../../App";
 import type { Client } from "../../lib/client";
 import { FakeBotloft } from "../../lib/fake";
+import { changeFakeEngine } from "../../lib/fakeEngines";
 import { FakeHost } from "../../lib/fakeHost";
 import { crewOpened } from "../../test/app";
 
@@ -16,26 +17,26 @@ function renderApp(fake: FakeBotloft, host = new FakeHost()) {
 function signedOut(): FakeBotloft {
   const fake = new FakeBotloft();
   fake.system = { ...fake.system, claudeSignedIn: false };
+  changeFakeEngine(fake, "claude", { signedIn: false });
   return fake;
 }
 
 describe("signing in to Claude", () => {
   test("the welcome screen says the account is ready", async () => {
     renderApp(new FakeBotloft());
-    expect(await screen.findByText("Claude account")).toBeDefined();
-    expect(screen.getByText("Signed in.")).toBeDefined();
+    expect(await screen.findByText("Ready: version 2.1.284, signed in.")).toBeDefined();
   });
 
   test("one click opens Claude's sign-in and the app sees it finish", async () => {
     const fake = signedOut();
     const host = new FakeHost();
     host.onSignIn = () => {
-      fake.system = { ...fake.system, claudeSignedIn: true };
+      changeFakeEngine(fake, "claude", { signedIn: true });
     };
     renderApp(fake, host);
     fireEvent.click(await screen.findByRole("button", { name: "Sign in to Claude" }));
-    expect(await screen.findByText("Signed in.")).toBeDefined();
-    expect(host.signIns).toEqual([fake.system.claudePath]);
+    expect(await screen.findByText("Ready: version 2.1.284, signed in.")).toBeDefined();
+    expect(host.signIns).toEqual([{ engine: "claude", path: fake.system.claudePath }]);
     expect(fake.refreshes).toBe(1);
   });
 
@@ -49,9 +50,9 @@ describe("signing in to Claude", () => {
     expect(host.signIns).toHaveLength(2);
   });
 
-  test("with crews, a banner asks to sign in", async () => {
+  test("with agents on it, a banner asks to sign in", async () => {
     const fake = signedOut();
-    fake.addCrew("Ops");
+    fake.addBot(fake.addCrew("Ops").id, "Scout");
     renderApp(fake);
     await crewOpened("Ops");
     const banner = screen.getByText("Sign in to Claude", { selector: "p" }).closest("[role=alert]");

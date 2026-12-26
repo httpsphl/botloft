@@ -24,9 +24,9 @@ pub struct Settings {
     /// The agent bots are made for when nothing says otherwise: new bots,
     /// the chief of a new crew, the bots of a template (spec 30).
     pub default_agent: AgentKind,
-    /// The experimental agents (Antigravity and Codex) can be chosen for
-    /// new bots. Off, bots that already use one keep working (spec 30).
-    pub show_experimental_agents: bool,
+    /// The engines new bots may run on, one or more. Bots already on one
+    /// that is off keep working (spec 30.6).
+    pub engines: EnginesOn,
     /// The Maker builds its plans without the owner's card; each build can
     /// still be undone (spec 36.4).
     pub maker_builds_without_asking: bool,
@@ -48,6 +48,56 @@ pub struct Settings {
 
 fn on() -> bool {
     true
+}
+
+/// Which engines the owner switched on (spec 30.6).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct EnginesOn {
+    pub claude: bool,
+    pub agy: bool,
+    pub codex: bool,
+}
+
+impl EnginesOn {
+    /// Every engine, in the order the app shows them.
+    pub const ALL: [AgentKind; 3] = [AgentKind::Claude, AgentKind::Agy, AgentKind::Codex];
+
+    pub const NONE: Self = Self {
+        claude: false,
+        agy: false,
+        codex: false,
+    };
+
+    pub fn has(self, kind: AgentKind) -> bool {
+        match kind {
+            AgentKind::Claude => self.claude,
+            AgentKind::Agy => self.agy,
+            AgentKind::Codex => self.codex,
+        }
+    }
+
+    #[must_use]
+    pub fn with(mut self, kind: AgentKind) -> Self {
+        match kind {
+            AgentKind::Claude => self.claude = true,
+            AgentKind::Agy => self.agy = true,
+            AgentKind::Codex => self.codex = true,
+        }
+        self
+    }
+
+    pub fn kinds(self) -> impl Iterator<Item = AgentKind> {
+        Self::ALL.into_iter().filter(move |kind| self.has(*kind))
+    }
+}
+
+impl Default for EnginesOn {
+    /// What a new Botloft starts with.
+    fn default() -> Self {
+        Self::NONE.with(AgentKind::Claude)
+    }
 }
 
 /// The settings to change; the ones left out stay as they are.
@@ -74,7 +124,8 @@ pub struct SettingsUpdateParams {
     pub default_agent: Option<AgentKind>,
     #[serde(default)]
     #[cfg_attr(test, ts(optional))]
-    pub show_experimental_agents: Option<bool>,
+    /// All of them at once; at least one on.
+    pub engines: Option<EnginesOn>,
     #[serde(default)]
     #[cfg_attr(test, ts(optional))]
     pub maker_builds_without_asking: Option<bool>,

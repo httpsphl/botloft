@@ -2,7 +2,7 @@
 //! changes in the app's Settings.
 
 use botloft_core::protocol::{
-    APPROVAL_WAIT_MAX_MINUTES, AgentKind, HISTORY_MAX_DAYS, MAX_RUNNING_MAX,
+    APPROVAL_WAIT_MAX_MINUTES, EnginesOn, HISTORY_MAX_DAYS, MAX_RUNNING_MAX,
     SLEEP_AFTER_MAX_MINUTES, Settings, SettingsUpdateParams,
 };
 use tracing::info;
@@ -51,6 +51,9 @@ pub fn update(daemon: &Daemon, params: SettingsUpdateParams) -> ApiResult<Settin
             "maxRunning must be between 0 and {MAX_RUNNING_MAX}"
         )));
     }
+    if params.engines == Some(EnginesOn::NONE) {
+        return Err(ApiError::validation("at least one engine must be on"));
+    }
     // A server starts with its system and never sleeps (spec 42.2).
     if daemon.server {
         if params.start_with_windows.is_some() {
@@ -71,30 +74,21 @@ pub fn update(daemon: &Daemon, params: SettingsUpdateParams) -> ApiResult<Settin
         .settings
         .save(params)
         .map_err(|err| ApiError::Settings(err.to_string()))?;
-    if let Some(show) = params.show_experimental_agents {
-        let names = if show {
-            crate::settings::EXPERIMENTAL_AGENTS
-                .iter()
-                .map(|name| (*name).to_owned())
-                .collect()
-        } else {
-            Vec::new()
-        };
-        daemon.supervisor.set_experimental_agents(names);
-        // Which agents are checked just changed.
-        super::agents::forget_checks();
+    if let Some(engines) = params.engines {
+        daemon.supervisor.set_engines(engines);
     }
-    // Switched off, the default cannot stay an agent that cannot be chosen.
-    let after = if !daemon.supervisor.agent_enabled(after.default_agent) {
+    // Switched off, the default cannot stay one that cannot be chosen.
+    let default = super::bots::default_agent(daemon);
+    let after = if after.default_agent == default {
+        after
+    } else {
         daemon
             .settings
             .save(SettingsUpdateParams {
-                default_agent: Some(AgentKind::Claude),
+                default_agent: Some(default),
                 ..SettingsUpdateParams::default()
             })
             .map_err(|err| ApiError::Settings(err.to_string()))?
-    } else {
-        after
     };
     if after.approval_wait_minutes > before.approval_wait_minutes {
         daemon.supervisor.workspace_settings_changed();

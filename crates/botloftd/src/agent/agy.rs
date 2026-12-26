@@ -60,6 +60,15 @@ impl Agent for AgyAgent {
         })
     }
 
+    fn needs(&self, version: &str) -> Option<String> {
+        // "agy 1.6.3" or only the number.
+        version.split_whitespace().find_map(super::agy_acp::needs)
+    }
+
+    fn signed_in(&self, program: &Path) -> io::Result<bool> {
+        super::agy_cli::signed_in(program)
+    }
+
     fn args(&self, plan: &LaunchPlan<'_>) -> Vec<OsString> {
         // `<bot folder>/.botloft/mcp.json`: the folder is two up.
         let workspace = plan.mcp_config.ancestors().nth(2).unwrap_or(Path::new(""));

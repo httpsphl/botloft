@@ -12,6 +12,7 @@ import {
   sendNotification,
 } from "@tauri-apps/plugin-notification";
 import { check, type Update } from "@tauri-apps/plugin-updater";
+import packageJson from "../../package.json";
 import type { AppUpdate, DaemonStatus, Host, OpenedAs } from "./host";
 import { tauriTransfers } from "./tauriTransfers";
 import { hideTray, rebuildTray, showTray } from "./tauriTray";
@@ -51,6 +52,7 @@ async function checkForUpdate(): Promise<AppUpdate | null> {
   return {
     version: update.version,
     notes: update.body?.trim() || null,
+    news: update.rawJson.news,
     install: async (progress) => {
       pending ??= await check();
       if (!pending) {
@@ -116,6 +118,7 @@ export function tauriHost(): Host {
     setOpenAtSignIn: (on) =>
       import.meta.env.DEV ? Promise.resolve() : invoke<void>("open_at_sign_in", { on }),
     openedAs: () => invoke<OpenedAs>("opened_as"),
+    appVersion: import.meta.env.DEV ? null : packageJson.version,
     notify: async ({ title, body, sound }) => {
       if (!(await isPermissionGranted()) && (await requestPermission()) !== "granted") {
         return;
@@ -126,9 +129,9 @@ export function tauriHost(): Host {
     showTray: (view, actions) =>
       showTray(import.meta.env.DEV ? { ...view, tooltip: `${view.tooltip} (dev)` } : view, actions),
     hideTray,
-    signInToClaude: (path) => invoke<boolean>("claude_sign_in", { path }),
-    signInToAgy: (path) => invoke<boolean>("agy_sign_in", { path }),
-    installClaude: () => invoke<boolean>("claude_install"),
+    installEngine: (engine) => invoke<boolean>("engine_install", { engine }),
+    signInToEngine: (engine, path) => invoke<boolean>("engine_sign_in", { engine, path }),
+    updateEngine: (engine, path) => invoke<boolean>("engine_update", { engine, path }),
     setZoom: (factor) => getCurrentWebview().setZoom(factor),
     checkForUpdate,
     readOwnerToken: () => invoke<string>("read_owner_token"),

@@ -32,7 +32,11 @@ function planName(plan: string): string {
 export function AccountArea() {
   const a = useT().account;
   const account = useApp((state) => state.system?.account ?? null);
-  const signedOut = useApp((state) => state.system?.claudeSignedIn === false);
+  // Only where agents may run on it: it is Claude's plan the line shows.
+  const signedOut = useApp(
+    (state) =>
+      state.system?.claudeSignedIn === false && state.system.enabledAgents.includes("claude"),
+  );
   const [open, setOpen] = useState(false);
   const openPage = useApp((state) => state.openPage);
   const openSettingsPart = useApp((state) => state.openSettingsPart);

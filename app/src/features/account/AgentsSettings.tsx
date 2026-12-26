@@ -1,13 +1,12 @@
-// Settings, "Agents" (spec 15.1): what every agent follows, how they behave
-// while they work and when they sleep, and the engines they run on.
+// Settings, "Agents" (spec 15.1): the engines they run on, how they behave
+// while they work and when they sleep, and what every agent follows.
 
 import { useT } from "../../i18n";
 import type { AgentKind } from "../../lib/protocol.gen";
 import { prefs, usePref } from "../../shell/prefs";
 import { useApp } from "../../store/context";
 import { Select } from "../../ui/Select";
-import { AgentPrograms } from "./AgentPrograms";
-import { ClaudeUpdates } from "./ClaudeUpdates";
+import { EngineCards } from "../engines/EngineCards";
 import { InstructionsSettings } from "./InstructionsSettings";
 import { Field, Section, Toggle } from "./settingsParts";
 import { useDaemonSettings } from "./useDaemonSettings";
@@ -24,7 +23,26 @@ export function AgentsSettings() {
   const enabledAgents = useApp((state) => state.system?.enabledAgents ?? NO_AGENTS);
   return (
     <>
-      <InstructionsSettings />
+      <Section title={t.engines.title}>
+        <p className="text-ink-soft text-sm">{t.engines.intro}</p>
+        <div className="rounded-xl bg-panel">
+          <EngineCards />
+        </div>
+      </Section>
+      {settings && enabledAgents.length > 1 && (
+        <Section title={s.defaultAgent}>
+          <Select
+            label={s.defaultAgent}
+            value={settings.defaultAgent}
+            options={enabledAgents.map((agent) => ({
+              value: agent,
+              label: t.bots.dialog.agent.names[agent],
+            }))}
+            onChange={(agent) => change({ defaultAgent: agent })}
+          />
+          <p className="text-muted text-xs leading-relaxed">{s.defaultAgentHint}</p>
+        </Section>
+      )}
       <Section title={s.agentsWork}>
         <Toggle
           label={s.followBot}
@@ -46,31 +64,7 @@ export function AgentsSettings() {
           </div>
         </Field>
       </Section>
-      <ClaudeUpdates />
-      <Section title={s.experimentalAgents}>
-        <Toggle
-          label={s.showExperimental}
-          hint={settings?.showExperimentalAgents ? s.showExperimentalOn : s.showExperimentalOff}
-          checked={settings?.showExperimentalAgents ?? false}
-          disabled={!settings}
-          onChange={(on) => change({ showExperimentalAgents: on })}
-        />
-        {settings?.showExperimentalAgents && <AgentPrograms />}
-      </Section>
-      {settings && enabledAgents.length > 1 && (
-        <Section title={s.defaultAgent}>
-          <Select
-            label={s.defaultAgent}
-            value={settings.defaultAgent}
-            options={enabledAgents.map((agent) => ({
-              value: agent,
-              label: t.bots.dialog.agent.names[agent],
-            }))}
-            onChange={(agent) => change({ defaultAgent: agent })}
-          />
-          <p className="text-muted text-xs leading-relaxed">{s.defaultAgentHint}</p>
-        </Section>
-      )}
+      <InstructionsSettings />
     </>
   );
 }

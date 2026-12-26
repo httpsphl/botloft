@@ -307,7 +307,7 @@ async fn an_agy_bot_starts_without_claude_code_and_a_claude_bot_stays_offline() 
     settings.claude = botloftd::supervisor::ClaudeSource::Discover {
         configured: r"C:\no\such\claude.exe".to_owned(),
     };
-    settings.experimental_agents = vec!["agy".to_owned()];
+    settings.engines.agy = true;
     settings.agy_path = r"C:\Agy\agy.exe".to_owned();
     let parts = new_daemon(settings);
     let crew = crews::create(
@@ -468,6 +468,7 @@ async fn new_bots_and_the_chief_follow_the_default_agent() {
                 role: String::new(),
                 instructions: String::new(),
                 model: None,
+                agent: None,
             }),
         },
     )

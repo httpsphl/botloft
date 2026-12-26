@@ -79,6 +79,9 @@ jobs:
           node-version: 24
           cache: ${{ runner.environment == 'github-hosted' && 'pnpm' || '' }}
           cache-dependency-path: app/pnpm-lock.yaml
+      # The app tells the owner what an update brought (spec 15.8).
+      - if: github.ref_type == 'tag'
+        run: node app/scripts/release.mjs news
       - name: Desktop libraries (Linux)
         if: matrix.system == 'linux'
         run: |

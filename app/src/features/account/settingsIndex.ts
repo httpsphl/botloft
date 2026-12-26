@@ -69,9 +69,9 @@ export function settingsIndex(t: ReturnType<typeof useT>): Entry[] {
       t.instructions.label,
       s.followBot,
       s.sleepAfter,
+      t.engines.title,
+      ...Object.values(t.bots.dialog.agent.engine),
       t.models.updates.label,
-      s.experimentalAgents,
-      s.showExperimental,
       t.models.codexUpdates.label,
       s.defaultAgent,
     ),
@@ -145,7 +145,7 @@ export function settingsIndex(t: ReturnType<typeof useT>): Entry[] {
       t.support.box.includeDetails,
       ...s.supportWords,
     ),
-    ...entry("about", s.about, s.checkUpdates),
+    ...entry("about", s.about, s.checkUpdates, t.whatsNew.open, t.engines.marks.title),
   ];
 }
 

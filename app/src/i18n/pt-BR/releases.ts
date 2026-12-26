@@ -1,0 +1,48 @@
+import type { Messages } from "../en";
+
+export const releases: Messages["releases"] = {
+  "0.28.0": {
+    engines: {
+      title: "Escolha onde seus agentes rodam",
+      body: "Claude Code, Antigravity, Codex ou qualquer mistura, cada um com a sua chave. O Botloft diz se achou cada um no computador e ajuda quando não achou. Numa equipe, cada agente pode rodar num diferente.",
+    },
+    otherEngines: {
+      title: "Antigravity e Codex fazem muito mais",
+      body: "Os agentes neles perguntam antes de agir, param quando você manda, têm várias conversas e usam suas skills e seus plugins. Seu assistente principal também pode rodar neles.",
+    },
+    logins: {
+      title: "Entre num site uma vez só",
+      body: "Quando um agente perde o login de um site, agora ele oferece salvar esse login no Botloft. Depois disso, os agentes que você escolher não pedem mais.",
+    },
+    models: {
+      title: "Modelos novos aparecem sozinhos",
+      body: "Quando sai um modelo novo, ele entra na lista com nome e versão. Seus agentes continuam no que já usam até você mudar.",
+    },
+    memory: {
+      title: "Veja o que um agente lembra e faça ele esquecer",
+      body: "Os detalhes do agente mostram a memória nota por nota, com quem disse cada coisa. Esquecer tira uma delas.",
+    },
+    why: {
+      title: "Saiba por que um agente fez algo",
+      body: "Todo pedido mostra a mensagem que o agente estava atendendo, e a visão geral lista o que ele fez fora das pastas dele.",
+    },
+  },
+  "0.27.0": {
+    questions: {
+      title: "Menos perguntas, respostas mais fáceis",
+      body: "Os agentes resolvem mais coisas sozinhos. Quando perguntam, as opções vêm em botões, e a resposta pode ficar guardada para a próxima vez.",
+    },
+    look: {
+      title: "Um visual mais calmo e o tema Preto",
+      body: "Tons de cinza neutros, com a cor vinda dos seus agentes. O Preto se junta ao Claro e ao Escuro.",
+    },
+    library: {
+      title: "Criar e Biblioteca na esquerda",
+      body: "Criar faz um agente, uma equipe ou uma rotina de qualquer tela. A Biblioteca acha todo arquivo que seus agentes fizeram.",
+    },
+    support: {
+      title: "Conte para nós quando algo quebrar",
+      body: "O Suporte, em Configurações, leva uma mensagem até nós. Você lê tudo antes de enviar.",
+    },
+  },
+};

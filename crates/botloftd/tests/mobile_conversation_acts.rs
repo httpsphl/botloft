@@ -11,7 +11,7 @@ use common::bots::ready_bot;
 use common::conversations::{begin, took};
 use common::mobile::{Phone, connect_phone, setup};
 use common::phone_chat::{CAPS, bot_id, hello};
-use common::stream;
+use common::{every_engine, stream};
 use serde_json::json;
 
 /// The next message `pick` takes, skipping the others.
@@ -214,7 +214,7 @@ async fn agents_on_codex_and_antigravity_have_conversations_on_the_phone_too() {
     let mut phone = connect_phone(&cloud, &mut app).await;
     hello(&mut phone, CAPS).await;
     let supervisor = &t.daemon.supervisor;
-    supervisor.set_experimental_agents(vec!["agy".to_owned(), "codex".to_owned()]);
+    supervisor.set_engines(every_engine());
     let crew = app.call("crews.create", json!({ "name": "Ops" })).await;
     let crew = crew.expect("crew")["id"].clone();
     for (req, agent) in [(1, "codex"), (2, "agy")] {

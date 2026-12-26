@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::calls::{explain, parse, tool_result};
-use super::model;
+use super::{model, runs_on};
 use crate::approvals::{self, Answer};
 use crate::catalog;
 use crate::service::bots::{self, NewBot};
@@ -36,6 +36,9 @@ struct Suggestion {
     model: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     effort: Option<String>,
+    /// The engine it runs on (spec 30.6), once resolved the app's own word.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    runs_on: Option<String>,
     reason: String,
     /// A role of the bot catalog (spec 26.4); gone once it is resolved.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -60,8 +63,8 @@ async fn run(
     let mut suggestion: Suggestion = parse(arguments)?;
     let alone = assistants::is_assistant(&daemon.store(), bot).map_err(explain)?;
     resolve(&mut suggestion, alone)?;
-    fit(daemon, &mut suggestion);
-    let new = check(daemon, &suggestion, bots::default_agent(daemon))?;
+    let agent = fit(daemon, &mut suggestion)?;
+    let new = check(daemon, &suggestion, agent)?;
     // Nothing impossible goes to the owner.
     lead::check_suggestion(daemon, bot, &new).map_err(explain)?;
     let mode = bots::find(&daemon.store(), bot)
@@ -88,17 +91,13 @@ async fn run(
         }) => {
             let mut changed: Suggestion = serde_json::from_str(&changed)
                 .map_err(|err| format!("the owner's changes could not be read: {err}"))?;
-            fit(daemon, &mut changed);
-            let created = create(
-                daemon,
-                bot,
-                check(daemon, &changed, bots::default_agent(daemon))?,
-                &changed,
-            )?;
+            let agent = fit(daemon, &mut changed)?;
+            let new = check(daemon, &changed, agent)?;
+            let created = create(daemon, bot, new, &changed)?;
             Ok(created_note(
                 &created,
                 "The owner changed the suggestion before approving it: read the name, role, \
-                 model and effort above.",
+                 engine, model and effort above.",
                 alone,
             ))
         }
@@ -159,14 +158,14 @@ fn resolve(suggestion: &mut Suggestion, alone: bool) -> Result<(), String> {
     Ok(())
 }
 
-/// Leaves out the model and effort the owner's engine for new bots does not
-/// take (spec 30.3).
-fn fit(daemon: &Daemon, suggestion: &mut Suggestion) {
-    (suggestion.model, suggestion.effort) = model::fitting(
-        bots::default_agent(daemon),
-        suggestion.model.take(),
-        suggestion.effort.take(),
-    );
+/// The engine the bot runs on, the owner's for new bots when none was asked
+/// for; the model and effort it does not take are left out (spec 30.3).
+fn fit(daemon: &Daemon, suggestion: &mut Suggestion) -> Result<AgentKind, String> {
+    let agent = runs_on::choose(daemon, suggestion.runs_on.as_deref())?;
+    suggestion.runs_on = runs_on::kept(daemon, agent);
+    (suggestion.model, suggestion.effort) =
+        model::fitting(agent, suggestion.model.take(), suggestion.effort.take());
+    Ok(agent)
 }
 
 /// Creates the bot, then sets the effort it was suggested with.

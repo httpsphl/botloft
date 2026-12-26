@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
+import { engineMissing, setFakeEngines } from "../../lib/fakeEngines";
 import { crewOpened, renderApp } from "../../test/app";
 
 afterEach(cleanup);
@@ -52,11 +53,7 @@ describe("Codex in the new-bot dialog", () => {
 describe("an agent whose program is not on the computer", () => {
   test("its chat says why it keeps restarting", async () => {
     const fake = new FakeBotloft();
-    fake.system = {
-      ...fake.system,
-      enabledAgents: ["claude", "codex"],
-      agentChecks: [{ agent: "codex", version: null, path: null, updatable: false }],
-    };
+    setFakeEngines(fake, ["claude", "codex"], engineMissing("codex"));
     const crew = fake.addCrew("Ops");
     const bot = fake.addBot(crew.id, "Cody");
     fake.bot(bot.id).agent = "codex";
@@ -64,7 +61,7 @@ describe("an agent whose program is not on the computer", () => {
     renderApp(fake);
     await crewOpened("Ops");
     fireEvent.click(await screen.findByRole("button", { name: /^Cody,/ }));
-    expect(await screen.findByText("Codex was not found")).toBeDefined();
-    expect(screen.getByText(/tell Botloft where it is in Settings/)).toBeDefined();
+    expect(await screen.findByText("Codex is not working on this computer")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Install Codex" })).toBeDefined();
   });
 });
