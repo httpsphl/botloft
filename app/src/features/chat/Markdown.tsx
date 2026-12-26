@@ -5,10 +5,15 @@
 
 import { ExternalLink, ImageOff } from "lucide-react";
 import { memo } from "react";
-import ReactMarkdown, { type Components, type ExtraProps } from "react-markdown";
+import ReactMarkdown, {
+  type Components,
+  defaultUrlTransform,
+  type ExtraProps,
+} from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useT } from "../../i18n";
 import { isWeb, ChatLink as Link } from "./ChatText";
+import { fileOf } from "./fileLink";
 import { remarkMentions } from "./mentions";
 
 function Picture({ src, alt }: { src: string | Blob | undefined; alt: string | undefined }) {
@@ -48,6 +53,10 @@ const components: Components = {
   p: ({ node, children }) => <p data-title={isTitle(node) || undefined}>{children}</p>,
 };
 
+/** Drops the addresses that could run something, and keeps files' links. */
+const address = (url: string, key: string) =>
+  key === "href" && fileOf(url) !== null ? url : defaultUrlTransform(url);
+
 /** `streaming` shows a caret after the text, while the bot still writes it. */
 export const Markdown = memo(function Markdown({
   text,
@@ -58,7 +67,7 @@ export const Markdown = memo(function Markdown({
 }) {
   return (
     <div className={`chat-md ${streaming ? "is-streaming" : ""}`} data-selectable>
-      <ReactMarkdown remarkPlugins={plugins} components={components}>
+      <ReactMarkdown remarkPlugins={plugins} components={components} urlTransform={address}>
         {text}
       </ReactMarkdown>
     </div>

@@ -1,21 +1,40 @@
 // Links in the chat (spec 15.3): in a bot's markdown reply and in the plain
 // text of the owner's and other bots' messages, a web address is a link in
 // the blue of work, underlined. It opens in the browser through the host,
-// since following one inside the app would replace it.
+// since following one inside the app would replace it. A link to a file on
+// this computer opens it in the files panel, where there is one.
 
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useContext } from "react";
 import { useT } from "../../i18n";
 import { useHost } from "../../store/context";
 import { attempt } from "../../ui/toast";
+import { ShowFile } from "../files/showFile";
+import { fileOf } from "./fileLink";
 import { Mentions } from "./mentions";
 
 export function isWeb(href: string | undefined): href is string {
   return href !== undefined && /^https?:\/\/\S+$/i.test(href);
 }
 
+const LINK = "text-work underline decoration-1 underline-offset-2 hover:decoration-2";
+
 export function ChatLink({ href, children }: { href: string | undefined; children?: ReactNode }) {
   const host = useHost();
   const t = useT();
+  const showFile = useContext(ShowFile);
+  const file = fileOf(href);
+  if (file !== null && showFile) {
+    return (
+      <button
+        type="button"
+        title={t.files.showInPanel}
+        onClick={() => showFile(file)}
+        className={`text-left ${LINK}`}
+      >
+        {children}
+      </button>
+    );
+  }
   if (!isWeb(href)) {
     return <span className="underline decoration-dotted">{children}</span>;
   }
@@ -27,7 +46,7 @@ export function ChatLink({ href, children }: { href: string | undefined; childre
         event.preventDefault();
         void attempt(t.chat.markdown.openLinkFailed, () => host.openUrl(href));
       }}
-      className="text-work underline decoration-1 underline-offset-2 hover:decoration-2"
+      className={LINK}
     >
       {children}
     </a>
