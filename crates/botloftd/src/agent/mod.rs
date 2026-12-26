@@ -5,14 +5,17 @@
 
 mod agy;
 mod agy_acp;
+mod agy_brain;
 mod agy_cli;
 mod agy_decoder;
 mod agy_models;
+mod agy_pictures;
 mod agy_settings;
 mod agy_tools;
 mod agy_turn;
 mod agy_usage;
 mod agy_wire;
+mod agy_words;
 mod asking;
 mod claude;
 mod codex;
@@ -29,6 +32,7 @@ mod codex_turn;
 mod codex_usage;
 mod codex_wire;
 mod find;
+mod pictures;
 mod work_edits;
 
 use std::ffi::OsString;

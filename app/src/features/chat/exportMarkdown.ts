@@ -18,6 +18,7 @@ import { blocksMarkdown } from "./exportBlocks";
 import { closeOpen } from "./exportClose";
 import { noticeText } from "./noticeText";
 import { PLAN_TOOL, planText } from "./PlanCard";
+import { isMaking, isPicture } from "./picture";
 import { START_PLAN_TOOL, startPlanOf } from "./StartPlanCard";
 import { isSharedFiles, sharedFiles } from "./shared";
 
@@ -180,7 +181,7 @@ function entry(item: ChatItem, answered: Answered, ctx: ExportContext): Entry | 
     case "reply":
       return { who: ctx.agent, at, parts: [body.text] };
     case "tool": {
-      if (!isSharedFiles(item)) {
+      if (!isSharedFiles(item) && (!isPicture(item) || isMaking(item))) {
         return null;
       }
       const names = sharedFiles(body)

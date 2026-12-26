@@ -18,6 +18,8 @@ import { KeyRequestCard } from "./KeyRequestCard";
 import { Markdown } from "./Markdown";
 import { MemoryNote } from "./MemoryNote";
 import { memoryOf, memoryPlaces } from "./memory";
+import { PictureFrames } from "./PictureFrame";
+import { isMaking, isPicture, picturesIn } from "./picture";
 import { Repliable } from "./Replying";
 import { groupRepeat, repeatCounts } from "./repeats";
 import { runParts, splitDraft } from "./rows";
@@ -150,8 +152,13 @@ function BotRunView({
   // The bot is still on the last group of calls until it writes or stops.
   const busy = Boolean(live?.working && !live.draft);
   const tail = parts.at(-1)?.[0];
-  // Its line already says it is working.
-  const onCalls = tail?.body.kind === "tool" && !isSharedFiles(tail) && !memory(tail);
+  const drawn = useMemo(() => picturesIn(items), [items]);
+  // Its line, or the picture being made, already says it is working.
+  const onCalls =
+    tail?.body.kind === "tool" &&
+    !isSharedFiles(tail) &&
+    !memory(tail) &&
+    (!isPicture(tail) || (parts.at(-1) ?? []).some(isMaking));
   return (
     // A turn shows up as the bot starts it, still empty; what it does then
     // arrives inside, so a run with items never animates as a whole. The
@@ -179,8 +186,24 @@ function BotRunView({
                   />
                 );
               }
+              if (isPicture(head)) {
+                return (
+                  <PictureFrames
+                    key={head.id}
+                    items={part}
+                    bot={bot}
+                    working={live?.working ?? false}
+                  />
+                );
+              }
               return isSharedFiles(head) ? (
-                <SharedFiles key={head.id} item={head} botId={bot.id} bot={bot.name} />
+                <SharedFiles
+                  key={head.id}
+                  item={head}
+                  botId={bot.id}
+                  bot={bot.name}
+                  drawn={drawn}
+                />
               ) : (
                 <ToolGroup
                   key={head.id}

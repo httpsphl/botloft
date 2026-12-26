@@ -22,6 +22,7 @@ export const tools = {
     LS: "List a folder",
     WebFetch: "Read a web page",
     WebSearch: "Search the web",
+    GenerateImage: "Make a picture",
     TodoWrite: "Update the to-do list",
     TaskCreate: "Add a task to the list",
     TaskUpdate: "Update the task list",

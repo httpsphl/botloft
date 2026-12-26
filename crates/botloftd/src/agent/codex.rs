@@ -81,7 +81,7 @@ impl Agent for CodexAgent {
     }
 
     fn write_launch_files(&self, files: &LaunchFiles<'_>) -> io::Result<()> {
-        super::write_agents_md(files.workspace, "")
+        super::write_agents_md(files.workspace, super::pictures::RULES)
     }
 
     fn speaks_control(&self) -> bool {

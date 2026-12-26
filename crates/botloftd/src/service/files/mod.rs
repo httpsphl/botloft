@@ -6,6 +6,7 @@ mod chunk;
 mod foreign;
 mod library;
 mod media;
+mod picture;
 mod scan;
 
 use std::collections::HashMap;
@@ -25,6 +26,7 @@ pub(crate) use self::foreign::{
 pub use self::library::library;
 pub(crate) use self::media::located;
 pub use self::media::media;
+pub(crate) use self::picture::{keep as keep_picture, kind as picture_kind, of_a_mate};
 pub(crate) use self::scan::media_type;
 use self::scan::{Found, Root, key, keys, millis, walk};
 use super::{ApiError, ApiResult, bots, crews};
