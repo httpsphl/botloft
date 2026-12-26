@@ -20,6 +20,7 @@ export const maker: Messages["maker"] = {
     memory: "Memoria del equipo",
     memoryHint: "Todos los agentes del equipo leen esto.",
     chief: (name) => `${name}, el jefe`,
+    chiefRunsOn: (name) => `Dónde funciona ${name}`,
     agents: "Agentes",
     routines: "Corre solo",
     forAgent: (agent) => `Para ${agent}`,

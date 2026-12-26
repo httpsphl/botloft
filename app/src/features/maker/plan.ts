@@ -1,7 +1,7 @@
 // A plan of the Maker as its card reads it (spec 36.4): the steps the daemon
 // resolved, what the owner leaves out and what they change.
 
-import type { BotEffort, BotModel, Schedule } from "../../lib/protocol.gen";
+import type { AgentKind, BotEffort, BotModel, Schedule } from "../../lib/protocol.gen";
 
 export const BUILD_TOOL = "mcp__botloft__build";
 
@@ -14,6 +14,8 @@ export interface CrewStep {
   lead_role?: string;
   lead_model?: BotModel;
   lead_effort?: BotEffort;
+  /** Absent when only one engine is on (spec 30.6). */
+  lead_runs_on?: AgentKind;
   memory?: string;
   work_folder?: string;
   why?: string;
@@ -27,6 +29,7 @@ export interface AgentStep {
   instructions: string;
   model?: BotModel;
   effort?: BotEffort;
+  runs_on?: AgentKind;
   why?: string;
 }
 

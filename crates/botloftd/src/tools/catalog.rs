@@ -236,6 +236,7 @@ fn crew_tools() -> Value {
                             quick, simple work, higher for hard problems. Its model's own level \
                             when absent.",
                     },
+                    "runs_on": super::runs_on::schema(),
                     "reason": {
                         "type": "string",
                         "maxLength": REASON_MAX,

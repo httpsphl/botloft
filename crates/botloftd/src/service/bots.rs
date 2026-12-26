@@ -45,6 +45,19 @@ pub(crate) fn default_agent(daemon: &Daemon) -> AgentKind {
     }
 }
 
+/// The engine for a new bot: the one `asked` for, if it is on, or the
+/// owner's (spec 30.6).
+pub(crate) fn agent_for_new(daemon: &Daemon, asked: Option<AgentKind>) -> ApiResult<AgentKind> {
+    match asked {
+        None => Ok(default_agent(daemon)),
+        Some(agent) if daemon.supervisor.agent_enabled(agent) => Ok(agent),
+        Some(agent) => Err(ApiError::validation(format!(
+            "bots that run on {} are not available yet",
+            agent.as_str()
+        ))),
+    }
+}
+
 pub fn create(daemon: &Daemon, params: BotsCreateParams) -> ApiResult<Bot> {
     let mut new = NewBot::check(
         &params.name,
@@ -52,16 +65,10 @@ pub fn create(daemon: &Daemon, params: BotsCreateParams) -> ApiResult<Bot> {
         &params.instructions,
         params.color,
         params.model,
-        Some(params.agent.unwrap_or_else(|| default_agent(daemon))),
+        Some(agent_for_new(daemon, params.agent)?),
     )?;
     new.shape = params.shape;
     not_white(new.color.as_deref())?;
-    if !daemon.supervisor.agent_enabled(new.agent) {
-        return Err(ApiError::validation(format!(
-            "bots that run on {} are not available yet",
-            new.agent.as_str()
-        )));
-    }
     let Some(crew_id) = params.crew_id else {
         // No crew: a new assistant (spec 46.3).
         if params.lead == Some(true) {

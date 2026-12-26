@@ -8,7 +8,7 @@ export const releases = {
   "0.28.0": {
     engines: {
       title: "Choose what your agents run on",
-      body: "Claude Code, Antigravity, Codex or any mix of them, each with its own switch. Botloft says whether it found each one on your computer and helps you fix it when it did not. One crew can mix them.",
+      body: "Claude Code, Antigravity, Codex or any mix, each with its own switch. Botloft says whether it found each one on your computer and helps when it did not. In a crew, each agent can run on a different one.",
     },
     otherEngines: {
       title: "Antigravity and Codex do much more",

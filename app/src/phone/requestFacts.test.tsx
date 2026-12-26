@@ -39,12 +39,14 @@ describe("a request in words on the phone", () => {
       card("mcp__botloft__suggest_bot", {
         name: "Lia",
         role: "Writes the posts",
+        runs_on: "agy",
         reason: "There is too much to write",
         instructions: "Write short posts.",
       }),
     );
     expect(screen.getByText("Lia")).toBeTruthy();
     expect(screen.getByText("Writes the posts")).toBeTruthy();
+    expect(screen.getByText("Runs on").nextSibling?.textContent).toBe("Antigravity");
     expect(screen.getByText("There is too much to write")).toBeTruthy();
     expect(screen.getByText("Instructions")).toBeTruthy();
     expect(screen.queryByText(noExplanation)).toBeNull();

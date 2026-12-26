@@ -9,6 +9,7 @@ import { TRACK_TOOL } from "./fakeTrackers";
 import type {
   Activity,
   ActivityKind,
+  AgentKind,
   Approval,
   ApprovalItem,
   BotId,
@@ -292,11 +293,12 @@ export class FakeChat {
           if (input !== undefined) {
             approval.input = input;
           }
-          const { name, role, instructions, model } = JSON.parse(approval.input) as {
+          const { name, role, instructions, model, runs_on } = JSON.parse(approval.input) as {
             name: string;
             role: string;
             instructions: string;
             model?: BotModel;
+            runs_on?: AgentKind;
           };
           void this.fake.call("bots.create", {
             crewId: bot.crewId,
@@ -304,6 +306,7 @@ export class FakeChat {
             role,
             instructions,
             ...(model && { model }),
+            ...(runs_on && { agent: runs_on }),
           });
         }
         // An allowed plan of the Maker is built, as the owner left it (spec 36.4).

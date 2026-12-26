@@ -2,10 +2,8 @@ import { type FormEvent, useState } from "react";
 import { useT } from "../../i18n";
 import { errorText } from "../../lib/api";
 import { NO_WEAR } from "../../lib/mascot";
-import { modelOptions } from "../../lib/modelChoices";
 import {
   type AgentColors,
-  type BotModel,
   type Crew,
   FIELD_LIMITS,
   type LogoBackground,
@@ -14,16 +12,16 @@ import { RpcError } from "../../lib/rpc";
 import { useApi, useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
-import { SelectField, TextArea, TextField } from "../../ui/Field";
+import { TextArea, TextField } from "../../ui/Field";
 import { notifyError } from "../../ui/toast";
 import { useNewAgentEngine } from "../bots/useEngines";
 import { useCatalog } from "../catalog/useCatalog";
-import { useModelChoices } from "../models/useModelChoices";
 import { AutoModeSwitch } from "./AutoModeSwitch";
 import { addTemplateBots } from "./addTemplateBots";
 import { useChiefChoice } from "./ChiefChoice";
 import { CrewAgentColorsField } from "./CrewAgentColorsField";
 import { CrewColorField } from "./CrewColorField";
+import { CrewEngines, type CrewRuns, chiefRuns } from "./CrewEngines";
 import { CrewLogoField, type LogoDraft } from "./CrewLogoField";
 import { CrewWearField } from "./CrewWearField";
 import type { CrewTemplate } from "./crewTemplates";
@@ -63,10 +61,12 @@ export function CrewDialog({
   const [folder, setFolder] = useState<string | null>(null);
   const [autoMode, setAutoMode] = useState(false);
   const [goal, setGoal] = useState(start ? t.crewTemplates.items[start.id].goal : "");
-  const [chiefModel, setChiefModel] = useState<BotModel>("default");
-  const models = useModelChoices(undefined, !crew);
-  // Another engine's models are its own, picked in the chief's chat.
-  const onClaude = useNewAgentEngine() === "claude";
+  const engine = useNewAgentEngine();
+  const [runs, setRuns] = useState<CrewRuns>({
+    chief: engine,
+    team: engine,
+    chiefModel: "default",
+  });
   const selectBot = useApp((state) => state.selectBot);
   const putBot = useApp((state) => state.putBot);
   const [error, setError] = useState<string | null>(null);
@@ -111,7 +111,7 @@ export function CrewDialog({
               name: d.chiefName,
               role: d.chiefRole,
               instructions: goal.trim(),
-              ...(chiefModel !== "default" && { model: chiefModel }),
+              ...chiefRuns(runs),
             },
           });
       if (color !== (crew?.color ?? null)) {
@@ -131,7 +131,7 @@ export function CrewDialog({
           putBot(bot);
         }
         if (template && roles) {
-          const made = await addTemplateBots(api, t, saved.id, template, roles);
+          const made = await addTemplateBots(api, t, saved.id, template, roles, runs.team);
           for (const bot of made.added) {
             putBot(bot);
           }
@@ -288,14 +288,7 @@ export function CrewDialog({
             />
             <AutoModeSwitch card checked={autoMode} onChange={setAutoMode} />
             <WorkFolderField value={folder} onChange={setFolder} />
-            {onClaude && (
-              <SelectField
-                label={t.crews.dialog.chiefModel}
-                value={chiefModel}
-                onChange={(event) => setChiefModel(event.target.value)}
-                options={modelOptions(models, t.chat.model)}
-              />
-            )}
+            <CrewEngines runs={runs} onChange={setRuns} hasTeam={Boolean(template)} />
           </>
         )}
         {error && (

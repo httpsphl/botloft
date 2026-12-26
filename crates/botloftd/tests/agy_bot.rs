@@ -468,6 +468,7 @@ async fn new_bots_and_the_chief_follow_the_default_agent() {
                 role: String::new(),
                 instructions: String::new(),
                 model: None,
+                agent: None,
             }),
         },
     )

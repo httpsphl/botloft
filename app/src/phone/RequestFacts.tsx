@@ -5,6 +5,7 @@
 // do; a cut request, or one of another tool, shows its text as it is.
 
 import type { ReactNode } from "react";
+import { engineNamed } from "../features/bots/useEngines";
 import { describeSchedule } from "../features/routines/describe";
 import { useT } from "../i18n";
 import type { ApprovalCard, Schedule } from "../lib/protocol.gen";
@@ -73,10 +74,14 @@ export function RequestFacts({ card }: { card: ApprovalCard }) {
   switch (card.toolName) {
     case SUGGEST: {
       const s = t.chat.suggestion;
+      const engine = engineNamed(input.runs_on);
       return (
         <Facts>
           {textOf(input.name) && <Fact label={s.name}>{textOf(input.name)}</Fact>}
           {textOf(input.role) && <Fact label={s.role}>{textOf(input.role)}</Fact>}
+          {engine && (
+            <Fact label={t.bots.dialog.agent.title}>{t.bots.dialog.agent.engine[engine]}</Fact>
+          )}
           {textOf(input.reason) && <Fact label={s.why}>{textOf(input.reason)}</Fact>}
           {textOf(input.instructions) && (
             <Fact label={s.instructions}>{textOf(input.instructions)}</Fact>

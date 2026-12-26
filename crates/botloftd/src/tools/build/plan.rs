@@ -12,11 +12,12 @@ use serde::{Deserialize, Serialize};
 
 use super::existing;
 use crate::catalog;
-use crate::service::bots::{NewBot, default_agent};
+use crate::service::bots::NewBot;
 use crate::service::routines;
 use crate::state::Daemon;
 use crate::tools::calls::explain;
 use crate::tools::model::fitting;
+use crate::tools::runs_on;
 
 pub(super) const TITLE_MAX: usize = 120;
 pub(super) const WHY_MAX: usize = 600;
@@ -60,6 +61,9 @@ pub(crate) struct NewCrew {
     pub lead_model: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lead_effort: Option<String>,
+    /// The engine the chief runs on (spec 30.6).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lead_runs_on: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memory: Option<String>,
     /// Chosen by the owner in the card; the crew's `shared` folder without.
@@ -84,6 +88,9 @@ pub(crate) struct NewAgent {
     pub model: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effort: Option<String>,
+    /// The engine it runs on (spec 30.6).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runs_on: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub why: Option<String>,
 }
@@ -104,8 +111,10 @@ pub(crate) struct NewRoutine {
 }
 
 impl NewAgent {
-    /// The bot for `agent`, the owner's default, as `catalog.add` makes one.
-    pub(crate) fn new_bot(&self, daemon: &Daemon, agent: AgentKind) -> Result<NewBot, String> {
+    /// The bot, as `catalog.add` makes one.
+    pub(crate) fn new_bot(&self, daemon: &Daemon) -> Result<NewBot, String> {
+        let agent = runs_on::choose(daemon, self.runs_on.as_deref())
+            .map_err(|err| format!("{}: {err}", self.name))?;
         let (model, level) = fitting(agent, self.model.clone(), self.effort.clone());
         let model = model
             .map(|model| {
@@ -136,9 +145,15 @@ pub(crate) fn effort(effort: Option<&str>) -> Result<BotEffort, String> {
     })
 }
 
-/// The chief's model, when new bots run on Claude Code (spec 30.3).
+/// The engine the chief of `crew` runs on.
+pub(crate) fn lead_agent(daemon: &Daemon, crew: &NewCrew) -> Result<AgentKind, String> {
+    runs_on::choose(daemon, crew.lead_runs_on.as_deref())
+        .map_err(|err| format!("{}: lead_runs_on: {err}", crew.name))
+}
+
+/// The chief's model, when it runs on Claude Code (spec 30.3).
 pub(crate) fn lead_model(daemon: &Daemon, crew: &NewCrew) -> Result<Option<BotModel>, String> {
-    let (model, _) = fitting(default_agent(daemon), crew.lead_model.clone(), None);
+    let (model, _) = fitting(lead_agent(daemon, crew)?, crew.lead_model.clone(), None);
     model
         .map(|model| {
             crate::claude_models::choose(daemon, &model)
@@ -148,24 +163,28 @@ pub(crate) fn lead_model(daemon: &Daemon, crew: &NewCrew) -> Result<Option<BotMo
 }
 
 /// Fills in what the daemon knows: the catalog's role, instructions, model
-/// and effort for a `template`, the chief's words in the owner's language and
-/// the computer's time zone. Afterwards the plan reads the same to the owner
+/// and effort for a `template`, the engine of each bot, the chief's words in
+/// the owner's language and the computer's time zone. Afterwards the plan reads the same to the owner
 /// whatever the Maker left out.
 pub(crate) fn resolve(daemon: &Daemon, plan: &mut Plan) -> Result<(), String> {
     let (chief, chief_role) = chief_words(&daemon.desktop.locale());
-    // What the owner's engine for new bots does not take stays out of the
-    // card too (spec 30.3).
-    let engine = default_agent(daemon);
     for step in &mut plan.steps {
         match step {
             Step::CreateCrew(crew) => {
                 crew.lead_name.get_or_insert_with(|| chief.to_owned());
                 crew.lead_role.get_or_insert_with(|| chief_role.to_owned());
+                // What its engine does not take stays out of the card too
+                // (spec 30.3).
+                let engine = lead_agent(daemon, crew)?;
+                crew.lead_runs_on = runs_on::kept(daemon, engine);
                 (crew.lead_model, crew.lead_effort) =
                     fitting(engine, crew.lead_model.take(), crew.lead_effort.take());
             }
             Step::AddAgent(agent) => {
                 resolve_template(agent)?;
+                let engine = runs_on::choose(daemon, agent.runs_on.as_deref())
+                    .map_err(|err| format!("{}: {err}", agent.name))?;
+                agent.runs_on = runs_on::kept(daemon, engine);
                 (agent.model, agent.effort) =
                     fitting(engine, agent.model.take(), agent.effort.take());
             }
@@ -284,7 +303,7 @@ pub(crate) fn check(daemon: &Daemon, plan: &Plan) -> Result<(), String> {
         if let Some(why) = &agent.why {
             within("why", why, STEP_WHY_MAX, false)?;
         }
-        agent.new_bot(daemon, default_agent(daemon))?;
+        agent.new_bot(daemon)?;
         let handles = match crews.entry(agent.crew.as_str()) {
             Entry::Occupied(entry) => entry.into_mut(),
             Entry::Vacant(entry) => entry.insert(existing::handles(daemon, &agent.crew)?),

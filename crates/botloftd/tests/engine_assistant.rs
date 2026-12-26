@@ -168,3 +168,45 @@ async fn on_claude_code_the_tools_keep_their_shapes() {
     let listed = mcp.request("tools/list", json!({})).await;
     assert!(listed.body["result"].to_string().contains("\"oneOf\""));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn it_builds_a_crew_that_mixes_engines() {
+    let mut main = main_on(AgentKind::Codex).await;
+    let all = main.mcp.tool("crews_overview", json!({})).await;
+    let new = all.expect("overview")["new_agents"].clone();
+    let every = json!(["Claude Code", "Antigravity", "Codex"]);
+    assert_eq!(
+        (&new["runs_on"], &new["can_run_on"]),
+        (&json!("Codex"), &every)
+    );
+
+    let mut plan = blog_plan();
+    plan["steps"][0]["lead_runs_on"] = json!("Antigravity");
+    plan["steps"][0]["lead_model"] = json!("opus");
+    plan["steps"][1]["runs_on"] = json!("Claude Code");
+    plan["steps"][1]["model"] = json!("sonnet");
+    let call = build(&main.mcp, plan);
+    let asked = pending_build(&mut main.app).await;
+    let shown: Value = serde_json::from_str(asked["input"].as_str().expect("plan")).expect("json");
+    assert_eq!(shown["steps"][0]["lead_runs_on"], "agy");
+    assert!(shown["steps"][0].get("lead_model").is_none(), "{shown}");
+    assert_eq!(shown["steps"][1]["runs_on"], "claude");
+    let yes = json!({ "approvalId": asked["approvalId"], "allow": true });
+    main.app.call("approvals.answer", yes).await.expect("yes");
+    call.await.expect("call").expect("built");
+    let bots = main.bots().await;
+    let made: Vec<_> = bots
+        .iter()
+        .map(|bot| (&bot["agent"], &bot["model"]))
+        .collect();
+    assert_eq!(made[1], (&json!("agy"), &json!("default")));
+    assert_eq!(made[2], (&json!("claude"), &json!("sonnet")));
+
+    // One of them off: nothing impossible reaches the owner.
+    let two = botloft_core::protocol::EnginesOn::default().with(AgentKind::Codex);
+    main.t.daemon.supervisor.set_engines(two);
+    let mut plan = blog_plan();
+    plan["steps"][0]["lead_runs_on"] = json!("Antigravity");
+    let refused = build(&main.mcp, plan).await.expect("call");
+    assert!(refused.expect_err("off").contains("Antigravity is off"));
+}

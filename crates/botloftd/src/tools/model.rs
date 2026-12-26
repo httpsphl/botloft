@@ -31,10 +31,12 @@ pub(super) fn of(bot: &Bot) -> String {
     }
 }
 
-/// What a bot made now runs on, for whoever builds crews: the models the
-/// tools take are Claude's, so on another engine they are left out.
+/// What a bot made now runs on, for whoever builds crews, and what else it
+/// may: the models the tools take are Claude's, so on another engine they are
+/// left out.
 pub(super) fn for_new(daemon: &Daemon) -> Value {
     let agent = default_agent(daemon);
+    let engines: Vec<_> = daemon.supervisor.engines().kinds().map(engine).collect();
     let note = match agent {
         AgentKind::Claude => "Pick each one's model and effort by its work.",
         _ => {
@@ -42,7 +44,11 @@ pub(super) fn for_new(daemon: &Daemon) -> Value {
              owner may pick another in its chat."
         }
     };
-    json!({ "runs_on": engine(agent), "note": note })
+    let mut said = json!({ "runs_on": engine(agent), "note": note });
+    if engines.len() > 1 {
+        said["can_run_on"] = json!(engines);
+    }
+    said
 }
 
 /// The model and effort a bot on `agent` is made with, out of those a plan
