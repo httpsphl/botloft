@@ -12,7 +12,7 @@ use tracing::info;
 
 use super::files::Fit;
 use super::found::Found;
-use super::{chosen, copy, found, library, list, meta, names, plugin, refresh, valid};
+use super::{chosen, copy, found, kept_fit, library, list, meta, names, plugin, refresh, valid};
 use crate::service::bots::active;
 use crate::service::{ApiError, ApiResult};
 use crate::state::Daemon;
@@ -23,7 +23,7 @@ pub fn share(daemon: &Daemon, params: PluginsShareParams) -> ApiResult<Plugin> {
     let name = params.name.trim().to_owned();
     let source = source(daemon, &name)?;
     if !params.bot_ids.is_empty() {
-        refuse_too_big(&name, source.as_ref())?;
+        refuse_held(daemon, &name, source.as_ref())?;
     }
     let mut wanted: Vec<BotId> = Vec::new();
     {
@@ -64,7 +64,7 @@ pub fn everyone(daemon: &Daemon, params: PluginsEveryoneParams) -> ApiResult<Plu
             let name = name.trim().to_owned();
             let source = source(daemon, &name)?;
             if params.on {
-                refuse_too_big(&name, source.as_ref())?;
+                refuse_held(daemon, &name, source.as_ref())?;
                 keep_copy(daemon, &name, source.as_ref())?;
             }
             daemon.store().set_plugin_everyone(&name, params.on)?;
@@ -97,21 +97,25 @@ fn source(daemon: &Daemon, name: &str) -> ApiResult<Option<Found>> {
     Ok(source)
 }
 
-/// A plugin too big for a copy, even without its packages, cannot be given
-/// (spec 41.3).
-fn refuse_too_big(name: &str, source: Option<&Found>) -> ApiResult<()> {
-    if source.is_some_and(|found| found.fit == Fit::TooBig) {
-        return Err(ApiError::Conflict(format!(
-            "the plugin {name} is too big to give: Botloft copies up to 5,000 files and 100 MB"
-        )));
-    }
-    Ok(())
+/// A plugin too big for a copy even without its packages, or that is only a
+/// mod, cannot be given (spec 41.3, 41.4).
+fn refuse_held(daemon: &Daemon, name: &str, source: Option<&Found>) -> ApiResult<()> {
+    let fit = source.map_or_else(
+        || kept_fit(&library(daemon).join(name), name),
+        |found| found.fit,
+    );
+    let why = match fit {
+        Fit::Whole | Fit::WithoutPackages => return Ok(()),
+        Fit::TooBig => "too big to give: Botloft copies up to 5,000 files and 100 MB",
+        Fit::OnlyMods => "only a mod, which runs in the owner's own Claude Code and in no agent",
+    };
+    Err(ApiError::Conflict(format!("the plugin {name} is {why}")))
 }
 
 /// Botloft's copy, which the agents get and which stays if the owner
 /// removes the plugin.
 fn keep_copy(daemon: &Daemon, name: &str, source: Option<&Found>) -> ApiResult<()> {
-    if let Some(found) = source.filter(|found| found.fit != Fit::TooBig) {
+    if let Some(found) = source.filter(|found| found.fit.goes()) {
         let _copies = daemon.plugins.copies();
         refresh(daemon, name, found).map_err(ApiError::Workspace)?;
     }

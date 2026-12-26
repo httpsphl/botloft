@@ -59,6 +59,13 @@ pub struct Plugin {
     /// Too big for a copy even so: no agent gets it.
     #[serde(default)]
     pub too_big: bool,
+    /// It brings a mod, code that runs inside Claude Code and can answer for
+    /// the owner: the mod goes to no agent (spec 41.4).
+    #[serde(default)]
+    pub mods: bool,
+    /// It is only a mod: no agent gets it.
+    #[serde(default)]
+    pub only_mods: bool,
 }
 
 /// What `plugins.list` answers.

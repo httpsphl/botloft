@@ -28,6 +28,7 @@ export const plugins: typeof en = {
     packages:
       "Con los paquetes descargados dentro de él, es demasiado grande para que cada agente reciba una copia, así que va sin ellos. Las skills, los comandos y los ayudantes van; lo que necesite esos paquetes puede fallar.",
     quiet: "Lo que ejecuta por sí solo también queda fuera, porque puede necesitar esos paquetes.",
+    mods: "Trae un mod, código que se ejecuta dentro de Claude Code y podría aprobar comandos sin preguntarte. El mod queda fuera de la copia de los agentes.",
     runs: "Ejecuta comandos por sí solo, sin preguntarte, en momentos de la conversación. Solo en los agentes de Claude Code: en los de Codex y Antigravity esa parte se queda fuera.",
     detail: (list) => `En detalle: ${list}`,
     programs:
@@ -65,6 +66,15 @@ export const plugins: typeof en = {
       count === 1
         ? "1 es demasiado grande para dar y queda fuera."
         : `${count} son demasiado grandes para dar y quedan fuera.`,
+    allOnlyMods: (count) =>
+      count === 1
+        ? "1 es un mod, que solo funciona en tu Claude Code, y queda fuera."
+        : `${count} son mods, que solo funcionan en tu Claude Code, y quedan fuera.`,
+  },
+  onlyMods: {
+    card: "Solo en tu Claude Code",
+    title: "Solo funciona en tu Claude Code",
+    body: "Este plugin es un mod: código que se ejecuta dentro de Claude Code y que, en un agente, podría aprobar comandos sin preguntarte. Por eso ningún agente lo recibe. En tu Claude Code no cambia nada.",
   },
   tooBig: {
     card: "Demasiado grande para dar",

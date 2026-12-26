@@ -12,6 +12,7 @@ mod give;
 mod helpers;
 mod loaded;
 mod meta;
+mod mods;
 mod parts;
 
 pub use give::{everyone, share};
@@ -99,7 +100,19 @@ fn library(daemon: &Daemon) -> PathBuf {
     daemon.paths.home.join("plugins")
 }
 
-/// The plugins an agent can get, by name: the owner's that fit in a copy,
+/// How much goes to the agents of a plugin only Botloft's copy, in `dir`,
+/// is left of.
+fn kept_fit(dir: &Path, name: &str) -> Fit {
+    if mods::only(dir, name) {
+        Fit::OnlyMods
+    } else if copy::is_without_packages(dir) {
+        Fit::WithoutPackages
+    } else {
+        Fit::Whole
+    }
+}
+
+/// The plugins an agent can get, by name: the owner's that can be given,
 /// and the ones only Botloft's copy is left of that an agent still has.
 fn names(daemon: &Daemon, found: &BTreeMap<String, Found>) -> botloft_store::Result<Vec<String>> {
     let (given, everyone) = {
@@ -108,14 +121,16 @@ fn names(daemon: &Daemon, found: &BTreeMap<String, Found>) -> botloft_store::Res
     };
     let mut names: Vec<String> = found
         .iter()
-        .filter(|(_, found)| found.fit != Fit::TooBig)
+        .filter(|(_, found)| found.fit.goes())
         .map(|(name, _)| name.clone())
         .collect();
     for name in given.into_iter().chain(everyone) {
+        let kept = library(daemon).join(&name);
         if !found.contains_key(&name)
             && !names.contains(&name)
             && valid(&name)
-            && library(daemon).join(&name).is_dir()
+            && kept.is_dir()
+            && kept_fit(&kept, &name).goes()
         {
             names.push(name);
         }
@@ -157,6 +172,8 @@ fn plugin(name: String, meta: Meta, source: PluginSource) -> Plugin {
         everyone: false,
         without_packages: false,
         too_big: false,
+        mods: false,
+        only_mods: false,
     }
 }
 
@@ -165,11 +182,11 @@ fn plugin(name: String, meta: Meta, source: PluginSource) -> Plugin {
 pub fn list(daemon: &Daemon) -> ApiResult<PluginList> {
     let found = found(daemon);
     let mut names = names(daemon, &found)?;
-    // Too big for a copy: listed, so the owner sees why, and given to no one.
+    // The others are listed, so the owner sees why, and given to no one.
     names.extend(
         found
             .iter()
-            .filter(|(_, found)| found.fit == Fit::TooBig)
+            .filter(|(_, found)| !found.fit.goes())
             .map(|(name, _)| name.clone()),
     );
     names.sort();
@@ -184,11 +201,7 @@ pub fn list(daemon: &Daemon) -> ApiResult<PluginList> {
             Some(found) => (found.dir.clone(), found.source, found.fit),
             None => {
                 let kept = library(daemon).join(&name);
-                let fit = if copy::is_without_packages(&kept) {
-                    Fit::WithoutPackages
-                } else {
-                    Fit::Whole
-                };
+                let fit = kept_fit(&kept, &name);
                 (kept, PluginSource::Kept, fit)
             }
         };
@@ -196,7 +209,7 @@ pub fn list(daemon: &Daemon) -> ApiResult<PluginList> {
             continue;
         };
         let for_everyone = everyone.contains(&name);
-        let bot_ids = if fit == Fit::TooBig {
+        let bot_ids = if !fit.goes() {
             Vec::new()
         } else if all || for_everyone {
             bots.clone()
@@ -212,6 +225,8 @@ pub fn list(daemon: &Daemon) -> ApiResult<PluginList> {
             everyone: for_everyone,
             without_packages: fit == Fit::WithoutPackages,
             too_big: fit == Fit::TooBig,
+            mods: mods::brings(&dir),
+            only_mods: fit == Fit::OnlyMods,
             ..plugin(name, meta, source)
         });
     }

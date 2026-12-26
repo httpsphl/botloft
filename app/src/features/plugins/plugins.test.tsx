@@ -188,6 +188,41 @@ describe("Settings > Plugins (spec 41.5)", () => {
     expect(within(dialog).queryByRole("switch")).toBeNull();
   });
 
+  test("a plugin that is only a mod stays in the owner's Claude Code", async () => {
+    const { fake } = crewOf();
+    fake.plugins.add({ name: "clock", mods: true, onlyMods: true, needsSettings: true });
+    fake.plugins.add({ name: "photos", tooBig: true });
+    renderApp(fake);
+    const page = await openPlugins();
+    const card = await within(page).findByRole("button", { name: /clock/ });
+    expect(card.textContent).toContain("Claude Code · No skills · Only in your Claude Code");
+    fireEvent.click(within(page).getByRole("switch", { name: "Every plugin for every agent" }));
+    const ask = await screen.findByRole("dialog", { name: "Give all 2 plugins to every agent?" });
+    const left =
+      "1 is too big to give and stays out. 1 is a mod, which only works in your own Claude Code, and stays out.";
+    expect(within(ask).getByText(left)).toBeDefined();
+    fireEvent.click(within(ask).getByRole("button", { name: "Cancel" }));
+
+    fireEvent.click(card);
+    const dialog = await screen.findByRole("dialog", { name: "clock" });
+    expect(within(dialog).getByRole("alert").textContent).toMatch(
+      /could approve commands without asking you\. So no agent gets it/,
+    );
+    expect(within(dialog).queryByRole("switch")).toBeNull();
+    expect(within(dialog).queryByText("Before giving it")).toBeNull();
+  });
+
+  test("a plugin with a mod among other things goes without it", async () => {
+    const { fake } = crewOf();
+    fake.plugins.add({ name: "memory", skills: ["memory:search"], mods: true });
+    renderApp(fake);
+    const page = await openPlugins();
+    fireEvent.click(await within(page).findByRole("button", { name: /memory/ }));
+    const dialog = await screen.findByRole("dialog", { name: "memory" });
+    expect(within(dialog).getByText(/^It brings a mod.* stays out/)).toBeDefined();
+    expect(within(dialog).getByRole("switch", { name: "Scout can use it" })).toBeDefined();
+  });
+
   test("with many plugins, a search finds one by its name or what it does", async () => {
     const { fake } = crewOf();
     for (const name of ["design", "engineering", "finance", "marketing", "productivity"]) {

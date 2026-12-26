@@ -156,6 +156,13 @@ export function seedContext(
     skills: ["stock-photos:pick"],
     tooBig: true,
   });
+  fake.plugins.add({
+    name: "cache-clock",
+    description: "Counts down until the chat goes cold, above the prompt.",
+    version: "0.3.0",
+    mods: true,
+    onlyMods: true,
+  });
   fake.changes.byBot.set(bots.scout, {
     repos: [
       {
