@@ -12,6 +12,7 @@ import {
   sendNotification,
 } from "@tauri-apps/plugin-notification";
 import { check, type Update } from "@tauri-apps/plugin-updater";
+import packageJson from "../../package.json";
 import type { AppUpdate, DaemonStatus, Host, OpenedAs } from "./host";
 import { tauriTransfers } from "./tauriTransfers";
 import { hideTray, rebuildTray, showTray } from "./tauriTray";
@@ -51,6 +52,7 @@ async function checkForUpdate(): Promise<AppUpdate | null> {
   return {
     version: update.version,
     notes: update.body?.trim() || null,
+    news: update.rawJson.news,
     install: async (progress) => {
       pending ??= await check();
       if (!pending) {
@@ -116,6 +118,7 @@ export function tauriHost(): Host {
     setOpenAtSignIn: (on) =>
       import.meta.env.DEV ? Promise.resolve() : invoke<void>("open_at_sign_in", { on }),
     openedAs: () => invoke<OpenedAs>("opened_as"),
+    appVersion: import.meta.env.DEV ? null : packageJson.version,
     notify: async ({ title, body, sound }) => {
       if (!(await isPermissionGranted()) && (await requestPermission()) !== "granted") {
         return;

@@ -24,6 +24,8 @@ vi.mock("@tauri-apps/plugin-updater", () => ({
     return {
       version: "0.9.0",
       body: "",
+      // The feed as it came, with the news the release put there (spec 15.8).
+      rawJson: { version: "0.9.0", news: { en: [{ title: "Faster", body: "…" }] } },
       downloadAndInstall: async () => {
         if (handle.closed) {
           throw new Error(`The resource id ${handle.rid} is invalid.`);
@@ -51,6 +53,7 @@ test("a retry after an installer that did not start looks for the update again",
   if (!update) {
     throw new Error("expected an update");
   }
+  expect(update.news).toEqual({ en: [{ title: "Faster", body: "…" }] });
   await expect(update.install(() => {})).rejects.toThrow("os error 1223");
   expect(rebuilt).toHaveBeenCalled();
   expect(appWindow.show).toHaveBeenCalled();

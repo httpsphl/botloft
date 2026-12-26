@@ -30,6 +30,7 @@ import { SearchPage } from "../features/search/SearchPage";
 import { useSearchKey } from "../features/search/searchKey";
 import { ToolsPlace } from "../features/tools/ToolsPlace";
 import { UpdateButton } from "../features/updates/UpdateButton";
+import { WhatsNew } from "../features/whatsNew/WhatsNew";
 import { useT } from "../i18n";
 import { crewList, makerBot, type Page } from "../store/app";
 import { assistantList, isSolo } from "../store/assistants";
@@ -134,6 +135,7 @@ export function Workspace() {
         ) : (
           <Welcome />
         )}
+        <WhatsNew fresh />
       </div>
     );
   } else {
@@ -160,6 +162,7 @@ export function Workspace() {
           <ModelNews />
           <Selection />
         </main>
+        <WhatsNew />
       </div>
     );
   }

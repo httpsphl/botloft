@@ -145,7 +145,7 @@ export function settingsIndex(t: ReturnType<typeof useT>): Entry[] {
       t.support.box.includeDetails,
       ...s.supportWords,
     ),
-    ...entry("about", s.about, s.checkUpdates, t.engines.marks.title),
+    ...entry("about", s.about, s.checkUpdates, t.whatsNew.open, t.engines.marks.title),
   ];
 }
 
