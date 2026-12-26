@@ -440,12 +440,15 @@ Claude Code and Antigravity compare like this:
 | Chat, crew messages, tasks, routines, the live browser | yes | yes |
 | Asks you before acting | yes: each tool, with "always allow" | yes, the same; commands you list per agent run without asking |
 | Images, stopping it midway, its list of steps | yes | yes |
+| Cards, documents, using the apps you allow on your computer | yes | yes |
+| Pages it designs | drawn while it writes them | shown when written |
 | Model | your plan's default, or one you pick | its own list; the effort is part of the name |
 | Conversation size, "Compact", plan usage | yes | yes |
 | Several conversations | yes | yes |
 | Your skills, by themselves or with `/` | yes | yes |
 | Your Claude Code plugins | yes | skills, commands, helpers and programs; not hooks |
 | Your main assistant, which builds and changes crews | yes | yes |
+| Your own Chrome, your claude.ai connectors | yes | no |
 | Isolation between crews | yes | folders are fenced for its file tools, not for commands you allow |
 
 Antigravity needs version 1.5.30 or newer, and uses the sign-in you already have on this computer.
