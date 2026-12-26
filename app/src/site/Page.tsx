@@ -10,14 +10,7 @@ import { Also } from "./Also";
 import { Cards } from "./Cards";
 import { GetButtons, Languages } from "./Controls";
 import { HeroDemo } from "./demos/HeroDemo";
-import {
-  CLAUDE_SETUP_URL,
-  messagesOf,
-  pathOf,
-  REPO_URL,
-  type SiteLocale,
-  type SiteView,
-} from "./locales";
+import { messagesOf, pathOf, REPO_URL, type SiteLocale, type SiteView } from "./locales";
 import { CROWNED, Mascot, type MascotProps } from "./Mascot";
 import { Closing, Engines, Faq, Footer, Privacy } from "./More";
 import { Facts, Steps } from "./Sections";
@@ -116,7 +109,7 @@ function Hero({ t }: { t: SiteMessages }) {
         </div>
         <p className="mt-5 text-[15px] text-muted">
           {t.hero.needs}{" "}
-          <a href={CLAUDE_SETUP_URL} className="site-link">
+          <a href="#start" className="site-link">
             {t.hero.needsLink}
           </a>
         </p>

@@ -6,7 +6,7 @@ export const bots = {
   /** One entry per bot state, keyed like the protocol's `BotState`. */
   states: {
     offline: { label: "Offline", hint: "Not running." },
-    launching: { label: "Starting", hint: "Claude Code is starting." },
+    launching: { label: "Starting", hint: "The agent is starting." },
     idle: { label: "Idle", hint: "Ready for work." },
     sleeping: {
       label: "Sleeping",
@@ -19,11 +19,11 @@ export const bots = {
     },
     rate_limited: {
       label: "Usage limit",
-      hint: "Your Claude plan hit its usage limit; messages wait until it resets.",
+      hint: "The plan this agent runs on hit its usage limit; messages wait until it resets.",
     },
     auth_error: {
       label: "Sign-in needed",
-      hint: "Claude Code is not signed in, or the account can't be used. Sign in to Claude and the agent starts again by itself. Already signed in? Check your Claude plan, then restart the agent.",
+      hint: "The AI this agent runs on is not signed in, or the account can't be used. Sign in and the agent starts again by itself. Already signed in? Check your plan, then restart the agent.",
     },
     backoff: {
       label: "Restarting",

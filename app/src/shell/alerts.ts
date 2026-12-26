@@ -99,7 +99,10 @@ function notice(state: AppState, bot: Bot, kind: Kind): Words {
       };
     }
     case "signIn":
-      return { title: words.alerts.signIn(bot.name), body: words.alerts.signInBody };
+      return {
+        title: words.alerts.signIn(bot.name, words.engines.account[bot.agent]),
+        body: words.alerts.signInBody,
+      };
     case "done":
       return { title: words.alerts.done(bot.name), body: where };
   }

@@ -13,7 +13,7 @@ export const alerts = {
     quit: "Quit Botloft",
   },
   approval: (bot: string) => `${bot} asks for your permission`,
-  signIn: (bot: string) => `${bot} needs you to sign in to Claude`,
+  signIn: (bot: string, account: string) => `${bot} needs you to sign in to ${account}`,
   signInBody: "Open Botloft to sign in.",
   done: (bot: string) => `${bot} finished`,
   routineFailed: (bot: string) => `${bot}'s routine failed`,

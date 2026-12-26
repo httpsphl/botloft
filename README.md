@@ -35,11 +35,11 @@
   <img src="docs/assets/demo-crew.gif" width="880" alt="A crew at work: Scout is asked for three sources on sourdough starters, asks to use the browser on a site, is allowed, reports what it found and sends Writer a task, while the crew watches from the top of the window">
 </p>
 
-Botloft keeps a crew of agents running on your computer, each on the AI coding engine you choose:
-[Claude Code](https://code.claude.com), or, as experimental options,
-[Antigravity](https://antigravity.google) and [Codex](https://developers.openai.com/codex). Each
-agent has its own folder, memory and conversation. You talk to each one like in a chat app, they
-pass work to each other, and you decide what they may do.
+Botloft keeps a crew of agents running on your computer, each on the AI you choose:
+[Claude Code](https://code.claude.com), [Antigravity](https://antigravity.google) or
+[Codex](https://developers.openai.com/codex) (the last two are experimental), all in the same crew
+if you like. Each agent has its own folder, memory and conversation. You talk to each one like in a
+chat app, they pass work to each other, and you decide what they may do.
 
 ## Download
 
@@ -57,9 +57,9 @@ pass work to each other, and you decide what they may do.
 </table>
 
 Open Botloft, sign in with Google or your e-mail, and it sets itself up, with nothing to configure,
-and it updates itself. If [Claude Code](https://code.claude.com/docs/en/setup) is not on your
-computer yet, one click installs it; then you sign in once with your own Claude account, and your
-agents run on your plan. Every file is also on the
+and it updates itself. You choose what your agents run on: Claude Code, Antigravity, Codex or more
+than one. One click installs what is not on your computer yet; then you sign in once with your own
+account, and your agents run on your plan. Every file is also on the
 [releases page](https://github.com/httpsphl/botloft/releases/latest); [Get started](#get-started)
 has the details for each system.
 
@@ -122,9 +122,9 @@ has the details for each system.
 - **Yours.** Agents, chats and files stay on your disk, and there is no telemetry. Your account
   brings your agents back on any computer, and their copies are sealed with a key that never
   reaches our server. A problem report goes out only if you click Send.
-- **No middleman.** Agents run on the Claude Code you already use, on your own plan: no API key to
-  manage, and no service of ours between them and the engine. The tools you connected on claude.ai
-  work as they are.
+- **No middleman.** Agents run on the Claude Code, Antigravity or Codex you already use, on your own
+  plan: no API key to manage, and no service of ours between them and the engine. On Claude Code,
+  the tools you connected on claude.ai work as they are.
 - **Crews with walls.** Each crew is a space of its own. Its agents talk to each other, and reach
   another crew only when you allow it.
 - **You stay in charge.** Commands, file edits and new websites ask first, unless you said they
@@ -339,8 +339,8 @@ Open an area to see all of it. Areas marked (Windows) work on Windows only for n
   with the same conversation when work comes. On a computer with little memory, you can also cap how
   many run at once.
 - **Botloft near the clock.** It waits there and tells you when an agent needs you.
-- **Your plan's usage.** See how much of it is left, read straight from your Claude account, from
-  your account menu.
+- **Your plans' usage.** See how much of the plan of each AI you turned on is left, and when it
+  resets, from your account menu.
 - **What the agents cost.** Each turn shows its price at API rates, and the usage window adds it up
   by agent, model, day and routine. Your plan does not charge it: it shows what the work is worth.
 
@@ -450,8 +450,8 @@ Claude Code and Antigravity compare like this:
 
 Antigravity needs version 1.5.30 or newer, and uses the sign-in you already have on this computer.
 
-An agent can change engines later: edit it and pick another under "Runs on". Its memory,
-chat and routines stay, and its conversations start over.
+An agent can change engines later: pick a model of another one in the menu below its chat. Its
+memory, chat and routines stay, and it takes the last messages of each conversation along.
 
 A Codex agent asks you before it changes a file or runs a command, like Claude Code. You can stop it
 midway, follow its list of steps, and see its helpers and the commands it leaves running. It shows
@@ -574,7 +574,7 @@ the [code signing policy](docs/code-signing-policy.md).
 
 No. Botloft is free to use, at home or at work, and its source code is public (see
 [License](#license)). The agents run on the engine you chose, with your own account, so they use
-your plan's limits; with Claude Code, Botloft shows how much is left.
+your plan's limits, and Botloft shows how much of each one is left.
 </details>
 
 <details>

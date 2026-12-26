@@ -15,7 +15,7 @@ export const alerts: Messages["alerts"] = {
     quit: "Salir de Botloft",
   },
   approval: (bot) => `${bot} pide tu permiso`,
-  signIn: (bot) => `${bot} necesita que inicies sesión en Claude`,
+  signIn: (bot, account) => `${bot} necesita que inicies sesión en ${account}`,
   signInBody: "Abre Botloft para iniciar sesión.",
   done: (bot) => `${bot} terminó`,
   routineFailed: (bot) => `La rutina de ${bot} falló`,
