@@ -1,8 +1,9 @@
 //! Copies of plugins (spec 41.3): Botloft's own copy of each plugin given to
 //! an agent, and the copy in the agent's own folder of plugins. A copy never
-//! follows a link, leaves the plugin's MCP servers out, and has a mark with
-//! a print of what it was copied from, so an unchanged plugin is not copied
-//! again and Botloft only ever replaces or removes what it put there.
+//! follows a link, leaves the plugin's MCP servers and mods out, and has a
+//! mark with a print of what it was copied from, so an unchanged plugin is
+//! not copied again and Botloft only ever replaces or removes what it put
+//! there.
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -13,9 +14,12 @@ use tracing::warn;
 
 use super::adapt::{self, adapt};
 use super::files::{self, MARK};
+use super::mods;
 
 /// In the mark of a copy without the plugin's downloaded packages.
 const WITHOUT_PACKAGES: &str = "without its packages";
+/// In the mark of a copy of a plugin that has mods.
+const WITHOUT_MODS: &str = "without its mods";
 /// Where a plugin says what Claude Code runs by itself: hooks, language
 /// servers and monitors (spec 19).
 const RUNS_ALONE: [&str; 3] = ["hooks/hooks.json", ".lsp.json", "monitors/monitors.json"];
@@ -28,9 +32,18 @@ pub(super) fn is_ours(dir: &Path) -> bool {
     dir.join(MARK).is_file()
 }
 
+fn mark_says(dir: &Path, what: &str) -> bool {
+    mark_of(dir).is_some_and(|mark| mark.lines().any(|line| line == what))
+}
+
 /// Whether the copy in `dir` was made without the plugin's packages.
 pub(super) fn is_without_packages(dir: &Path) -> bool {
-    mark_of(dir).is_some_and(|mark| mark.lines().any(|line| line == WITHOUT_PACKAGES))
+    mark_says(dir, WITHOUT_PACKAGES)
+}
+
+/// Whether the plugin copied in `dir` had mods, which stayed out.
+pub(super) fn is_without_mods(dir: &Path) -> bool {
+    mark_says(dir, WITHOUT_MODS)
 }
 
 /// Puts a copy of the plugin in `from` at `to`, marked, unless `to` already
@@ -55,7 +68,12 @@ fn copy_changed(
     change: impl FnOnce(&Path) -> io::Result<()>,
 ) -> io::Result<()> {
     let print = files::print(from, packages)?;
-    let mark = format!("Copied by Botloft (spec 41.3).\nfrom {print}\n{how}");
+    let mut mark = format!("Copied by Botloft (spec 41.3).\nfrom {print}\n{how}");
+    // In the mark, so the copies made with the mods in them are made again.
+    if mods::brings(from) {
+        mark.push_str(WITHOUT_MODS);
+        mark.push('\n');
+    }
     if mark_of(to).as_deref() == Some(mark.as_str()) {
         return Ok(());
     }
@@ -67,6 +85,7 @@ fn copy_changed(
     }
     let copied = files::copy(from, &staging, packages)
         .and_then(|()| without(&staging, &["mcpServers", "channels"]))
+        .and_then(|()| mods::take_out(&staging))
         .and_then(|()| change(&staging))
         .and_then(|()| std::fs::write(staging.join(MARK), &mark));
     if let Err(err) = copied {

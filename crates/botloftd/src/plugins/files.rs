@@ -30,6 +30,15 @@ pub(super) enum Fit {
     WithoutPackages,
     /// It is too big even so: no agent gets it.
     TooBig,
+    /// It is only a mod, which no agent gets (spec 41.4).
+    OnlyMods,
+}
+
+impl Fit {
+    /// Whether it can be given to an agent.
+    pub(super) fn goes(self) -> bool {
+        matches!(self, Fit::Whole | Fit::WithoutPackages)
+    }
 }
 
 /// How much of the plugin in `dir` fits in a copy, counted the way a copy

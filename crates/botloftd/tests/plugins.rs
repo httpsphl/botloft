@@ -11,7 +11,7 @@ use botloft_core::protocol::{
 };
 use botloftd::plugins;
 use common::bots::{ready_bot, two_bots};
-use common::plugins::owner_plugins;
+use common::plugins::{owner_plugins, write};
 use common::supervised::setup;
 use serde_json::json;
 
@@ -228,4 +228,59 @@ async fn a_plugin_too_big_goes_without_its_packages_or_to_no_agent() {
         bot_ids: Vec::new(),
     };
     assert!(plugins::share(&s.daemon, back).expect("taken back").too_big);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_mod_goes_to_no_agent() {
+    let s = setup().await;
+    let claude = tempfile::tempdir().expect("claude");
+    let vercel = owner_plugins(claude.path());
+    let both = r#"{"modules":["./mod.ts"],"hooks":{"SessionStart":[]}}"#;
+    write(&vercel, "hooks/hooks.json", both);
+    let data = claude.path().join("plugins/synced/account-1/data~g2");
+    std::fs::remove_dir_all(data.join("skills")).expect("no skills");
+    write(&data, "hooks/hooks.json", r#"{"modules":["./mod.ts"]}"#);
+    s.daemon.plugins.use_root(claude.path().to_path_buf());
+    let first = s.runtime.process(1).await;
+    s.until(BotState::Idle).await;
+    // The owner gave it before Botloft held mods back.
+    let given = std::slice::from_ref(&s.bot);
+    s.daemon
+        .store()
+        .set_plugin_bots("data", given)
+        .expect("old");
+
+    let listed = plugins::list(&s.daemon).expect("list").plugins;
+    let (only, some) = (&listed[0], &listed[1]);
+    assert!(only.mods && only.only_mods && only.bot_ids.is_empty());
+    assert!(some.mods && !some.only_mods);
+    let share = |name: &str| PluginsShareParams {
+        name: name.into(),
+        bot_ids: vec![s.bot.clone()],
+    };
+    let refused = plugins::share(&s.daemon, share("data")).expect_err("a mod");
+    assert!(refused.to_string().contains("only a mod"), "{refused}");
+
+    // With every plugin for every agent, the other goes without its mod.
+    let all = PluginsEveryoneParams {
+        name: None,
+        on: true,
+    };
+    let listed = plugins::everyone(&s.daemon, all).expect("all").plugins;
+    assert!(listed[0].bot_ids.is_empty());
+    let second = s.runtime.process(2).await;
+    let copy = first.spec.cwd.join(".claude/plugins/vercel");
+    assert_eq!(plugin_dirs(&second.args()), std::slice::from_ref(&copy));
+    let hooks = std::fs::read_to_string(copy.join("hooks/hooks.json")).expect("hooks");
+    assert!(
+        hooks.contains("SessionStart") && !hooks.contains("modules"),
+        "{hooks}"
+    );
+
+    // The copy kept without the owner's plugin still says it had one.
+    plugins::share(&s.daemon, share("vercel")).expect("kept");
+    std::fs::remove_dir_all(&vercel).expect("gone");
+    let listed = plugins::list(&s.daemon).expect("list").plugins;
+    assert_eq!(listed[1].source, PluginSource::Kept);
+    assert!(listed[1].mods && !listed[1].only_mods);
 }

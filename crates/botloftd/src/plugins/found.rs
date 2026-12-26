@@ -9,7 +9,7 @@ use botloft_core::protocol::PluginSource;
 use serde_json::{Map, Value};
 
 use super::files::{self, Fit};
-use super::valid;
+use super::{mods, valid};
 
 /// A plugin found in the owner's Claude Code.
 pub(super) struct Found {
@@ -111,7 +111,11 @@ fn add(
     let name = manifest["name"].as_str().unwrap_or(entry).to_owned();
     if on && valid(&name) {
         into.entry(name).or_insert_with(|| Found {
-            fit: files::fit(&dir),
+            fit: if mods::only(&dir, entry) {
+                Fit::OnlyMods
+            } else {
+                files::fit(&dir)
+            },
             dir,
             source,
         });

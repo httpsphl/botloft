@@ -1,7 +1,7 @@
 // What the owner should know before giving a plugin (spec 41.5): that it
-// goes without its downloaded packages, runs commands by itself, brings
-// programs, leaves its connected tools out and asks for settings Botloft
-// does not pass on.
+// goes without its downloaded packages or without its mod, runs commands by
+// itself, brings programs, leaves its connected tools out and asks for
+// settings Botloft does not pass on.
 
 import { TriangleAlert } from "lucide-react";
 import { useT } from "../../i18n";
@@ -28,9 +28,16 @@ interface Warning {
 }
 
 export function warningsOf(plugin: Plugin, words: Words): Warning[] {
+  // It is not given to anyone: the dialog says why.
+  if (plugin.onlyMods) {
+    return [];
+  }
   const found: Warning[] = [];
   if (plugin.withoutPackages) {
     found.push({ text: words.packages });
+  }
+  if (plugin.mods) {
+    found.push({ text: words.mods });
   }
   if (alone(plugin).length > 0) {
     found.push({
