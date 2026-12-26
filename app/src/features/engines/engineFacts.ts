@@ -4,6 +4,9 @@
 
 import type { AgentCheck, AgentKind } from "../../lib/protocol.gen";
 
+/** In the order the app shows them. */
+export const ENGINES: readonly AgentKind[] = ["claude", "agy", "codex"];
+
 /** Each one's official page on installing it by hand. */
 export const GUIDES: Record<AgentKind, string> = {
   claude: "https://code.claude.com/docs/en/setup",

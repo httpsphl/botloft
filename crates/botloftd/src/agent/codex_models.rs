@@ -36,7 +36,7 @@ pub(super) fn signed_in(program: &Path) -> io::Result<bool> {
     ))
 }
 
-fn server(program: &Path) -> io::Result<Server> {
+pub(super) fn server(program: &Path) -> io::Result<Server> {
     let off = ["features.apps=false", "features.plugins=false"].map(str::to_owned);
     Server::start(Command::new(program), &off, LIMIT)
 }

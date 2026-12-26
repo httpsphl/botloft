@@ -481,6 +481,7 @@ pub mod method {
     pub const AGENTS_SET_PATH: &str = "agents.setPath";
     pub const USAGE_TOKENS: &str = "usage.tokens";
     pub const USAGE_COSTS: &str = "usage.costs";
+    pub const USAGE_PLANS: &str = "usage.plans";
     pub const STORAGE_USAGE: &str = "storage.usage";
     pub const STORAGE_CLEAN: &str = "storage.clean";
 }

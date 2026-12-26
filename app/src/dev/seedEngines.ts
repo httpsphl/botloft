@@ -4,6 +4,7 @@
 
 import type { FakeBotloft } from "../lib/fake";
 import { engineCheck, engineMissing, setFakeEngines } from "../lib/fakeEngines";
+import type { AgentKind, AgentUsage, UsageWindow } from "../lib/protocol.gen";
 import { agyModels, codexModel } from "../test/models";
 
 const EVERY = ["Low", "Medium", "High", "XHigh"];
@@ -40,6 +41,34 @@ export function seedEngines(fake: FakeBotloft, ready: boolean): void {
     codexModel("gpt-6.1-terra", "GPT-6.1 Terra"),
     codexModel("gpt-5.6-luna", "GPT-5.6-Luna"),
   ]);
+  const now = Date.now();
+  const read = (agent: AgentKind, plan: string | null, windows: UsageWindow[]): AgentUsage => ({
+    agent,
+    plan,
+    usage: {
+      status: "allowed",
+      resetsAt: null,
+      windows,
+      observedAt: now,
+      extraUsage: false,
+      fromAccount: agent === "claude",
+    },
+  });
+  const window = (name: string, utilization: number, hours: number, model?: string) => ({
+    name,
+    utilization,
+    resetsAt: now + hours * 3600_000,
+    ...(model && { model }),
+  });
+  fake.plans = [
+    read("claude", null, [window("five_hour", 0.34, 2), window("seven_day", 0.62, 70)]),
+    read("agy", null, [
+      window("seven_day", 0.18, 120, "Gemini"),
+      window("five_hour", 0.41, 3, "Gemini"),
+      window("seven_day", 0.05, 120, "Claude/GPT"),
+    ]),
+    read("codex", "plus", [window("five_hour", 0.76, 1), window("seven_day", 0.29, 90)]),
+  ];
   for (const bot of fake.bots.values()) {
     if (bot.name === "Writer") {
       Object.assign(bot, { agent: "agy", agentModel: "gemini-4-neon-high" });

@@ -17,9 +17,12 @@ export const account = {
   },
   usage: {
     title: "Usage",
-    intro:
-      "How much of your Claude plan is used: everything on your account, Botloft and the rest.",
+    intro: "How much of each AI's plan is used: everything on your account, Botloft and the rest.",
     empty: "Usage shows up after an agent's first reply.",
+    reading: "Reading the limits…",
+    /** Asked, and it gave nothing to measure (a key instead of a plan, say). */
+    silent: (engine: string) => `${engine} did not say how much of its plan is used.`,
+    setUp: "Fix it in Agents",
     windows: {
       five_hour: "5-hour window",
       seven_day: "This week",

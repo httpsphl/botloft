@@ -10,7 +10,7 @@ use std::process::Command;
 use std::sync::Arc;
 use std::time::Duration;
 
-use botloft_core::protocol::AgentKind;
+use botloft_core::protocol::{AgentKind, AgentUsage};
 use bytes::Bytes;
 
 use super::codex_decoder::CodexDecoder;
@@ -62,6 +62,10 @@ impl Agent for CodexAgent {
 
     fn signed_in(&self, program: &Path) -> io::Result<bool> {
         super::codex_models::signed_in(program)
+    }
+
+    fn plan_usage(&self, program: &Path, now_ms: i64) -> io::Result<Option<AgentUsage>> {
+        super::codex_usage::read(program, now_ms)
     }
 
     fn args(&self, _plan: &LaunchPlan<'_>) -> Vec<OsString> {

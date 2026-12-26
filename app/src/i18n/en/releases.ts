@@ -22,6 +22,10 @@ export const releases = {
       title: "Switch models without leaving the chat",
       body: "The model menu shows the ones of every AI you turned on and what each is good for. When you switch, the agent takes the last messages along. New models join the list by themselves.",
     },
+    usage: {
+      title: "See the limits of every AI",
+      body: "Usage, in Settings, reads the plan of each AI you turned on: how much is gone and when it comes back, even before an agent works.",
+    },
     memory: {
       title: "See what an agent remembers, and make it forget",
       body: "An agent's details show its memory note by note, with who said each thing. Forget takes one out.",

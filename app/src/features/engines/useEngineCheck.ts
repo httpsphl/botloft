@@ -3,7 +3,7 @@
 import type { AgentCheck, AgentKind, Bot, SystemStatus } from "../../lib/protocol.gen";
 import { type AppState, makerBot } from "../../store/app";
 import { useApp } from "../../store/context";
-import { type Stage, stageOf } from "./engineFacts";
+import { ENGINES, type Stage, stageOf } from "./engineFacts";
 
 /** The owner's agents on `engine`; the Maker is Botloft's own. */
 export function agentsOn(state: AppState, engine: AgentKind): Bot[] {
@@ -11,6 +11,20 @@ export function agentsOn(state: AppState, engine: AgentKind): Bot[] {
   return Object.values(state.bots).filter(
     (bot) => bot.agent === engine && bot.archivedAt === null && bot.id !== maker,
   );
+}
+
+/** Whether `engine` is on, or off with agents still on it. */
+function inUse(state: AppState, engine: AgentKind): boolean {
+  return (
+    state.system?.enabledAgents.includes(engine) === true || agentsOn(state, engine).length > 0
+  );
+}
+
+/** The engines in use, in the app's order. */
+export function useEnginesInUse(): AgentKind[] {
+  // A string, for a selector: a new array each time would render in a loop.
+  const names = useApp((state) => ENGINES.filter((engine) => inUse(state, engine)).join(" "));
+  return ENGINES.filter((engine) => names.split(" ").includes(engine));
 }
 
 /**
@@ -38,10 +52,7 @@ export function useEngineCheck(engine: AgentKind): {
   stage: Stage;
 } {
   const system = useApp((state) => state.system);
-  const used = useApp(
-    (state) =>
-      state.system?.enabledAgents.includes(engine) === true || agentsOn(state, engine).length > 0,
-  );
+  const used = useApp((state) => inUse(state, engine));
   const check = checkOf(system, engine);
   return { check, stage: stageOf(check, used) };
 }

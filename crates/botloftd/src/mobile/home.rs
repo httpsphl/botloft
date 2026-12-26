@@ -5,13 +5,14 @@
 use std::sync::Arc;
 
 use botloft_core::protocol::{
-    ActivityTodayParams, AgentKind, AgentUsage, FromPhone, PHONE_SHORTCUTS_MAX, PhoneShortcut,
-    RoutineIdParams, Schedule, ToPhone,
+    ActivityTodayParams, FromPhone, PHONE_SHORTCUTS_MAX, PhoneShortcut, RoutineIdParams, Schedule,
+    ToPhone,
 };
 
 use super::Mobile;
 use super::bridge::blocking_result;
 use super::hello::USAGE;
+use crate::plan_usage::plans;
 use crate::service::{ApiError, bots, home, routines};
 use crate::state::Daemon;
 
@@ -38,25 +39,6 @@ fn shortcuts(daemon: &Daemon) -> Vec<PhoneShortcut> {
     found.sort_by_key(|shortcut| shortcut.name.to_lowercase());
     found.truncate(PHONE_SHORTCUTS_MAX);
     found
-}
-
-/// How much of each plan is used, as Settings > Usage shows it (8.13):
-/// Claude's account first, then the other engines; a plan with no window
-/// yet is left out.
-fn usage(daemon: &Daemon) -> Vec<AgentUsage> {
-    // The owner looks from the phone: the plan is read again when it is
-    // time, and the next Home has it.
-    daemon.plan_reader.wanted();
-    let claude = daemon.usage().map(|usage| AgentUsage {
-        agent: AgentKind::Claude,
-        plan: None,
-        usage,
-    });
-    claude
-        .into_iter()
-        .chain(daemon.agent_usage())
-        .filter(|entry| !entry.usage.windows.is_empty())
-        .collect()
 }
 
 /// Runs a routine the phone lists (spec 28.17), as "Run now" does in the
@@ -89,11 +71,16 @@ impl Mobile {
         match message {
             FromPhone::Home { since } => {
                 let with_usage = self.can(phone, USAGE);
+                if with_usage {
+                    // The owner looks from the phone: what is old is read
+                    // again, and the next Home has it (spec 8.13).
+                    plans::look(daemon);
+                }
                 let home = blocking_result(daemon, move |daemon| ToPhone::Home {
                     shortcuts: shortcuts(daemon),
                     today: home::today(daemon, ActivityTodayParams { since }).ok(),
                     usage: if with_usage {
-                        usage(daemon)
+                        plans::known(daemon)
                     } else {
                         Vec::new()
                     },

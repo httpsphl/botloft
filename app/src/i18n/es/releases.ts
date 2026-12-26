@@ -18,6 +18,10 @@ export const releases: Messages["releases"] = {
       title: "Cambia de modelo sin salir del chat",
       body: "El menú de modelos muestra los de cada IA que activaste y para qué sirve cada uno. Al cambiar, el agente lleva los últimos mensajes. Los modelos nuevos entran solos en la lista.",
     },
+    usage: {
+      title: "Mira los límites de todas tus IA",
+      body: "Uso, en Configuración, lee el plan de cada IA que activaste: cuánto se gastó y cuándo vuelve, incluso antes de que trabaje un agente.",
+    },
     memory: {
       title: "Mira lo que recuerda un agente y haz que lo olvide",
       body: "Los detalles del agente muestran su memoria nota por nota, con quién dijo cada cosa. Olvidar quita una.",
