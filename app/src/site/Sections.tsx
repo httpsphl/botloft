@@ -2,8 +2,10 @@
 // under the opening scene, the three steps to start and the heading every
 // section shares.
 
+import { Fragment } from "react";
+import { ENGINES, GUIDES } from "../features/engines/engineFacts";
 import type { SiteMessages } from "../i18n/en/site";
-import { CLAUDE_SETUP_URL } from "./locales";
+import type { AgentKind } from "../lib/protocol.gen";
 import { CROWNED, Mascot, type MascotProps } from "./Mascot";
 
 export function Facts({ t }: { t: SiteMessages }) {
@@ -15,6 +17,13 @@ export function Facts({ t }: { t: SiteMessages }) {
     </ul>
   );
 }
+
+/** The same in every language. */
+const NAMES: Record<AgentKind, string> = {
+  claude: "Claude Code",
+  agy: "Antigravity",
+  codex: "Codex",
+};
 
 type StepKey = keyof SiteMessages["steps"]["items"];
 
@@ -43,9 +52,16 @@ export function Steps({ t }: { t: SiteMessages }) {
                 {key === "engine" && (
                   <>
                     {" "}
-                    <a href={CLAUDE_SETUP_URL} className="site-link">
-                      {t.steps.items.engine.link}
-                    </a>
+                    {t.steps.items.engine.byHand}{" "}
+                    {ENGINES.map((engine, at) => (
+                      <Fragment key={engine}>
+                        {at > 0 && ", "}
+                        <a href={GUIDES[engine]} className="site-link">
+                          {NAMES[engine]}
+                        </a>
+                      </Fragment>
+                    ))}
+                    .
                   </>
                 )}
               </p>

@@ -5674,6 +5674,7 @@ export interface RpcMethods {
   "storage.clean": { params: StorageCleanParams; result: StorageCleaned };
   "usage.tokens": { params: UsageTokensParams; result: Array<BotTokens> };
   "usage.costs": { params: UsageCostsParams; result: Array<CostGroup> };
+  "usage.plans": { params: undefined; result: Array<AgentUsage> };
   "versions.list": { params: VersionsListParams; result: Array<TextVersion> };
   "versions.restore": { params: VersionsRestoreParams; result: TextVersion };
   "memory.notes": { params: BotIdParams; result: MemoryNotes };

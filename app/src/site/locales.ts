@@ -11,8 +11,6 @@ export type SiteLocale = "en" | "pt-BR" | "es";
 export const SITE_URL = "https://botloft.comitium.com.br";
 /** The code, the releases and the documents the site points to. */
 export const REPO_URL = "https://github.com/httpsphl/botloft";
-/** Claude Code's own setup page. */
-export const CLAUDE_SETUP_URL = "https://code.claude.com/docs/en/setup";
 
 export const SITE_LOCALES: readonly {
   id: SiteLocale;

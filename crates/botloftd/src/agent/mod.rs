@@ -37,7 +37,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use botloft_core::protocol::{AgentKind, BotEffort, PermissionMode};
+use botloft_core::protocol::{AgentKind, AgentUsage, BotEffort, PermissionMode};
 use bytes::Bytes;
 use serde_json::Value;
 
@@ -182,6 +182,13 @@ pub trait Agent: Send + Sync + 'static {
     /// seconds. The supervisor asks Claude Code (spec 7.3).
     fn signed_in(&self, _program: &Path) -> io::Result<bool> {
         Err(io::Error::other("asked elsewhere"))
+    }
+
+    /// How much of the owner's plan is used, asked of `program` itself; it
+    /// may take seconds and uses none of it. `None` when it has no limit to
+    /// show. Claude's comes from the account (`plan_usage`).
+    fn plan_usage(&self, _program: &Path, _now_ms: i64) -> io::Result<Option<AgentUsage>> {
+        Ok(None)
     }
 
     /// The arguments of the process, after the program.

@@ -160,6 +160,8 @@ const ASIDE: &[&str] = &[
     method::CREWS_FIND_LOGO,
     method::USAGE_TOKENS,
     method::USAGE_COSTS,
+    // It waits for the account and for the engines' programs (spec 8.13).
+    method::USAGE_PLANS,
     // They walk every folder of Botloft's, or rewrite the database.
     method::STORAGE_USAGE,
     method::STORAGE_CLEAN,

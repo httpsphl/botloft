@@ -56,6 +56,7 @@ import { uploadHandlers } from "./fakeUploads";
 import { type FakeCostPart, usageHandlers } from "./fakeUsage";
 import { FakeVersions } from "./fakeVersions";
 import {
+  type AgentUsage,
   type BackgroundTask,
   type Bot,
   type BotId,
@@ -175,6 +176,8 @@ export class FakeBotloft implements BotloftApi {
   now = Date.now();
   /** What the bots' turns cost, as the daemon's `turn_costs` (spec 8.7). */
   costParts: FakeCostPart[] = [];
+  /** What `usage.plans` reads; without it, what `system` already tells. */
+  plans: AgentUsage[] | null = null;
   closed = false;
   private state: ConnectionState = { kind: "open", daemonVersion: "0.1.0" };
   private readonly listeners = new Set<(event: ServerEvent) => void>();

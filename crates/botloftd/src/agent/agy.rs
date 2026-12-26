@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use botloft_core::protocol::AgentKind;
+use botloft_core::protocol::{AgentKind, AgentUsage};
 use bytes::Bytes;
 
 use super::agy_decoder::AgyDecoder;
@@ -67,6 +67,10 @@ impl Agent for AgyAgent {
 
     fn signed_in(&self, program: &Path) -> io::Result<bool> {
         super::agy_cli::signed_in(program)
+    }
+
+    fn plan_usage(&self, program: &Path, now_ms: i64) -> io::Result<Option<AgentUsage>> {
+        super::agy_usage::read(program, now_ms)
     }
 
     fn args(&self, plan: &LaunchPlan<'_>) -> Vec<OsString> {

@@ -3,7 +3,7 @@ import type { Messages } from "../en";
 export const bots: Messages["bots"] = {
   states: {
     offline: { label: "Desligado", hint: "Não está rodando." },
-    launching: { label: "Iniciando", hint: "O Claude Code está iniciando." },
+    launching: { label: "Iniciando", hint: "O agente está iniciando." },
     idle: { label: "Disponível", hint: "Pronto para trabalhar." },
     sleeping: {
       label: "Dormindo",
@@ -16,11 +16,11 @@ export const bots: Messages["bots"] = {
     },
     rate_limited: {
       label: "Limite de uso",
-      hint: "Seu plano do Claude atingiu o limite de uso; as mensagens esperam até ele renovar.",
+      hint: "O plano em que este agente roda atingiu o limite de uso; as mensagens esperam até ele renovar.",
     },
     auth_error: {
       label: "Precisa entrar",
-      hint: "O Claude Code não está conectado a uma conta, ou a conta não pode ser usada. Entre no Claude e o agente volta a iniciar sozinho. Já entrou? Confira seu plano do Claude e depois reinicie o agente.",
+      hint: "A IA deste agente não está conectada a uma conta, ou a conta não pode ser usada. Entre na conta e o agente volta a iniciar sozinho. Já entrou? Confira o seu plano e depois reinicie o agente.",
     },
     backoff: {
       label: "Reiniciando",

@@ -193,6 +193,11 @@ impl TestDaemon {
         Self::launch(true, PATIENT_APPROVAL_WAIT).await
     }
 
+    /// Server only, with settings of the test's own.
+    pub async fn start_with(settings: SupervisorSettings) -> Self {
+        Self::serve(new_daemon(settings), false).await
+    }
+
     /// Supervised, as on a server with nobody at its screen (spec 42.2).
     pub async fn start_on_a_server() -> Self {
         Self::launch_with(

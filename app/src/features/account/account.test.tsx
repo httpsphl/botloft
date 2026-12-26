@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { App } from "../../App";
 import type { Client } from "../../lib/client";
 import { FakeBotloft } from "../../lib/fake";
+import { setFakeEngines } from "../../lib/fakeEngines";
 import { FakeHost } from "../../lib/fakeHost";
 import { setTheme } from "../../shell/theme";
 
@@ -135,6 +136,7 @@ describe("account area", () => {
 
   test("usage of another agent comes under its own name, with its plan and its limit", async () => {
     const fake = new FakeBotloft();
+    setFakeEngines(fake, ["claude", "agy", "codex"]);
     const now = Date.now();
     fake.system = {
       ...fake.system,
@@ -198,7 +200,7 @@ describe("account area", () => {
     renderApp();
     await openAccount();
     fireEvent.click(screen.getByRole("menuitem", { name: "Usage" }));
-    expect(screen.getByText("Usage shows up after an agent's first reply.")).toBeDefined();
+    expect(await screen.findByText("Usage shows up after an agent's first reply.")).toBeDefined();
   });
 
   test("settings change the theme and the language", async () => {

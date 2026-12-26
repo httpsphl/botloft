@@ -8,7 +8,7 @@ export const site: SiteMessages = {
   meta: {
     title: "Botloft: seus agentes de IA, sempre ligados, trabalhando juntos",
     description:
-      "Um app gratuito para o computador que mantém uma equipe de agentes de IA trabalhando, sobre o Claude Code. Eles passam trabalho uns para os outros, continuam depois que você fecha a janela e pedem antes de agir.",
+      "Um app gratuito para o computador que mantém uma equipe de agentes de IA trabalhando, no Claude Code, no Antigravity ou no Codex. Eles passam trabalho uns para os outros, continuam depois que você fecha a janela e pedem antes de agir.",
   },
   skip: "Pular para o conteúdo",
   nav: {
@@ -35,11 +35,10 @@ export const site: SiteMessages = {
   hero: {
     badge: "Gratuito · Windows, Linux e macOS",
     title: "Seus agentes de IA, sempre ligados, trabalhando juntos.",
-    lead: "O Botloft mantém uma equipe de agentes trabalhando no seu computador, cada um sobre o Claude Code. Eles passam trabalho uns para os outros, continuam depois que você fecha a janela e pedem a você antes de agir.",
+    lead: "O Botloft mantém uma equipe de agentes trabalhando no seu computador, cada um na IA que você escolher: Claude Code, Antigravity ou Codex. Eles passam trabalho uns para os outros, continuam depois que você fecha a janela e pedem a você antes de agir.",
     github: "Código no GitHub",
-    needs:
-      "O Botloft instala o Claude Code para você. Você entra com o seu próprio plano do Claude.",
-    needsLink: "Como instalar",
+    needs: "O Botloft instala a IA que você escolher. Você entra com o seu próprio plano.",
+    needsLink: "Como funciona",
     demo: "A equipe trabalhando no Botloft: o Scout pede para usar um site, acha as fontes e passa para o Writer",
   },
   facts: {
@@ -124,9 +123,9 @@ export const site: SiteMessages = {
         body: "Abra e ele se prepara sozinho: não há nada para configurar. Ele também se atualiza sozinho.",
       },
       engine: {
-        title: "Deixe ele instalar o Claude Code",
-        body: "Um clique instala. Depois entre uma vez com sua conta do Claude, e seus agentes usam o seu plano.",
-        link: "Ou instale à mão",
+        title: "Escolha onde seus agentes rodam",
+        body: "Claude Code, Antigravity, Codex ou uma mistura. Um clique instala cada um; depois entre uma vez, e seus agentes usam o seu plano.",
+        byHand: "Ou instale à mão:",
       },
       crew: {
         title: "Crie sua primeira equipe",
@@ -145,7 +144,7 @@ export const site: SiteMessages = {
     others: {
       title: "Antigravity e Codex",
       tag: "Experimentais",
-      body: "Desligados até você ligar nas Configurações. Conversam, recebem tarefas e falam com a equipe; alguns recursos ainda não foram conferidos com eles.",
+      body: "Ligue junto com o Claude Code ou no lugar dele. Conversam, perguntam antes de agir, recebem tarefas e trabalham na mesma equipe; alguns recursos ainda não foram conferidos com eles.",
     },
   },
   privacy: {
@@ -176,7 +175,7 @@ export const site: SiteMessages = {
     items: {
       cost: {
         q: "O Botloft custa alguma coisa?",
-        a: "Não. O Botloft é gratuito, em casa ou no trabalho. Os agentes rodam no motor que você escolher, com a sua própria conta, então usam os limites do seu plano; com o Claude Code, o Botloft mostra quanto resta.",
+        a: "Não. O Botloft é gratuito, em casa ou no trabalho. Os agentes rodam no motor que você escolher, com a sua própria conta, então usam os limites do seu plano, e o Botloft mostra quanto resta de cada um.",
       },
       window: {
         q: "Preciso deixar a janela aberta?",

@@ -10,10 +10,8 @@ import { useDaemonSettings } from "../account/useDaemonSettings";
 import { useEngines } from "../bots/useEngines";
 import { EngineCard } from "./EngineCard";
 import { EngineOff } from "./EngineOff";
-import { stageOf } from "./engineFacts";
+import { ENGINES, stageOf } from "./engineFacts";
 import { agentsOn } from "./useEngineCheck";
-
-const ENGINES: readonly AgentKind[] = ["claude", "agy", "codex"];
 
 /** How often, and for how long, to ask again while an engine did not say all. */
 const ASK_EVERY_MS = 1500;

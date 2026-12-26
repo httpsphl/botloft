@@ -1,11 +1,27 @@
 //! The Codex account's usage (spec 30.3.2): what `account/rateLimits/read`
 //! answers, as the app's usage dialog shows it for Claude Code.
 
+use std::io;
+use std::path::Path;
+
 use botloft_core::protocol::{AccountUsage, AgentKind, AgentUsage, UsageWindow};
-use serde_json::Value;
+use serde_json::{Value, json};
+
+use super::codex_models::{is_signed_out, server};
 
 /// From this share used on, the usage is a warning.
 const WARN_FROM: i64 = 80;
+
+/// Asks a `codex app-server` of its own, which starts no conversation: for
+/// when no agent on Codex is at work to tell it.
+pub(super) fn read(program: &Path, now_ms: i64) -> io::Result<Option<AgentUsage>> {
+    let mut server = server(program)?;
+    if is_signed_out(&server.ask("account/read", json!({}))?) {
+        return Err(io::Error::other("Codex is not signed in"));
+    }
+    let answer = server.ask("account/rateLimits/read", json!({}))?;
+    Ok(parse(&answer["rateLimits"], now_ms))
+}
 
 /// The `rateLimits` of a `account/rateLimits/read` answer. `None` when no
 /// window is there (an account with no limit to show).

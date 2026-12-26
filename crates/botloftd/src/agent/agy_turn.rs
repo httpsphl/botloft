@@ -4,7 +4,9 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use botloft_core::protocol::{ChatBody, NoticeCode, NoticeItem, NoticeLevel, TokenUsage};
+use botloft_core::protocol::{
+    AgentKind, ChatBody, NoticeCode, NoticeItem, NoticeLevel, TokenUsage,
+};
 use serde_json::{Value, json};
 
 use super::agy_usage;
@@ -12,6 +14,7 @@ use super::agy_wire::{self, SIGNED_OUT, Shared};
 use crate::chat::items;
 use crate::chat::sink::{self, Stopped};
 use crate::context;
+use crate::plan_usage::plans;
 use crate::seat::Seat;
 use crate::state::Daemon;
 
@@ -57,7 +60,9 @@ pub(super) fn failed(
     let (daemon, shared) = (Arc::clone(daemon), Arc::clone(shared));
     let (bot, why) = (bot.clone(), agy_wire::message(error));
     tokio::spawn(async move {
-        agy_usage::read_now(&daemon).await;
+        let asking = Arc::clone(&daemon);
+        let asked = tokio::task::spawn_blocking(move || plans::ask(&asking, AgentKind::Agy, 0));
+        let _ = asked.await;
         if !daemon.supervisor.is_current(&bot, generation) {
             return;
         }

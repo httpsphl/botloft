@@ -1,7 +1,7 @@
 import type { Messages } from "../en";
 
 export const onboarding: Messages["onboarding"] = {
-  tagline: "Equipes de Claude Code sempre ligadas.",
+  tagline: "Equipes de agentes de IA sempre ligadas.",
   opening: "Abrindo o Botloft…",
   connecting: "Conectando…",
   restartInBackground: "Reiniciar o Botloft em segundo plano",
