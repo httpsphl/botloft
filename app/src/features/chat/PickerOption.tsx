@@ -10,6 +10,7 @@ export function PickerOption({
   name,
   hint,
   checked,
+  disabled,
   danger = false,
   trailing,
   onSelect,
@@ -18,6 +19,7 @@ export function PickerOption({
   name: string;
   hint: string;
   checked: boolean;
+  disabled?: boolean;
   danger?: boolean;
   trailing?: ReactNode;
   onSelect(): void;
@@ -27,6 +29,7 @@ export function PickerOption({
       type="button"
       role="menuitemradio"
       aria-checked={checked}
+      disabled={disabled}
       onClick={onSelect}
       className={`gap-2.5 py-2 ${POPOVER_ITEM}`}
     >

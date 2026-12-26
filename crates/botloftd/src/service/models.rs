@@ -141,19 +141,7 @@ pub fn set_agent_model(daemon: &Daemon, params: BotsSetAgentModelParams) -> ApiR
             "a Claude Code bot's model is set with bots.setModel",
         ));
     }
-    let model = match params.model.as_deref().map(str::trim) {
-        None | Some("") => None,
-        Some(id) => {
-            let fine = id.len() <= 100
-                && id
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | ':'));
-            if !fine {
-                return Err(ApiError::validation("model is not a model id"));
-            }
-            Some(id.to_owned())
-        }
-    };
+    let model = engine_model(params.model.as_deref())?;
     if record.agent_model == model && (model.is_some() || record.model_version.is_none()) {
         return Ok(to_protocol(daemon, &store, &crew, record));
     }
@@ -175,4 +163,16 @@ pub fn set_agent_model(daemon: &Daemon, params: BotsSetAgentModelParams) -> ApiR
     // It may have been one of those a new model waits for.
     claude_models::tell(daemon);
     Ok(bot)
+}
+
+/// The id of a model of Codex or Antigravity; `None` for the engine's own.
+pub(super) fn engine_model(model: Option<&str>) -> ApiResult<Option<String>> {
+    let Some(id) = model.map(str::trim).filter(|id| !id.is_empty()) else {
+        return Ok(None);
+    };
+    let fine = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | ':');
+    if id.len() > 100 || !id.chars().all(fine) {
+        return Err(ApiError::validation("model is not a model id"));
+    }
+    Ok(Some(id.to_owned()))
 }

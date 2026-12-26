@@ -97,6 +97,7 @@ fn view(daemon: &Daemon) -> ApiResult<ClaudeModels> {
         news,
         update_error: kept.update_error,
         codex_update_error: crate::engine_models::codex_update_error(daemon),
+        engines: crate::engine_models::lists_now(daemon),
     })
 }
 

@@ -5,7 +5,8 @@
 // to look at its crash screen and send box (DevBreak.tsx); `panel` breaks
 // when an agent's panel is opened.
 // `?newmodel` has Claude models that just arrived, to answer about (spec 53).
-// `?engines` has every engine on, two of them waiting for help (spec 30.6).
+// `?engines` has every engine on, two of them waiting for help (spec 30.6);
+// `?engines=ready` has all three working, with their models.
 // `?news` opens as after an update, with what came in it (spec 15.8).
 // `?live=<port>` talks to a real dev daemon instead; its owner token is read
 // from sessionStorage "botloft.devToken", set by hand, never from the URL.
@@ -74,7 +75,7 @@ export function previewProps(search: string): { host: Host; connect: Connect } {
     host.appVersion = "0.28.0";
   }
   if (params.has("engines")) {
-    seedEngines(fake);
+    seedEngines(fake, params.get("engines") === "ready");
   }
   return { host, connect: () => fake as Client };
 }

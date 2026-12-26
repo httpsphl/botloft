@@ -22,6 +22,7 @@ fn parse(text: &str) -> Vec<AgentModel> {
             (!id.is_empty() && !id.contains(' ')).then(|| AgentModel {
                 id: id.to_owned(),
                 name: name.trim().to_owned(),
+                ..AgentModel::default()
             })
         })
         .collect()

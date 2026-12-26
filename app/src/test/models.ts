@@ -1,6 +1,6 @@
 // The Claude models of an account, as Claude Code lists them (spec 53.2).
 
-import type { ClaudeModel } from "../lib/protocol.gen";
+import type { AgentModel, ClaudeModel } from "../lib/protocol.gen";
 
 const model = (value: string, id: string, name: string, older = false): ClaudeModel => ({
   value,
@@ -29,3 +29,22 @@ export const AFTER: ClaudeModel[] = [
   model("haiku", "claude-haiku-5-5", "Haiku 5.5"),
   model("claude-opus-4-8", "claude-opus-4-8", "Opus 4.8", true),
 ];
+
+/** One of Codex's, with the efforts most of them take (spec 53.8). */
+export const codexModel = (id: string, name: string): AgentModel => ({
+  id,
+  name,
+  description: null,
+  efforts: ["low", "medium", "high", "xhigh", "max"],
+  effort: "medium",
+});
+
+/** One of Antigravity's, which lists every effort by itself. */
+export const agyModels = (id: string, name: string, levels: string[]): AgentModel[] =>
+  levels.map((level) => ({
+    id: `${id}-${level.toLowerCase()}`,
+    name: `${name} (${level})`,
+    description: null,
+    efforts: [],
+    effort: null,
+  }));

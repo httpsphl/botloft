@@ -246,17 +246,39 @@ export const chat = {
       `${bot} switches to ${model} when it finishes what it's doing.`,
   },
   agentModel: {
-    title: "Model",
-    button: (model: string) => `Model: ${model}`,
     short: "Default",
     loading: "Loading the models…",
     listFailed: "Could not load the list of models",
-    failed: "Could not change the model",
     defaultHint: (bot: string) => `${bot} uses the engine's own default model`,
     /** It stays on the one it first ran on (spec 53.8). */
     defaultHeld: (bot: string, model: string) =>
       `${bot} stays on ${model}, the default when it started. Pick this again for today's default.`,
-    later: (bot: string, model: string) => `${bot} switches to ${model}.`,
+    gone: "Not on the list any more",
+  },
+  /** The engines in the model menu, and going on with another one (spec 30.5). */
+  engines: {
+    runsOn: (engine: string) => `Runs on ${engine}`,
+    moving: "Switching…",
+    /** What each family is for, as its maker says (spec 53.8). */
+    purposes: {
+      orchestrator: (bot: string) =>
+        `${bot} plans with one model and does the work with a faster one`,
+      carbon: (bot: string) => `${bot} thinks the deepest, for long and hard projects`,
+      neon: (bot: string) => `${bot} handles work of many steps well, good for most of it`,
+      helium: (bot: string) => `${bot} is fast and light on your plan, for focused tasks`,
+      hydrogen: (bot: string) => `${bot} answers fast, for everyday tasks`,
+      astra: (bot: string) => `${bot} is at its most capable, for the hardest work`,
+      sol: (bot: string) => `${bot} does everyday work well: code, reports and plans`,
+      terra: (bot: string) => `${bot} is fast, good at writing, reading images and using apps`,
+      luna: (bot: string) => `${bot} uses the least of your plan, for simple and repeated tasks`,
+      gpt: (bot: string) => `${bot} stays on an older model, made for coding`,
+    },
+    /** A family the app has no words for, and the engine says nothing. */
+    other: (bot: string, model: string) => `${bot} runs on ${model}`,
+    setUp: "Set it up in Settings",
+    changeTitle: (bot: string, engine: string) => `Move ${bot} to ${engine}?`,
+    change: "Move",
+    once: (engine: string) => `You only see this the first time you pick ${engine}.`,
   },
   effort: {
     title: "Effort",

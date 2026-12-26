@@ -121,6 +121,7 @@ fn listed(ids: &[&str]) -> Vec<AgentModel> {
         .map(|id| AgentModel {
             id: (*id).to_owned(),
             name: id.to_uppercase(),
+            ..AgentModel::default()
         })
         .collect()
 }
@@ -174,6 +175,12 @@ async fn the_last_list_stands_when_the_program_does_not_answer() {
     let refused = s.models(AgentKind::Agy).expect_err("no list");
     assert!(matches!(refused, ApiError::Conflict(_)), "{refused}");
     assert!(s.models(AgentKind::Claude).is_err(), "models.list has them");
+
+    // The apps get what there is with Claude's, and no program runs for it.
+    let told = claude_list(&s.daemon).expect("list").engines;
+    assert_eq!(told.len(), 1, "only what was read: {told:?}");
+    assert_eq!(told[0].agent, AgentKind::Codex);
+    assert_eq!(told[0].models[0].id, SOL_60);
 
     // A new reading takes its place, on disk too.
     learned(&s.daemon, AgentKind::Codex, listed(&[SOL_62, SOL_60]));

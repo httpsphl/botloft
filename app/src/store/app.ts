@@ -7,8 +7,11 @@ import type { Page as SettingsPage } from "../features/account/settingsIndex";
 import { legacyFolds } from "../features/crews/collapsed";
 import { legacyCrewOrder } from "../features/crews/crewOrder";
 import type { BotloftApi, ConnectionState, ServerEvent } from "../lib/api";
+import { withList } from "../lib/engineModels";
 import type {
   Activity,
+  AgentKind,
+  AgentModel,
   Bot,
   BotId,
   BrowserState,
@@ -210,6 +213,8 @@ export interface AppState {
   putSettings(settings: Settings | null): void;
   putSystem(system: SystemStatus): void;
   putModels(models: ClaudeModels): void;
+  /** What Antigravity or Codex listed just now. */
+  putEngineModels(engine: AgentKind, list: AgentModel[]): void;
 }
 
 export type AppStore = StoreApi<AppState>;
@@ -393,6 +398,8 @@ export function createAppStore(api: BotloftApi): AppStore {
       putSettings: (settings) => set({ settings }),
       putSystem: (system) => set({ system }),
       putModels: (models) => set({ models }),
+      putEngineModels: (engine, list) =>
+        set(({ models }) => ({ models: withList(models, engine, list) })),
       putDelivery: (delivery) =>
         set((state) => ({ deliveries: { ...state.deliveries, [delivery.messageId]: delivery } })),
     };

@@ -60,6 +60,7 @@ export class FakeModels {
       news: [...this.news(), ...this.engines.news()],
       updateError: this.updateError,
       codexUpdateError: this.engines.updateError,
+      engines: this.engines.lists(),
     };
   }
 

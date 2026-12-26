@@ -65,8 +65,19 @@ export type MoveMethods = "bots.move" | "bots.setAgent";
  */
 export function moveHandlers(fake: FakeBotloft): Pick<Handlers, MoveMethods> {
   return {
-    "bots.setAgent": ({ botId, agent }) => {
+    "bots.setAgent": ({ botId, agent, model }) => {
       const bot = fake.bot(botId);
+      const goOnWith = () => {
+        if (model && agent === "claude") {
+          fake.models.chosen(bot, model);
+        } else if (model) {
+          fake.models.engines.chosen(bot, model);
+        }
+      };
+      if (bot.agent === agent) {
+        goOnWith();
+        return fake.changedBot(bot);
+      }
       if (!fake.system.enabledAgents.includes(agent)) {
         throw invalid(`bots that run on ${agent} are not available yet`);
       }
@@ -75,6 +86,7 @@ export function moveHandlers(fake: FakeBotloft): Pick<Handlers, MoveMethods> {
       }
       Object.assign(bot, { agent, agentModel: null, modelVersion: null, modelInUse: null });
       bot.allowedCommands = [];
+      goOnWith();
       if (fake.chat.items.some((item) => item.botId === botId)) {
         const text = { claude: "Claude Code", agy: "Antigravity", codex: "Codex" }[agent];
         fake.chat.add(botId, { kind: "notice", level: "info", code: "engine_changed", text });

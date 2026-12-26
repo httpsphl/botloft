@@ -6,7 +6,7 @@ use std::str::FromStr;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use super::{AgentKind, UnknownVariant};
+use super::{AgentKind, AgentModel, UnknownVariant};
 use crate::ids::BotId;
 
 /// The longest model name taken; the longest seen, an inference profile of
@@ -159,6 +159,19 @@ pub struct ClaudeModels {
     pub update_error: Option<String>,
     /// The same for Codex (spec 53.8).
     pub codex_update_error: Option<String>,
+    /// What the other engines listed the last time each was read; one never
+    /// read is not here (spec 53.8).
+    #[serde(default)]
+    pub engines: Vec<EngineModels>,
+}
+
+/// The models of Codex or of Antigravity, in that engine's order.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct EngineModels {
+    pub agent: AgentKind,
+    pub models: Vec<AgentModel>,
 }
 
 /// A version that is not the one some bots run on, though it is what their
