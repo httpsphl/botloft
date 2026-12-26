@@ -1,10 +1,12 @@
 //! The plan read from the owner's Claude account (spec 8.13), end to end,
 //! against a server of the test's own in Anthropic's place: the login from
 //! Claude Code's file, the windows that come back, and what is kept when
-//! the account refuses the login.
+//! the account refuses the login. And the plan of the other engines, asked
+//! of a program of the test's own.
 
 mod common;
 
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -12,8 +14,8 @@ use axum::Router;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use botloft_core::protocol::AccountUsage;
-use common::TestDaemon;
+use botloft_core::protocol::{AccountUsage, AgentKind, AgentUsage, EnginesOn};
+use common::{TestDaemon, test_settings};
 use serde_json::{Value, json};
 use tokio::net::TcpListener;
 
@@ -102,4 +104,64 @@ async fn a_refused_login_leaves_the_plan_as_the_agents_saw_it() {
     assert!(read.is_none(), "nothing read with a refused login");
     let status = app.call("system.status", json!({})).await.expect("status");
     assert_eq!(status["usage"], Value::Null);
+}
+
+/// A stand-in for `agy` in `folder`: `agy usage` prints `usage.json` and
+/// leaves a line in `runs.txt`.
+fn agy_in(folder: &Path) -> PathBuf {
+    let (name, script) = if cfg!(windows) {
+        (
+            "agy.cmd",
+            "@echo off\r\nif not \"%1\"==\"usage\" exit /b 1\r\n\
+             echo run>>\"%~dp0runs.txt\"\r\ntype \"%~dp0usage.json\"\r\n",
+        )
+    } else {
+        (
+            "agy",
+            "#!/bin/sh\n[ \"$1\" = usage ] || exit 1\nhere=$(dirname \"$0\")\n\
+             echo run >> \"$here/runs.txt\"\ncat \"$here/usage.json\"\n",
+        )
+    };
+    let program = folder.join(name);
+    std::fs::write(&program, script).expect("script");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let runs = std::fs::Permissions::from_mode(0o755);
+        std::fs::set_permissions(&program, runs).expect("may run");
+    }
+    program
+}
+
+fn runs(folder: &Path) -> usize {
+    std::fs::read_to_string(folder.join("runs.txt")).map_or(0, |text| text.lines().count())
+}
+
+/// Nobody has to put an agent to work to see what is left of a plan.
+#[tokio::test(flavor = "multi_thread")]
+async fn whoever_opens_the_usage_sees_the_plan_of_every_engine_that_is_on() {
+    let folder = tempfile::tempdir().expect("folder");
+    let week = json!({ "id": "gemini-weekly", "window": "weekly", "remaining_fraction": 0.75 });
+    let groups = json!([{ "buckets": [week] }]);
+    let answer = json!({ "command": { "data": { "groups": groups } } });
+    std::fs::write(folder.path().join("usage.json"), answer.to_string()).expect("answer");
+    let mut settings = test_settings();
+    settings.engines = EnginesOn::default().with(AgentKind::Agy);
+    settings.agy_path = agy_in(folder.path()).display().to_string();
+    let t = TestDaemon::start_with(settings).await;
+    let mut app = t.session().await;
+    let _login = account(&t, "test-login").await;
+
+    let plans = app.call("usage.plans", Value::Null).await.expect("plans");
+    let plans: Vec<AgentUsage> = serde_json::from_value(plans).expect("a list");
+    let agents: Vec<AgentKind> = plans.iter().map(|entry| entry.agent).collect();
+    assert_eq!(agents, [AgentKind::Claude, AgentKind::Agy]);
+    assert!(plans[0].usage.from_account);
+    assert!((plans[1].usage.windows[0].utilization - 0.25).abs() < 1e-9);
+    assert_eq!(runs(folder.path()), 1);
+
+    // Looking again right away starts nothing: it was just read.
+    let again = app.call("usage.plans", Value::Null).await.expect("plans");
+    assert_eq!(again.as_array().map(Vec::len), Some(2));
+    assert_eq!(runs(folder.path()), 1);
 }

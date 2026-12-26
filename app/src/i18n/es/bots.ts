@@ -3,7 +3,7 @@ import type { Messages } from "../en";
 export const bots: Messages["bots"] = {
   states: {
     offline: { label: "Detenido", hint: "No está en ejecución." },
-    launching: { label: "Iniciando", hint: "Claude Code se está iniciando." },
+    launching: { label: "Iniciando", hint: "El agente se está iniciando." },
     idle: { label: "Disponible", hint: "Listo para trabajar." },
     sleeping: {
       label: "Durmiendo",
@@ -16,11 +16,11 @@ export const bots: Messages["bots"] = {
     },
     rate_limited: {
       label: "Límite de uso",
-      hint: "Tu plan de Claude alcanzó su límite de uso; los mensajes esperan hasta que se restablezca.",
+      hint: "El plan con el que funciona este agente alcanzó su límite de uso; los mensajes esperan hasta que se restablezca.",
     },
     auth_error: {
       label: "Necesita iniciar sesión",
-      hint: "Claude Code no tiene una sesión iniciada, o la cuenta no se puede usar. Inicia sesión en Claude y el agente vuelve a iniciarse solo. ¿Ya iniciaste sesión? Revisa tu plan de Claude y luego reinicia el agente.",
+      hint: "La IA de este agente no tiene una sesión iniciada, o la cuenta no se puede usar. Inicia sesión y el agente vuelve a iniciarse solo. ¿Ya iniciaste sesión? Revisa tu plan y luego reinicia el agente.",
     },
     backoff: {
       label: "Reiniciando",
@@ -142,7 +142,9 @@ export const bots: Messages["bots"] = {
       experimentalCodex:
         "Experimental. Este agente te pregunta antes de cambiar un archivo o ejecutar un comando, como Claude Code. Todavía puede leer cualquier archivo.",
       changes: (name: string) =>
-        `${name} conserva su memoria, el chat y las rutinas. Las conversaciones empiezan de nuevo: lo anterior queda en el chat, pero ${name} deja de recordarlo.`,
+        `${name} conserva su memoria, el chat y las rutinas. El próximo mensaje de cada conversación lleva los últimos: ${name} sigue desde ahí y busca en el chat lo anterior.`,
+      goesTo: (company) =>
+        `Esos mensajes van a ${company}, y desde ahora el uso sale del plan que tienes allí.`,
       working: (name: string) => `${name} está trabajando. Podrás cambiarlo cuando termine.`,
     },
     color: "Color",

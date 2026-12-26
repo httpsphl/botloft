@@ -282,6 +282,7 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::AGENTS_SET_PATH => reply(agents::set_path(daemon, parse(params)?)),
         method::USAGE_TOKENS => reply(usage::tokens(daemon, parse(params)?)),
         method::USAGE_COSTS => reply(usage::costs(daemon, parse(params)?)),
+        method::USAGE_PLANS => reply(crate::plan_usage::plans::read(daemon)),
         method::STORAGE_USAGE => reply(storage::usage(daemon, parse(params)?)),
         method::STORAGE_CLEAN => reply(storage::clean(daemon, parse(params)?)),
         method::SESSION_HELLO => Err(RpcError::new(

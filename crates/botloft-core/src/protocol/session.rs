@@ -20,6 +20,22 @@ text_enum!(
 );
 
 impl BotEffort {
+    /// Weakest first.
+    pub const LEVELS: [Self; 5] = [Self::Low, Self::Medium, Self::High, Self::Xhigh, Self::Max];
+
+    /// The strongest of `takes` that is not above this one, or the weakest
+    /// there is; the same when nothing says what is taken.
+    pub fn nearest_of(self, takes: &[Self]) -> Self {
+        if self == Self::Default || takes.is_empty() {
+            return self;
+        }
+        let taken = |level: &&Self| takes.contains(*level);
+        let at = Self::LEVELS.iter().position(|level| *level == self);
+        let below = Self::LEVELS[..=at.unwrap_or(0)].iter().rev().find(taken);
+        let weakest = || Self::LEVELS.iter().find(taken);
+        below.or_else(weakest).copied().unwrap_or(self)
+    }
+
     /// The value of Claude Code's `--effort`; `None` leaves the flag out.
     pub fn cli_value(self) -> Option<&'static str> {
         match self {
@@ -188,6 +204,17 @@ pub struct BotsStopTaskParams {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_effort_a_model_does_not_take_is_the_nearest_below() {
+        use BotEffort::{Default, High, Low, Max, Medium, Xhigh};
+        let takes = [Low, Medium, High, Xhigh];
+        assert_eq!(Max.nearest_of(&takes), Xhigh);
+        assert_eq!(Medium.nearest_of(&takes), Medium);
+        assert_eq!(Default.nearest_of(&takes), Default, "its own");
+        assert_eq!(Low.nearest_of(&[High]), High, "none below");
+        assert_eq!(Max.nearest_of(&[]), Max, "it did not say");
+    }
 
     #[test]
     fn efforts_read_as_claude_code_names_them() {

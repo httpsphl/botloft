@@ -7,14 +7,14 @@ mod codex;
 mod held;
 
 pub(crate) use codex::is_updatable;
-pub(crate) use held::{answer, hold, launch_model, news, passed_over};
+pub(crate) use held::{answer, hold, launch_effort, launch_model, news, passed_over};
 
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use botloft_core::protocol::{AgentKind, AgentModel, AgentsModelsParams};
+use botloft_core::protocol::{AgentKind, AgentModel, AgentsModelsParams, EngineModels as Listed};
 use serde::{Deserialize, Serialize};
 use tokio::time::Instant;
 use tracing::{debug, info, warn};
@@ -97,6 +97,16 @@ fn change(daemon: &Daemon, kind: AgentKind, change: impl FnOnce(&mut Kept)) {
 /// The models the last reading found; empty before the first.
 fn known(daemon: &Daemon, kind: AgentKind) -> Vec<AgentModel> {
     kept(daemon, kind).models
+}
+
+/// The lists as last read, for the apps: nothing runs for it.
+pub(crate) fn lists_now(daemon: &Daemon) -> Vec<Listed> {
+    let lists = ENGINES.map(|agent| Listed {
+        agent,
+        models: known(daemon, agent),
+    });
+    let read = |list: &Listed| !list.models.is_empty();
+    lists.into_iter().filter(read).collect()
 }
 
 /// Why Codex could not be updated the last time Botloft tried.

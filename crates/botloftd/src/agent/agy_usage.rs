@@ -4,60 +4,26 @@
 
 use std::io;
 use std::path::Path;
-use std::sync::Arc;
 
 use botloft_core::protocol::{AccountUsage, AgentKind, AgentUsage, UsageWindow};
 use serde_json::Value;
-use tracing::debug;
 
 use super::agy_cli;
 use crate::state::Daemon;
 
-/// A reading this new is not repeated.
-const FRESH_MS: i64 = 5 * 60_000;
 /// From this share used on, the usage is a warning.
 const WARN_FROM: f64 = 0.8;
 /// A window with less than this left is spent: `agy` gives a fraction.
 const LEFT_MIN: f64 = 0.001;
 
-/// Reads the usage in the background, when the last reading is old.
-pub(super) fn refresh(daemon: &Arc<Daemon>) {
-    let now = daemon.clock.now_ms();
-    if !daemon.agy_usage_due(now, FRESH_MS) {
-        return;
-    }
-    let daemon = Arc::clone(daemon);
-    tokio::spawn(async move {
-        read_now(&daemon).await;
-    });
-}
-
-/// Reads the usage and keeps it; the last one stands when that fails.
-pub(super) async fn read_now(daemon: &Arc<Daemon>) {
-    let program = super::of(AgentKind::Agy).and_then(|agy| {
-        agy.locate(&daemon.supervisor.program_setting(AgentKind::Agy), None)
-            .ok()
-    });
-    let Some(program) = program else {
-        return;
-    };
-    let read = tokio::task::spawn_blocking(move || read(&program)).await;
-    match read {
-        Ok(Ok(answer)) => {
-            if let Some(usage) = parse(&answer, daemon.clock.now_ms()) {
-                daemon.set_agent_usage(usage);
-            }
-        }
-        Ok(Err(err)) => debug!("the Antigravity usage stays as it was: {err}"),
-        Err(err) => debug!("the Antigravity usage was not read: {err}"),
-    }
-}
-
-fn read(program: &Path) -> io::Result<Value> {
+/// What `agy usage` says at `now_ms`.
+pub(super) fn read(program: &Path, now_ms: i64) -> io::Result<Option<AgentUsage>> {
     // Only looks: it is no reason for `agy` to replace itself.
     let env = [("AGY_CLI_DISABLE_AUTO_UPDATE", "true")];
     let text = agy_cli::output(program, &["usage", "--json"], &env)?;
-    serde_json::from_str(&text).map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))
+    let answer = serde_json::from_str(&text)
+        .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))?;
+    Ok(parse(&answer, now_ms))
 }
 
 /// When the limit that stops `model` ends, if one does: `Some(None)` when it

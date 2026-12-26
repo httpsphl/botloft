@@ -6,6 +6,7 @@
 //! sent to Anthropic.
 
 mod parse;
+pub mod plans;
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -32,6 +33,8 @@ const RETRY_MS: i64 = 5 * 60_000;
 pub struct PlanReader {
     wanted: Notify,
     next: Mutex<i64>,
+    /// Held while it is read: who comes second finds it read.
+    turn: tokio::sync::Mutex<()>,
     /// Where it asks; tests point it at a server of their own.
     url: Mutex<String>,
     /// Claude Code's folder; `None` finds it in the owner's environment.
@@ -43,6 +46,7 @@ impl Default for PlanReader {
         Self {
             wanted: Notify::new(),
             next: Mutex::new(0),
+            turn: tokio::sync::Mutex::default(),
             url: Mutex::new(URL.to_owned()),
             root: Mutex::new(None),
         }
@@ -81,23 +85,29 @@ enum Missed {
 pub async fn run(daemon: Arc<Daemon>) {
     loop {
         daemon.plan_reader.wanted.notified().await;
-        if daemon.clock.now_ms() < *lock(&daemon.plan_reader.next) {
-            continue;
-        }
-        let read = read(&daemon).await;
-        let now = daemon.clock.now_ms();
-        let wait = match read {
-            Ok(windows) => {
-                daemon.set_account_windows(windows, now);
-                FRESH_MS
-            }
-            Err(missed) => {
-                debug!("the plan's usage stays as the agents saw it: {missed:?}");
-                RETRY_MS
-            }
-        };
-        *lock(&daemon.plan_reader.next) = now + wait;
+        read_due(&daemon).await;
     }
+}
+
+/// Reads the plan, if it is time to.
+async fn read_due(daemon: &Daemon) {
+    let _turn = daemon.plan_reader.turn.lock().await;
+    if daemon.clock.now_ms() < *lock(&daemon.plan_reader.next) {
+        return;
+    }
+    let read = read(daemon).await;
+    let now = daemon.clock.now_ms();
+    let wait = match read {
+        Ok(windows) => {
+            daemon.set_account_windows(windows, now);
+            FRESH_MS
+        }
+        Err(missed) => {
+            debug!("the plan's usage stays as the agents saw it: {missed:?}");
+            RETRY_MS
+        }
+    };
+    *lock(&daemon.plan_reader.next) = now + wait;
 }
 
 async fn read(daemon: &Daemon) -> Result<Vec<UsageWindow>, Missed> {

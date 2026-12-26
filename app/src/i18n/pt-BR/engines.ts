@@ -68,7 +68,7 @@ export const engines: Messages["engines"] = {
     move: (name) => `Passar para o ${name}`,
     keep: "Deixar como estão",
     moveNote: (name) =>
-      `Eles continuam com a memória, o chat e as rotinas, e as conversas recomeçam no ${name}. Quem estiver trabalhando agora fica, e você muda depois em Editar.`,
+      `Eles continuam com a memória, o chat e as rotinas, e seguem no ${name} com as últimas mensagens de cada conversa. Quem estiver trabalhando agora fica, e você muda depois em Editar.`,
     keepNote: (name) =>
       `Eles continuam trabalhando no ${name}. Só os agentes novos não podem mais escolher ele.`,
     notReady: (name) => `O ${name} ainda não está pronto neste computador.`,

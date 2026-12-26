@@ -15,8 +15,12 @@ export const releases: Messages["releases"] = {
       body: "Quando um agente perde o login de um site, agora ele oferece salvar esse login no Botloft. Depois disso, os agentes que você escolher não pedem mais.",
     },
     models: {
-      title: "Modelos novos aparecem sozinhos",
-      body: "Quando sai um modelo novo, ele entra na lista com nome e versão. Seus agentes continuam no que já usam até você mudar.",
+      title: "Troque de modelo sem sair do chat",
+      body: "O menu de modelos mostra os de cada IA que você ligou e para que serve cada um. Na troca, o agente leva as últimas mensagens. Modelos novos entram na lista sozinhos.",
+    },
+    usage: {
+      title: "Veja os limites de todas as suas IAs",
+      body: "Uso, em Configurações, lê o plano de cada IA que você ligou: quanto já foi e quando volta, mesmo antes de um agente trabalhar.",
     },
     memory: {
       title: "Veja o que um agente lembra e faça ele esquecer",

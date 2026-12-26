@@ -106,7 +106,11 @@ export function BotDialog(props: Props) {
       if (editing) {
         // First, as it is the one that may be refused: nothing else changed.
         if (runsOn !== editing.agent) {
-          await api.call("bots.setAgent", { botId: editing.id, agent: runsOn });
+          await api.call("bots.setAgent", {
+            botId: editing.id,
+            agent: runsOn,
+            ...(runsOn === "claude" && model !== modelNow && { model }),
+          });
         }
         bot = await api.call("bots.update", {
           botId: editing.id,
@@ -121,7 +125,7 @@ export function BotDialog(props: Props) {
               allowedCommands: commands.split("\n"),
             }),
         });
-        if (runsOn === "claude" && model !== modelNow) {
+        if (runsOn === "claude" && editing.agent === "claude" && model !== modelNow) {
           // The bot restarts on it once nothing is in progress.
           bot = await api.call("bots.setModel", { botId: editing.id, model });
         }

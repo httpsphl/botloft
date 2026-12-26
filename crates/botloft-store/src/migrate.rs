@@ -88,6 +88,7 @@ pub(crate) const MIGRATIONS: &[(u32, &str)] = &[
     (65, include_str!("../migrations/0065_question_hints.sql")),
     (66, include_str!("../migrations/0066_memory_forgets.sql")),
     (67, include_str!("../migrations/0067_model_versions.sql")),
+    (68, include_str!("../migrations/0068_recaps.sql")),
 ];
 
 /// Schema version after every migration has run.
@@ -192,10 +193,12 @@ mod tests {
         // The table as it was before links between crews, with a bot's
         // access to a crew, to one bot, and of a bot that is gone. Trackers
         // (62), news (63), who asked for a run (64), how a question was
-        // framed (65), the notes a bot was made to forget (66) and the
-        // version of a model (67) came later.
+        // framed (65), the notes a bot was made to forget (66), the version
+        // of a model (67) and the talk told to another engine (68) came later.
         let old = format!(
-            "ALTER TABLE bots DROP COLUMN model_version; \
+            "ALTER TABLE conversations DROP COLUMN recap_until; \
+             ALTER TABLE conversations DROP COLUMN recap_in; \
+             ALTER TABLE bots DROP COLUMN model_version; \
              ALTER TABLE bots DROP COLUMN model_declined; \
              ALTER TABLE turn_costs DROP COLUMN unpriced; \
              DROP TABLE memory_forgets; \
@@ -266,10 +269,12 @@ mod tests {
             .expect("note");
         // The writer moved to the blog the way it did before 61, when there
         // were no trackers (62), news (63), who asked for a run (64), how a
-        // question was framed (65), forgotten notes (66) or the version of
-        // a model (67) yet.
+        // question was framed (65), forgotten notes (66), the version of a
+        // model (67) or the talk told to another engine (68) yet.
         let moved = format!(
             "UPDATE bots SET crew_id = '{}' WHERE id = '{writer}'; \
+             ALTER TABLE conversations DROP COLUMN recap_until; \
+             ALTER TABLE conversations DROP COLUMN recap_in; \
              ALTER TABLE bots DROP COLUMN model_version; \
              ALTER TABLE bots DROP COLUMN model_declined; \
              ALTER TABLE turn_costs DROP COLUMN unpriced; \

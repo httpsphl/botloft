@@ -6,7 +6,7 @@ export const bots = {
   /** One entry per bot state, keyed like the protocol's `BotState`. */
   states: {
     offline: { label: "Offline", hint: "Not running." },
-    launching: { label: "Starting", hint: "Claude Code is starting." },
+    launching: { label: "Starting", hint: "The agent is starting." },
     idle: { label: "Idle", hint: "Ready for work." },
     sleeping: {
       label: "Sleeping",
@@ -19,11 +19,11 @@ export const bots = {
     },
     rate_limited: {
       label: "Usage limit",
-      hint: "Your Claude plan hit its usage limit; messages wait until it resets.",
+      hint: "The plan this agent runs on hit its usage limit; messages wait until it resets.",
     },
     auth_error: {
       label: "Sign-in needed",
-      hint: "Claude Code is not signed in, or the account can't be used. Sign in to Claude and the agent starts again by itself. Already signed in? Check your Claude plan, then restart the agent.",
+      hint: "The AI this agent runs on is not signed in, or the account can't be used. Sign in and the agent starts again by itself. Already signed in? Check your plan, then restart the agent.",
     },
     backoff: {
       label: "Restarting",
@@ -152,7 +152,10 @@ export const bots = {
         "Experimental. This agent asks you before it changes a file or runs a command, like Claude Code. It can still read any file.",
       /** Changing an agent's engine (spec 30.5). */
       changes: (name: string) =>
-        `${name} keeps its memory, chat and routines. Its conversations start over: what was said before stays in the chat, but ${name} no longer remembers it.`,
+        `${name} keeps its memory, chat and routines. The next message in each conversation takes the last ones along, so ${name} goes on from there and searches the chat for what came before.`,
+      /** Whose the other engine is: the talk goes there (spec 30.5). */
+      goesTo: (company: string) =>
+        `Those messages go to ${company}, and from now on what it uses comes out of your plan there.`,
       working: (name: string) => `${name} is working. You can change this when it is done.`,
     },
     color: "Color",

@@ -4,7 +4,7 @@
 
 import type { FakeBotloft, Handlers } from "./fake";
 import { usedTokens } from "./format";
-import type { BotId, BotTokens, CostGroup, RoutineId } from "./protocol.gen";
+import type { AgentUsage, BotId, BotTokens, CostGroup, RoutineId } from "./protocol.gen";
 
 /** One model's part of what a turn cost, at API prices in US dollars. */
 export interface FakeCostPart {
@@ -23,7 +23,21 @@ function dayOf(at: number): string {
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }
 
-export function usageHandlers(fake: FakeBotloft): Pick<Handlers, "usage.tokens" | "usage.costs"> {
+type Usage = "usage.tokens" | "usage.costs" | "usage.plans";
+
+/** `usage.plans`: what the engines say when asked, of the ones in use. */
+function plansOf(fake: FakeBotloft): AgentUsage[] {
+  const { usage, agentUsage, enabledAgents } = fake.system;
+  const claude: AgentUsage[] = usage ? [{ agent: "claude", plan: null, usage }] : [];
+  const bots = [...fake.bots.values()].filter((bot) => bot.archivedAt === null);
+  return (fake.plans ?? [...claude, ...agentUsage]).filter(
+    ({ agent, usage: { windows } }) =>
+      windows.length > 0 &&
+      (enabledAgents.includes(agent) || bots.some((bot) => bot.agent === agent)),
+  );
+}
+
+export function usageHandlers(fake: FakeBotloft): Pick<Handlers, Usage> {
   const parts = (since: number) => fake.costParts.filter((part) => part.at >= since);
   const entry = (byBot: Map<BotId, BotTokens>, botId: BotId): BotTokens => {
     let found = byBot.get(botId);
@@ -46,6 +60,7 @@ export function usageHandlers(fake: FakeBotloft): Pick<Handlers, "usage.tokens" 
     return found;
   };
   return {
+    "usage.plans": () => plansOf(fake),
     "usage.tokens": ({ since }) => {
       const byBot = new Map<BotId, BotTokens>();
       for (const item of fake.chat.items) {

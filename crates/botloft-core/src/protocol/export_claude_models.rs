@@ -10,6 +10,7 @@ pub(super) fn decls(out: &mut Out) {
     out.decl::<ModelNewsBot>();
     out.decl::<ModelNews>();
     out.decl::<ClaudeModels>();
+    out.decl::<EngineModels>();
     out.decl::<ModelsAnswerParams>();
 }
 

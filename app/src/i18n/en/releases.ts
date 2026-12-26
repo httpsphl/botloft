@@ -19,8 +19,12 @@ export const releases = {
       body: "When an agent is signed out of a site, it now offers to save the login in Botloft. After that, no agent you choose has to ask you again.",
     },
     models: {
-      title: "New models show up by themselves",
-      body: "When a new model comes out, it appears in the list with its name and version. Your agents stay on the one they have until you move them.",
+      title: "Switch models without leaving the chat",
+      body: "The model menu shows the ones of every AI you turned on and what each is good for. When you switch, the agent takes the last messages along. New models join the list by themselves.",
+    },
+    usage: {
+      title: "See the limits of every AI",
+      body: "Usage, in Settings, reads the plan of each AI you turned on: how much is gone and when it comes back, even before an agent works.",
     },
     memory: {
       title: "See what an agent remembers, and make it forget",

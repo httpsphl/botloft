@@ -15,8 +15,11 @@ export const account: Messages["account"] = {
   },
   usage: {
     title: "Uso",
-    intro: "Quanto do seu plano do Claude já foi usado: tudo na sua conta, o Botloft e o resto.",
+    intro: "Quanto já foi usado do plano de cada IA: tudo na sua conta, o Botloft e o resto.",
     empty: "O uso aparece depois da primeira resposta de um agente.",
+    reading: "Lendo os limites…",
+    silent: (engine) => `O ${engine} não disse quanto do plano já foi usado.`,
+    setUp: "Resolver em Agentes",
     windows: {
       five_hour: "Janela de 5 horas",
       seven_day: "Esta semana",

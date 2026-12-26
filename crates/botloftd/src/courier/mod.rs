@@ -4,6 +4,7 @@
 
 mod context;
 mod forgotten;
+mod recap;
 mod render;
 mod requeue;
 mod settings;
@@ -171,6 +172,7 @@ fn send(
     ) {
         Ok(generation) => {
             debug!(delivery = %delivery.id, bot = %delivery.bot_id, generation, "delivery written");
+            recap::sent(store, &delivery.conversation_id, &delivery.message_id);
             DeliveryOutcome::Sent {
                 generation,
                 turn_uuid: &rendered.uuid,
@@ -242,6 +244,7 @@ fn prepare(daemon: &Daemon, store: &Store, delivery: &Delivery) -> Result<Step, 
         .map(|(reaction, quote)| (reaction.emoji, quote))
         .collect();
     let forgotten = forgotten::of(store, &message)?;
+    let recap = recap::of(store, delivery)?;
     Ok(Step::Send(Box::new(Draft {
         agent: bot.agent,
         workspace: daemon.paths.bot_workspace(&crew, &bot.slug),
@@ -255,6 +258,7 @@ fn prepare(daemon: &Daemon, store: &Store, delivery: &Delivery) -> Result<Step, 
         card,
         reactions,
         forgotten,
+        recap,
     })))
 }
 
@@ -276,6 +280,8 @@ struct Draft {
     reactions: Vec<(String, String)>,
     /// The notes the owner took out of its memory (spec 8.14).
     forgotten: Vec<String>,
+    /// What was said before the agent changed its engine (spec 30.5).
+    recap: Option<String>,
 }
 
 impl Draft {
@@ -295,6 +301,7 @@ impl Draft {
                 .map(|(id, title)| (id.as_str(), title.as_str())),
             reactions: &self.reactions,
             forgotten: &self.forgotten,
+            recap: self.recap.as_deref(),
         };
         // Only agents the daemon runs get this far; the bot was checked at launch.
         let agent = agent::of(self.agent).unwrap_or(&ClaudeAgent);

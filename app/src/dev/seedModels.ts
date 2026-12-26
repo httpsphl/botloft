@@ -4,7 +4,7 @@
 
 import type { FakeBotloft } from "../lib/fake";
 import { engineCheck, setFakeEngines } from "../lib/fakeEngines";
-import { AFTER, BEFORE } from "../test/models";
+import { AFTER, BEFORE, codexModel } from "../test/models";
 
 export function seedModels(fake: FakeBotloft, arrived: boolean): void {
   if (!arrived) {
@@ -34,8 +34,8 @@ function arrivedOnCodex(fake: FakeBotloft): void {
     }
   }
   fake.models.engines.set("codex", [
-    { id: "gpt-6.2-sol", name: "GPT-6.2-Sol" },
-    { id: "gpt-6-sol", name: "GPT-6-Sol" },
-    { id: "gpt-6-luna", name: "GPT-6-Luna" },
+    codexModel("gpt-6.2-sol", "GPT-6.2-Sol"),
+    codexModel("gpt-6-sol", "GPT-6-Sol"),
+    codexModel("gpt-6-luna", "GPT-6-Luna"),
   ]);
 }

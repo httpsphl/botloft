@@ -24,4 +24,6 @@ pub(super) fn methods(out: &mut Out) {
         &out.name::<UsageCostsParams>(),
         &out.name::<Vec<CostGroup>>(),
     );
+    let plans = out.name::<Vec<AgentUsage>>();
+    out.method(method::USAGE_PLANS, "undefined", &plans);
 }

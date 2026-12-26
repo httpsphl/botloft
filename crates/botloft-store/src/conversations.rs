@@ -200,6 +200,7 @@ impl Store {
     }
 }
 
+mod recap;
 mod replies;
 
 #[cfg(test)]

@@ -204,8 +204,7 @@ export const crews: Messages["crews"] = {
   },
   bots: {
     empty: (crew: string) => `Aún no hay agentes en ${crew}.`,
-    emptyHint:
-      "Un agente es una sesión de Claude Code que sigue en marcha, con su propia carpeta y su rol.",
+    emptyHint: "Un agente es una IA que sigue en marcha, con su propia carpeta y su rol.",
     noRole: "Aún sin rol.",
     lastActive: (when: string) => `Última actividad: ${when}`,
     nothingYet: "Nada hecho aún",

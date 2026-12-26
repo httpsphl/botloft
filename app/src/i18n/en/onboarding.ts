@@ -2,7 +2,7 @@
 // no "daemon", "port" or "scheduled task" outside the folded Details.
 
 export const onboarding = {
-  tagline: "Always-on Claude Code crews.",
+  tagline: "Always-on teams of AI agents.",
   opening: "Opening Botloft…",
   connecting: "Connecting…",
   restartInBackground: "Restart Botloft in the background",

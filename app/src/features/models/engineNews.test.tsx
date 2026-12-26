@@ -4,14 +4,14 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../../lib/fake";
-import type { AgentModel } from "../../lib/protocol.gen";
 import { crewOpened, openBot, renderApp } from "../../test/app";
+import { codexModel } from "../../test/models";
 
 afterEach(cleanup);
 
-const SOL_62: AgentModel = { id: "gpt-6.2-sol", name: "GPT-6.2-Sol" };
-const SOL_60: AgentModel = { id: "gpt-6-sol", name: "GPT-6-Sol" };
-const LUNA: AgentModel = { id: "gpt-6-luna", name: "GPT-6-Luna" };
+const SOL_62 = codexModel("gpt-6.2-sol", "GPT-6.2-Sol");
+const SOL_60 = codexModel("gpt-6-sol", "GPT-6-Sol");
+const LUNA = codexModel("gpt-6-luna", "GPT-6-Luna");
 
 /** A crew "Ops" of Codex agents, each on a model it chose. */
 async function ops(agents: Record<string, string | null>) {
@@ -59,7 +59,8 @@ describe("a new Codex model", () => {
     openBot("Ana");
     fireEvent.click(await screen.findByRole("button", { name: /^Model:/ }));
     const menu = await screen.findByRole("menu", { name: "Model" });
-    fireEvent.click(await within(menu).findByRole("menuitemradio", { name: /GPT-6-Sol/ }));
+    fireEvent.click(await within(menu).findByRole("menuitem", { name: "Previous versions" }));
+    fireEvent.click(within(menu).getByRole("menuitemradio", { name: /GPT-6-Sol/ }));
     expect(await screen.findByRole("button", { name: "Model: GPT-6-Sol" })).toBeDefined();
     expect(screen.queryByText(/is here/)).toBeNull();
   });
@@ -72,7 +73,7 @@ describe("an agent on the engine's default", () => {
     ana.modelVersion = "gpt-6-luna";
     act(() => void fake.changedBot(ana));
     openBot("Ana");
-    fireEvent.click(await screen.findByRole("button", { name: "Model: gpt-6-luna" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Model: GPT-6-Luna" }));
     const menu = await screen.findByRole("menu", { name: "Model" });
     const same = await within(menu).findByRole("menuitemradio", {
       name: /Ana stays on GPT-6-Luna, the default when it started/,

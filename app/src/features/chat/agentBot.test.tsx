@@ -42,12 +42,12 @@ describe("an agent that runs on another agent", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Model: Default" }));
     const menu = await screen.findByRole("menu", { name: "Model" });
-    fireEvent.click(
-      await within(menu).findByRole("menuitemradio", { name: /Gemini 3.8 Flash \(High\)/ }),
-    );
+    fireEvent.click(await within(menu).findByRole("menuitemradio", { name: /Gemini 3.8 Flash/ }));
+    // Its middle effort, or the nearest it has below.
     await waitFor(() =>
-      expect(fake.bots.values().next().value?.agentModel).toBe("gemini-3.8-flash-high"),
+      expect(fake.bots.values().next().value?.agentModel).toBe("gemini-3.8-flash-low"),
     );
+    expect(await screen.findByRole("button", { name: "Effort: Low" })).toBeDefined();
   });
 
   test("shows how full the conversation is, and compacts it when asked", async () => {

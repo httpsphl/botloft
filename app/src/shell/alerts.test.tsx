@@ -2,7 +2,7 @@ import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { FakeBotloft } from "../lib/fake";
 import { FakeHost } from "../lib/fakeHost";
-import type { RoutineRun } from "../lib/protocol.gen";
+import type { AgentKind, RoutineRun } from "../lib/protocol.gen";
 import { crewOpened, renderApp } from "../test/app";
 import { doneAlerts, prefs, resetPrefs } from "./prefs";
 
@@ -11,11 +11,12 @@ afterEach(() => {
   resetPrefs();
 });
 
-async function scoutBehind() {
+async function scoutBehind(agent: AgentKind = "claude") {
   const fake = new FakeBotloft();
   const ops = fake.addCrew("Ops");
   const scout = fake.addBot(ops.id, "Scout", "Finds sources");
   const writer = fake.addBot(ops.id, "Writer", "Writes");
+  Object.assign(scout, { agent });
   fake.setBotState(scout.id, "idle");
   fake.setBotState(writer.id, "idle");
   const host = new FakeHost();
@@ -41,6 +42,12 @@ describe("notifications", () => {
       body: "Open Botloft to sign in.",
       sound: true,
     });
+  });
+
+  test("ask for the sign-in of the engine that agent runs on", async () => {
+    const { fake, host, scout } = await scoutBehind("agy");
+    act(() => fake.setBotState(scout.id, "auth_error"));
+    expect(host.notices.at(-1)?.title).toBe("Scout needs you to sign in to Antigravity");
   });
 
   test("tell when an agent finishes only if the owner wants it, and stay quiet without sound", async () => {

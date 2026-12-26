@@ -354,9 +354,14 @@ export type BotsMoveParams = { botId: BotId, crewId?: CrewId, };
  * `bots.setAgent`: the agent goes on with another engine, one that is
  * switched on (`SystemStatus.enabledAgents`). It keeps its folder, memory,
  * chat and routines, and starts new conversations: each engine keeps its
- * own. Its model is the new engine's until the owner picks one.
+ * own. Its model is the new engine's own unless one is given.
  */
-export type BotsSetAgentParams = { botId: BotId, agent: AgentKind, };
+export type BotsSetAgentParams = { botId: BotId, agent: AgentKind, 
+/**
+ * The model to go on with there: what `bots.setModel` takes on Claude
+ * Code, an id of `agents.models` on the others.
+ */
+model?: string, };
 
 /**
  * Which assistant is the main one; `null` when the owner chose none. Also
@@ -512,7 +517,17 @@ updateError: string | null,
 /**
  * The same for Codex (spec 53.8).
  */
-codexUpdateError: string | null, };
+codexUpdateError: string | null, 
+/**
+ * What the other engines listed the last time each was read; one never
+ * read is not here (spec 53.8).
+ */
+engines: Array<EngineModels>, };
+
+/**
+ * The models of Codex or of Antigravity, in that engine's order.
+ */
+export type EngineModels = { agent: AgentKind, models: Array<AgentModel>, };
 
 /**
  * Params of `models.answer`: the owner's answer about a new version.
@@ -1214,7 +1229,20 @@ export type AgentModel = { id: string,
 /**
  * As the agent names it for people.
  */
-name: string, };
+name: string, 
+/**
+ * What the engine says it is for, in its own words; most do not say.
+ */
+description: string | null, 
+/**
+ * The efforts it takes, as the engine lists them; empty when it does
+ * not say, or when each effort is a model of its own (Antigravity).
+ */
+efforts: Array<BotEffort>, 
+/**
+ * The one it uses by itself.
+ */
+effort: BotEffort | null, };
 
 /**
  * What looking for an engine's program found. One that is off and that no
@@ -1739,7 +1767,7 @@ export type NoticeLevel = "info" | "warning" | "error";
 /**
  * What a notice is about, so the app can say it in the owner's language.
  */
-export type NoticeCode = "signed_out" | "api_key_failed" | "usage_limit" | "turn_failed" | "model_unavailable" | "compacted" | "auto_compacted" | "compact_failed" | "fresh_start" | "stuck_turn" | "welcome" | "start_failed" | "engine_signed_out" | "engine_limit";
+export type NoticeCode = "signed_out" | "api_key_failed" | "usage_limit" | "turn_failed" | "model_unavailable" | "compacted" | "auto_compacted" | "compact_failed" | "fresh_start" | "engine_changed" | "stuck_turn" | "welcome" | "start_failed" | "engine_signed_out" | "engine_limit";
 
 export type InboundItem = { message: Message, };
 
@@ -5646,6 +5674,7 @@ export interface RpcMethods {
   "storage.clean": { params: StorageCleanParams; result: StorageCleaned };
   "usage.tokens": { params: UsageTokensParams; result: Array<BotTokens> };
   "usage.costs": { params: UsageCostsParams; result: Array<CostGroup> };
+  "usage.plans": { params: undefined; result: Array<AgentUsage> };
   "versions.list": { params: VersionsListParams; result: Array<TextVersion> };
   "versions.restore": { params: VersionsRestoreParams; result: TextVersion };
   "memory.notes": { params: BotIdParams; result: MemoryNotes };

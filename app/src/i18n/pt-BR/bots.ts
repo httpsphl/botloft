@@ -3,7 +3,7 @@ import type { Messages } from "../en";
 export const bots: Messages["bots"] = {
   states: {
     offline: { label: "Desligado", hint: "Não está rodando." },
-    launching: { label: "Iniciando", hint: "O Claude Code está iniciando." },
+    launching: { label: "Iniciando", hint: "O agente está iniciando." },
     idle: { label: "Disponível", hint: "Pronto para trabalhar." },
     sleeping: {
       label: "Dormindo",
@@ -16,11 +16,11 @@ export const bots: Messages["bots"] = {
     },
     rate_limited: {
       label: "Limite de uso",
-      hint: "Seu plano do Claude atingiu o limite de uso; as mensagens esperam até ele renovar.",
+      hint: "O plano em que este agente roda atingiu o limite de uso; as mensagens esperam até ele renovar.",
     },
     auth_error: {
       label: "Precisa entrar",
-      hint: "O Claude Code não está conectado a uma conta, ou a conta não pode ser usada. Entre no Claude e o agente volta a iniciar sozinho. Já entrou? Confira seu plano do Claude e depois reinicie o agente.",
+      hint: "A IA deste agente não está conectada a uma conta, ou a conta não pode ser usada. Entre na conta e o agente volta a iniciar sozinho. Já entrou? Confira o seu plano e depois reinicie o agente.",
     },
     backoff: {
       label: "Reiniciando",
@@ -141,7 +141,9 @@ export const bots: Messages["bots"] = {
       experimentalCodex:
         "Experimental. Este agente pergunta a você antes de mudar um arquivo ou rodar um comando, como o Claude Code. Ele ainda pode ler qualquer arquivo.",
       changes: (name: string) =>
-        `${name} continua com a memória, o chat e as rotinas. As conversas recomeçam: o que vocês falaram antes fica no chat, mas ${name} deixa de lembrar.`,
+        `${name} continua com a memória, o chat e as rotinas. A próxima mensagem de cada conversa leva as últimas junto: ${name} segue dali e procura no chat o que veio antes.`,
+      goesTo: (company) =>
+        `Essas mensagens vão para ${company === "Google" ? "o" : "a"} ${company}, e daqui em diante o uso sai do plano que você tem lá.`,
       working: (name: string) => `${name} está trabalhando. Dá para trocar quando terminar.`,
     },
     color: "Cor",

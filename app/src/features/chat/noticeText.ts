@@ -28,6 +28,8 @@ export function noticeText(
       return words.compactFailed(notice.text);
     case "fresh_start":
       return words.freshStart;
+    case "engine_changed":
+      return words.engineChanged(notice.text);
     case "stuck_turn":
       return words.stuckTurn;
     case "engine_signed_out":

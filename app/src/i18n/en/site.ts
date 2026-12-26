@@ -10,7 +10,7 @@ export const site = {
   meta: {
     title: "Botloft: your AI agents, always on, working together",
     description:
-      "A desktop app, free for personal use, that keeps a crew of AI agents running on your computer, on Claude Code. They pass work to each other, keep going after you close the window and ask before they act.",
+      "A desktop app, free for personal use, that keeps a crew of AI agents running on your computer, on Claude Code, Antigravity or Codex. They pass work to each other, keep going after you close the window and ask before they act.",
   },
   skip: "Skip to the content",
   nav: {
@@ -37,9 +37,9 @@ export const site = {
   hero: {
     badge: "Free for personal use · Windows, Linux and macOS",
     title: "Your AI agents, always on, working together.",
-    lead: "Botloft keeps a crew of agents running on your computer, each on Claude Code. They pass work to each other, keep going after you close the window and ask you before they act.",
-    needs: "Botloft installs Claude Code for you. You sign in with your own Claude plan.",
-    needsLink: "How to install it",
+    lead: "Botloft keeps a crew of agents running on your computer, each on the AI you choose: Claude Code, Antigravity or Codex. They pass work to each other, keep going after you close the window and ask you before they act.",
+    needs: "Botloft installs the AI you choose. You sign in with your own plan.",
+    needsLink: "How it works",
     demo: "A crew at work in Botloft: Scout asks to use a website, finds sources and hands them to Writer",
   },
   facts: {
@@ -124,9 +124,9 @@ export const site = {
         body: "Open it and it sets itself up: there is nothing to configure. It updates itself, too.",
       },
       engine: {
-        title: "Let it install Claude Code",
-        body: "One click installs it. Then sign in once with your Claude account, and your agents run on your plan.",
-        link: "Or install it by hand",
+        title: "Choose what your agents run on",
+        body: "Claude Code, Antigravity, Codex or a mix. One click installs each one; then sign in once, and your agents run on your plan.",
+        byHand: "Or install them by hand:",
       },
       crew: {
         title: "Create your first crew",
@@ -145,7 +145,7 @@ export const site = {
     others: {
       title: "Antigravity and Codex",
       tag: "Experimental",
-      body: "Off until you turn them on in Settings. They chat, take tasks and talk to the crew; some features are not checked on them yet.",
+      body: "Turn them on along with Claude Code, or in its place. They chat, ask before they act, take tasks and work in the same crew; some features are not checked on them yet.",
     },
   },
   privacy: {
@@ -176,7 +176,7 @@ export const site = {
     items: {
       cost: {
         q: "Does Botloft cost anything?",
-        a: "For personal use, no: at home, Botloft is free. To use it at work or in a business, ask us first at euphelipelorran@gmail.com. The agents run on the engine you choose with your own account, so they use your plan's limits; with Claude Code, Botloft shows how much is left.",
+        a: "For personal use, no: at home, Botloft is free. To use it at work or in a business, ask us first at euphelipelorran@gmail.com. The agents run on the engine you choose with your own account, so they use your plan's limits, and Botloft shows how much of each one is left.",
       },
       window: {
         q: "Do I need to keep the window open?",

@@ -231,16 +231,34 @@ export const chat: Messages["chat"] = {
       `${bot} cambia a ${model} cuando termine lo que está haciendo.`,
   },
   agentModel: {
-    title: "Modelo",
-    button: (model: string) => `Modelo: ${model}`,
     short: "Predeterminado",
     loading: "Cargando los modelos…",
     listFailed: "No se pudo cargar la lista de modelos",
-    failed: "No se pudo cambiar el modelo",
     defaultHint: (bot: string) => `${bot} usa el modelo predeterminado del propio motor`,
     defaultHeld: (bot: string, model: string) =>
       `${bot} sigue en ${model}, el predeterminado de cuando empezó. Elígelo de nuevo para usar el de hoy.`,
-    later: (bot: string, model: string) => `${bot} cambia a ${model}.`,
+    gone: "Ya no está en la lista",
+  },
+  engines: {
+    runsOn: (engine) => `Funciona en ${engine}`,
+    moving: "Cambiando…",
+    purposes: {
+      orchestrator: (bot) => `${bot} planifica con un modelo y hace el trabajo con otro más rápido`,
+      carbon: (bot) => `${bot} piensa más a fondo, para proyectos largos y difíciles`,
+      neon: (bot) => `${bot} lleva bien trabajos de varios pasos, bueno para casi todo`,
+      helium: (bot) => `${bot} es rápido y gasta poco de tu plan, para tareas concretas`,
+      hydrogen: (bot) => `${bot} responde rápido, para tareas del día a día`,
+      astra: (bot) => `${bot} está al máximo, para el trabajo más difícil`,
+      sol: (bot) => `${bot} va bien en el trabajo diario: código, informes y planes`,
+      terra: (bot) => `${bot} es rápido, bueno para escribir, leer imágenes y usar apps`,
+      luna: (bot) => `${bot} es quien menos gasta de tu plan, para tareas simples y repetidas`,
+      gpt: (bot) => `${bot} se queda en un modelo más antiguo, hecho para programar`,
+    },
+    other: (bot, model) => `${bot} funciona con ${model}`,
+    setUp: "Resolverlo en Configuración",
+    changeTitle: (bot, engine) => `¿Pasar a ${bot} a ${engine}?`,
+    change: "Pasar",
+    once: (engine) => `Este aviso solo aparece la primera vez que eliges ${engine}.`,
   },
   effort: {
     title: "Esfuerzo",
@@ -442,6 +460,8 @@ export const chat: Messages["chat"] = {
       "La conversación se compactó: lo anterior ahora es un resumen, y vuelve a haber espacio.",
     autoCompacted: "La conversación estaba llena y se compactó: lo anterior ahora es un resumen.",
     freshStart: "Aquí empezó una conversación nueva: lo anterior ya no se recuerda.",
+    engineChanged: (engine) =>
+      `Desde aquí, en ${engine}. Los últimos mensajes van con él, y el resto el agente lo busca en el chat.`,
     stuckTurn:
       "No pasó nada en este turno durante 30 minutos, así que Botloft lo detuvo. Escribe al agente para intentarlo de nuevo.",
     compactFailed: (detail: string) => `No se pudo compactar la conversación: ${detail}`,

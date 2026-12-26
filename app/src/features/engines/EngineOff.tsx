@@ -10,6 +10,7 @@ import { useApi, useApp, useAppStore } from "../../store/context";
 import { Choices } from "../../ui/Choices";
 import { Confirm } from "../../ui/Confirm";
 import { notify, notifyError } from "../../ui/toast";
+import { COMPANY } from "./company";
 import { needsHelp } from "./engineFacts";
 import { agentsOn, useEngineCheck } from "./useEngineCheck";
 
@@ -86,7 +87,9 @@ export function EngineOff({
         onChange={setTo}
       />
       <p className="mt-2 text-xs">
-        {to === "keep" ? o.keepNote(names[engine]) : o.moveNote(names[to])}
+        {to === "keep"
+          ? o.keepNote(names[engine])
+          : `${o.moveNote(names[to])} ${t.bots.dialog.agent.goesTo(COMPANY[to])}`}
       </p>
       {to !== "keep" && <NotReady engine={to} />}
     </Confirm>

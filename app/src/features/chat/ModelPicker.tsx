@@ -1,28 +1,33 @@
-// Which Claude model the bot runs on (spec 7.4, 53.3), picked below the chat
-// as in Claude's apps: what Claude Code lists for the account, the older
-// versions folded. The button names the version the bot is on.
+// Which model the agent runs on (spec 7.4, 30.5, 53.3), picked below the
+// chat: the models of every engine that is on, each under its logo. One of
+// another engine takes the agent there, with the end of the talk.
 
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "../../i18n";
-import {
-  changesModel,
-  choiceHint,
-  chosenModel,
-  type ModelChoice,
-  modelLabel,
-} from "../../lib/modelChoices";
-import { modelName, runningVersion } from "../../lib/models";
-import type { Bot } from "../../lib/protocol.gen";
-import { useApi, useApp } from "../../store/context";
+import type { AgentKind, Bot } from "../../lib/protocol.gen";
+import { makerBot } from "../../store/app";
+import { useApp } from "../../store/context";
 import { usePresence } from "../../ui/presence";
 import { revealAbove } from "../../ui/reveal";
-import { POPOVER, POPOVER_ITEM } from "../../ui/surface";
-import { attempt } from "../../ui/toast";
+import { POPOVER } from "../../ui/surface";
 import { useDismiss } from "../../ui/useDismiss";
-import { useModelChoices } from "../models/useModelChoices";
+import { useEngines } from "../bots/useEngines";
+import { EngineLogo } from "../engines/EngineLogo";
+import { ClaudeModels } from "./ClaudeModels";
 import type { OpensFrom } from "./EffortPicker";
-import { PickerOption } from "./PickerOption";
+import { EngineChange } from "./EngineChange";
+import { EngineModels } from "./EngineModels";
+import { useChooseModel } from "./useChooseModel";
+import { useModelLabel } from "./useModelLabel";
+
+/** The agent's own engine first, then the others that are on. */
+function useOffered(bot: Bot): AgentKind[] {
+  const on = useEngines();
+  // The Maker runs on Claude Code alone (spec 36.3).
+  const stays = useApp((state) => makerBot(state)?.id === bot.id);
+  return stays ? [bot.agent] : [bot.agent, ...on.filter((engine) => engine !== bot.agent)];
+}
 
 export function ModelPicker({
   bot,
@@ -33,9 +38,8 @@ export function ModelPicker({
   onLater(text: string): void;
   opensFrom?: OpensFrom;
 }) {
-  const api = useApi();
-  const putBot = useApp((state) => state.putBot);
-  const m = useT().chat.model;
+  const t = useT();
+  const m = t.chat.model;
   const [open, setOpen] = useState(false);
   const pop = usePresence(open);
   const root = useRef<HTMLDivElement>(null);
@@ -49,44 +53,14 @@ export function ModelPicker({
     }
   }, [open, opensFrom]);
 
-  const choices = useModelChoices(bot, open);
-  const current = chosenModel(choices, bot);
-  const chosen = choices.find((choice) => choice.value === current);
-  // The version once it is known; until then, the choice.
-  const version = runningVersion(bot);
-  const label = version
-    ? modelName(version)
-    : bot.model === "default"
-      ? m.short
-      : modelLabel(bot.model, m);
-  const older = choices.filter((choice) => choice.older);
-  const [unfolded, setUnfolded] = useState(false);
-  const showOlder = unfolded || chosen?.older === true;
-
-  const choose = async (choice: ModelChoice) => {
+  const engines = useOffered(bot);
+  const label = useModelLabel(bot);
+  const { choose, moving, asking, move, forget } = useChooseModel(bot, onLater);
+  const working = bot.state === "busy" || bot.state === "needs_approval";
+  const pick = (choice: Parameters<typeof choose>[0]) => {
     setOpen(false);
-    if (!changesModel(choice, bot)) {
-      return;
-    }
-    // The bot restarts on the new model once nothing is in progress.
-    const working = bot.state === "busy" || bot.state === "needs_approval";
-    await attempt(m.failed, async () => {
-      putBot(await api.call("bots.setModel", { botId: bot.id, model: choice.value }));
-      if (working) {
-        onLater(m.later(bot.name, choice.name));
-      }
-    });
+    void choose(choice);
   };
-
-  const option = (choice: ModelChoice) => (
-    <PickerOption
-      key={choice.value}
-      name={choice.name}
-      hint={choiceHint(choice, m, bot.name, bot)}
-      checked={choice.value === current}
-      onSelect={() => choose(choice)}
-    />
-  );
 
   return (
     // From the end, the menu sits over the picker itself, at its right edge.
@@ -104,26 +78,35 @@ export function ModelPicker({
               : "left-2.5 max-w-[calc(100%-1.25rem)] origin-bottom-left"
           } ${POPOVER}`}
         >
-          <p className="px-2.5 pt-1.5 pb-1 font-medium text-muted text-xs">{m.title}</p>
-          {choices.filter((choice) => !choice.older).map(option)}
-          {older.length > 0 && !showOlder && (
-            <button
-              type="button"
-              role="menuitem"
-              aria-expanded={false}
-              onClick={() => setUnfolded(true)}
-              className={`py-2 text-ink-soft ${POPOVER_ITEM}`}
-            >
-              <ChevronRight aria-hidden size={14} className="shrink-0 opacity-60" />
-              {m.older}
-            </button>
-          )}
-          {older.length > 0 && showOlder && (
-            <>
-              <p className="px-2.5 pt-2 pb-1 font-medium text-muted text-xs">{m.older}</p>
-              {older.map(option)}
-            </>
-          )}
+          {engines.map((engine) => {
+            const name = t.bots.dialog.agent.engine[engine];
+            const waits = working && engine !== bot.agent;
+            const props = { bot, open, waits, onPick: pick };
+            return (
+              // biome-ignore lint/a11y/useSemanticElements: a group of a menu, not of a form
+              <div
+                key={engine}
+                role="group"
+                aria-label={name}
+                className="[&+&]:mt-1 [&+&]:border-line [&+&]:border-t"
+              >
+                <p className="sticky -top-1 z-10 flex items-center gap-2 bg-panel px-2.5 pt-2.5 pb-1.5 font-medium text-ink-soft text-xs">
+                  <EngineLogo engine={engine} size={15} />
+                  {name}
+                </p>
+                {waits && (
+                  <p className="px-2.5 pb-1.5 text-muted text-xs">
+                    {t.bots.dialog.agent.working(bot.name)}
+                  </p>
+                )}
+                {engine === "claude" ? (
+                  <ClaudeModels {...props} />
+                ) : (
+                  <EngineModels {...props} engine={engine} />
+                )}
+              </div>
+            );
+          })}
           <p className="mx-1 mt-1 border-line border-t px-1.5 pt-2 pb-1.5 text-muted text-xs">
             {m.cost}
           </p>
@@ -134,19 +117,23 @@ export function ModelPicker({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={m.button(label)}
-        title={chosen && choiceHint(chosen, m, bot.name, bot)}
+        aria-busy={moving || undefined}
+        disabled={moving}
+        title={t.chat.engines.runsOn(t.bots.dialog.agent.engine[bot.agent])}
         onClick={() => setOpen(!open)}
-        className={`flex h-8 max-w-full items-center gap-1 rounded-full px-2.5 text-sm text-ink-soft transition-colors hover:bg-sunken hover:text-ink ${
+        className={`flex h-8 max-w-full items-center gap-1.5 rounded-full px-2.5 text-sm text-ink-soft transition-colors hover:bg-sunken hover:text-ink disabled:opacity-60 ${
           open ? "bg-sunken text-ink" : ""
         }`}
       >
-        <span className="truncate">{label}</span>
+        <EngineLogo engine={bot.agent} size={14} />
+        <span className="truncate">{moving ? t.chat.engines.moving : label}</span>
         <ChevronDown
           aria-hidden
           size={14}
           className={`hidden shrink-0 opacity-60 transition-transform duration-200 @xs:block ${open ? "rotate-180" : ""}`}
         />
       </button>
+      {asking && <EngineChange bot={bot} pick={asking} onMove={move} onClose={forget} />}
     </div>
   );
 }

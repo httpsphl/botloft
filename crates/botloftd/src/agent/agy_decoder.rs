@@ -7,15 +7,16 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use botloft_core::protocol::PermissionMode;
+use botloft_core::protocol::{AgentKind, PermissionMode};
 use serde_json::{Value, json};
 
 use super::agy_wire::{Answer, Kind, Over, Shared};
 use super::asking::{self, touches};
 use super::work_edits::in_work_folder;
-use super::{OutputDecoder, agy_tools, agy_turn, agy_usage};
+use super::{OutputDecoder, agy_tools, agy_turn};
 use crate::chat::live;
 use crate::chat::sink::{self, Stopped};
+use crate::plan_usage::plans;
 use crate::seat::Seat;
 use crate::state::Daemon;
 use crate::{context, titles, todos};
@@ -117,7 +118,7 @@ impl AgyDecoder {
                 if let Some(model) = self.shared.model() {
                     crate::service::models::reported(daemon, bot, &model);
                 }
-                agy_usage::refresh(daemon);
+                plans::ask_aside(daemon, AgentKind::Agy);
             }
             Answer::Turn(over) => self.turn_over(daemon, bot, generation, over),
             Answer::SignedOut => agy_turn::signed_out(daemon, bot, generation),
@@ -327,7 +328,7 @@ impl AgyDecoder {
         sink::turn_finished(daemon, bot, ms, tokens, None, error, stopped);
         self.shared.turn_done();
         sink::finish_turn(daemon, bot, generation, failed);
-        agy_usage::refresh(daemon);
+        plans::ask_aside(daemon, AgentKind::Agy);
     }
 
     fn close_all(&mut self, daemon: &Daemon, bot: &Seat, failed: bool) {

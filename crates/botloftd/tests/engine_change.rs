@@ -7,7 +7,8 @@ mod common;
 use std::path::PathBuf;
 
 use botloft_core::ids::BotId;
-use botloft_core::protocol::{BotState, EnginesOn};
+use botloft_core::protocol::{AgentKind, AgentModel, BotEffort, BotState, EnginesOn};
+use botloftd::engine_models::learned;
 use common::conversations::{nth_process, replies, resumes, send, turn};
 use common::{Client, TestDaemon, codex};
 use serde_json::{Value, json};
@@ -46,7 +47,11 @@ fn folder(bot: &Value) -> PathBuf {
 
 impl One {
     async fn to(&mut self, agent: &str) -> Result<Value, String> {
-        let change = json!({ "botId": self.bot["id"], "agent": agent });
+        self.go_on_with(agent, None).await
+    }
+
+    async fn go_on_with(&mut self, agent: &str, model: Option<&str>) -> Result<Value, String> {
+        let change = json!({ "botId": self.bot["id"], "agent": agent, "model": model });
         let changed = self.app.call("bots.setAgent", change).await;
         changed.map_err(|err| format!("{err:?}"))
     }
@@ -59,13 +64,13 @@ impl One {
         kept.expect("conversation").session_id
     }
 
-    async fn fresh_starts(&mut self) -> usize {
+    async fn changes_told(&mut self) -> usize {
         let history = json!({ "botId": self.bot["id"] });
         let chat = self.app.call("chat.history", history).await;
         let chat = chat.expect("history");
         let items = chat.as_array().expect("items").iter();
         items
-            .filter(|item| item["body"]["code"] == "fresh_start")
+            .filter(|item| item["body"]["code"] == "engine_changed")
             .count()
     }
 }
@@ -87,7 +92,7 @@ async fn an_agent_goes_to_codex_and_comes_back_with_what_is_its_own() {
     one.t.until_state(&one.bot, BotState::Idle).await;
     // A new thread there, which the chat says; the talk is still in it.
     assert!(!codex::methods(&second).contains(&"thread/resume".to_owned()));
-    assert_eq!(one.fresh_starts().await, 1);
+    assert_eq!(one.changes_told().await, 1);
     assert_eq!(replies(&mut one.app, &one.bot, None).await, ["Hello!"]);
     let kept = |file: &str| std::fs::read_to_string(folder(&one.bot).join(file));
     assert_eq!(kept("MEMORY.md").expect("memory"), "Likes tea");
@@ -108,6 +113,62 @@ async fn an_agent_goes_to_codex_and_comes_back_with_what_is_its_own() {
     assert!(!folder(&one.bot).join("AGENTS.md").exists());
 }
 
+/// Picked in the chat, among the models of every engine that is on.
+#[tokio::test(flavor = "multi_thread")]
+async fn it_goes_on_with_the_model_picked_and_an_effort_that_model_takes() {
+    use BotEffort::{High, Low, Medium};
+    let mut one = one().await;
+    let luna = AgentModel {
+        id: "gpt-6-luna".into(),
+        name: "GPT-6-Luna".into(),
+        efforts: vec![Low, Medium, High],
+        effort: Some(Medium),
+        ..AgentModel::default()
+    };
+    learned(&one.t.daemon, AgentKind::Codex, vec![luna]);
+    let effort = json!({ "botId": one.bot["id"], "effort": "max" });
+    one.app.call("bots.setEffort", effort).await.expect("max");
+    nth_process(&one.t, 1).await;
+    one.t.until_state(&one.bot, BotState::Idle).await;
+
+    // One that no engine could have is refused before anything stops.
+    let refused = one.go_on_with("codex", Some("rm -rf")).await;
+    assert!(refused.expect_err("no id").contains("not a model"));
+    let refused = one.go_on_with("claude", Some("no such")).await;
+    assert!(refused.expect_err("no name").contains("not a model"));
+    assert_eq!(one.t.runtime.processes().len(), 2);
+
+    let changed = one.go_on_with("codex", Some("gpt-6-luna")).await;
+    let changed = changed.expect("to Codex");
+    assert_eq!(changed["agentModel"], "gpt-6-luna");
+    assert_eq!(changed["effort"], "max", "its own, for the way back");
+    let third = nth_process(&one.t, 2).await;
+    codex::handshake(&third, "th-1").await;
+    one.t.until_state(&one.bot, BotState::Idle).await;
+    let thread = codex::sent(&third, "thread/start").await;
+    assert_eq!(thread["params"]["model"], "gpt-6-luna");
+    send(&mut one.app, &one.bot, "go on", None).await;
+    let begun = codex::sent(&third, "turn/start").await;
+    assert_eq!(begun["params"]["effort"], "high", "the most it takes");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_model_of_the_engine_it_is_on_is_only_a_change_of_model() {
+    let mut one = one().await;
+    let same = one
+        .go_on_with("claude", Some("sonnet"))
+        .await
+        .expect("model");
+    assert_eq!(
+        (&same["agent"], &same["model"]),
+        (&json!("claude"), &json!("sonnet"))
+    );
+    let second = nth_process(&one.t, 1).await;
+    // Its conversation is the same one, and the chat has nothing to say.
+    assert_eq!(resumes(&second).as_deref(), Some("claude-1"));
+    assert_eq!(one.changes_told().await, 0);
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn it_waits_for_the_work_and_for_an_engine_that_can_run() {
     let mut one = one().await;
@@ -124,7 +185,7 @@ async fn it_waits_for_the_work_and_for_an_engine_that_can_run() {
     // The one it is on is no change, whatever it does.
     let same = one.to("claude").await.expect("the same");
     assert_eq!(same["agent"], "claude");
-    assert_eq!(one.fresh_starts().await, 0);
+    assert_eq!(one.changes_told().await, 0);
 }
 
 /// One that its engine stopped for want of a sign-in runs on the other.
