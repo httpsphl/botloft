@@ -14,6 +14,7 @@ import {
   MessageCircleQuestion,
   Palette,
   Rocket,
+  Smartphone,
   Sparkles,
 } from "lucide-react";
 import type { Messages } from "../../i18n";
@@ -36,6 +37,7 @@ const LOOKS: { [V in Version]: Record<keyof News[V], Look> } = {
     otherEngines: { icon: Rocket },
     logins: { icon: KeyRound, place: { settings: "logins" } },
     models: { icon: Sparkles },
+    phone: { icon: Smartphone },
     usage: { icon: Gauge, place: { settings: "usage" } },
     memory: { icon: Brain },
     why: { icon: AppWindow },

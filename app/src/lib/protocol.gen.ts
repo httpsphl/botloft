@@ -3246,14 +3246,34 @@ readAt?: number,
 failed?: RunFailure, };
 
 /**
+ * What an agent goes on with, picked on the phone (spec 28.16): a model of
+ * `agent`, or, with none, the one that engine uses by itself.
+ */
+export type PhoneRunsOn = { agent: AgentKind, 
+/**
+ * As `bots.setModel` takes it on Claude Code, an id on the others.
+ */
+model?: string, };
+
+/**
  * One agent's settings, for the sheet the phone opens from its chat.
  */
 export type PhoneAgent = { botId: BotId, 
 /**
- * The engine under it (spec 30): model and effort change from the
- * phone only on Claude Code.
+ * The engine under it (spec 30).
  */
-agent: AgentKind, paused: boolean, 
+agent: AgentKind, 
+/**
+ * The id it runs on in Antigravity or Codex (spec 30.3); absent on
+ * that engine's own default.
+ */
+agentModel?: string, 
+/**
+ * The engines it can run on, its own first, with what each lists
+ * (Claude Code's are in `models`); empty from an older computer, which
+ * changes the model only on Claude Code.
+ */
+engines?: Array<EngineModels>, paused: boolean, 
 /**
  * Its crew is paused: it stays stopped until the crew comes back,
  * which only the computer does.
@@ -3594,7 +3614,11 @@ conversationId?: ConversationId, } | { "t": "conversations", req: number, botId:
 /**
  * The form's values by field id: a check is "true" or "false".
  */
-form?: { [key in string]: string }, } | { "t": "agent.create" } & PhoneNewAgent | { "t": "routine.create" } & PhoneNewRoutine | { "t": "agent", req: number, botId: BotId, } | { "t": "agent.set", clientId: string, botId: BotId, paused?: boolean, model?: BotModel, effort?: BotEffort, mode?: PermissionMode, } | { "t": "routines" } | { "t": "routine.detail", req: number, routineId: RoutineId, } | { "t": "routine.set", clientId: string, routineId: RoutineId, enabled: boolean, } | { "t": "search", req: number, query: string, before?: ChatItemId, };
+form?: { [key in string]: string }, } | { "t": "agent.create" } & PhoneNewAgent | { "t": "routine.create" } & PhoneNewRoutine | { "t": "agent", req: number, botId: BotId, } | { "t": "agent.set", clientId: string, botId: BotId, paused?: boolean, model?: BotModel, effort?: BotEffort, mode?: PermissionMode, 
+/**
+ * For a computer that sent the engines (`PhoneAgent::engines`).
+ */
+runsOn?: PhoneRunsOn, } | { "t": "routines" } | { "t": "routine.detail", req: number, routineId: RoutineId, } | { "t": "routine.set", clientId: string, routineId: RoutineId, enabled: boolean, } | { "t": "search", req: number, query: string, before?: ChatItemId, };
 
 /**
  * A device the owner paired.

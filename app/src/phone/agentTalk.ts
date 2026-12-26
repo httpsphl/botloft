@@ -7,6 +7,7 @@ import type {
   FromPhone,
   PermissionMode,
   PhoneAgent,
+  PhoneRunsOn,
   ToPhone,
 } from "../lib/protocol.gen";
 import { type Acted, Waiting } from "./turnTalk";
@@ -16,10 +17,21 @@ export type AgentChange =
   | { paused: boolean }
   | { model: BotModel }
   | { effort: BotEffort }
-  | { mode: PermissionMode };
+  | { mode: PermissionMode }
+  | { runsOn: PhoneRunsOn };
 
 /** The settings once a change took hold; a model comes with the version it runs on. */
 export function afterChange(agent: PhoneAgent, change: AgentChange): PhoneAgent {
+  if ("runsOn" in change) {
+    const { agent: engine, model } = change.runsOn;
+    if (engine === "claude") {
+      const there = { ...agent, agent: engine };
+      return afterChange(there, { model: (model ?? "default") as BotModel });
+    }
+    // What the old one ran on says nothing of the new one.
+    const { agentModel: _model, modelVersion: _version, modelInUse: _inUse, ...rest } = agent;
+    return { ...rest, agent: engine, ...(model && { agentModel: model }) };
+  }
   if (!("model" in change)) {
     return { ...agent, ...change };
   }

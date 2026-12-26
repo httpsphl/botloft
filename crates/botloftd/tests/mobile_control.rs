@@ -40,6 +40,7 @@ fn set(client_id: &str, bot: &BotId) -> FromPhone {
         model: None,
         effort: None,
         mode: None,
+        runs_on: None,
     }
 }
 

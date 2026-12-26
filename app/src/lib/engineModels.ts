@@ -148,9 +148,12 @@ export function idAt(model: EngineModel, wanted: Level | null): string {
   return found?.id ?? model.name;
 }
 
+/** What says the model an agent runs on, on the computer and on the phone. */
+export type Running = Partial<Pick<Bot, "agentModel" | "modelVersion" | "modelInUse">>;
+
 /** The model an agent of another engine runs on, chosen or the engine's own. */
-export const runningId = (bot: Bot): string | null =>
-  bot.agentModel ?? bot.modelVersion ?? bot.modelInUse;
+export const runningId = (on: Running): string | null =>
+  on.agentModel ?? on.modelVersion ?? on.modelInUse ?? null;
 
 /** What `engine` listed the last time it was read; `null` before that. */
 export function listOf(models: ClaudeModels | null, engine: AgentKind): AgentModel[] | null {

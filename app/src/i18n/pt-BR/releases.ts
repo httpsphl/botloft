@@ -18,6 +18,10 @@ export const releases: Messages["releases"] = {
       title: "Troque de modelo sem sair do chat",
       body: "O menu de modelos mostra os de cada IA que você ligou e para que serve cada um. Na troca, o agente leva as últimas mensagens. Modelos novos entram na lista sozinhos.",
     },
+    phone: {
+      title: "Escolha a IA pelo celular",
+      body: "Os ajustes de um agente no celular agora têm os modelos de cada IA que você ligou e o quanto ele pensa.",
+    },
     usage: {
       title: "Veja os limites de todas as suas IAs",
       body: "Uso, em Configurações, lê o plano de cada IA que você ligou: quanto já foi e quando volta, mesmo antes de um agente trabalhar.",

@@ -22,6 +22,10 @@ export const releases = {
       title: "Switch models without leaving the chat",
       body: "The model menu shows the ones of every AI you turned on and what each is good for. When you switch, the agent takes the last messages along. New models join the list by themselves.",
     },
+    phone: {
+      title: "Pick the AI from your phone",
+      body: "An agent's settings on the phone now have the models of every AI you turned on, and how much it thinks.",
+    },
     usage: {
       title: "See the limits of every AI",
       body: "Usage, in Settings, reads the plan of each AI you turned on: how much is gone and when it comes back, even before an agent works.",
