@@ -17,9 +17,10 @@ use botloft_core::protocol::{AgentKind, AgentUsage};
 use bytes::Bytes;
 
 use super::agy_decoder::AgyDecoder;
+use super::agy_pictures::Pictures;
 use super::agy_settings::{gemini_dir, own_settings, set_aside, settings};
 use super::agy_wire::{AgyControl, Shared};
-use super::{Agent, AttachInput, LaunchFiles, LaunchPlan, OutputDecoder, Turn};
+use super::{Agent, AttachInput, LaunchFiles, LaunchPlan, OutputDecoder, Turn, pictures};
 use crate::runtime::ProcessControl;
 use crate::workspace;
 
@@ -30,6 +31,8 @@ const RULES: &str = "
 - To do something later or again, use Botloft's `schedule_routine`. Never use your own `schedule`:
   it is forgotten when your process stops.
 - To ask the owner something, use Botloft's `ask_owner`. Never use your own `ask_question`.
+- While your helper makes a picture, write only `...` and nothing else: the owner sees it being
+  made. Several pictures take a helper each, all called at once.
 ";
 
 /// Antigravity ends a call to a tool at 180 s, whatever its session asks for
@@ -110,7 +113,7 @@ impl Agent for AgyAgent {
         // reading them, and the fence is in the first.
         let settings = serde_json::to_vec_pretty(&settings(files))?;
         workspace::write_atomic(&settings_file, &settings)?;
-        super::write_agents_md(files.workspace, RULES)
+        super::write_agents_md(files.workspace, &format!("{RULES}{}", pictures::RULES))
     }
 
     fn speaks_control(&self) -> bool {
@@ -146,8 +149,9 @@ impl Agent for AgyAgent {
         let mut fenced = input.fenced.clone();
         fenced.extend(own_settings(&input.workspace));
         let work_folder = input.work_folder.clone();
+        let pictures = Pictures::new(&input.workspace);
         let shared = Shared::begin(control, input);
-        let decoder = AgyDecoder::new(Arc::clone(&shared), fenced, work_folder);
+        let decoder = AgyDecoder::new(Arc::clone(&shared), fenced, work_folder, pictures);
         (Box::new(AgyControl { shared }), Box::new(decoder))
     }
 }

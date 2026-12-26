@@ -68,6 +68,13 @@ export const files = {
   picture: {
     enlarge: (name: string) => `See ${name} bigger`,
     viewer: (name: string) => `Picture: ${name}`,
+    made: (bot: string) => `Pictures ${bot} made`,
+    making: "Creating the picture",
+    unfinished: "It did not finish",
+    size: "Zoom",
+    closer: "Closer",
+    farther: "Farther",
+    whole: "See the whole picture",
   },
   made: {
     heading: "Also made",

@@ -22,6 +22,7 @@ pub(super) fn decls(out: &mut Out) {
     out.decl::<QuestionCard>();
     out.decl::<RunFailure>();
     out.decl::<ChatLine>();
+    out.decl::<PhoneRunsOn>();
     out.decl::<PhoneAgent>();
     out.decl::<PhoneRoutine>();
     out.decl::<PhoneRoutineDetail>();

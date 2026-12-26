@@ -14,6 +14,10 @@ pub const PLAN_INPUT_MAX: usize = 32 * 1024;
 pub const DELETE_TOOL: &str = "Delete";
 /// A pause with no command behind it (Codex, spec 7.11).
 pub const PAUSE_TOOL: &str = "Sleep";
+/// A picture being made by an engine that can (Antigravity and Codex, spec
+/// 8.4): it runs until the picture is there, and its answer is the one of
+/// `share_file`.
+pub const PICTURE_TOOL: &str = "GenerateImage";
 /// The tool Claude Code uses to leave plan mode with a plan (spec 10.1).
 pub const PLAN_TOOL: &str = "ExitPlanMode";
 /// The chief's tool to suggest a new bot (spec 10.2).
@@ -122,6 +126,7 @@ pub fn tool_summary(name: &str, input: &Value) -> String {
         "Grep" | "Glob" => field(input, "pattern").map(str::to_owned),
         "WebFetch" => field(input, "url").map(str::to_owned),
         "WebSearch" => field(input, "query").map(str::to_owned),
+        PICTURE_TOOL => field(input, "prompt").map(str::to_owned),
         "Task" | "Agent" => field(input, "description").map(str::to_owned),
         // The app names these; nothing to add in any language.
         "TodoWrite" | "mcp__botloft__complete_task" | PAUSE_TOOL => None,

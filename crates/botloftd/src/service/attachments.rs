@@ -135,7 +135,7 @@ fn media_type(given: &str) -> String {
 }
 
 /// `name`, or `name-2.ext`, `name-3.ext`... when the folder has it already.
-fn free_name(dir: &Path, name: &str) -> String {
+pub(super) fn free_name(dir: &Path, name: &str) -> String {
     if !dir.join(name).exists() {
         return name.to_owned();
     }

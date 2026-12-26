@@ -10,7 +10,7 @@ use crate::ids::{
 };
 use crate::protocol::{
     BotEffort, BotModel, PermissionMode, PhoneFile, PhoneFileRef, PhoneNewAgent, PhoneNewRoutine,
-    PhoneTrackerAct, PostAct,
+    PhoneRunsOn, PhoneTrackerAct, PostAct,
 };
 
 /// What the phone sends the computer, sealed (spec 28.3).
@@ -235,8 +235,8 @@ pub enum FromPhone {
     #[serde(rename = "agent")]
     Agent { req: u32, bot_id: BotId },
     /// One change to an agent's settings: exactly one of `paused`, `model`,
-    /// `effort` and `mode` (spec 28.16); `mode` only with the PIN's powers
-    /// (28.5). The computer answers `chat.acted`.
+    /// `effort`, `mode` and `runs_on` (spec 28.16); `mode` only with the
+    /// PIN's powers (28.5). The computer answers `chat.acted`.
     #[serde(rename = "agent.set")]
     AgentSet {
         client_id: String,
@@ -253,6 +253,10 @@ pub enum FromPhone {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         mode: Option<PermissionMode>,
+        /// For a computer that sent the engines (`PhoneAgent::engines`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        runs_on: Option<PhoneRunsOn>,
     },
     /// The owner's routines (spec 28.17); the computer answers with
     /// `routines` parts.

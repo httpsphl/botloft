@@ -2,6 +2,9 @@
 //! a turn as one or more tools, with an input like Claude Code's, so a file
 //! shows its changed lines and the owner's rules hold for every engine.
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD as BASE64;
+use botloft_core::chat::PICTURE_TOOL;
 use serde_json::{Value, json};
 
 /// One line in the chat, and one thing to ask the owner about.
@@ -43,6 +46,7 @@ pub(super) fn of(item: &Value) -> Vec<Tool> {
                 Vec::new()
             }
         }
+        Some("imageGeneration") => one(PICTURE_TOOL, json!({ "prompt": item["revisedPrompt"] })),
         Some("imageView") => one("Read", json!({ "file_path": item["path"] })),
         Some("sleep") => one("Sleep", json!({ "duration_ms": item["durationMs"] })),
         _ => Vec::new(),
@@ -82,6 +86,22 @@ pub(super) fn outcome(item: &Value) -> (bool, String) {
         }
         _ => (failed, String::new()),
     }
+}
+
+/// The picture an `imageGeneration` item made, or why it made none.
+pub(super) fn picture(item: &Value) -> Result<Vec<u8>, &'static str> {
+    if item["failure"]["type"] == "usageLimitExceeded" {
+        return Err("The plan's limit of pictures was reached.");
+    }
+    if !item["failure"].is_null() || item["status"] == "failed" {
+        return Err("");
+    }
+    let saved = item["savedPath"].as_str().and_then(|path| {
+        let small = std::fs::metadata(path).ok()?.len() <= super::pictures::MAX_BYTES;
+        small.then(|| std::fs::read(path).ok())?
+    });
+    let sent = || BASE64.decode(item["result"].as_str()?).ok();
+    saved.or_else(sent).ok_or("The picture could not be read.")
 }
 
 /// A patch, one file at a time: the owner sees and answers for each.

@@ -1,17 +1,16 @@
 // An agent's settings from its chat (spec 28.16): pause or resume it, its
-// mode with the PIN's powers (28.5), and, on Claude Code, the model and the
-// effort it runs on, with the same words as the computer's pickers.
+// mode with the PIN's powers (28.5), and the engine, model and effort it
+// runs on, with the same words as the computer's pickers.
 
 import { SlidersHorizontal } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { useT } from "../i18n";
-import { modelLabel } from "../lib/modelChoices";
-import { modelName, runningVersion } from "../lib/models";
-import type { BotEffort, PhoneAgent } from "../lib/protocol.gen";
+import type { BotModel, PhoneAgent } from "../lib/protocol.gen";
 import { type AgentChange, afterChange } from "./agentTalk";
-import { Choice } from "./Choice";
+import { EffortSection } from "./EffortSection";
+import { EngineMove } from "./EngineMove";
 import { ModeChoices } from "./ModeChoices";
-import { ModelSection } from "./ModelSection";
+import { ModelSection, type PickedModel } from "./ModelSection";
 import { PhoneButton } from "./parts";
 import type { PhoneApi } from "./phoneApi";
 import { Sheet } from "./shell/Sheet";
@@ -19,7 +18,12 @@ import { Skeleton } from "./shell/Skeleton";
 
 /** The groups of the sheet; what a change says goes under its own. */
 type Place = "pause" | "mode" | "model" | "effort";
-const LEVELS = ["low", "medium", "high", "xhigh", "max"] as const;
+
+const placeOf = (change: AgentChange): Place => {
+  if ("paused" in change) return "pause";
+  if ("mode" in change) return "mode";
+  return "effort" in change ? "effort" : "model";
+};
 
 /** The button beside the agent's name; the sheet opens from it. */
 export function AgentButton(props: {
@@ -64,10 +68,11 @@ function AgentSheet({
 }) {
   const t = useT();
   const a = t.phoneAgent;
-  const e = t.chat.effort;
   const [agent, setAgent] = useState<PhoneAgent | null | "loading">("loading");
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ place: Place; text: string; alert: boolean } | null>(null);
+  /** A model of another engine, until the owner says to go. */
+  const [moving, setMoving] = useState<PickedModel | null>(null);
 
   const load = () => {
     setAgent("loading");
@@ -76,9 +81,7 @@ function AgentSheet({
   // biome-ignore lint/correctness/useExhaustiveDependencies: once per sheet
   useEffect(load, []);
 
-  const change = async (next: AgentChange, later?: string) => {
-    const place: Place =
-      "paused" in next ? "pause" : "mode" in next ? "mode" : "model" in next ? "model" : "effort";
+  const change = async (next: AgentChange, later?: string, place = placeOf(next)) => {
     setBusy(true);
     setSaid(null);
     const done = await api.setAgent(botId, next);
@@ -92,6 +95,19 @@ function AgentSheet({
     if (working && later) {
       setSaid({ place, text: later, alert: false });
     }
+    if ("runsOn" in next) {
+      // The computer fits the effort to the model, and knows what it runs on.
+      const fresh = await api.agentSettings(botId);
+      setAgent((now) => fresh ?? now);
+    }
+  };
+  const run = ({ on, called }: PickedModel, own: PhoneAgent) => {
+    // An older computer takes only the model of Claude Code.
+    const next: AgentChange =
+      own.agent === "claude" && on.agent === "claude"
+        ? { model: (on.model ?? "default") as BotModel }
+        : { runsOn: on };
+    return change(next, t.chat.model.later(name, called));
   };
 
   /** What the last change said, under the group it changed, in sight. */
@@ -120,16 +136,6 @@ function AgentSheet({
       </div>
     );
   } else {
-    const version = runningVersion(agent);
-    const inUse = version && modelName(version);
-    const recommended =
-      agent.effortDefault && agent.effortDefault !== "none" ? agent.effortDefault : null;
-    const effortHint = (level: BotEffort) =>
-      level === "default"
-        ? recommended
-          ? e.recommendedFor(inUse ?? modelLabel(agent.model, t.chat.model))
-          : e.unknown(name)
-        : e.hints[level](name);
     body = (
       <div className="flex flex-col gap-5">
         <section className="flex flex-col gap-2">
@@ -159,60 +165,31 @@ function AgentSheet({
           pick={(mode) => void change({ mode }, t.chat.mode.later(name, t.chat.mode.names[mode]))}
           said={saidAt("mode")}
         />
-        {agent.agent === "claude" ? (
+        {agent.engines || agent.agent === "claude" ? (
           <>
             <ModelSection
               agent={agent}
               name={name}
               busy={busy}
-              pick={(model, called) => void change({ model }, t.chat.model.later(name, called))}
+              working={working}
+              pick={(picked) => {
+                if (picked.on.agent === agent.agent) {
+                  void run(picked, agent);
+                } else {
+                  setMoving(picked);
+                }
+              }}
               said={saidAt("model")}
             />
-            {agent.effortDefault === "none" ? (
-              <p className="text-muted text-sm">{e.none(name, inUse ?? e.thisModel)}</p>
-            ) : (
-              <fieldset className="flex flex-col">
-                <legend className="mb-1 font-semibold">{e.title}</legend>
-                {(["default", ...LEVELS] as BotEffort[]).map((level) => (
-                  <Choice
-                    key={level}
-                    group="agent-effort"
-                    checked={agent.effort === level}
-                    disabled={busy}
-                    label={
-                      level === "default" ? (
-                        e.useRecommended
-                      ) : (
-                        <>
-                          {e.names[level]}
-                          {level === recommended && (
-                            <span className="ml-2 font-normal text-muted text-xs">
-                              {e.recommended}
-                            </span>
-                          )}
-                        </>
-                      )
-                    }
-                    hint={effortHint(level)}
-                    onPick={() =>
-                      void change(
-                        { effort: level },
-                        e.later(
-                          name,
-                          level !== "default"
-                            ? e.names[level]
-                            : recommended
-                              ? e.names[recommended]
-                              : e.recommended,
-                        ),
-                      )
-                    }
-                  />
-                ))}
-                <p className="px-3 pt-1 text-muted text-xs">{e.cost}</p>
-                {saidAt("effort")}
-              </fieldset>
-            )}
+            <EffortSection
+              agent={agent}
+              name={name}
+              busy={busy}
+              pick={(next, called) =>
+                void change(next, t.chat.effort.later(name, called), "effort")
+              }
+              said={saidAt("effort")}
+            />
           </>
         ) : (
           <p className="text-muted text-sm">{a.otherEngine(name)}</p>
@@ -222,8 +199,18 @@ function AgentSheet({
   }
 
   return (
-    <Sheet title={a.open(name)} onClose={onClose} busy={busy}>
-      {body}
-    </Sheet>
+    <>
+      <Sheet title={a.open(name)} onClose={onClose} busy={busy}>
+        {body}
+      </Sheet>
+      {moving && agent && agent !== "loading" && (
+        <EngineMove
+          name={name}
+          picked={moving}
+          onMove={() => run(moving, agent)}
+          onClose={() => setMoving(null)}
+        />
+      )}
+    </>
   );
 }

@@ -6,6 +6,7 @@ import { ImageOff } from "lucide-react";
 import { useContext, useEffect, useState } from "react";
 import { useT } from "../../i18n";
 import type { BotFile } from "../../lib/protocol.gen";
+import { OpenBig } from "../files/OpenBig";
 import { ImageSource } from "./imageSource";
 
 type Shown = { kind: "loading" } | { kind: "shown"; src: string } | { kind: "gone" };
@@ -51,11 +52,13 @@ export function DocImage({
   return (
     <figure className="m-0 flex flex-col gap-1.5">
       {shown.kind === "shown" ? (
-        <img
-          src={shown.src}
-          alt={caption ?? name}
-          className="max-h-[32rem] w-full rounded-xl border border-line bg-canvas object-contain"
-        />
+        <OpenBig src={shown.src} name={name} className="w-full rounded-xl">
+          <img
+            src={shown.src}
+            alt={caption ?? name}
+            className="max-h-[32rem] w-full rounded-xl border border-line bg-canvas object-contain"
+          />
+        </OpenBig>
       ) : shown.kind === "gone" ? (
         <div className="flex items-center gap-2 rounded-xl border border-line border-dashed px-3.5 py-3 text-muted text-sm">
           <ImageOff aria-hidden size={16} className="shrink-0" />

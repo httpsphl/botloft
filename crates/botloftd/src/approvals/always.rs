@@ -66,8 +66,13 @@ pub(crate) fn scope_of(tool: &str, input: &Value) -> Option<AllowScope> {
     })
 }
 
-/// Whether a rule of `bot` allows this request.
+/// Whether a rule of `bot` allows this request. Looking at a picture a mate
+/// of the crew made needs none: it was made to be used (spec 8.4).
 pub(crate) fn allowed(daemon: &Daemon, bot: &BotId, tool: &str, input: &Value) -> bool {
+    let looked_at = input["file_path"].as_str().filter(|_| tool == "Read");
+    if looked_at.is_some_and(|path| crate::service::files::of_a_mate(daemon, bot, path)) {
+        return true;
+    }
     let Some(asked) = scope_of(tool, input) else {
         return false;
     };

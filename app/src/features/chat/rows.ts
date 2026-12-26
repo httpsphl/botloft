@@ -3,6 +3,7 @@
 // and a clock line marks a pause in the talk.
 
 import type { ChatItem, Message, NoticeItem } from "../../lib/protocol.gen";
+import { isPicture } from "./picture";
 import { isSharedFiles } from "./shared";
 import { isTodoCall } from "./todos";
 
@@ -119,29 +120,36 @@ export function isWaiting(item: ChatItem): boolean {
   }
 }
 
-/** Tool calls that run together as lines; shared files are cards of their own. */
-function isLine(item: ChatItem | undefined): boolean {
-  return item?.body.kind === "tool" && !isSharedFiles(item);
+/**
+ * What runs together: tool calls as lines, and the pictures being made
+ * (picture.ts), side by side. Shared files are cards of their own.
+ */
+function groupOf(item: ChatItem): "line" | "picture" | null {
+  if (item.body.kind !== "tool" || isSharedFiles(item)) {
+    return null;
+  }
+  return isPicture(item) ? "picture" : "line";
 }
 
 /**
  * Splits a run into replies, approvals, shared files and turns alone, and
- * tool calls together. `alone` keeps other calls out of the group, such as
- * an edit to the bot's memory.
+ * tool calls and pictures together. `alone` keeps other calls out of the
+ * group, such as an edit to the bot's memory.
  */
 export function runParts(
   items: ChatItem[],
   alone: (item: ChatItem) => boolean = () => false,
 ): ChatItem[][] {
   const parts: ChatItem[][] = [];
-  const line = (item: ChatItem | undefined) => isLine(item) && !(item && alone(item));
+  let open: ReturnType<typeof groupOf> = null;
   for (const item of items) {
-    const last = parts.at(-1);
-    if (last && line(item) && line(last[0])) {
-      last.push(item);
+    const group = alone(item) ? null : groupOf(item);
+    if (group !== null && group === open) {
+      parts.at(-1)?.push(item);
     } else {
       parts.push([item]);
     }
+    open = group;
   }
   return parts;
 }

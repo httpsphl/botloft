@@ -1,0 +1,147 @@
+/* A picture an agent is making (features/chat/PictureFrame.tsx, spec 15.1):
+   a field of small dots, lit in the agent's color by lights that wander
+   behind it. The finished picture comes through the same dots, each one
+   growing until they meet. */
+
+@property --picture-dot {
+  syntax: "<length>";
+  inherits: false;
+  /* Wide enough for the dots to meet: with no motion, the whole picture. */
+  initial-value: 11px;
+}
+
+.picture-stage {
+  --picture-gap: 14px;
+  position: relative;
+  overflow: hidden;
+  background: var(--sunken);
+}
+
+/* The engine may give another shape than the one asked for. The frame takes
+   it once, as the picture comes: there is no way to do that with a
+   transform without bending the words under it. */
+.picture-frame,
+.picture-frame > .picture-stage {
+  transition-duration: var(--dur-slow);
+  transition-timing-function: var(--ease-in-out);
+}
+.picture-frame {
+  transition-property: width;
+}
+.picture-frame > .picture-stage {
+  transition-property: aspect-ratio;
+}
+
+.picture-field {
+  position: absolute;
+  inset: 0;
+}
+
+/* The dots at rest, and the larger ones the lights pass behind. */
+.picture-field::before,
+.picture-lights {
+  content: "";
+  position: absolute;
+  inset: 0;
+  mask:
+    radial-gradient(circle, #000 1px, transparent 1.75px) 50% 50% / var(--picture-gap)
+    var(--picture-gap);
+}
+.picture-field::before {
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.picture-lights {
+  overflow: hidden;
+  mask-image: radial-gradient(circle, #000 2.75px, transparent 3.5px);
+}
+
+.picture-lights > span {
+  position: absolute;
+  width: 85%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--bot), transparent);
+  animation: picture-wander 5.2s ease-in-out infinite alternate;
+}
+.picture-lights > span:nth-child(1) {
+  top: -30%;
+  left: -35%;
+}
+.picture-lights > span:nth-child(2) {
+  right: -40%;
+  bottom: -35%;
+  animation-name: picture-wander-back;
+  animation-duration: 6.8s;
+}
+.picture-lights > span:nth-child(3) {
+  top: 20%;
+  left: 15%;
+  width: 60%;
+  animation-name: picture-swell;
+  animation-duration: 3.4s;
+}
+
+/* Nobody is making it any more: the lights are out. */
+.picture-field[data-still] .picture-lights {
+  display: none;
+}
+
+@keyframes picture-wander {
+  to {
+    transform: translate(75%, 55%) scale(1.1);
+  }
+}
+@keyframes picture-wander-back {
+  to {
+    transform: translate(-70%, -60%) scale(0.9);
+  }
+}
+@keyframes picture-swell {
+  from {
+    opacity: 0.15;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 0.8;
+    transform: scale(1.15);
+  }
+}
+
+.picture-develop {
+  mask:
+    radial-gradient(circle, #000 var(--picture-dot), transparent calc(var(--picture-dot) + 0.75px))
+    50% 50% / var(--picture-gap) var(--picture-gap);
+  animation: picture-develop 1s var(--ease-in-out);
+}
+/* It starts as the lit dots were, now in the picture's own colors. */
+@keyframes picture-develop {
+  from {
+    --picture-dot: 2.5px;
+  }
+}
+
+/* Without motion the lights keep a place each; the picture fades in. */
+@media (prefers-reduced-motion: reduce) {
+  .picture-lights > span {
+    animation: none;
+  }
+  .picture-develop {
+    animation: fade var(--dur-base) var(--ease-out);
+  }
+}
+:root[data-motion="less"] .picture-lights > span {
+  animation: none;
+}
+
+/* A picture under the owner's hand (features/files/zoomer.ts). */
+.picture-zoom {
+  cursor: zoom-in;
+  touch-action: none;
+  user-select: none;
+}
+.picture-zoom[data-zoomed] {
+  cursor: grab;
+}
+.picture-zoom[data-held] {
+  cursor: grabbing;
+}

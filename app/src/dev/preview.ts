@@ -37,6 +37,7 @@ import { seedMaker } from "./seedMaker";
 import { seedMedia } from "./seedMedia";
 import { seedModels } from "./seedModels";
 import { activeTab, drawPage } from "./seedPage";
+import { seedPictures } from "./seedPictures";
 import { seedPlan } from "./seedPlan";
 import { seedQuestions } from "./seedQuestions";
 import { seedRoutines } from "./seedRoutines";
@@ -68,6 +69,9 @@ export function previewProps(search: string): { host: Host; connect: Connect } {
   } else {
     // The daemon always keeps the Maker (spec 36.2).
     fake.maker.ensure();
+  }
+  if (params.has("pictures")) {
+    seedPictures(fake, params.get("pictures") ?? "");
   }
   if (params.has("news")) {
     // As the next version opens after an update (spec 15.8).

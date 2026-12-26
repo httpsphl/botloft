@@ -141,6 +141,29 @@ fn an_option_is_chosen_and_a_long_list_scrolls() {
 }
 
 #[test]
+fn a_click_on_an_option_of_an_open_list_reaches_nothing_under_it() {
+    let window = TestWindow::open("Botloft desktop test: open list");
+    let combo = combo_boxes(&window).swap_remove(0);
+    act(window.id, &combo.runtime_id, &Action::Click).expect("open it");
+    let option = named(&window, "list item", "Large");
+    let clicked = act(window.id, &option.runtime_id, &Action::Click).expect("click");
+    assert_eq!(clicked, Acted::Done);
+
+    let combo = || combo_boxes(&window).swap_remove(0);
+    assert!(soon(|| combo().value.as_deref() == Some("Large")));
+    assert_eq!(combo().expanded, Some(false), "its list closed");
+    assert_eq!(title(&window), "Opened and chosen");
+    // The long list lies under the open one: it took no click.
+    let under = read(window.id).expect("read").controls;
+    let picked = under.iter().find(|control| control.selected);
+    assert!(
+        picked.is_none(),
+        "{:?}",
+        picked.map(|control| &control.name)
+    );
+}
+
+#[test]
 fn a_control_gone_from_the_window_is_said_so() {
     let window = TestWindow::open("Botloft desktop test: gone");
     let missing = [42, 42, 42];

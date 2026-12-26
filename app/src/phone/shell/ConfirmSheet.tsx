@@ -1,4 +1,4 @@
-// Asks before something that cannot be undone from the phone, in a sheet.
+// Asks before something the owner should know the end of, in a sheet.
 
 import { type ReactNode, useState } from "react";
 import { useT } from "../../i18n";
@@ -9,12 +9,15 @@ export function ConfirmSheet({
   title,
   children,
   confirmLabel,
+  look = "danger",
   onConfirm,
   onClose,
 }: {
   title: string;
   children: ReactNode;
   confirmLabel: string;
+  /** "danger" for what cannot be undone from here. */
+  look?: "danger" | "primary";
   onConfirm(): Promise<unknown>;
   onClose(): void;
 }) {
@@ -39,7 +42,7 @@ export function ConfirmSheet({
           <PhoneButton disabled={busy} onClick={onClose}>
             {t.common.cancel}
           </PhoneButton>
-          <PhoneButton look="danger" disabled={busy} onClick={() => void confirm()}>
+          <PhoneButton look={look} disabled={busy} onClick={() => void confirm()}>
             {confirmLabel}
           </PhoneButton>
         </>

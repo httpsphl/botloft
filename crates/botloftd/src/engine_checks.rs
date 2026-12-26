@@ -200,6 +200,16 @@ pub fn of(daemon: &Daemon, kind: AgentKind) -> AgentCheck {
     check
 }
 
+/// Whether an agent can go on with `kind` now: found, new enough and not
+/// known to be signed out.
+pub(crate) fn ready(daemon: &Daemon, kind: AgentKind) -> bool {
+    let check = of(daemon, kind);
+    check.path.is_some()
+        && check.needs.is_none()
+        && check.error.is_none()
+        && check.signed_in != Some(false)
+}
+
 fn claude(daemon: &Daemon) -> AgentCheck {
     let supervisor = &daemon.supervisor;
     let show = |path: PathBuf| path.display().to_string();

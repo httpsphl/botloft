@@ -4,8 +4,9 @@
 // another app of the phone where the browser lets it.
 
 import { Download, Share2 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { AudioPlayer } from "../features/files/AudioPlayer";
+import { ImageViewer } from "../features/files/ImageViewer";
 import { fileKind, kindIcon } from "../features/files/kinds";
 import { useT } from "../i18n";
 import { fileSize } from "../lib/format";
@@ -15,9 +16,30 @@ import { fileKey, shownAs } from "./files";
 import { PhoneButton, phoneButtonClass } from "./parts";
 import type { PhoneApi, PhoneState } from "./phoneApi";
 import { Sheet } from "./shell/Sheet";
+import { useStep } from "./shell/useStep";
 
 /** Whether this browser can hand a file to another app. */
 const canShare = () => typeof navigator !== "undefined" && typeof navigator.share === "function";
+
+/** A picture in the sheet; a tap gives it the whole screen, to zoom into. */
+function Picture({ src, name }: { src: string; name: string }) {
+  const t = useT().files.picture;
+  const [big, setBig] = useState(false);
+  // The phone's back leaves the picture before the sheet.
+  useStep(big, () => setBig(false));
+  return (
+    <>
+      <button type="button" aria-label={t.enlarge(name)} onClick={() => setBig(true)}>
+        <img
+          src={src}
+          alt={name}
+          className="max-h-[60vh] w-full rounded-xl bg-panel object-contain"
+        />
+      </button>
+      {big && <ImageViewer src={src} name={name} onClose={() => setBig(false)} />}
+    </>
+  );
+}
 
 export function FileSheet({
   file,
@@ -82,11 +104,7 @@ export function FileSheet({
     const shown = shownAs(ready.mediaType);
     body =
       shown === "image" ? (
-        <img
-          src={ready.url}
-          alt={file.name}
-          className="max-h-[60vh] w-full rounded-xl bg-panel object-contain"
-        />
+        <Picture src={ready.url} name={file.name} />
       ) : shown === "audio" ? (
         <div className="rounded-xl border border-line">
           <AudioPlayer src={ready.url} name={file.name} onFail={() => {}} />

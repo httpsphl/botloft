@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import type { ToolItem } from "../../lib/protocol.gen";
 import { useApi } from "../../store/context";
+import { OpenBig } from "../files/OpenBig";
 import { dataUrl, type ImageSource, remembered, rememberImage } from "./images";
 
 const IMAGE_FILE = /\.(png|jpe?g|gif|webp|bmp)$/i;
@@ -85,10 +86,12 @@ export function ReadPicture({ source, name }: { source: ImageSource; name: strin
     return null;
   }
   return (
-    <img
-      src={source.url}
-      alt={name}
-      className="block max-h-64 max-w-full self-start rounded-xl bg-bubble object-contain"
-    />
+    <OpenBig src={source.url} name={name} className="max-w-full self-start">
+      <img
+        src={source.url}
+        alt={name}
+        className="block max-h-64 max-w-full rounded-xl bg-bubble object-contain"
+      />
+    </OpenBig>
   );
 }

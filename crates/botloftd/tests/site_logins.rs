@@ -4,6 +4,8 @@
 
 mod common;
 
+use std::time::Duration;
+
 use botloft_core::ids::BotId;
 use botloft_core::protocol::BotState;
 use botloftd::browser::CookieChange;
@@ -13,13 +15,19 @@ use common::mcp::Mcp;
 use serde_json::{Value, json};
 use tokio::sync::{Mutex, MutexGuard};
 
+/// Giving or taking a login starts a browser, which has 30 s to come up:
+/// the answer may take longer than the client usually waits.
+const LOGIN_WAIT: Duration = Duration::from_secs(90);
+
 /// One of these tests at a time: each opens a browser after another, for the
 /// logins and for the agent, and three of them together went past the 30 s a
 /// browser has to answer on a macOS CI runner.
 async fn setup() -> Option<(MutexGuard<'static, ()>, Browsing)> {
     static TURN: Mutex<()> = Mutex::const_new(());
     let turn = TURN.lock().await;
-    Some((turn, common::browsing::setup().await?))
+    let mut b = common::browsing::setup().await?;
+    b.app.wait_up_to(LOGIN_WAIT);
+    Some((turn, b))
 }
 
 /// The agent starts again with its new logins (spec 35.3), as its

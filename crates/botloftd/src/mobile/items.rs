@@ -2,6 +2,7 @@
 //! to fit a sealed message, and never the output of a tool. Files the
 //! owner sent or an agent shared say how to ask for them (28.14).
 
+use botloft_core::chat::PICTURE_TOOL;
 use botloft_core::ids::BotId;
 use botloft_core::protocol::{
     Attachment, BotFile, ChatBody, ChatItem, ITEM_TEXT_MAX, PhoneChatFile, PhoneDocument,
@@ -193,12 +194,12 @@ fn attached(file: &Attachment) -> PhoneChatFile {
     }
 }
 
-/// The files a `share_file` call that worked shared, as the daemon
-/// described them in its answer (the app's `chat/shared.ts`); `None` for
-/// any other call, and for one whose answer cannot be read.
+/// The files a `share_file` call that worked shared, or the picture an
+/// engine made (spec 8.4), as the daemon described them in its answer (the
+/// app's `chat/shared.ts`); `None` for any other call, and for one whose answer cannot be read.
 fn shared(tool: &ToolItem, bot_id: &BotId) -> Option<Vec<PhoneChatFile>> {
     let name = tool.name.rsplit("__").next().unwrap_or(&tool.name);
-    if name != SHARE_FILE || tool.status != ToolStatus::Done {
+    if !matches!(name, SHARE_FILE | PICTURE_TOOL) || tool.status != ToolStatus::Done {
         return None;
     }
     let answer: serde_json::Value = serde_json::from_str(tool.output.as_deref()?).ok()?;

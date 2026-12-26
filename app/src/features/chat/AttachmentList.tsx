@@ -2,14 +2,13 @@
 // rest as cards with name, type and size (spec 15.3).
 
 import { File, FileImage, FileText, FolderOpen, LoaderCircle } from "lucide-react";
-import { useState } from "react";
 import { useT } from "../../i18n";
 import { fileSize } from "../../lib/format";
 import type { Attachment } from "../../lib/protocol.gen";
 import { useHost } from "../../store/context";
-import { Dialog } from "../../ui/Dialog";
 import { attempt } from "../../ui/toast";
 import { useFoldersHere } from "../files/fileActions";
+import { OpenBig } from "../files/OpenBig";
 import { useImage } from "./images";
 
 /** The folder an attachment was saved in, inside the bot's workspace. */
@@ -84,7 +83,6 @@ function Thumbnail({
 }) {
   const t = useT();
   const source = useImage(attachment);
-  const [open, setOpen] = useState(false);
   if (source.kind === "none") {
     return <FileCard attachment={attachment} workspace={workspace} />;
   }
@@ -104,25 +102,17 @@ function Thumbnail({
     );
   }
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="overflow-hidden rounded-xl border border-line bg-sunken"
-        title={attachment.name}
-      >
-        <img
-          src={source.url}
-          alt={attachment.name}
-          className="block max-h-56 max-w-72 object-contain"
-        />
-      </button>
-      {open && (
-        <Dialog title={attachment.name} width="lg" onClose={() => setOpen(false)}>
-          <img src={source.url} alt={attachment.name} className="mx-auto max-h-[70vh]" />
-        </Dialog>
-      )}
-    </>
+    <OpenBig
+      src={source.url}
+      name={attachment.name}
+      className="overflow-hidden rounded-xl border border-line bg-sunken"
+    >
+      <img
+        src={source.url}
+        alt={attachment.name}
+        className="block max-h-56 max-w-72 object-contain"
+      />
+    </OpenBig>
   );
 }
 

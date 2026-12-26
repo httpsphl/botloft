@@ -5,7 +5,6 @@
 import { useT } from "../../i18n";
 import {
   type EngineModel,
-  familyOf,
   idAt,
   type Level,
   modelOf,
@@ -15,6 +14,7 @@ import {
 import { useAppStore } from "../../store/context";
 import { needsHelp } from "../engines/engineFacts";
 import { useEngineCheck } from "../engines/useEngineCheck";
+import { purposeOf } from "../models/purpose";
 import { useEngineModels } from "../models/useEngineModels";
 import type { ModelsProps } from "./ClaudeModels";
 import { OlderModels } from "./OlderModels";
@@ -52,17 +52,11 @@ export function EngineModels({
     onPick({ engine, model: id, name: model.name, changes });
   };
 
-  const purpose = (model: EngineModel) => {
-    const family = familyOf(model);
-    const { purposes, other } = t.chat.engines;
-    const words = family && { ...t.chat.model.hints.families, ...purposes }[family];
-    return words?.(bot.name) ?? model.description ?? other(bot.name, model.name);
-  };
   const option = (model: EngineModel) => (
     <PickerOption
       key={model.ids[0]?.id ?? model.name}
       name={model.name}
-      hint={purpose(model)}
+      hint={purposeOf(t, bot.name, model)}
       checked={on?.model === model}
       disabled={waits}
       onSelect={() => pick(model)}
