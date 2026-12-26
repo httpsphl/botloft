@@ -8,38 +8,78 @@
 use windows::Win32::Foundation::{
     ERROR_ACCESS_DENIED, ERROR_INVALID_WINDOW_HANDLE, HWND, LPARAM, WPARAM,
 };
-use windows::Win32::UI::Accessibility::IUIAutomationElement;
+use windows::Win32::System::Variant::VARIANT;
+use windows::Win32::UI::Accessibility::{
+    IUIAutomationElement, TreeScope_Descendants, UIA_ComboBoxControlTypeId,
+    UIA_ControlTypePropertyId, UIA_ListItemControlTypeId,
+};
+use windows::Win32::UI::Controls::COMBOBOXINFO;
 use windows::Win32::UI::WindowsAndMessaging::{
-    CB_FINDSTRINGEXACT, CB_GETCURSEL, CB_GETDROPPEDSTATE, CB_GETLBTEXT, CB_GETLBTEXTLEN,
-    CB_SETCURSEL, CB_SHOWDROPDOWN, CBN_SELCHANGE, CBN_SELENDOK, CBS_HASSTRINGS, CBS_OWNERDRAWFIXED,
-    CBS_OWNERDRAWVARIABLE, GA_PARENT, GWL_STYLE, GetAncestor, GetDlgCtrlID, GetWindowLongPtrW,
-    RealGetWindowClassW, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_COMMAND,
+    CB_FINDSTRINGEXACT, CB_GETCOMBOBOXINFO, CB_GETCURSEL, CB_GETDROPPEDSTATE, CB_GETLBTEXT,
+    CB_GETLBTEXTLEN, CB_SETCURSEL, CB_SHOWDROPDOWN, CBN_SELCHANGE, CBN_SELENDOK, CBS_HASSTRINGS,
+    CBS_OWNERDRAWFIXED, CBS_OWNERDRAWVARIABLE, GA_PARENT, GWL_STYLE, GetAncestor, GetDlgCtrlID,
+    GetWindowLongPtrW, IsChild, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_COMMAND,
 };
 
 use super::super::DesktopError;
 use super::act::{TIMEOUT, called};
-use super::uia::CALL_MS;
+use super::handle;
+use super::uia::{CALL_MS, Session};
 
 /// A combo box's "none"; for a search, "before the first option".
 const NONE: i32 = -1;
 
-/// A combo box of Windows' own class, also under another name, as the ones
-/// of Windows Forms and Delphi are.
+/// A combo box of Windows' own, whatever its class is called: the ones of
+/// Windows Forms and Delphi have names of their own, and with the modern
+/// look Windows no longer tells which class is behind them.
 pub(super) struct ComboBox(HWND);
 
 impl ComboBox {
     /// The combo box behind `element`, when it is one of these.
     pub(super) fn of(element: &IUIAutomationElement) -> Option<Self> {
-        // SAFETY: a COM call on a live element, then a plain query on the
-        // window it names, into a buffer valid for its length.
+        // SAFETY: a COM call on a live element.
+        let combo = Self(unsafe { element.CurrentNativeWindowHandle() }.ok()?);
+        combo.list().is_some().then_some(combo)
+    }
+
+    /// The combo box of the window `id` whose open list has `option`. The
+    /// list is a window apart, above all others: accessibility goes down to
+    /// it from its combo box, and not back up.
+    pub(super) fn with(session: &Session, id: u64, option: &IUIAutomationElement) -> Option<Self> {
+        // SAFETY: COM calls on live elements, on the thread they are of.
         unsafe {
-            let hwnd = element.CurrentNativeWindowHandle().ok()?;
-            let mut class = [0u16; 32];
-            let copied = RealGetWindowClassW(hwnd, &mut class) as usize;
-            String::from_utf16_lossy(&class[..copied])
-                .eq_ignore_ascii_case("ComboBox")
-                .then_some(Self(hwnd))
+            if option.CurrentControlType().ok()? != UIA_ListItemControlTypeId {
+                return None;
+            }
+            let automation = &session.automation;
+            let above = automation.RawViewWalker().ok()?;
+            let list = above.GetParentElement(option).ok()?;
+            let list = list.CurrentNativeWindowHandle().ok()?;
+            // A list that sits in the window is one by itself.
+            if list.is_invalid() || IsChild(handle(id), list).as_bool() {
+                return None;
+            }
+            let kind = VARIANT::from(UIA_ComboBoxControlTypeId.0);
+            let kind = automation
+                .CreatePropertyCondition(UIA_ControlTypePropertyId, &kind)
+                .ok()?;
+            let window = automation.ElementFromHandle(handle(id)).ok()?;
+            let all = window.FindAll(TreeScope_Descendants, &kind).ok()?;
+            (0..all.Length().ok()?)
+                .filter_map(|at| Self::of(&all.GetElement(at).ok()?))
+                .find(|combo| combo.list() == Some(list))
         }
+    }
+
+    /// The window of its list. Only a combo box answers with one.
+    fn list(&self) -> Option<HWND> {
+        let mut info = COMBOBOXINFO {
+            cbSize: size_of::<COMBOBOXINFO>() as u32,
+            ..Default::default()
+        };
+        let into = std::ptr::from_mut(&mut info) as isize;
+        let told = !self.0.is_invalid() && self.ask(CB_GETCOMBOBOXINFO, 0, into).ok()? != 0;
+        (told && !info.hwndList.is_invalid()).then_some(info.hwndList)
     }
 
     /// Chooses `option`. The list opens, for a moment, only when the option
