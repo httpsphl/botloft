@@ -18,6 +18,7 @@ export const phoneAgent: Messages["phoneAgent"] = {
     rate_limited: "Muitas mudanças seguidas. Espere um minuto e tente de novo.",
     not_found: "Este agente não existe mais.",
     invalid: "Este agente não aceita essa mudança.",
+    working: "Este agente está trabalhando. Troque quando ele terminar.",
     needs_pin: "Mudar o modo daqui precisa de um PIN neste celular.",
   },
 };

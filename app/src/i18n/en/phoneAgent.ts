@@ -20,6 +20,7 @@ export const phoneAgent = {
     rate_limited: "Too many changes in a row. Wait a minute and try again.",
     not_found: "This agent is no longer there.",
     invalid: "This agent does not take that change.",
+    working: "This agent is working. Change it when it is done.",
     needs_pin: "Changing the mode from here needs a PIN on this phone.",
   } as Record<string, string>,
 };
