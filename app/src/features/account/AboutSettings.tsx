@@ -11,6 +11,7 @@ import { Button } from "../../ui/Button";
 import { EngineMarks } from "../engines/EngineMarks";
 import { shortVersion } from "../engines/engineFacts";
 import { UpdateDialog } from "../updates/UpdateButton";
+import { WhatsNewButton } from "../whatsNew/WhatsNew";
 import { Section } from "./settingsParts";
 
 type Check =
@@ -69,6 +70,7 @@ export function AboutSettings() {
               {s.checkUpdates}
             </Button>
           )}
+          <WhatsNewButton />
           <p role="status" className="text-muted text-sm">
             {said}
           </p>

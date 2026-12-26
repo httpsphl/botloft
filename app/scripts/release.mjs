@@ -1,6 +1,8 @@
 // Release steps for .github/workflows/release.yml (spec 15.5, 15.7).
 //
 //   node app/scripts/release.mjs check            the tag matches the workspace version
+//   node app/scripts/release.mjs news             what this version brings is written, for
+//                                                 the app to tell the owner (spec 15.8)
 //   node app/scripts/release.mjs stage <system>   this system's release files, with their
 //                                                 final names, in target/release/bundle/release,
 //                                                 and <system>.json saying what they are
@@ -43,6 +45,23 @@ function check() {
     throw new Error(`tag ${tag || "(none)"} does not match the workspace version ${version}`);
   }
   console.log(`releasing ${version}`);
+}
+
+/**
+ * What `version` brings, in each language, for the feed: the app shows it
+ * before the update and tells it in full after. Node reads these files as
+ * they are; they only hold text.
+ */
+async function newsOf(version) {
+  const news = {};
+  for (const locale of ["en", "pt-BR", "es"]) {
+    const { releases } = await import(`../src/i18n/${locale}/releases.ts`);
+    if (!releases[version]) {
+      throw new Error(`write what ${version} brings in app/src/i18n/${locale}/releases.ts`);
+    }
+    news[locale] = Object.values(releases[version]);
+  }
+  return news;
 }
 
 /** The one file in `bundle/<dir>` whose name ends with `suffix`. */
@@ -196,7 +215,7 @@ With Docker instead, the image \`ghcr.io/${repo}\` has the daemon, Claude Code a
 `;
 }
 
-function publish() {
+async function publish() {
   const version = workspaceVersion();
   const all = manifests();
   if (all.length === 0) {
@@ -211,7 +230,14 @@ function publish() {
       };
     }
   }
-  const feed = { version, notes: "", pub_date: new Date().toISOString(), platforms };
+  const feed = {
+    version,
+    notes: "",
+    // Not one of the updater's own fields: the app reads it from the raw feed.
+    news: await newsOf(version),
+    pub_date: new Date().toISOString(),
+    platforms,
+  };
   writeFileSync(join(staged, "latest.json"), `${JSON.stringify(feed, null, 2)}\n`);
   const files = [...all.flatMap(({ files }) => files), "latest.json"].map((name) =>
     join(staged, name),
@@ -243,10 +269,13 @@ function publish() {
 const [step, system] = process.argv.slice(2);
 if (step === "check") {
   check();
+} else if (step === "news") {
+  const { en } = await newsOf(workspaceVersion());
+  console.log(en.map(({ title }) => `- ${title}`).join("\n"));
 } else if (step === "stage") {
   stage(system);
 } else if (step === "publish") {
-  publish();
+  await publish();
 } else {
-  throw new Error("usage: release.mjs check|stage <system>|publish");
+  throw new Error("usage: release.mjs check|news|stage <system>|publish");
 }

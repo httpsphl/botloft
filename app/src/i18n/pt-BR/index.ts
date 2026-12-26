@@ -47,6 +47,7 @@ import { phoneTurn } from "./phoneTurn";
 import { places } from "./places";
 import { plugins } from "./plugins";
 import { questions } from "./questions";
+import { releases } from "./releases";
 import { requestOrigin } from "./requestOrigin";
 import { routines } from "./routines";
 import { screens } from "./screens";
@@ -65,6 +66,7 @@ import { tools } from "./tools";
 import { trackers } from "./trackers";
 import { updates } from "./updates";
 import { versions } from "./versions";
+import { whatsNew } from "./whatsNew";
 
 export const ptBR: Messages = {
   common,
@@ -131,4 +133,6 @@ export const ptBR: Messages = {
   todos,
   tools,
   trackers,
+  releases,
+  whatsNew,
 };

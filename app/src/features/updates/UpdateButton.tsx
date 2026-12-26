@@ -3,7 +3,7 @@
 
 import { ArrowDownToLine, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useT } from "../../i18n";
+import { useLocale, useT } from "../../i18n";
 import { errorText } from "../../lib/api";
 import type { AppUpdate } from "../../lib/host";
 import { useHost } from "../../store/context";
@@ -11,6 +11,7 @@ import { Button } from "../../ui/Button";
 import { Callout } from "../../ui/Callout";
 import { Details } from "../../ui/Details";
 import { Dialog } from "../../ui/Dialog";
+import { feedLines } from "../whatsNew/feedNews";
 
 /** How often a running app looks for a new version. */
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
@@ -68,6 +69,7 @@ type Progress =
 export function UpdateDialog({ update, onClose }: { update: AppUpdate; onClose(): void }) {
   const t = useT();
   const u = t.updates;
+  const news = feedLines(update.news, useLocale().locale);
   const [progress, setProgress] = useState<Progress>({ stage: "idle" });
   const busy = progress.stage === "downloading";
 
@@ -103,6 +105,16 @@ export function UpdateDialog({ update, onClose }: { update: AppUpdate; onClose()
     >
       <div className="flex flex-col gap-3 text-sm leading-relaxed">
         <p>{u.ready(update.version)}</p>
+        {news.length > 0 && (
+          <div className="flex flex-col gap-1.5">
+            <p className="font-medium">{t.whatsNew.brings}</p>
+            <ul className="flex list-disc flex-col gap-1 pl-5 text-ink-soft">
+              {news.map(({ title }) => (
+                <li key={title}>{title}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         {update.notes && (
           <details>
             <summary className="cursor-pointer text-ink-soft hover:text-ink">{u.whatsNew}</summary>

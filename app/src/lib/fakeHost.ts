@@ -49,6 +49,8 @@ export class FakeHost implements Host {
   /** Whether Windows opens the app at sign-in, as the app last set it. */
   openAtSignIn: boolean | null = null;
   openedWindow: OpenedAs = "front";
+  /** No release: a test about the news of one sets it. */
+  appVersion: string | null = null;
   readonly notices: { title: string; body: string; sound: boolean }[] = [];
   /** The icon near the clock, while shown, and what its menu does. */
   tray: { view: TrayView; actions: TrayActions } | null = null;
@@ -260,6 +262,7 @@ export class FakeHost implements Host {
 /** An update whose install reports some progress, then fails or hangs. */
 export class FakeUpdate implements AppUpdate {
   notes: string | null = null;
+  news: unknown = undefined;
   installs = 0;
   /** Rejects the install with this, or never settles, as a real one exits. */
   failure: Error | null = null;
