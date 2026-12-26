@@ -1,6 +1,7 @@
 //! Acting on a control through UI Automation's patterns (spec 24.5): no
 //! mouse, no keyboard, the window may stay behind others. A click is the
-//! first of Invoke, Toggle, Select and Expand/Collapse the control has.
+//! first of Invoke, Toggle, Select and Expand/Collapse the control has,
+//! save on an option of a classic combo box, which is chosen (`combo`).
 
 use windows::Win32::System::Variant::VARIANT;
 use windows::Win32::UI::Accessibility::{
@@ -36,7 +37,7 @@ pub fn act(id: u64, target: &[i32], action: &Action) -> Result<Acted, DesktopErr
     // SAFETY: COM calls on the element just found, on this thread.
     let done = unsafe {
         match action {
-            Action::Click => click(&element),
+            Action::Click => click(&session, id, &element),
             Action::Type(text) => type_text(&element, text),
             Action::Select(option) => select(&session, &element, option),
             Action::Scroll(to) => scroll(&element, *to),
@@ -74,9 +75,31 @@ unsafe fn pattern<T: Interface>(
     unsafe { element.GetCurrentPatternAs::<T>(id) }.ok()
 }
 
-unsafe fn click(element: &IUIAutomationElement) -> Result<(), DesktopError> {
+/// Where a classic combo box has the option `item` of its list: only
+/// accessibility tells it, counting from 1.
+unsafe fn place(item: &IUIAutomationElement) -> Option<i32> {
+    // SAFETY: COM calls on a live element and its pattern.
+    let child = unsafe {
+        pattern::<IUIAutomationLegacyIAccessiblePattern>(item, UIA_LegacyIAccessiblePatternId)?
+            .CurrentChildId()
+            .ok()?
+    };
+    (child > 0).then(|| child - 1)
+}
+
+unsafe fn click(
+    session: &Session,
+    id: u64,
+    element: &IUIAutomationElement,
+) -> Result<(), DesktopError> {
     // SAFETY: COM calls on a live element and its patterns.
     unsafe {
+        // Accessibility's own click chooses it, closes the list and also
+        // reaches what is under the list (spec 19).
+        if let Some(combo) = ComboBox::with(session, id, element) {
+            let option = element.CurrentName().map_err(|err| system(&err))?;
+            return combo.choose(&option.to_string(), || place(element));
+        }
         if let Some(invoke) = pattern::<IUIAutomationInvokePattern>(element, UIA_InvokePatternId) {
             return called(invoke.Invoke());
         }
@@ -137,16 +160,8 @@ unsafe fn select(
             .CreatePropertyCondition(UIA_NamePropertyId, &VARIANT::from(option))
             .map_err(|err| system(&err))?;
         let find = || element.FindFirst(TreeScope_Descendants, &named).ok();
-        let legacy = |item: &IUIAutomationElement| {
-            pattern::<IUIAutomationLegacyIAccessiblePattern>(item, UIA_LegacyIAccessiblePatternId)
-        };
         if let Some(combo) = ComboBox::of(element) {
-            // Accessibility numbers the options of its list from 1.
-            let place = || {
-                let child = legacy(&find()?)?.CurrentChildId().ok()?;
-                (child > 0).then(|| child - 1)
-            };
-            return combo.choose(option, place);
+            return combo.choose(option, || place(&find()?));
         }
         let value = pattern::<IUIAutomationValuePattern>(element, UIA_ValuePatternId);
         let shows = || {
@@ -177,7 +192,9 @@ unsafe fn select(
             let _ = expand.Collapse();
             return Err(DesktopError::NoOption(option.to_owned()));
         };
-        if let Some(legacy) = legacy(&item) {
+        if let Some(legacy) =
+            pattern::<IUIAutomationLegacyIAccessiblePattern>(&item, UIA_LegacyIAccessiblePatternId)
+        {
             return called(legacy.DoDefaultAction());
         }
         // Without a default action, selected in the open list, and the
