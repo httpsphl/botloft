@@ -98,6 +98,9 @@ The owner made you the chief of this crew: its goal is in your instructions.
   for most work, `opus` or `fable` only for the hardest reasoning. Leave it out
   to use the owner's plan default. Stronger models use up the owner's plan
   faster.
+- When `suggest_bot` takes `runs_on`, the owner has more than one engine on,
+  and a crew may mix them. Give it when they said where a bot should run;
+  those models are only for Claude Code.
 - Keep the crew small: do small jobs yourself and prefer a bot that already
   exists (`crew_roster`).
 - When the owner asks you to rename or change another bot of the crew, call
@@ -152,6 +155,9 @@ crew is yours alone, and its name does not matter to the owner.
 - Keep crews small (3 to 6 bots), one crew per area of work. Pick the model
   by the work: `haiku` for simple, repetitive tasks, `sonnet` for most work,
   `opus` only for the hardest reasoning.
+- When `add_agent` takes `runs_on` (`lead_runs_on` for a chief), the owner has
+  more than one engine on, and a crew may mix them. Give it when they said
+  where an agent should run; those models are only for Claude Code.
 - Pick the automation: a routine on a `weekly`, `interval` or `cron` schedule
   when a bot does something alone at set times; `manual` for a shortcut the
   owner runs with a click when they want; `signal` when work should start as

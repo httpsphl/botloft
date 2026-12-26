@@ -6,7 +6,8 @@ import { useT } from "../../i18n";
 import { modelOptions } from "../../lib/modelChoices";
 import type { BotModel } from "../../lib/protocol.gen";
 import { SelectField, TextArea, TextField } from "../../ui/Field";
-import { useNewAgentEngine } from "../bots/useEngines";
+import { RunsOnField } from "../bots/RunsOnField";
+import { useEngines, useNewAgentEngine } from "../bots/useEngines";
 import { useSuggestedModel } from "../models/useModelChoices";
 import { describeSchedule } from "../routines/describe";
 import type { CrewStep, Plan, Step } from "./plan";
@@ -23,8 +24,8 @@ interface Props {
 export function BuildCrew({ plan, index, out, kept, toggle, edit }: Props) {
   const t = useT();
   const c = t.maker.card;
-  // Another engine's models are its own, picked in each agent's chat.
-  const onClaude = useNewAgentEngine() === "claude";
+  const preferred = useNewAgentEngine();
+  const several = useEngines().length > 1;
   const crew = plan.steps[index] as CrewStep;
   const included = !out.has(index);
   const mine = plan.steps
@@ -66,6 +67,11 @@ export function BuildCrew({ plan, index, out, kept, toggle, edit }: Props) {
             </div>
           </details>
           <p className="text-sm">{c.chief(crew.lead_name ?? "")}</p>
+          <RunsOnField
+            label={c.chiefRunsOn(crew.lead_name ?? "")}
+            engine={crew.lead_runs_on ?? preferred}
+            onChange={(engine) => edit(index, { lead_runs_on: engine })}
+          />
           {mine.some(({ step }) => step.op === "add_agent") && (
             <p className="font-medium text-muted text-xs">{c.agents}</p>
           )}
@@ -81,13 +87,20 @@ export function BuildCrew({ plan, index, out, kept, toggle, edit }: Props) {
                   <span className="truncate text-ink-soft text-xs">{step.role}</span>
                 </Include>
                 {kept.has(step) && (
-                  <div className={`grid gap-2 pl-6 ${onClaude ? "grid-cols-2" : ""}`}>
+                  <div
+                    className={`grid gap-2 pl-6 ${several || preferred === "claude" ? "grid-cols-2" : ""}`}
+                  >
                     <TextField
                       label={t.chat.suggestion.name}
                       value={step.name}
                       onChange={(event) => edit(at, { name: event.target.value })}
                     />
-                    {onClaude && (
+                    <RunsOnField
+                      engine={step.runs_on ?? preferred}
+                      onChange={(engine) => edit(at, { runs_on: engine })}
+                    />
+                    {/* Another engine's models are its own, picked in each agent's chat. */}
+                    {(step.runs_on ?? preferred) === "claude" && (
                       <AgentModel model={step.model} onChange={(model) => edit(at, { model })} />
                     )}
                   </div>

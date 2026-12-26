@@ -48,6 +48,7 @@ mod retry;
 mod routine;
 mod routine_catalog;
 mod routine_change;
+mod runs_on;
 mod share;
 mod signal;
 mod skill;
@@ -298,6 +299,7 @@ fn engine_of(daemon: &Daemon, bot: &BotId) -> AgentKind {
 /// The tools, as the engine of `bot` shows them to its model whole (spec 30.3).
 fn tools_of(daemon: &Daemon, bot: &BotId) -> Value {
     let mut tools = catalog::tools(daemon.server);
+    runs_on::narrow(&mut tools, daemon.supervisor.engines());
     let agent = engine_of(daemon, bot);
     if agent != AgentKind::Claude {
         plain::plain(&mut tools);

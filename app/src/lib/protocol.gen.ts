@@ -1126,7 +1126,11 @@ workFolder: string | null, };
  * The bot that leads a new crew. The app writes its name and role in the
  * owner's language; the instructions carry the crew's goal.
  */
-export type NewLead = { name: string, role: string, instructions: string, model?: BotModel, };
+export type NewLead = { name: string, role: string, instructions: string, model?: BotModel, 
+/**
+ * The engine it runs on; the owner's for new agents when absent.
+ */
+agent?: AgentKind, };
 
 export type CrewsSetLeadParams = { crewId: CrewId, 
 /**
@@ -2523,7 +2527,11 @@ crewId?: CrewId, templateId: string,
 /**
  * In the owner's language, as the app writes it.
  */
-name: string, role: string, };
+name: string, role: string, 
+/**
+ * The engine it runs on; the owner's for new agents when absent.
+ */
+agent?: AgentKind, };
 
 /**
  * Where a history comes from.

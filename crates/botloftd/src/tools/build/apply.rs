@@ -16,7 +16,6 @@ use tracing::{info, warn};
 
 use super::plan::{self, Plan, Step};
 use super::undo::{self, Undo};
-use crate::service::bots::default_agent;
 use crate::service::{ApiResult, bots, crews, delete, models, routines};
 use crate::state::Daemon;
 use crate::tools::calls::explain;
@@ -133,6 +132,7 @@ fn make(daemon: &Daemon, plan: &Plan, made: &mut Vec<(String, Made)>) -> Result<
 }
 
 fn make_crew(daemon: &Daemon, new: &plan::NewCrew) -> Result<Made, String> {
+    let chief_on = plan::lead_agent(daemon, new)?;
     let crew = crews::create(
         daemon,
         CrewsCreateParams {
@@ -143,6 +143,7 @@ fn make_crew(daemon: &Daemon, new: &plan::NewCrew) -> Result<Made, String> {
                 role: new.lead_role.clone().unwrap_or_default(),
                 instructions: new.goal.clone(),
                 model: plan::lead_model(daemon, new)?,
+                agent: Some(chief_on),
             }),
             auto_mode: None,
         },
@@ -152,7 +153,7 @@ fn make_crew(daemon: &Daemon, new: &plan::NewCrew) -> Result<Made, String> {
         .lead_bot_id
         .clone()
         .ok_or_else(|| format!("{}: the crew has no chief", new.name))?;
-    let (_, effort) = fitting(default_agent(daemon), None, new.lead_effort.clone());
+    let (_, effort) = fitting(chief_on, None, new.lead_effort.clone());
     set_effort(daemon, &chief, effort.as_deref())?;
     if let Some(memory) = new.memory.as_deref().filter(|text| !text.trim().is_empty()) {
         let file = daemon.paths.crew_dir(&crew.slug).join("CLAUDE.md");
@@ -189,7 +190,7 @@ pub(super) fn add_bot(
     crew: &Crew,
     agent: &plan::NewAgent,
 ) -> Result<(BotId, String), String> {
-    let new = agent.new_bot(daemon, bots::default_agent(daemon))?;
+    let new = agent.new_bot(daemon)?;
     let effort = new.effort;
     let store = daemon.store();
     let record = bots::insert(daemon, &store, crew, BotId::generate(), new)

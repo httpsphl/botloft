@@ -151,6 +151,9 @@ export const crews = {
     goalHint:
       "The crew starts with a chief, who reads this, plans the work and suggests the agents it needs.",
     chiefModel: "Chief's model",
+    chiefRunsOn: "Chief runs on",
+    /** The agents a template brings besides the chief. */
+    teamRunsOn: "The others run on",
     chiefName: "Chief",
     chiefRole: "Leads the crew: plans the work, suggests new agents and hands out tasks",
     editTitle: "Edit crew",

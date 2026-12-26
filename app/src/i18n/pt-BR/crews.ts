@@ -140,6 +140,8 @@ export const crews: Messages["crews"] = {
     goalHint:
       "A equipe começa com um Chefe, que lê isto, planeja o trabalho e sugere os agentes de que precisa.",
     chiefModel: "Modelo do Chefe",
+    chiefRunsOn: "Onde o Chefe roda",
+    teamRunsOn: "Onde os outros rodam",
     chiefName: "Chefe",
     chiefRole: "Lidera a equipe: planeja o trabalho, sugere agentes novos e distribui as tarefas",
     editTitle: "Editar equipe",

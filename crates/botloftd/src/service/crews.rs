@@ -45,7 +45,7 @@ pub fn create(daemon: &Daemon, params: CrewsCreateParams) -> ApiResult<Crew> {
                 &lead.instructions,
                 None,
                 lead.model,
-                Some(bots::default_agent(daemon)),
+                Some(bots::agent_for_new(daemon, lead.agent)?),
             )
         })
         .transpose()?;

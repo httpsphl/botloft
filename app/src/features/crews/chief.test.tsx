@@ -37,9 +37,9 @@ async function openChief(engine: AgentKind = "claude") {
   return { fake, crew, chiefId };
 }
 
-function suggest(fake: FakeBotloft, chiefId: string) {
+function suggest(fake: FakeBotloft, chiefId: string, more: { runs_on?: AgentKind } = {}) {
   act(() => {
-    fake.chat.ask(chiefId, SUGGEST_TOOL, "Designer", JSON.stringify(DESIGNER));
+    fake.chat.ask(chiefId, SUGGEST_TOOL, "Designer", JSON.stringify({ ...DESIGNER, ...more }));
   });
   return screen.getByRole("region", { name: "Chief suggests a new agent" });
 }
@@ -112,6 +112,38 @@ describe("the crew's chief", () => {
     expect(JSON.parse(sent.input)).toMatchObject({ name: "Illustrator", model: "haiku" });
     const illustrator = [...fake.bots.values()].find((bot) => bot.name === "Illustrator");
     expect(illustrator?.model).toBe("haiku");
+  });
+
+  test("the owner sees and changes what the new agent runs on", async () => {
+    const { fake, chiefId } = await openChief("agy");
+    // The chief asked for Claude Code, not what new agents run on.
+    const card = suggest(fake, chiefId, { runs_on: "claude" });
+    const engine = within(card).getByLabelText("Runs on") as HTMLSelectElement;
+    expect(engine.value).toBe("claude");
+    expect((within(card).getByLabelText("Model") as HTMLSelectElement).value).toBe("sonnet");
+    fireEvent.change(engine, { target: { value: "codex" } });
+    expect(within(card).queryByLabelText("Model")).toBeNull();
+    fireEvent.click(within(card).getByRole("button", { name: "Create agent" }));
+
+    expect(await screen.findByText("You created Designer")).toBeDefined();
+    const sent = answer(fake) as { input: string };
+    expect(JSON.parse(sent.input)).toMatchObject({ name: "Designer", runs_on: "codex" });
+    const designer = [...fake.bots.values()].find((bot) => bot.name === "Designer");
+    expect(designer?.agent).toBe("codex");
+  });
+
+  test("a new crew's chief may run on another engine", async () => {
+    const { fake } = await openChief();
+    const dialog = await openNewCrewForm();
+    fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: "Bakery" } });
+    fireEvent.change(within(dialog).getByLabelText("Chief runs on"), { target: { value: "agy" } });
+    // No template: there are no other agents to place.
+    expect(within(dialog).queryByLabelText("The others run on")).toBeNull();
+    expect(within(dialog).queryByLabelText("Chief's model")).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create crew" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Chief" })).toBeDefined();
+    const made = fake.calls.filter((call) => call.method === "crews.create").at(-1);
+    expect(made?.params).toMatchObject({ name: "Bakery", lead: { agent: "agy" } });
   });
 
   test("saying no tells the chief why", async () => {

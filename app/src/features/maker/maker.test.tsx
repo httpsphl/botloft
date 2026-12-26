@@ -127,6 +127,16 @@ describe("the Maker", () => {
     const card = propose(other, id);
     expect(within(card).getByDisplayValue("Writer")).toBeDefined();
     expect(within(card).queryByLabelText("Model")).toBeNull();
+
+    // One crew may mix engines: the chief stays, the writer goes to Claude Code.
+    const chief = within(card).getByLabelText("Chief runs on") as HTMLSelectElement;
+    expect(chief.value).toBe("agy");
+    fireEvent.change(within(card).getByLabelText("Runs on"), { target: { value: "claude" } });
+    expect(within(card).getByLabelText("Model")).toBeDefined();
+    fireEvent.click(within(card).getByRole("button", { name: "Build" }));
+    expect(await screen.findByText("You built: A crew for the blog")).toBeDefined();
+    const writer = [...other.bots.values()].find((bot) => bot.name === "Writer");
+    expect(writer?.agent).toBe("claude");
   });
 
   test("leaving out an agent leaves out its routines", async () => {

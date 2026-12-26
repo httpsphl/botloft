@@ -19,6 +19,7 @@ export const maker = {
     memory: "Crew memory",
     memoryHint: "Every agent of the crew reads this.",
     chief: (name: string) => `${name}, the chief`,
+    chiefRunsOn: (name: string) => `${name} runs on`,
     agents: "Agents",
     routines: "Runs on its own",
     forAgent: (agent: string) => `For ${agent}`,

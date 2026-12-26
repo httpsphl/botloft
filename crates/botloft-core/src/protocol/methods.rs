@@ -273,6 +273,10 @@ pub struct NewLead {
     #[serde(default)]
     #[cfg_attr(test, ts(optional))]
     pub model: Option<BotModel>,
+    /// The engine it runs on; the owner's for new agents when absent.
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub agent: Option<AgentKind>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

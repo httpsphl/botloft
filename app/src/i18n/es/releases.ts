@@ -4,7 +4,7 @@ export const releases: Messages["releases"] = {
   "0.28.0": {
     engines: {
       title: "Elige dónde funcionan tus agentes",
-      body: "Claude Code, Antigravity, Codex o cualquier mezcla, cada uno con su interruptor. Botloft dice si encontró cada uno en tu computadora y te ayuda a resolverlo cuando no. Un equipo puede mezclarlos.",
+      body: "Claude Code, Antigravity, Codex o cualquier mezcla, cada uno con su interruptor. Botloft dice si encontró cada uno en tu computadora y te ayuda cuando no. En un equipo, cada agente puede usar uno distinto.",
     },
     otherEngines: {
       title: "Antigravity y Codex hacen mucho más",
