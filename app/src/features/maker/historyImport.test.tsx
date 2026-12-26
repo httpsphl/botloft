@@ -57,10 +57,12 @@ describe("bringing the Claude Code history", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Make the summary" }));
     const card = (await within(dialog).findByText("Read it with")).closest("div.relative");
     const inside = within(card as HTMLElement);
-    // How hard it thinks is in the name of each of its models.
+    // On the engine's default it is not known which efforts there are.
     expect(inside.queryByRole("button", { name: /^Effort/ })).toBeNull();
     fireEvent.click(inside.getByRole("button", { name: /^Model/ }));
-    expect(inside.getByRole("menu", { name: "Model" }).className).toContain("left-0");
+    const menu = within(inside.getByRole("menu", { name: "Model" }));
+    const group = within(menu.getByRole("group", { name: "Antigravity" }));
+    expect(await group.findByRole("menuitemradio", { name: /^Gemini 3.8 Flash/ })).toBeDefined();
   });
 
   test("the effort and model menus open over the card that holds them", async () => {

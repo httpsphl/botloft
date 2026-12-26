@@ -1,9 +1,7 @@
-// The model and effort of an agent, as its engine has them (spec 30): Claude
-// Code has its own list, Codex takes an effort besides its models, and the
-// effort of an Antigravity model is part of its name.
+// The model and effort of an agent, picked the same way on every engine
+// (spec 30.6).
 
 import type { Bot } from "../../lib/protocol.gen";
-import { AgentModelPicker } from "./AgentModelPicker";
 import { EffortPicker } from "./EffortPicker";
 import { ModelPicker } from "./ModelPicker";
 
@@ -15,11 +13,10 @@ interface Props {
 }
 
 export function BotPickers(props: Props) {
-  const { agent } = props.bot;
   return (
     <>
-      {agent !== "agy" && <EffortPicker {...props} />}
-      {agent === "claude" ? <ModelPicker {...props} /> : <AgentModelPicker {...props} />}
+      <EffortPicker {...props} />
+      <ModelPicker {...props} />
     </>
   );
 }

@@ -6,28 +6,37 @@
 
 use botloft_core::ids::BotId;
 use botloft_core::protocol::{
-    AgentKind, Bot, BotEffort, BotModel, BotsSetAgentParams, ChatBody, NoticeCode, NoticeItem,
-    NoticeLevel,
+    AgentKind, Bot, BotEffort, BotModel, BotsSetAgentModelParams, BotsSetAgentParams,
+    BotsSetModelParams, ChatBody, NoticeCode, NoticeItem, NoticeLevel,
 };
 use botloft_store::{BotRecord, Store};
 use tracing::info;
 
 use super::first_assistant::{EFFORT, MODEL};
-use super::{ApiError, ApiResult, bots, main_assistant, maker, moves};
-use crate::claude_models;
+use super::{ApiError, ApiResult, bots, main_assistant, maker, models, moves};
 use crate::seat::Seat;
 use crate::state::Daemon;
 use crate::tools::model::engine;
+use crate::{claude_models, engine_models};
 
 pub fn set_agent(daemon: &Daemon, params: BotsSetAgentParams) -> ApiResult<Bot> {
-    let BotsSetAgentParams { bot_id, agent } = params;
-    {
+    let BotsSetAgentParams {
+        bot_id,
+        agent,
+        model,
+    } = params;
+    let same = {
         let store = daemon.store();
         let (crew, record) = bots::active(&store, &bot_id)?;
         maker::refuse(&crew, "stays on Claude Code")?;
-        if record.agent == agent {
-            return Ok(bots::to_protocol(daemon, &store, &crew, record));
-        }
+        (record.agent == agent).then(|| bots::to_protocol(daemon, &store, &crew, record))
+    };
+    let model = Model::of(agent, model.as_deref())?;
+    if let Some(bot) = same {
+        return match model {
+            None => Ok(bot),
+            Some(model) => model.set(daemon, bot_id),
+        };
     }
     if !daemon.supervisor.agent_enabled(agent) {
         return Err(ApiError::validation(format!(
@@ -42,7 +51,8 @@ pub fn set_agent(daemon: &Daemon, params: BotsSetAgentParams) -> ApiResult<Bot> 
         ));
     }
     daemon.supervisor.hold(&bot_id);
-    let changed = moves::settle(daemon, &bot_id).and_then(|()| change(daemon, &bot_id, agent));
+    let changed =
+        moves::settle(daemon, &bot_id).and_then(|()| change(daemon, &bot_id, agent, model));
     if changed.is_ok() {
         daemon.supervisor.forget_trouble(&bot_id);
     }
@@ -65,10 +75,43 @@ pub fn set_agent(daemon: &Daemon, params: BotsSetAgentParams) -> ApiResult<Bot> 
     Ok(bot)
 }
 
+/// The model it goes on with, as each engine takes it.
+enum Model {
+    Claude(BotModel),
+    Other(String),
+}
+
+impl Model {
+    fn of(agent: AgentKind, model: Option<&str>) -> ApiResult<Option<Self>> {
+        if agent != AgentKind::Claude {
+            return Ok(models::engine_model(model)?.map(Self::Other));
+        }
+        let model = model.map(str::parse).transpose();
+        let refused = |_| ApiError::validation("model is not a model of Claude Code");
+        Ok(model.map_err(refused)?.map(Self::Claude))
+    }
+
+    /// Where the agent runs on that engine already.
+    fn set(self, daemon: &Daemon, bot_id: BotId) -> ApiResult<Bot> {
+        match self {
+            Self::Claude(model) => models::set_model(daemon, BotsSetModelParams { bot_id, model }),
+            Self::Other(model) => {
+                let model = Some(model);
+                models::set_agent_model(daemon, BotsSetAgentModelParams { bot_id, model })
+            }
+        }
+    }
+}
+
 /// Saves the new engine of the stopped agent, checked again, and forgets
 /// what was the old one's: its sessions, its model and what it reported.
 /// Returns the conversations that had begun.
-fn change(daemon: &Daemon, bot: &BotId, agent: AgentKind) -> ApiResult<(Bot, Vec<Seat>)> {
+fn change(
+    daemon: &Daemon,
+    bot: &BotId,
+    agent: AgentKind,
+    model: Option<Model>,
+) -> ApiResult<(Bot, Vec<Seat>)> {
     let store = daemon.store();
     let (crew, mut record) = bots::active(&store, bot)?;
     let before = record.agent;
@@ -77,7 +120,16 @@ fn change(daemon: &Daemon, bot: &BotId, agent: AgentKind) -> ApiResult<(Bot, Vec
     record.model_declined = None;
     // What one engine may run without asking says nothing of another.
     record.allowed_commands.clear();
-    fit_model(daemon, &store, &mut record)?;
+    let chosen = model.is_some();
+    match model {
+        None => {}
+        Some(Model::Claude(model)) => record.model = model,
+        Some(Model::Other(model)) => {
+            record.model_declined = engine_models::passed_over(daemon, agent, &model);
+            record.agent_model = Some(model);
+        }
+    }
+    fit_model(daemon, &store, &mut record, chosen)?;
     if before != AgentKind::Claude {
         // Written for the engine it leaves: Claude Code has its own.
         let _ = std::fs::remove_file(
@@ -114,13 +166,19 @@ fn change(daemon: &Daemon, bot: &BotId, agent: AgentKind) -> ApiResult<(Bot, Vec
 
 /// The model and effort it runs on now: on Claude Code the ones it had
 /// there, held at today's version (spec 53.4), or what a main assistant is
-/// made with when it never had any (spec 49.1).
-fn fit_model(daemon: &Daemon, store: &Store, record: &mut BotRecord) -> ApiResult<()> {
+/// made with when it never had any (spec 49.1) and none was `chosen` now.
+fn fit_model(
+    daemon: &Daemon,
+    store: &Store,
+    record: &mut BotRecord,
+    chosen: bool,
+) -> ApiResult<()> {
     record.model_version = None;
     if record.agent != AgentKind::Claude {
         return Ok(());
     }
-    if record.model == BotModel::Default
+    if !chosen
+        && record.model == BotModel::Default
         && record.effort == BotEffort::Default
         && main_assistant::is_main(store, &record.id)?
     {

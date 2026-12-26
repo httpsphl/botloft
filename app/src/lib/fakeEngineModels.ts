@@ -3,41 +3,52 @@
 // same family, by the daemon's rules.
 
 import type { FakeBotloft } from "./fake";
-import type { AgentKind, AgentModel, Bot, BotId, ModelNews } from "./protocol.gen";
+import { isLater, modelLine } from "./modelLine";
+import type { AgentKind, AgentModel, Bot, BotId, EngineModels, ModelNews } from "./protocol.gen";
 
 type Engine = Exclude<AgentKind, "claude">;
-
-/** "gpt-6.2-sol" is "gpt-sol" at [6, 2]. */
-function line(id: string): { family: string; version: number[] } | null {
-  const parts = id.split("-");
-  const isNumber = (part: string) => /^\d{1,3}(\.\d{1,3})*$/.test(part);
-  const start = parts.findIndex(isNumber);
-  if (start < 0) {
-    return null;
-  }
-  const after = parts.slice(start).findIndex((part) => !isNumber(part));
-  const end = after < 0 ? parts.length : start + after;
-  return {
-    family: parts.filter((part) => !/^[\d.]+$/.test(part)).join("-"),
-    version: parts.slice(start, end).flatMap((part) => part.split(".").map(Number)),
-  };
-}
-
-function later(one: number[], other: number[]): boolean {
-  const at = one.findIndex((number, index) => number !== (other[index] ?? 0));
-  return at >= 0 && (one[at] ?? 0) > (other[at] ?? 0);
-}
 
 export class FakeEngineModels {
   /** What each engine lists. */
   private readonly listed: Record<Engine, AgentModel[]> = {
     codex: [
-      { id: "gpt-6-luna", name: "GPT-6-Luna" },
-      { id: "gpt-5.6-luna", name: "GPT-5.6-Luna" },
+      {
+        id: "gpt-6-luna",
+        name: "GPT-6-Luna",
+        description: "Fast and affordable model for easier tasks.",
+        efforts: ["low", "medium", "high", "xhigh", "max"],
+        effort: "medium",
+      },
+      {
+        id: "gpt-5.6-luna",
+        name: "GPT-5.6-Luna",
+        description: "Older fast and efficient model.",
+        efforts: ["low", "medium", "high"],
+        effort: "low",
+      },
     ],
     agy: [
-      { id: "gemini-3.8-flash-low", name: "Gemini 3.8 Flash (Low)" },
-      { id: "gemini-3.8-flash-high", name: "Gemini 3.8 Flash (High)" },
+      {
+        id: "gemini-3.8-flash-low",
+        name: "Gemini 3.8 Flash (Low)",
+        efforts: [],
+        effort: null,
+        description: null,
+      },
+      {
+        id: "gemini-3.8-flash-high",
+        name: "Gemini 3.8 Flash (High)",
+        efforts: [],
+        effort: null,
+        description: null,
+      },
+      {
+        id: "gemini-3.8-orchestrator",
+        name: "Orchestrator (Flash)",
+        efforts: [],
+        effort: null,
+        description: null,
+      },
     ],
   };
   private readonly declined = new Map<BotId, string>();
@@ -63,6 +74,13 @@ export class FakeEngineModels {
 
   list(agent: AgentKind): AgentModel[] {
     return agent === "claude" ? [] : this.listed[agent];
+  }
+
+  /** What the app is told without asking: the last list of each. */
+  lists(): EngineModels[] {
+    return (["codex", "agy"] as const)
+      .filter((agent) => this.listed[agent].length > 0)
+      .map((agent) => ({ agent, models: this.listed[agent] }));
   }
 
   /** The owner picked `model`, or the engine's default (`null`). */
@@ -122,12 +140,12 @@ export class FakeEngineModels {
 
   /** The newest of the family `id` is of, when it is later than `id`. */
   private newer(agent: AgentKind, id: string): AgentModel | undefined {
-    const from = line(id);
+    const from = modelLine(id);
     let newest = from?.version;
     let found: AgentModel | undefined;
     for (const model of this.list(agent)) {
-      const to = line(model.id);
-      if (to && newest && to.family === from?.family && later(to.version, newest)) {
+      const to = modelLine(model.id);
+      if (to && newest && to.family === from?.family && isLater(to.version, newest)) {
         newest = to.version;
         found = model;
       }

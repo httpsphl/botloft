@@ -4,7 +4,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use super::{AgentKind, BotModel, BotShape, DeliveryBacklog, PermissionMode};
+use super::{AgentKind, BotEffort, BotModel, BotShape, DeliveryBacklog, PermissionMode};
 use crate::ids::{BotId, CrewId, DeviceId};
 
 /// Identifies the connecting app in `session.hello`.
@@ -453,13 +453,23 @@ pub struct AgentsModelsParams {
 }
 
 /// A model an agent offers.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct AgentModel {
     pub id: String,
     /// As the agent names it for people.
     pub name: String,
+    /// What the engine says it is for, in its own words; most do not say.
+    #[serde(default)]
+    pub description: Option<String>,
+    /// The efforts it takes, as the engine lists them; empty when it does
+    /// not say, or when each effort is a model of its own (Antigravity).
+    #[serde(default)]
+    pub efforts: Vec<BotEffort>,
+    /// The one it uses by itself.
+    #[serde(default)]
+    pub effort: Option<BotEffort>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

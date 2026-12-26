@@ -6,7 +6,7 @@ use std::collections::HashSet;
 
 use botloft_core::ids::{BotId, CrewId};
 use botloft_core::protocol::{
-    AgentKind, AgentModel, ModelNews, ModelNewsBot, ModelsAnswerParams, model_line,
+    AgentKind, AgentModel, BotEffort, ModelNews, ModelNewsBot, ModelsAnswerParams, model_line,
 };
 use botloft_store::{BotRecord, Store};
 use tracing::{info, warn};
@@ -48,6 +48,17 @@ pub(crate) fn launch_model(daemon: &Daemon, bot: &BotRecord) -> Option<String> {
     let held = bot.model_version.as_deref()?;
     let models = known(daemon, bot.agent);
     (models.is_empty() || lists(&models, held)).then(|| held.to_owned())
+}
+
+/// The effort `bot` starts with on `model`: the one it is on, or the nearest
+/// below that this model takes. An agent brings its effort from another
+/// engine or model, and Codex refuses one the model does not have.
+pub(crate) fn launch_effort(daemon: &Daemon, bot: &BotRecord, model: Option<&str>) -> BotEffort {
+    let models = known(daemon, bot.agent);
+    let on = models
+        .iter()
+        .find(|listed| Some(listed.id.as_str()) == model);
+    on.map_or(bot.effort, |on| bot.effort.nearest_of(&on.efforts))
 }
 
 /// The engine said which model `bot` runs on. One on the engine's default
@@ -205,6 +216,7 @@ mod tests {
             .map(|id| AgentModel {
                 id: (*id).to_owned(),
                 name: (*id).to_uppercase(),
+                ..AgentModel::default()
             })
             .collect()
     }

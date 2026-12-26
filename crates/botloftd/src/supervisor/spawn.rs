@@ -169,6 +169,7 @@ pub(super) fn launch_spec(
     // And the owner's plugins, each loaded from its copy there (spec 41.3).
     let plugins = crate::plugins::launch(daemon, &bot.id, bot.agent, &workspace)?;
     let agent_model = crate::engine_models::launch_model(daemon, bot);
+    let effort = crate::engine_models::launch_effort(daemon, bot, agent_model.as_deref());
     let args = agent.args(&LaunchPlan {
         session: &session,
         resumed,
@@ -176,7 +177,7 @@ pub(super) fn launch_spec(
         work_folder: extra_folder,
         permission_mode: bot.permission_mode,
         model: crate::claude_models::launch_model(bot),
-        effort: bot.effort,
+        effort,
         agent_model: agent_model.as_deref(),
         connectors: &connectors.chosen,
         blocked_servers: &connectors.blocked,
@@ -243,7 +244,7 @@ pub(super) fn launch_spec(
                 token: token.clone(),
                 resume: resumed.then(|| session.clone()),
                 model: agent_model,
-                effort: bot.effort.cli_value().map(str::to_owned),
+                effort: effort.cli_value().map(str::to_owned),
                 fenced: fenced.clone(),
                 work_folder: extra_folder.map(std::path::Path::to_path_buf),
                 permission_mode: bot.permission_mode,
