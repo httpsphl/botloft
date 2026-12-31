@@ -1668,7 +1668,7 @@ Conferência na documentação oficial (code.claude.com/docs) em 2026-09-28; esf
 | Título feito por IA | 40.6 | **Testado com 2.1.309** (2026-11-12): `claude -p --safe-mode --model haiku --tools "" --strict-mcp-config --no-session-persistence --output-format json --system-prompt ...`, com o pedido no stdin, numa pasta vazia, entra com a conta do dono (OAuth: `--bare` não serve, só lê `ANTHROPIC_API_KEY`), roda um turno só sem ferramentas e devolve o título em `result` ("Planejando viagem curta a Lisboa", para uma conversa em português), em 0,9 s e US$ 0,00018 no `claude-haiku-5-5`. `--safe-mode` desliga `CLAUDE.md`, skills, plugins, hooks e MCP do dono; `--max-turns` não aparece no `--help` | feito (C4) |
 | Recursos do 0.21.0 com o Claude Code real | 8.7, 8.8, 8.10 a 8.13, 20.5, 20.14, 23.10, 38, 40 | **Testado com 2.1.309** (2026-11-21, daemon de teste em pasta própria comandado por script pelo WebSocket, Haiku 5.5, modo Manual com as aprovações dadas pelo script; o log não guardou texto das mensagens): (1) o turno de um "oi" custou US$ 0,0057, e `usage.costs` o pôs em `claude-haiku-5-5` e no dia; (2) a segunda leitura do `system.status` trouxe as barras da conta (`fromAccount`), a da semana e a do Fable; (3) duas notas viraram uma linha cada no `CLAUDE.md`, com data, origem (`owner`) e `until` na que tinha prazo; o histórico teve `start`, `agent`, `outside` (uma linha escrita num editor, vista na mensagem seguinte) e a volta (`owner` com `restoredFrom`), o arquivo voltou igual, e as instruções também voltaram; (4) um cartão com gráfico de barras e botões: o botão chegou ao agente, a segunda resposta foi recusada, a atualização manteve o mesmo cartão na versão 2, sem resposta, e o formulário recusou o campo obrigatório vazio; (5) a resposta do dono pela caixa fechou a nota do `tell_owner` como respondida, e uma mensagem dele no chat fechou outras duas como vistas; (6) depois de "Começar do zero", o agente achou um valor com `search_history` e leu em volta com `around`; (7) o `wait_for` acordou o agente 39 s depois de um `ping` de 40 s e 5 s depois de um arquivo aparecer, e uma espera arquivada não o acordou; (8) compactar com o agente dormindo o acordou e compactou; começar do zero dormindo o deixou dormindo, e ele não lembrava da conversa; (9) duas conversas responderam ao mesmo tempo, cada uma do seu contexto; Parar e Compactar valeram só na escolhida; o título da IA foi "Viagem curta a Lisboa"; o resultado de uma tarefa voltou à conversa que a deu, e uma nota de outro agente foi à principal (40.2); (10) uma skill dada a todos chegou às pastas dos agentes, rodou por `/humanizer` e apareceu no `bots.commands` como `owner`; (11) o `context7` trazido do Claude Code respondeu ao agente depois da aprovação. **Achados, corrigidos depois:** o Haiku chamou `nothing_new` e escreveu "Nada novo na caixa de pedidos" mesmo assim, e antes tentou a tool pelo nome sem o prefixo `mcp__botloft__` (20.5); e, acordado por uma espera, disse ao dono que ela continuava marcada (20.14). **Não visto:** a espera maior depois de falhas seguidas (20.3) e a falha que vai ao chefe (10.6), porque não há como forçar um turno com erro num agente do Claude | feito |
 | Claude Code num servidor | 42 | **Documentado** (code.claude.com/docs: `legal-and-compliance`, `authentication` e `troubleshoot-install`; consumer terms da Anthropic; conferido em 2026-11-22): `claude auth login` num computador sem navegador mostra um link; aberto em outro aparelho, a página dá um código que se cola no terminal ("Paste code here"). No Linux a credencial fica em `~/.claude/.credentials.json` (`0600`). O login tem data para acabar, que o uso não adia: `claude auth status --text` (2.1.318 em diante) a mostra, e o Claude Code avisa dias antes. Processos em paralelo no mesmo computador dividem o login e combinam quem o renova (2.1.211 em diante). `claude setup-token` dá um token de um ano (`CLAUDE_CODE_OAUTH_TOKEN`) que só faz pedidos ao modelo, sem as ferramentas do claude.ai. Os termos: o login OAuth é para o uso comum de quem assina ("ordinary use"), os limites do plano supõem uso comum e individual, e quem desenvolve não pode "collect, store, or intermediate" credenciais do Claude.ai, então o login passa pelo fluxo da própria Anthropic. Nada diz se um servidor do dono ligado o tempo todo é uso comum. Não visto ainda: um agente num servidor de verdade | documentado |
-| Sessões e tarefas agendadas na nuvem do Claude | 54 | **Documentado** (code.claude.com/docs: `claude-code-on-the-web`, `cloud-environments`, `routines`, `legal-and-compliance`; conferido em 2026-12-31): a máquina pausa parada, uma tarefa roda no máximo uma vez por hora e a rede padrão só alcança uma lista de endereços. Não há forma documentada de ler o andamento por fora. **Testado com 2.1.358** (2026-12-31): os hooks do repositório rodam na nuvem e alcançam o servidor do Botloft com o endereço liberado; uma tarefa agendada para uma vez rodou e devolveu o resultado num branch; `claude --cloud` recusa rodar sem terminal; a mensagem mandada por `claude -p --cloud <id>` não vale como fala do dono; sem uma lista de conectores, a tarefa ganha todos os da conta. A lista completa está em 54.2 | parcial; falta 54.12 |
+| Sessões e tarefas agendadas na nuvem do Claude | 54 | **Documentado** (code.claude.com/docs: `claude-code-on-the-web`, `cloud-environments`, `routines`, `legal-and-compliance`; conferido em 2026-12-31): a máquina pausa parada, uma tarefa roda no máximo uma vez por hora e a rede padrão só alcança uma lista de endereços. Não há forma documentada de ler o andamento por fora. **Testado com 2.1.358** (2026-12-31): os hooks do repositório rodam na nuvem e alcançam o servidor do Botloft com o endereço liberado; uma tarefa agendada para uma vez rodou e devolveu o resultado num branch; `claude --cloud` recusa rodar sem terminal; a mensagem mandada por `claude -p --cloud <id>` não vale como fala do dono; sem uma lista de conectores, a tarefa ganha todos os da conta; `RemoteTrigger` (documentada em `tools-reference`) cria, muda e desliga tarefas em `claude -p`, sempre com a permissão do dono. A lista completa está em 54.2 | parcial; falta 54.12 |
 | Fim do login do claude.ai | 42.9 | **Documentado** (code.claude.com/docs: `authentication`, conferido em 2026-11-22): `claude auth status --text`, da 2.1.318 em diante, tem a linha "Sign-in ends: between <dia> and <dia> (<ISO>)", ou "any day now" e "may have ended"; sem a linha para outras credenciais ou sem data. Os campos do `--json` não estão documentados. **Teste real** (2.1.330 num contêiner Debian, sem login): o `--json` tem `loginExpiresAt: null`; a 2.1.309 no Windows não tem o campo. O daemon lê a linha documentada do `--text`. Não visto ainda: a linha com um login de verdade | documentado |
 | `ANTHROPIC_API_KEY` no ambiente dos bots | 7.4 | **Visto com 2.1.309** (2026-10-25, Botloft do dono): uma chave inválida salva nas variáveis do usuário fez um agente cair em `auth_error` a cada turno, com `claude auth status` dizendo conectado ao plano Max. Rodando `claude -p` na pasta do agente com a variável, o `init` diz `apiKeySource: "ANTHROPIC_API_KEY"` e o turno termina com `authentication_failed` e "Invalid API key"; sem ela, responde com a conta. Apagar a variável resolveu, sem reiniciar o daemon | feito |
 | Claude Code atrás de um proxy (a caixa dos agentes) | 42.5 | **Documentado** (code.claude.com/docs: `network-config`, conferido em 2026-11-24): `HTTPS_PROXY`, `HTTP_PROXY` e `NO_PROXY`, também em minúsculas, com URL completa (`http://...`); SOCKS não. A página diz que só o `export` do shell pode não chegar a agentes em segundo plano; o `claude -p` do Botloft recebe as variáveis no próprio ambiente. **Visto** (2026-11-26, 42.5): numa caixa de verdade, o login do usuário dos agentes valeu, o turno saiu pelo portão e o MCP por HTTP respeitou o `NO_PROXY` e chegou ao Botloft pela ponte | |
@@ -5917,7 +5917,18 @@ Em 2026-12-31, com a 2.1.358 e o Haiku 5.5, em três execuções curtas:
 | Conectores | Sem nenhum pedido, o servidor anexou **todos** os conectores da conta (e-mail, arquivos e outros). A execução não usou nenhum |
 | Aviso no celular | A sessão pediu um push sozinha. Não foi confirmado se chegou |
 
-A tarefa foi criada de dentro de uma sessão do Claude Code, pela ferramenta `RemoteTrigger` que ele oferece ao modelo, e não por um programa.
+A tarefa que rodou foi criada de dentro de uma sessão do Claude Code, pela ferramenta `RemoteTrigger`. No mesmo dia, um programa a usou do jeito que o daemon usaria: `claude -p` com `stream-json` na saída, ambiente limpo, `--setting-sources project,local`, `--strict-mcp-config` e `--tools RemoteTrigger`, sem terminal:
+
+| O quê | Resultado |
+|---|---|
+| Ler uma tarefa (`get`) | Funciona em 4 s, sem pedir permissão. `--tools RemoteTrigger` deixa só essa ferramenta na sessão |
+| Criar com `--allowed-tools RemoteTrigger` | **Recusado:** "Creating, changing or running a cloud scheduled task needs your approval". A lista de permitidas não basta. A documentação (`tools-reference`) diz que é assim desde a 2.1.317 |
+| Criar, mudar e desligar com `--permission-prompt-tool` | **Funciona.** Cada pedido chegou à ferramenta de permissão, o dono clicou em Sim numa janela, e a resposta voltou na mesma execução. De 7 a 16 s cada, com o clique. Uma rodada completa, com a mesma tarefa |
+| Fidelidade do pedido | Nas 4 chamadas de criar, mudar e desligar (a recusada também), o modelo (Haiku 5.5) mandou exatamente o JSON preparado. O texto da tarefa ficou idêntico no servidor, com acentos, aspas, `$`, `\` e quebras de linha |
+| `clear_mcp_connections: true` | A tarefa nasceu sem conector nenhum, e continuou assim depois da mudança |
+| Fuso | O cron com `CRON_TZ=America/Sao_Paulo` foi aceito. A próxima vez veio alguns minutos depois do horário marcado (9h03 para 9h) |
+| Desligar | `enabled` vira `false`, mas `next_run_at` continua preenchido |
+| `list` | Traz todas as tarefas da conta por inteiro (mais de 460 KB na do dono) |
 
 ### 54.3 Regras que a Anthropic impõe
 
@@ -5963,10 +5974,17 @@ A tarefa trabalha num repositório **privado** do GitHub do dono. Há **um por e
 1. No editor da rotina (20.9), **"Onde roda"**: "Neste computador" (padrão) ou "Na nuvem do Claude".
 2. O app confere o login, o plano e o acesso ao GitHub, e mostra 54.4 e 54.5.
 3. Os **conectores** do claude.ai começam **todos desligados**. O dono liga os que a tarefa usa. O pedido de criação sempre diz a lista, e sem nenhum leva `clear_mcp_connections: true`, porque sem isso o servidor anexa todos (54.2).
-4. O daemon pede ao Claude Code do dono que crie a tarefa e guarda o id e o link.
+4. O daemon monta o pedido e chama o Claude Code do dono só com `RemoteTrigger` (abaixo), e guarda o id e o link.
 5. O app mostra o que foi criado, lido de volta: horário, repositório, conectores e a próxima vez. Só então a rotina passa para a nuvem.
 
-**Criar sem o site ainda não foi provado** (54.12). Se não der, o passo 4 vira um guia: o app prepara o repositório e o texto, abre a página de tarefas do claude.ai e o dono cola e confirma.
+**O pedido ao Claude Code** (54.2). É uma execução curta de `claude -p`, no modelo mais barato, separada dos agentes. O Claude Code pede permissão para criar, mudar ou rodar uma tarefa, e o pedido chega ao daemon pelo `permission_prompt` (10.1).
+
+- **O clique do dono é a aprovação.** Ele confirma numa tela que mostra a tarefa inteira. O daemon só responde "permitir" a um pedido **idêntico** ao que o dono acabou de confirmar, uma vez só. Qualquer diferença, ou uma segunda chamada, é negada. Nenhum agente chega a essa execução.
+- **O texto do modelo não conta.** O daemon lê a resposta do servidor no `tool_result` e compara com o que pediu: horário, texto, repositório, conectores e `enabled`. Para saber se a tarefa está desligada, vale `enabled`, nunca `next_run_at`.
+- **Uma tarefa por vez**, com `get` e o id guardado. O `list` traz a conta inteira, e o Botloft não precisa ver as outras tarefas do dono.
+- **Tempo:** 60 s sem contar a espera pelo dono. Se a execução cair sem resposta depois de permitida, a tarefa pode ter sido criada: o daemon não repete sozinho, diz isso e dá o link da página de tarefas.
+- **O ambiente** é o que o dono escolheu com `/remote-env`, gravado em `remote.defaultEnvironmentId` nas configurações dele. Sem essa escolha, ainda falta decidir como achar o id (54.12).
+- **Versão:** pede um Claude Code 2.1.317 ou mais novo. Se a ferramenta não existe na sessão (plano, versão ou regra da organização), o app diz que não dá para criar por aqui e oferece o guia: prepara o texto, abre a página de tarefas do claude.ai, e o dono cola e confirma.
 
 **Um relógio só.** Com a rotina na nuvem, o agendador local (20.6) não a dispara, nem com o computador ligado, e `missed` não se aplica. Se a mudança falha no meio, ela continua onde estava, e o app diz. Voltar para o computador desliga a tarefa na nuvem primeiro.
 
@@ -6033,16 +6051,17 @@ Os motivos seguem o `data.reason` de 20.8, e o app os escreve nos três idiomas.
 
 ### 54.12 Falta provar
 
-Nesta ordem, porque o primeiro item decide o formato de 54.6:
+Os itens 1 e 3 foram provados em 2026-12-31 (54.2) e ficam aqui pela numeração.
 
-1. **O Botloft criar, mudar e desligar a tarefa** pelo `claude -p` do dono, sem terminal interativo e sem o site, com a resposta lida de volta. Precisa funcionar igual todas as vezes, já que passa pelo modelo.
+1. **Provado:** um programa cria, muda e desliga a tarefa pelo `claude -p` do dono, sem terminal e sem o site. Falta repetir muitas vezes, com textos longos (perto de 8 000 caracteres).
 2. **Uma tarefa que repete** no horário, no fuso do dono, com o computador desligado de verdade. A execução vista foi única e com ele ligado, embora tenha rodado fora dele.
-3. **`clear_mcp_connections`** deixando a tarefa sem conector nenhum.
+3. **Provado:** `clear_mcp_connections` deixa a tarefa sem conector nenhum.
 4. **O segredo de rede** chegando no pedido do hook ao servidor do Botloft, e liberando o endereço sozinho.
 5. **Um aviso selado de verdade**, do script ao celular. Até aqui o hook só abriu o site.
 6. **Como o hook sabe de qual rotina é a sessão.** A ideia é uma marca na primeira linha do pedido, lida pelo `UserPromptSubmit`.
 7. **Os limites do plano:** o que a tarefa mostra quando ele acaba.
 8. **O push do Claude** chegando ao celular do dono no fim da tarefa.
+9. **Achar o ambiente** (`environment_id`) de quem nunca usou `/remote-env`. A ferramenta não tem uma ação que liste os ambientes.
 
 ### 54.13 Falta decidir
 
@@ -6054,7 +6073,7 @@ Nesta ordem, porque o primeiro item decide o formato de 54.6:
 
 | Fatia | Entrega |
 |---|---|
-| TN0 | Itens 1 a 3 de 54.12, à mão, com o resultado na seção 19 |
+| TN0 | Itens 2 e 9 de 54.12, à mão, com o resultado na seção 19 |
 | TN1 | Repositório da equipe, prévia e envio (54.5) |
 | TN2 | Criar, mudar, pausar e voltar; "Onde roda" no editor (54.4, 54.6) |
 | TN3 | A volta do resultado no chat (54.7) e "Acompanhar no Claude" no computador e no celular (54.8). **Fecha a etapa 1** |
