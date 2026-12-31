@@ -70,6 +70,7 @@ impl Store {
                 params![old.as_str(), bot.as_str()],
             )?;
             tx.execute("DELETE FROM crew_logos WHERE crew_id = ?1", [old.as_str()])?;
+            tx.execute("DELETE FROM cloud_repos WHERE crew_id = ?1", [old.as_str()])?;
             tx.execute("DELETE FROM crews WHERE id = ?1", [old.as_str()])?;
         }
         // Its own crew's agents talk to it already.

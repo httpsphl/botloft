@@ -6,7 +6,6 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use super::jsonrpc::{RpcError, empty_params};
-use crate::approvals;
 use crate::service::{
     self, ApiError, ApiResult, agents, archive, attachments, autobackup, backup, bots, catalog,
     chat, cloud, cloud_key, cloud_profile, cloud_support, conversations, crew_access, crew_logo,
@@ -16,6 +15,7 @@ use crate::service::{
     trackers, usage, versions,
 };
 use crate::state::Daemon;
+use crate::{approvals, cloud_tasks};
 
 pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Value, RpcError> {
     match name {
@@ -274,6 +274,10 @@ pub fn dispatch(daemon: &Daemon, name: &str, params: Option<Value>) -> Result<Va
         method::VERSIONS_RESTORE => reply(versions::restore(daemon, parse(params)?)),
         method::MEMORY_NOTES => reply(crate::memory_notes::notes(daemon, parse(params)?)),
         method::MEMORY_FORGET => reply(crate::memory_notes::forget(daemon, parse(params)?)),
+        method::CLOUD_TASKS_FOLDER => reply(cloud_tasks::folder(daemon, parse(params)?)),
+        method::CLOUD_TASKS_SET_FOLDER => reply(cloud_tasks::set_folder(daemon, parse(params)?)),
+        method::CLOUD_TASKS_PREVIEW => reply(cloud_tasks::preview(daemon, parse(params)?)),
+        method::CLOUD_TASKS_SEND => reply(cloud_tasks::send(daemon, parse(params)?)),
         method::SCREENS_LIST => reply(screens::list(daemon, parse(params)?)),
         method::SETTINGS_GET => reply(settings::get(daemon)),
         method::SETTINGS_UPDATE => reply(settings::update(daemon, parse(params)?)),

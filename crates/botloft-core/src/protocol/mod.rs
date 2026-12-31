@@ -64,6 +64,7 @@ mod cloud;
 mod cloud_key;
 mod cloud_profile;
 mod cloud_support;
+mod cloud_tasks;
 mod connectors;
 mod conversations;
 mod crew_access;
@@ -142,6 +143,7 @@ pub use cloud::*;
 pub use cloud_key::*;
 pub use cloud_profile::*;
 pub use cloud_support::*;
+pub use cloud_tasks::*;
 pub use connectors::*;
 pub use conversations::*;
 pub use crew_access::*;
@@ -474,6 +476,12 @@ pub mod method {
     /// The notes of a bot's memory, one by one (spec 8.14).
     pub const MEMORY_NOTES: &str = "memory.notes";
     pub const MEMORY_FORGET: &str = "memory.forget";
+    /// A crew's folder for its tasks in Claude's cloud, and what goes
+    /// there of an agent (spec 54.5).
+    pub const CLOUD_TASKS_FOLDER: &str = "cloudTasks.folder";
+    pub const CLOUD_TASKS_SET_FOLDER: &str = "cloudTasks.setFolder";
+    pub const CLOUD_TASKS_PREVIEW: &str = "cloudTasks.preview";
+    pub const CLOUD_TASKS_SEND: &str = "cloudTasks.send";
     pub const SETTINGS_GET: &str = "settings.get";
     pub const SETTINGS_UPDATE: &str = "settings.update";
     pub const INSTRUCTIONS_GET: &str = "instructions.get";

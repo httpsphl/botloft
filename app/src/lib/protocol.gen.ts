@@ -4472,6 +4472,128 @@ export type MemoryForgetParams = { botId: BotId,
  */
 line: string, };
 
+/**
+ * The crew's repository on GitHub, a "folder" to the owner.
+ */
+export type TaskFolder = { 
+/**
+ * `owner/name`.
+ */
+name: string, 
+/**
+ * Its page on GitHub.
+ */
+url: string, };
+
+/**
+ * What `cloudTasks.folder` and `cloudTasks.setFolder` answer.
+ */
+export type TaskFolderState = { 
+/**
+ * `null` until the owner gives one.
+ */
+folder: TaskFolder | null, };
+
+export type SetTaskFolderParams = { 
+/**
+ * Any agent of the crew: the folder is the whole crew's.
+ */
+botId: BotId, 
+/**
+ * As GitHub shows it: the page's address, the clone address or
+ * `owner/name`.
+ */
+address: string, };
+
+/**
+ * What a file of the copy is (spec 54.5).
+ */
+export type TaskFileKind = "rules" | "instructions" | "memory" | "file";
+
+/**
+ * One file that goes to the cloud.
+ */
+export type TaskFile = { 
+/**
+ * Where it is in the repository.
+ */
+path: string, kind: TaskFileKind, size: number, 
+/**
+ * The whole text of what Botloft writes; `null` for the owner's files,
+ * which `files.read` shows.
+ */
+text: string | null, 
+/**
+ * Where a chosen file is on this computer.
+ */
+source: string | null, };
+
+/**
+ * Why something chosen cannot go.
+ */
+export type TaskProblemKind = "key" | "gone" | "too_big" | "too_many";
+
+export type TaskProblem = { kind: TaskProblemKind, 
+/**
+ * What has it: instructions, the memory, or the file in `source`.
+ */
+part: TaskFileKind, source: string | null, };
+
+/**
+ * What to send of an agent. A list left out is the one last sent, or
+ * nothing.
+ */
+export type TaskCopyParams = { botId: BotId, 
+/**
+ * Notes of its memory, as `memory.notes` gives their lines.
+ */
+memory?: Array<string>, 
+/**
+ * Paths of its files, as `files.list` gives them.
+ */
+files?: Array<string>, };
+
+/**
+ * What `cloudTasks.preview` answers: what would be sent now, whole.
+ */
+export type TaskCopyPreview = { folder: TaskFolder | null, files: Array<TaskFile>, 
+/**
+ * With any, nothing can be sent.
+ */
+problems: Array<TaskProblem>, 
+/**
+ * The notes that go, out of the ones asked for: one no longer in the
+ * memory is left out.
+ */
+memory: Array<string>, 
+/**
+ * Stands for all of `files` and the folder: `cloudTasks.send` sends
+ * only what has it.
+ */
+fingerprint: string, 
+/**
+ * When a copy was last sent, Unix ms.
+ */
+sentAt: number | null, 
+/**
+ * The copy last sent is this one.
+ */
+upToDate: boolean, };
+
+/**
+ * The owner's OK to what a preview showed.
+ */
+export type TaskSendParams = { botId: BotId, memory: Array<string>, files: Array<string>, fingerprint: string, };
+
+/**
+ * What `cloudTasks.send` answers.
+ */
+export type TaskSent = { folder: TaskFolder, 
+/**
+ * The commit that has it.
+ */
+commit: string, sentAt: number, };
+
 export type QuestionKind = "question" | "note";
 
 export type QuestionStatus = "open" | "answered" | "dismissed";
@@ -5703,6 +5825,10 @@ export interface RpcMethods {
   "versions.restore": { params: VersionsRestoreParams; result: TextVersion };
   "memory.notes": { params: BotIdParams; result: MemoryNotes };
   "memory.forget": { params: MemoryForgetParams; result: MemoryNotes };
+  "cloudTasks.folder": { params: BotIdParams; result: TaskFolderState };
+  "cloudTasks.setFolder": { params: SetTaskFolderParams; result: TaskFolderState };
+  "cloudTasks.preview": { params: TaskCopyParams; result: TaskCopyPreview };
+  "cloudTasks.send": { params: TaskSendParams; result: TaskSent };
   "chat.act": { params: ChatActParams; result: ChatItem };
   "documents.pdf": { params: DocumentPdfParams; result: DocumentPdf };
   "documents.list": { params: DocumentsListParams; result: Array<ChatItem> };

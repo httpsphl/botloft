@@ -330,7 +330,7 @@ Eventos de uma generation antiga são ignorados. Todo processo novo emite `bot.s
 
 - Regras `deny` valem mesmo sem confiança na pasta e em todo modo, inclusive `bypass_permissions`: elas só restringem.
 - **A regra `ask` do Chrome do dono** (`mcp__claude-in-chrome`) também vale sem confiança na pasta e em todo modo, `auto` e `bypass_permissions` inclusive (19): toda tool do Chrome passa pelo `permission_prompt`, onde o daemon decide quem pode usá-lo, de quem é a vez e em que site (37.3). Ela vai em todo agente: num agente sem o Chrome não há servidor para ela pegar.
-- **Cercas** (`workspace::fences`): além dos segredos, `Read` e `Edit` (que cobre `Write`) negam a pasta de dados do Botloft inteira (banco com as conversas de todas as crews, perfis dos navegadores dos bots, logs) e as pastas das outras crews, arquivadas inclusive: a pasta da crew e a pasta de trabalho escolhida. Uma pasta que contém uma das da própria crew fica de fora, porque o `deny` venceria o acesso dela. Se `workspaces_root` estiver dentro da pasta de dados, só `browsers`, `logs`, `run` e `local-backup` são negados. O arquivo é regravado a cada início do bot: uma crew criada depois entra na cerca no próximo início. As regras de leitura do Claude Code cobrem as ferramentas de arquivo e alguns comandos simples, não um script qualquer pelo terminal (13).
+- **Cercas** (`workspace::fences`): além dos segredos, `Read` e `Edit` (que cobre `Write`) negam a pasta de dados do Botloft inteira (banco com as conversas de todas as crews, perfis dos navegadores dos bots, logs) e as pastas das outras crews, arquivadas inclusive: a pasta da crew e a pasta de trabalho escolhida. Uma pasta que contém uma das da própria crew fica de fora, porque o `deny` venceria o acesso dela. Se `workspaces_root` estiver dentro da pasta de dados, só `browsers`, `logs`, `run`, `local-backup` e `cloud-tasks` são negados. O arquivo é regravado a cada início do bot: uma crew criada depois entra na cerca no próximo início. As regras de leitura do Claude Code cobrem as ferramentas de arquivo e alguns comandos simples, não um script qualquer pelo terminal (13).
 - Caminho absoluto em permission rule usa o prefixo `//` e a forma POSIX que o Claude Code aplica no Windows: `C:\Users\ana\...` vira `//c/Users/ana/...` (letra do drive em minúscula). Uma barra só (`/caminho`) é relativa à origem do settings, não à raiz, e não protegeria nada. O daemon converte `BOTLOFT_HOME` para essa forma ao gerar o arquivo.
 - Em `-p` o diálogo de confiança da pasta nunca aparece (documentado), então bot novo começa a trabalhar sem passo manual.
 - **Instruções de fora ficam de fora (`claudeMdExcludes`).** O Claude Code carrega `CLAUDE.md`, `CLAUDE.local.md`, `.claude/CLAUDE.md` e `.claude/rules/` do cwd e de toda pasta acima dele, como instruções de projeto, e `--setting-sources` não muda isso. O workspace fica dentro de `%USERPROFILE%` por padrão, então o `%USERPROFILE%\.claude\CLAUDE.md` do dono, que são as instruções pessoais dele para o Claude Code, chegava a todo bot; com `workspaces_root` dentro de um projeto (um daemon de dev), chegava o `CLAUDE.md` do projeto. O daemon lista, para cada pasta acima da pasta da crew, de `workspaces_root` até a raiz do disco, os seis nomes que o Claude Code procura: `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.claude/CLAUDE.md`, `.claude/AGENTS.md` e `.claude/rules/**`. São caminhos exatos, sem `**` no começo: nenhum padrão alcança outra pasta.
@@ -5885,7 +5885,7 @@ Nada novo sai do computador para o Botloft. A leitura da lista e a atualização
 
 ## 54. Tarefas na nuvem do Claude
 
-Status: **rascunho** (2026-12-31). Nada disto está no código. A base foi provada com o Claude Code real no mesmo dia (54.2); o que falta provar está em 54.12, e o que falta decidir, em 54.13.
+Status: telas aprovadas pelo dono em 2026-12-31, em programação pelas fatias de 54.14. A base foi provada com o Claude Code real no mesmo dia (54.2); o que falta provar está em 54.12, e o que falta decidir, em 54.13.
 
 ### 54.1 O que é
 
@@ -5959,14 +5959,18 @@ A tarefa trabalha num repositório **privado** do GitHub do dono. Há **um por e
 | Caminho | Conteúdo |
 |---|---|
 | `CLAUDE.md` | as regras da tarefa: o que ela é, onde gravar o resultado, o que não fazer |
-| `agents/<handle>/` | as instruções do agente e a parte da memória que o dono deixou ir |
-| `files/` | os arquivos que o dono escolheu mandar |
+| `agents/<handle>/instructions.md` | o papel e as instruções do agente |
+| `agents/<handle>/memory.md` | as notas da memória que o dono marcou; sem nenhuma, o arquivo não existe |
+| `agents/<handle>/files/` | os arquivos que o dono escolheu mandar |
 | `.claude/settings.json` | os hooks, só na etapa 2 |
 
-- **Antes do primeiro envio**, o app lista tudo o que vai e para onde: GitHub e Anthropic. Nada sobe sem esse OK, e um arquivo novo em `files/` pede outro.
-- **Nunca vão:** chaves, logins, tokens, conversas e a pasta de dados.
-- **O repositório tem de ser privado.** O daemon confere antes de cada envio e para se ele ficou público.
+- **Antes do primeiro envio**, o app lista tudo o que vai e para onde: GitHub e Anthropic. Nada sobe sem esse OK, e um arquivo novo em `files/` pede outro. A prévia e o envio montam a cópia do mesmo jeito, e ela tem um **resumo** (SHA-256 de cada caminho, de cada byte e do repositório). O envio só vale com o resumo que o dono viu: se algo mudou depois, para com `cloud_changed`.
+- **Nunca vão:** chaves, logins, tokens, conversas e a pasta de dados. Um arquivo só entra se for um dos arquivos do agente (8.5). Cada parte passa pela procura de chaves (32.7), pelos valores das chaves guardadas de **todos** os agentes (32) e pelos nomes feitos para guardar chave (`.env`, `.pem`, `id_rsa`...). Com um achado, nada é enviado, e o app diz qual parte tem o problema. Isso não acha toda senha escrita à mão: a prévia mostra o texto inteiro.
+- **Limites:** 30 arquivos, 5 MB cada, 20 MB no total.
+- **O repositório tem de ser privado.** O daemon confere antes de cada envio e para se ele ficou público. Ele pergunta ao GitHub sem conta nenhuma, como o `git` faria: `200` é público, `401` pede conta, e qualquer outra resposta impede o envio. Conferido no GitHub real em 2026-12-31. Não depende do `gh`.
+- **O repositório tem de ser da equipe.** Serve um vazio, um só com o que o GitHub põe ao criar (`README`, licença, `.gitignore`) ou o que já é dela, pela marca na primeira linha do `CLAUDE.md`. Um com outras coisas, ou de outra equipe, é recusado.
 - Quando as instruções ou a memória enviada mudam, o daemon atualiza o repositório antes do próximo horário, se o computador estiver ligado. O app diz de quando é a cópia que a tarefa usa.
+- O daemon grava os arquivos direto no histórico, a partir de uma cópia sem pasta de trabalho em `cloud-tasks\<id da equipe>`: nada do repositório é aberto no disco, nenhum hook roda e nenhum byte muda no caminho. A pasta de um agente que saiu da equipe some no envio seguinte, e o resto do repositório fica como está. O que já foi enviado continua no histórico do GitHub.
 - Os comandos `git` rodam com o acesso que o dono já tem no computador. O Botloft não pede nem guarda senha ou token do GitHub.
 
 ### 54.6 Ligar
@@ -6032,13 +6036,21 @@ A etapa 1 não precisa dessa liberação.
 |---|---|
 | `routines` | `runs_on` (`computer`, `claude_cloud`), `cloud_task_id`, `cloud_url`, `cloud_state` (`off`, `on`, `failed`) e os conectores escolhidos |
 | `routine_runs` | `cloud_session_url` e `cloud_commit` (único, para um resultado entrar uma vez só) |
-| `cloud_repos` | a equipe ou o assistente, o endereço, o último commit enviado e quando |
+| `cloud_repos` | a equipe ou o assistente, o `dono/nome` no GitHub (único) e se é por ssh |
+| `cloud_copies` | por agente: o repositório, as notas e os arquivos escolhidos, o resumo, o commit enviado e quando |
 
 | Método | O que faz |
 |---|---|
 | `routines.cloudCheck {routineId}` | o que falta para a rotina ir: `engine`, `sign_in`, `github`, `too_often`, `schedule_kind`, `interval_uneven` |
-| `routines.cloudPreview {routineId}` | a lista exata do que seria enviado (54.5) |
+| `cloudTasks.folder {botId}` | o repositório da equipe do agente, se há um |
+| `cloudTasks.setFolder {botId, address}` | liga o repositório à equipe, depois de conferir que é privado, que abre e que é dela |
+| `cloudTasks.preview {botId, memory?, files?}` | tudo o que seria enviado, inteiro, com os problemas e o resumo; não envia nem fala com o GitHub |
+| `cloudTasks.send {botId, memory, files, fingerprint}` | envia a cópia que o dono viu |
 | `routines.setPlace {routineId, place, connectors?}` | liga ou volta para o computador; responde a rotina lida de volta da nuvem |
+
+O repositório é da equipe e a cópia é do agente, então esses quatro não pedem uma rotina: duas rotinas do mesmo agente usam a mesma cópia. O texto da rotina não vai para o repositório, vai no pedido de 54.6, e a tela de confirmação o mostra junto.
+
+Os quatro recusam com `cloud_engine`, `cloud_on_server` (num servidor a rotina já roda com o computador desligado, 42), `cloud_address`, `cloud_no_folder`, `cloud_public`, `cloud_not_empty`, `cloud_other_crew`, `cloud_no_git`, `cloud_sign_in`, `cloud_not_found`, `cloud_read_only`, `cloud_moved`, `cloud_unreachable`, `cloud_blocked` e `cloud_changed`.
 
 Os motivos seguem o `data.reason` de 20.8, e o app os escreve nos três idiomas. Todos os métodos são só do dono. Um agente que pede uma rotina (20.12) não escolhe a nuvem.
 
@@ -6066,16 +6078,16 @@ Os itens 1 e 3 foram provados em 2026-12-31 (54.2) e ficam aqui pela numeração
 ### 54.13 Falta decidir
 
 - **O tráfego da etapa 2 no servidor do Botloft.** Ele já carrega o do celular (28), mas em 42.1 o dono não quis que levasse o de quem usa servidor próprio. A proposta é oferecer a etapa 2 só a quem usa o Botloft no computador.
-- **Quem cria o repositório:** o app, pelo `gh` quando ele está instalado, ou o dono, no site do GitHub, com um guia. A proposta é o guia primeiro.
-- **Quanta memória vai:** a proposta é nada por padrão, com o dono marcando o que mandar.
+- **Decidido (2026-12-31), quem cria o repositório:** o dono, no site do GitHub, com um guia. O app criar pelo `gh` fica para depois.
+- **Decidido (2026-12-31), quanta memória vai:** nada por padrão, com o dono marcando o que mandar.
 
 ### 54.14 Fatias
 
 | Fatia | Entrega |
 |---|---|
 | TN0 | Itens 2 e 9 de 54.12, à mão, com o resultado na seção 19 |
-| TN1 | Repositório da equipe, prévia e envio (54.5) |
-| TN2 | Criar, mudar, pausar e voltar; "Onde roda" no editor (54.4, 54.6) |
+| TN1 | Repositório da equipe, prévia e envio (54.5), no daemon. **Feita**, sem nada na tela ainda |
+| TN2 | Criar, mudar, pausar e voltar; "Onde roda" e a confirmação no editor (54.4, 54.6); a cópia atualizada antes do horário |
 | TN3 | A volta do resultado no chat (54.7) e "Acompanhar no Claude" no computador e no celular (54.8). **Fecha a etapa 1** |
 | TN4 | Itens 4 a 6 de 54.12 |
 | TN5 | A caixa no servidor, o selo e o script (54.9) |

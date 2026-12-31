@@ -190,6 +190,8 @@ pub struct Daemon {
     pub desktop: Desktop,
     /// The account and the copies in the cloud (spec 27).
     pub cloud: crate::cloud::Cloud,
+    /// Routines in Claude's own cloud (spec 54).
+    pub cloud_tasks: crate::cloud_tasks::CloudTasks,
     /// The copies it sends by itself (spec 27.10).
     pub autobackup: crate::autobackup::AutoBackup,
     /// The phone that approves and answers from afar (spec 28).
@@ -281,6 +283,7 @@ impl Daemon {
             ),
             mobile: crate::mobile::Mobile::new(&options.paths.secrets(), options.cloud.relay_retry),
             cloud: crate::cloud::Cloud::new(options.cloud),
+            cloud_tasks: Default::default(),
             crew_access: Default::default(),
             costs: Default::default(),
             plan_reader: Default::default(),

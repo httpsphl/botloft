@@ -276,7 +276,7 @@ fn old_runs_learn_who_asked_from_what_they_kept() {
     fx.store
         .conn
         .execute_batch(
-            "ALTER TABLE conversations DROP COLUMN recap_until; \
+            "DROP TABLE cloud_copies; DROP TABLE cloud_repos; ALTER TABLE conversations DROP COLUMN recap_until; \
              ALTER TABLE conversations DROP COLUMN recap_in; \
              ALTER TABLE bots DROP COLUMN model_version; \
              ALTER TABLE bots DROP COLUMN model_declined; \

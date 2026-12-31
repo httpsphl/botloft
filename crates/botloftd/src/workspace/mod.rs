@@ -66,7 +66,7 @@ pub fn fences(paths: &Paths, crew: &Crew, crews: &[Crew]) -> Vec<PathBuf> {
     if apart(&paths.home) && !folder::contains(&paths.home, &paths.workspaces_root) {
         fenced.push(paths.home.clone());
     } else {
-        let parts = ["browsers", "logs", "run", "local-backup"];
+        let parts = ["browsers", "logs", "run", "local-backup", "cloud-tasks"];
         fenced.extend(parts.iter().map(|part| paths.home.join(part)));
     }
     for other in crews.iter().filter(|other| other.id != crew.id) {

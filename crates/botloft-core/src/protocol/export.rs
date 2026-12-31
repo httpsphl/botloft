@@ -33,6 +33,8 @@ mod chrome;
 mod claude_models;
 #[path = "export_cloud.rs"]
 mod cloud;
+#[path = "export_cloud_tasks.rs"]
+mod cloud_tasks;
 #[path = "export_connectors.rs"]
 mod connectors;
 #[path = "export_conversations.rs"]
@@ -305,6 +307,7 @@ fn export_bindings() {
     usage::decls(&mut out);
     versions::decls(&mut out);
     memory::decls(&mut out);
+    cloud_tasks::decls(&mut out);
     questions::decls(&mut out);
     reactions::decls(&mut out);
     out.decl::<TurnItem>();
@@ -542,6 +545,7 @@ fn export_bindings() {
     usage::methods(&mut out);
     versions::methods(&mut out);
     memory::methods(&mut out);
+    cloud_tasks::methods(&mut out);
     cards::methods(&mut out);
     rules::methods(&mut out);
     desktop::methods(&mut out);
