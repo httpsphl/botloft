@@ -21,6 +21,7 @@ export function seedRoutines(phone: FakePhone, now: number): void {
     nothingNew: false,
     waited: null,
     askedBy: null,
+    cloud: false,
     ...change,
   });
   const routine = (
@@ -44,7 +45,8 @@ export function seedRoutines(phone: FakePhone, now: number): void {
     routine("rtn_4", "bot_1", "Resumo da manhã", {
       schedule: { kind: "weekly", days: [1, 2, 3, 4, 5], time: "09:00" },
       nextRunAt: now + 14 * hour,
-      lastRun: run("run_1", "rtn_4", 10 * hour, {}),
+      lastRun: run("run_1", "rtn_4", 10 * hour, { cloud: true }),
+      cloudUrl: "https://claude.ai/code/routines/trig_sample",
     }),
     routine("rtn_3", "bot_1", "Revisar o site", {}),
     routine("rtn_2", "bot_2", "Post da semana", {

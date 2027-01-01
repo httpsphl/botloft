@@ -89,6 +89,8 @@ pub(crate) const MIGRATIONS: &[(u32, &str)] = &[
     (66, include_str!("../migrations/0066_memory_forgets.sql")),
     (67, include_str!("../migrations/0067_model_versions.sql")),
     (68, include_str!("../migrations/0068_recaps.sql")),
+    (69, include_str!("../migrations/0069_cloud_tasks.sql")),
+    (70, include_str!("../migrations/0070_cloud_routines.sql")),
 ];
 
 /// Schema version after every migration has run.
@@ -194,9 +196,13 @@ mod tests {
         // access to a crew, to one bot, and of a bot that is gone. Trackers
         // (62), news (63), who asked for a run (64), how a question was
         // framed (65), the notes a bot was made to forget (66), the version
-        // of a model (67) and the talk told to another engine (68) came later.
+        // of a model (67), the talk told to another engine (68) and the cloud
+        // tasks (69) came later.
         let old = format!(
-            "ALTER TABLE conversations DROP COLUMN recap_until; \
+            "DROP TABLE cloud_results; DROP TABLE cloud_routines; DROP INDEX routine_runs_cloud_commit; \
+             ALTER TABLE routine_runs DROP COLUMN cloud_commit; \
+             ALTER TABLE routine_runs DROP COLUMN cloud; \
+             DROP TABLE cloud_copies; DROP TABLE cloud_repos; ALTER TABLE conversations DROP COLUMN recap_until; \
              ALTER TABLE conversations DROP COLUMN recap_in; \
              ALTER TABLE bots DROP COLUMN model_version; \
              ALTER TABLE bots DROP COLUMN model_declined; \
@@ -273,7 +279,10 @@ mod tests {
         // model (67) or the talk told to another engine (68) yet.
         let moved = format!(
             "UPDATE bots SET crew_id = '{}' WHERE id = '{writer}'; \
-             ALTER TABLE conversations DROP COLUMN recap_until; \
+             DROP TABLE cloud_results; DROP TABLE cloud_routines; DROP INDEX routine_runs_cloud_commit; \
+             ALTER TABLE routine_runs DROP COLUMN cloud_commit; \
+             ALTER TABLE routine_runs DROP COLUMN cloud; \
+             DROP TABLE cloud_copies; DROP TABLE cloud_repos; ALTER TABLE conversations DROP COLUMN recap_until; \
              ALTER TABLE conversations DROP COLUMN recap_in; \
              ALTER TABLE bots DROP COLUMN model_version; \
              ALTER TABLE bots DROP COLUMN model_declined; \

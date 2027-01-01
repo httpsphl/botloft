@@ -91,6 +91,7 @@ test("a routine that failed still waits for the owner, until they open the chat"
     nothingNew: false,
     waited: null,
     askedBy: "schedule",
+    cloud: false,
     messageId: null,
     createdAt: fake.now,
     finishedAt: fake.now,

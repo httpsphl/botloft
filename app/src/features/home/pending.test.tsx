@@ -39,6 +39,7 @@ function failed(fake: FakeBotloft, botId: string, name: string): Routine {
     nothingNew: false,
     waited: null,
     askedBy: null,
+    cloud: false,
     messageId: null,
     createdAt: at,
     finishedAt: at,

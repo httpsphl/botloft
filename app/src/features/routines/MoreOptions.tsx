@@ -13,9 +13,12 @@ import type { RoutineForm } from "./form";
 export function MoreOptions({
   form,
   change,
+  cloud = false,
 }: {
   form: RoutineForm;
   change(patch: Partial<RoutineForm>): void;
+  /** In Claude's cloud, which has rules of its own for the next two. */
+  cloud?: boolean;
 }) {
   const d = useT().routines.dialog;
   const zones = allZones();
@@ -35,19 +38,21 @@ export function MoreOptions({
             options={zones.map((zone) => ({ value: zone, label: zoneLabel(zone) }))}
           />
         )}
-        <div className="flex flex-col gap-1.5">
-          <p className="font-medium text-ink-soft text-sm">{d.overlap}</p>
-          <Choices
-            label={d.overlap}
-            value={form.overlap}
-            options={[
-              { value: "skip", label: d.overlapSkip },
-              { value: "queue", label: d.overlapQueue },
-            ]}
-            onChange={(overlap) => change({ overlap })}
-          />
-        </div>
-        {timed && (
+        {!cloud && (
+          <div className="flex flex-col gap-1.5">
+            <p className="font-medium text-ink-soft text-sm">{d.overlap}</p>
+            <Choices
+              label={d.overlap}
+              value={form.overlap}
+              options={[
+                { value: "skip", label: d.overlapSkip },
+                { value: "queue", label: d.overlapQueue },
+              ]}
+              onChange={(overlap) => change({ overlap })}
+            />
+          </div>
+        )}
+        {timed && !cloud && (
           <div className="flex flex-col gap-1.5">
             <p className="font-medium text-ink-soft text-sm">{d.missed}</p>
             <Choices

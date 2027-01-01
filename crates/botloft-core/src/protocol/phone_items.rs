@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::ids::{ApprovalId, ChatItemId, QuestionId};
 use crate::protocol::{
-    ApprovalStatus, CardButton, CardField, EditLines, MessageReply, NoticeCode, NoticeLevel,
-    PhoneChatFile, QuestionStatus, TodoItem, ToolStatus,
+    ApprovalStatus, CardButton, CardField, CloudReply, EditLines, MessageReply, NoticeCode,
+    NoticeLevel, PhoneChatFile, QuestionStatus, TodoItem, ToolStatus,
 };
 
 /// What the owner can answer on a card an agent showed (spec 8.11,
@@ -115,6 +115,10 @@ pub enum PhoneItem {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional))]
         card: Option<PhoneCardAct>,
+        /// It came from Claude's own cloud (spec 54.7).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        cloud: Option<CloudReply>,
     },
     /// A tool the agent used, on one line: its name and how it went, the
     /// file an edit changed and the lines it added and removed. Its input

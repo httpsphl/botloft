@@ -82,6 +82,7 @@ describe("notifications", () => {
       nothingNew,
       waited: null,
       askedBy: null,
+      cloud: false,
       messageId: null,
       createdAt: Date.now(),
       finishedAt: Date.now(),

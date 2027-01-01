@@ -211,6 +211,11 @@ const ASIDE: &[&str] = &[
     method::DRIVE_BACKUP,
     method::DRIVE_DOWNLOAD,
     method::DRIVE_DELETE,
+    // They wait for GitHub, and for Claude Code to talk to claude.ai (spec
+    // 54.5, 54.6).
+    method::CLOUD_TASKS_SET_FOLDER,
+    method::CLOUD_TASKS_SEND,
+    method::ROUTINES_SET_PLACE,
     // The phone: they ask the server (spec 28.5).
     method::MOBILE_PAIR_START,
     method::MOBILE_PAIR_CANCEL,
@@ -293,10 +298,25 @@ fn route(
         method::BROWSER_START => watch.start(daemon, request.params),
         // So does a login window (spec 35.2).
         method::LOGINS_OPEN => logins_open(daemon, request.params),
-        name if ASIDE.contains(&name) => return Routed::Aside(request),
+        name if ASIDE.contains(&name) || in_the_cloud(daemon, &request) => {
+            return Routed::Aside(request);
+        }
         _ => return Routed::InOrder(request),
     };
     Routed::Reply(Some(reply(&id, result)))
+}
+
+/// Whether the request changes a routine that runs in Claude's cloud, which
+/// takes its time (spec 54.6). One here is saved at once, in its order.
+fn in_the_cloud(daemon: &Daemon, request: &jsonrpc::Request) -> bool {
+    matches!(
+        request.method.as_str(),
+        method::ROUTINES_UPDATE | method::ROUTINES_SET_ENABLED | method::ROUTINES_ARCHIVE
+    ) && request
+        .params
+        .as_ref()
+        .and_then(|params| params["routineId"].as_str()?.parse().ok())
+        .is_some_and(|id| crate::cloud_tasks::place::task_of(daemon, &id).is_some())
 }
 
 /// Answers on the blocking pool, so the request holds no runtime thread.

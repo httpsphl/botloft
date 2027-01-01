@@ -12,6 +12,7 @@ import { Callout } from "../ui/Callout";
 import { ApprovalView } from "./ApprovalView";
 import { Attached } from "./Attach";
 import { CardAnswer } from "./CardAnswer";
+import { CloudReplyBox } from "./CloudReplyBox";
 import { DocumentReply } from "./DocumentReply";
 import { FileTiles } from "./FileTile";
 import { type Held, Holdable, ReactionMark } from "./MessageActions";
@@ -126,7 +127,7 @@ export function ChatItem({
           reply: true,
           reaction: item.reaction,
         };
-        return (
+        const balloon = (
           <Holdable held={held} hold={hold}>
             <div
               className={`chat-bubble flex max-w-full flex-col gap-1 self-start rounded-bubble bg-bubble px-4 py-2.5 ${answer ? "w-full" : ""}`}
@@ -140,6 +141,7 @@ export function ChatItem({
             )}
           </Holdable>
         );
+        return item.cloud ? <CloudReplyBox cloud={item.cloud}>{balloon}</CloudReplyBox> : balloon;
       }
     }
     case "tool":

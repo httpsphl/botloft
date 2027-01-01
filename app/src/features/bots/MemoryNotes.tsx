@@ -21,7 +21,7 @@ const FOLDED = 8;
 const UNKNOWN: Notes = { notes: [], otherLines: 0, readable: false };
 
 /** `2026-12-01` as "Dec 1". */
-function dayText(day: string): string {
+export function dayText(day: string): string {
   const [year, month, date] = day.split("-").map(Number);
   return year && month && date ? shortDate(new Date(year, month - 1, date).getTime()) : day;
 }

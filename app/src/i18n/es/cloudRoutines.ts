@@ -1,0 +1,168 @@
+// Rutinas en la nube de Claude (spec 54).
+
+import type { Messages } from "../en";
+
+export const cloudRoutines: Messages["cloudRoutines"] = {
+  where: "Dónde se ejecuta",
+  computer: "En esta computadora",
+  cloud: "En la nube de Claude",
+  computerHint: (bot) =>
+    `La computadora tiene que estar encendida a esa hora. ${bot} usa todo lo que ya tiene aquí.`,
+  cloudHint: (bot) =>
+    `Se ejecuta aunque la computadora esté apagada, con tu suscripción de Claude. Allí, ${bot} no alcanza los archivos de aquí, los sitios con sesión iniciada ni las herramientas conectadas.`,
+  continue: "Continuar",
+  review: "Ver lo que va allí",
+  title: "Ejecutar en la nube de Claude",
+  reviewTitle: "Lo que va a la nube",
+  back: "Volver",
+  create: "Crear en la nube",
+  send: "Enviar",
+  creating: "Hablando con Claude…",
+  creatingHint: "Puede tardar un minuto. Deja esta ventana abierta.",
+  stayed: "La rutina está guardada y, por ahora, se ejecuta en esta computadora.",
+  follow: "Seguir en Claude",
+  openFailed: "No se pudo abrir la página",
+  checking: "Viendo si la nube puede ejecutarla…",
+  checkFailed: "No se pudo ver si la nube puede ejecutarla",
+  blocks: {
+    server: "Este Botloft está en un servidor siempre encendido y no necesita la nube.",
+    engine: "Solo funciona con agentes que usan Claude Code.",
+    version: "Actualiza Claude Code para usar la nube.",
+    sign_in: "Entra antes en tu cuenta de Claude, en Claude Code.",
+    schedule_kind: "La nube necesita un horario. Elige días, un intervalo o una fecha.",
+    tools: "Esta rutina usa cosas que solo existen en esta computadora.",
+    too_often: "La nube de Claude se ejecuta como máximo una vez por hora. Aumenta el intervalo.",
+    interval_uneven:
+      "En la nube, el intervalo tiene que dividir el día: 1, 2, 3, 4, 6, 8, 12 o 24 horas.",
+    too_long: "El pedido es demasiado largo para la nube. Usa hasta 8.000 caracteres.",
+    environment:
+      "Elige antes el entorno de la nube: en Claude Code, escribe /remote-env y elige uno.",
+  },
+  folder: {
+    title: "Falta una carpeta privada en GitHub",
+    body: "Allí la rutina guarda lo que usa y el resultado. La creas una vez y sirve para todo el equipo.",
+    how: "Ver cómo",
+    create: "En GitHub, crea la carpeta (allí se llama repositorio). Déjala privada.",
+    openGithub: "Abrir GitHub",
+    allow: "En Claude, conecta GitHub y permite esa carpeta.",
+    openClaude: "Abrir Claude",
+    paste: "Copia la dirección de la carpeta y pégala aquí.",
+    address: "Dirección de la carpeta",
+    use: "Usar esta carpeta",
+    using: "Comprobando…",
+    openFailed: "No se pudo abrir la página",
+  },
+  step: {
+    first: (time) => `Primera vez: ${time}`,
+    goes: "Lo que va a la nube",
+    see: "Ver",
+    choose: "Elegir",
+    prompt: "El pedido de esta rutina",
+    promptDetail: "El texto que escribiste, entero",
+    instructions: (bot) => `Las instrucciones de ${bot}`,
+    instructionsDetail: "Qué hace y cómo trabaja",
+    memory: "Memoria",
+    memoryNone: "Nada marcado: va sin lo que aprendió aquí",
+    memoryCount: (count) => (count === 1 ? "1 nota marcada" : `${count} notas marcadas`),
+    files: "Archivos",
+    filesNone: "Ninguno",
+    noNotes: (bot) => `${bot} todavía no tiene notas.`,
+    noFiles: (bot) => `${bot} todavía no tiene archivos.`,
+    reading: "Leyendo…",
+    readFailed: "No se pudo leer lo que iría",
+    folder: (name) =>
+      `Queda en una carpeta privada tuya en GitHub${name ? ` (${name})` : ""}, que Anthropic lee a la hora de ejecutar. Claves, accesos y conversaciones nunca van.`,
+    uses: "Lo que se puede usar allí",
+    web: "Búsqueda en la web",
+    webDetail: "Los sitios que piden iniciar sesión quedan fuera",
+    accounts: "Tus cuentas conectadas a Claude",
+    accountsDetail:
+      "Todas apagadas: correo, calendario y archivos. Puedes encender alguna después, en Claude",
+    careful: "Cuidado con datos de salud y de clientes",
+    carefulBody: "Envía solo lo que puedes compartir con GitHub y Anthropic.",
+    parts: {
+      rules: "en las reglas",
+      instructions: "en las instrucciones",
+      memory: "en la memoria",
+      file: "en un archivo",
+    },
+    problems: {
+      key: (what) => `Hay una clave o contraseña aquí: ${what}. Quítala para continuar.`,
+      gone: (what) => `${what} ya no está aquí. Elige de nuevo.`,
+      too_big: (what) =>
+        `${what} es demasiado grande. Cada archivo puede tener hasta 5 MB, y todos juntos 20 MB.`,
+      too_many: () => "Son demasiados archivos. Elige hasta 30.",
+    },
+  },
+  row: {
+    created: "Creada en la nube. El resultado llega al chat.",
+    queued: "Llegó la hora: esperando el resultado de la nube",
+    failed: "La nube no devolvió un resultado. Mira en Claude qué pasó",
+    failedShort: "Sin resultado",
+    problems: {
+      switch: () =>
+        "La nube todavía no recibió el último cambio. Botloft lo intenta de nuevo por su cuenta.",
+      gone: () => "Se borró en Claude. Edita la rutina y envíala a la nube de nuevo.",
+      folder: () =>
+        "El equipo usa otra carpeta en GitHub ahora. Edita la rutina y envíala de nuevo.",
+      copy: (bot) =>
+        `Lo que ${bot} lleva a la nube está desactualizado: alguna parte no puede ir. Edita la rutina para verlo.`,
+    },
+  },
+  removeBody:
+    "Deja de ejecutarse allí y aquí. En Claude queda apagada, y puedes borrarla en su página. Lo que fue a GitHub sigue allí.",
+  result: {
+    done: "Hecho en la nube",
+    open: "Abrir en Claude",
+    cut: "El resto está en Claude.",
+    late: (time) => `Llegó a las ${time}, cuando la computadora fue a buscarlo.`,
+  },
+  phone: {
+    runsThere: "Se ejecuta en la nube de Claude, aunque la computadora esté apagada.",
+    followHint: "Abre la app de Claude, donde la ves en vivo y respondes.",
+    waiting: "Esperando el resultado",
+    still: "Siguen en la nube",
+    stillHint:
+      "Estas se ejecutan a su hora igualmente. El resultado llega al chat cuando se encienda la computadora.",
+  },
+  reasons: {
+    cloud_on_server: "Este Botloft está en un servidor siempre encendido y no necesita la nube.",
+    cloud_engine: "Solo funciona con agentes que usan Claude Code.",
+    cloud_version: "Actualiza Claude Code para usar la nube.",
+    cloud_claude_sign_in: "Entra antes en tu cuenta de Claude, en Claude Code.",
+    cloud_schedule_kind: "La nube necesita un horario. Elige días, un intervalo o una fecha.",
+    cloud_schedule: "La nube no acepta ese horario.",
+    cloud_tools: "Esta rutina usa cosas que solo existen en esta computadora.",
+    cloud_too_often: "La nube de Claude se ejecuta como máximo una vez por hora.",
+    cloud_interval_uneven: "En la nube, el intervalo tiene que dividir el día.",
+    cloud_too_long: "El pedido es demasiado largo para la nube. Usa hasta 8.000 caracteres.",
+    cloud_environment: "En Claude Code, escribe /remote-env y elige el entorno de la nube.",
+    cloud_no_folder: "El equipo todavía no tiene una carpeta en GitHub.",
+    cloud_no_copy: "Nada de este agente fue a la carpeta todavía. Vuelve e inténtalo de nuevo.",
+    cloud_key: "Hay una clave o contraseña en el pedido. Quítala para continuar.",
+    cloud_refused: "Claude no aceptó la rutina. Revisa tu plan e inténtalo de nuevo.",
+    cloud_no_tool: "Tu cuenta o plan de Claude no permite que Botloft cree tareas en la nube.",
+    cloud_not_sent: "Claude no envió el pedido como estaba. Nada cambió; inténtalo de nuevo.",
+    cloud_unsure:
+      "Claude no respondió a tiempo. La tarea puede haberse creado: mira en claude.ai/code/routines antes de intentarlo de nuevo.",
+    cloud_mismatch:
+      "Claude creó algo distinto de lo pedido, y por eso quedó apagado. Inténtalo de nuevo.",
+    cloud_gone: "Se borró en Claude. Edita la rutina y envíala a la nube de nuevo.",
+    cloud_runs_there:
+      "Se ejecuta en la nube de Claude. Para ejecutarla ahora, usa su página en Claude.",
+    cloud_by_owner: "Se ejecuta en la nube de Claude, y solo tú la cambias, en Botloft.",
+    cloud_address: "Esto no parece la dirección de una carpeta de GitHub.",
+    cloud_public: "Esta carpeta es pública. Hazla privada en GitHub e inténtalo de nuevo.",
+    cloud_not_empty: "Esta carpeta ya tiene otras cosas. Crea una vacía.",
+    cloud_other_crew: "Esta carpeta ya es de otro equipo. Crea una para este.",
+    cloud_no_git:
+      "Falta Git en esta computadora. Instálalo desde git-scm.com e inténtalo de nuevo.",
+    cloud_sign_in: "Esta computadora no entró en GitHub. Entra con Git e inténtalo de nuevo.",
+    cloud_not_found: "GitHub no encontró esta carpeta. Revisa la dirección y la cuenta.",
+    cloud_read_only: "Tu cuenta no puede escribir en esta carpeta.",
+    cloud_moved: "La carpeta cambió al mismo tiempo. Inténtalo de nuevo.",
+    cloud_unreachable: "GitHub no respondió. Revisa internet e inténtalo de nuevo.",
+    cloud_blocked: "Algo de lo elegido no puede ir. Mira el aviso de arriba.",
+    cloud_changed: "Algo cambió desde que miraste. Míralo de nuevo y confirma.",
+  },
+};

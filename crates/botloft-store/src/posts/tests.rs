@@ -50,6 +50,7 @@ fn routine(fx: &Fixture) -> RoutineId {
         next_run_at: Some(1_000),
         last_run: None,
         fail_streak: 0,
+        cloud: None,
         created_at: 0,
         updated_at: 0,
         archived_at: None,

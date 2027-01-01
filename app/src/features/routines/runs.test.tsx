@@ -44,6 +44,7 @@ function ran(fake: FakeBotloft, routine: Routine, fields: Partial<RoutineRun>): 
     nothingNew: false,
     waited: null,
     askedBy: "schedule",
+    cloud: false,
     messageId: null,
     createdAt: at,
     finishedAt: at,
@@ -76,6 +77,7 @@ describe("a routine's runs", () => {
     ran(fake, routine, { status: "skipped", reason: "missed", skippedCount: 1 });
     ran(fake, routine, {
       askedBy: "signal",
+      cloud: false,
       signal: { name: "ready", fromBotId: analyst.id, note: "in shared/report.md" },
     });
     ran(fake, routine, { askedBy: "owner" });

@@ -2,11 +2,20 @@
 // runs, in the app's words; how a run went; and a switch a thumb finds,
 // with what turning it says.
 
-import { CircleAlert, CircleCheck, LoaderCircle, SkipForward } from "lucide-react";
+import {
+  CircleAlert,
+  CircleCheck,
+  Clock,
+  Cloud,
+  ExternalLink,
+  LoaderCircle,
+  SkipForward,
+} from "lucide-react";
 import { useState } from "react";
 import { describeSchedule, nextText } from "../features/routines/describe";
 import { type Messages, useT } from "../i18n";
 import type { PhoneRoutine, RoutineRun } from "../lib/protocol.gen";
+import { phoneButtonClass } from "./parts";
 import type { PhoneApi } from "./phoneApi";
 
 type Words = Messages["routines"];
@@ -47,7 +56,25 @@ export function RunLine({
   failed?: string;
   className?: string;
 }) {
+  const t = useT();
   const line = `flex items-center gap-1.5 ${className}`;
+  // In Claude's cloud nobody here sees it run (spec 54.8).
+  if (run.cloud && run.status === "queued") {
+    return (
+      <span className={`${line} text-muted`}>
+        <Clock aria-hidden size={12} />
+        {t.cloudRoutines.phone.waiting}
+      </span>
+    );
+  }
+  if (run.cloud && run.status === "failed") {
+    return (
+      <span className={`${line} text-danger`}>
+        <CircleAlert aria-hidden size={12} />
+        {t.cloudRoutines.row.failedShort}
+      </span>
+    );
+  }
   switch (run.status) {
     case "queued":
       return (
@@ -84,6 +111,33 @@ export function RunLine({
         </span>
       );
   }
+}
+
+/** That a routine runs in Claude's cloud, by its name. */
+export function CloudMark() {
+  const label = useT().cloudRoutines.cloud;
+  return (
+    <span className="inline-flex flex-none items-center gap-1 text-muted text-xs">
+      <Cloud aria-hidden size={12} />
+      {label}
+    </span>
+  );
+}
+
+/** "Follow in Claude": the routine's page, which opens in the Claude app. */
+export function FollowLink({ url, label }: { url: string; label?: string }) {
+  const c = useT().cloudRoutines;
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`${phoneButtonClass("primary")} flex-none`}
+    >
+      <ExternalLink aria-hidden size={16} />
+      {label ?? c.follow}
+    </a>
+  );
 }
 
 /** Turns a routine on or off; the switch moves when the computer says it did. */

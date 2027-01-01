@@ -1,6 +1,6 @@
 // The phone's page with a made-up computer, to look at it in a browser:
 // `pnpm dev`, then open /src/phone/preview.html (add ?lang=en for English).
-// ?scene=home | chats | crew | chat | welcome | main shows that screen at once.
+// ?scene=home | chats | crew | chat | welcome | main | routines | away shows that screen at once.
 
 const params = new URLSearchParams(location.search);
 localStorage.setItem("botloft.locale", params.get("lang") ?? "pt-BR");

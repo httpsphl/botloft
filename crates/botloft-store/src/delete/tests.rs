@@ -139,6 +139,7 @@ fn fill(fx: &Fixture) -> Owned {
         next_run_at: Some(100),
         last_run: None,
         fail_streak: 0,
+        cloud: None,
         created_at: 0,
         updated_at: 0,
         archived_at: None,
@@ -161,6 +162,7 @@ fn fill(fx: &Fixture) -> Owned {
         nothing_new: false,
         waited: None,
         asked_by: None,
+        cloud: false,
     };
     fx.store.fire_run(&run, &fired, &delivery).expect("run");
 

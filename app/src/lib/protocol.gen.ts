@@ -7,6 +7,8 @@ export const PROTOCOL_VERSION = 2;
 export const AVATAR_PALETTE = ["#FF7A59", "#5EC8FF", "#A48BFF", "#9BE564", "#FFC857", "#FF7EB6", "#3DD9C1", "#E8D5B0", "#F25F5C", "#4C7BFF", "#E26BE0", "#3FBF6F", "#FF9F43", "#8C9BB0", "#B07A54", "#E9EEF2"] as const;
 
 /** Longest values the daemon accepts, in characters (files, for attachments). */
+export const CLOUD_PROMPT_MAX_CHARS = 8000;
+
 export const FIELD_LIMITS = {
   name: 64,
   role: 200,
@@ -1771,7 +1773,32 @@ export type NoticeCode = "signed_out" | "api_key_failed" | "usage_limit" | "turn
 
 export type InboundItem = { message: Message, };
 
-export type ReplyItem = { text: string, };
+/**
+ * Where a result that came from Claude's cloud was made.
+ */
+export type CloudReply = { routineId: RoutineId, 
+/**
+ * The routine's name then.
+ */
+routine: string, 
+/**
+ * The task's page at claude.ai.
+ */
+url: string, 
+/**
+ * When it ran, Unix ms.
+ */
+ranAt: number, 
+/**
+ * The result was longer than what came.
+ */
+cut: boolean, };
+
+export type ReplyItem = { text: string, 
+/**
+ * A routine of the agent wrote it in Claude's own cloud (spec 54.7).
+ */
+cloud?: CloudReply, };
 
 export type ToolItem = { toolUseId: string, name: string, 
 /**
@@ -3326,7 +3353,12 @@ lastRun?: RoutineRun,
 /**
  * Failures in a row (spec 20.3).
  */
-failStreak: number, createdAt: number, };
+failStreak: number, 
+/**
+ * The page of its task at claude.ai, for one that runs in Claude's own
+ * cloud (spec 54.8).
+ */
+cloudUrl?: string, createdAt: number, };
 
 /**
  * What a routine asks and its last runs, newest first, for its sheet.
@@ -3492,7 +3524,11 @@ export type PhoneItem = { "kind": "you", id: ChatItemId, at: number, text: strin
 /**
  * A card's buttons and form, to answer it from the phone.
  */
-card?: PhoneCardAct, } | { "kind": "tool", id: ChatItemId, at: number, summary: string, name?: string, status?: ToolStatus, file?: string, lines?: EditLines, } | { "kind": "turn", id: ChatItemId, at: number, durationMs: number, stopped: boolean, quiet: boolean, todos?: Array<TodoItem>, } | { "kind": "files", id: ChatItemId, at: number, files: Array<PhoneChatFile>, } | { "kind": "approval", id: ChatItemId, at: number, approvalId: ApprovalId, summary: string, status: ApprovalStatus, } | { "kind": "question", id: ChatItemId, at: number, questionId: QuestionId, 
+card?: PhoneCardAct, 
+/**
+ * It came from Claude's own cloud (spec 54.7).
+ */
+cloud?: CloudReply, } | { "kind": "tool", id: ChatItemId, at: number, summary: string, name?: string, status?: ToolStatus, file?: string, lines?: EditLines, } | { "kind": "turn", id: ChatItemId, at: number, durationMs: number, stopped: boolean, quiet: boolean, todos?: Array<TodoItem>, } | { "kind": "files", id: ChatItemId, at: number, files: Array<PhoneChatFile>, } | { "kind": "approval", id: ChatItemId, at: number, approvalId: ApprovalId, summary: string, status: ApprovalStatus, } | { "kind": "question", id: ChatItemId, at: number, questionId: QuestionId, 
 /**
  * A note the bot left (spec 23.10), not a question.
  */
@@ -4472,6 +4508,185 @@ export type MemoryForgetParams = { botId: BotId,
  */
 line: string, };
 
+/**
+ * Where a routine runs.
+ */
+export type RoutinePlace = "computer" | "claude_cloud";
+
+/**
+ * How the routine's task at claude.ai stands.
+ */
+export type CloudTaskState = "on" | "off" | "failed";
+
+/**
+ * Why the task is not as the routine asks.
+ */
+export type CloudProblem = "switch" | "gone" | "folder" | "copy";
+
+/**
+ * A routine's task in the cloud.
+ */
+export type RoutineCloud = { 
+/**
+ * Its page at claude.ai.
+ */
+url: string, state: CloudTaskState, problem: CloudProblem | null, 
+/**
+ * When what it reads of the agent was last sent, Unix ms.
+ */
+copiedAt: number | null, };
+
+/**
+ * What keeps a routine from running in the cloud (spec 54.4).
+ */
+export type CloudBlock = "server" | "engine" | "version" | "sign_in" | "schedule_kind" | "tools" | "too_often" | "interval_uneven" | "too_long" | "environment" | "github";
+
+/**
+ * A routine as it is being written, saved or not.
+ */
+export type CloudCheckParams = { botId: BotId, schedule: Schedule, timezone: string, prompt: string, 
+/**
+ * The routine, when it is saved already.
+ */
+routineId: RoutineId | null, };
+
+/**
+ * What `routines.cloudCheck` answers.
+ */
+export type CloudCheck = { 
+/**
+ * The first is the one to say; with none, it can go.
+ */
+blocks: Array<CloudBlock>, 
+/**
+ * Its next time there, Unix ms.
+ */
+nextRunAt: number | null, };
+
+export type RoutinesSetPlaceParams = { routineId: RoutineId, place: RoutinePlace, };
+
+/**
+ * The crew's repository on GitHub, a "folder" to the owner.
+ */
+export type TaskFolder = { 
+/**
+ * `owner/name`.
+ */
+name: string, 
+/**
+ * Its page on GitHub.
+ */
+url: string, };
+
+/**
+ * What `cloudTasks.folder` and `cloudTasks.setFolder` answer.
+ */
+export type TaskFolderState = { 
+/**
+ * `null` until the owner gives one.
+ */
+folder: TaskFolder | null, };
+
+export type SetTaskFolderParams = { 
+/**
+ * Any agent of the crew: the folder is the whole crew's.
+ */
+botId: BotId, 
+/**
+ * As GitHub shows it: the page's address, the clone address or
+ * `owner/name`.
+ */
+address: string, };
+
+/**
+ * What a file of the copy is (spec 54.5).
+ */
+export type TaskFileKind = "rules" | "instructions" | "memory" | "file";
+
+/**
+ * One file that goes to the cloud.
+ */
+export type TaskFile = { 
+/**
+ * Where it is in the repository.
+ */
+path: string, kind: TaskFileKind, size: number, 
+/**
+ * The whole text of what Botloft writes; `null` for the owner's files,
+ * which `files.read` shows.
+ */
+text: string | null, 
+/**
+ * Where a chosen file is on this computer.
+ */
+source: string | null, };
+
+/**
+ * Why something chosen cannot go.
+ */
+export type TaskProblemKind = "key" | "gone" | "too_big" | "too_many";
+
+export type TaskProblem = { kind: TaskProblemKind, 
+/**
+ * What has it: instructions, the memory, or the file in `source`.
+ */
+part: TaskFileKind, source: string | null, };
+
+/**
+ * What to send of an agent. A list left out is the one last sent, or
+ * nothing.
+ */
+export type TaskCopyParams = { botId: BotId, 
+/**
+ * Notes of its memory, as `memory.notes` gives their lines.
+ */
+memory?: Array<string>, 
+/**
+ * Paths of its files, as `files.list` gives them.
+ */
+files?: Array<string>, };
+
+/**
+ * What `cloudTasks.preview` answers: what would be sent now, whole.
+ */
+export type TaskCopyPreview = { folder: TaskFolder | null, files: Array<TaskFile>, 
+/**
+ * With any, nothing can be sent.
+ */
+problems: Array<TaskProblem>, 
+/**
+ * The notes that go, out of the ones asked for: one no longer in the
+ * memory is left out.
+ */
+memory: Array<string>, 
+/**
+ * Stands for all of `files` and the folder: `cloudTasks.send` sends
+ * only what has it.
+ */
+fingerprint: string, 
+/**
+ * When a copy was last sent, Unix ms.
+ */
+sentAt: number | null, 
+/**
+ * The copy last sent is this one.
+ */
+upToDate: boolean, };
+
+/**
+ * The owner's OK to what a preview showed.
+ */
+export type TaskSendParams = { botId: BotId, memory: Array<string>, files: Array<string>, fingerprint: string, };
+
+/**
+ * What `cloudTasks.send` answers.
+ */
+export type TaskSent = { folder: TaskFolder, 
+/**
+ * The commit that has it.
+ */
+commit: string, sentAt: number, };
+
 export type QuestionKind = "question" | "note";
 
 export type QuestionStatus = "open" | "answered" | "dismissed";
@@ -5116,7 +5331,12 @@ waited: WaitEnd | null,
 /**
  * What made it run; `null` for one saved before this was kept.
  */
-askedBy: RunAsker | null, };
+askedBy: RunAsker | null, 
+/**
+ * It happens in Claude's own cloud (spec 54.7): open until its result
+ * comes, failed when none did.
+ */
+cloud: boolean, };
 
 export type Routine = { id: RoutineId, botId: BotId, name: string, 
 /**
@@ -5140,7 +5360,12 @@ lastRun: RoutineRun | null,
  * skipped ones aside; from the second, the next run waits longer
  * (spec 20.3).
  */
-failStreak: number, createdAt: number, updatedAt: number, archivedAt: number | null, };
+failStreak: number, 
+/**
+ * Its task in Claude's own cloud (spec 54); `null` while it runs on
+ * this computer.
+ */
+cloud: RoutineCloud | null, createdAt: number, updatedAt: number, archivedAt: number | null, };
 
 export type RoutinesListParams = { botId?: BotId, };
 
@@ -5703,6 +5928,12 @@ export interface RpcMethods {
   "versions.restore": { params: VersionsRestoreParams; result: TextVersion };
   "memory.notes": { params: BotIdParams; result: MemoryNotes };
   "memory.forget": { params: MemoryForgetParams; result: MemoryNotes };
+  "routines.cloudCheck": { params: CloudCheckParams; result: CloudCheck };
+  "routines.setPlace": { params: RoutinesSetPlaceParams; result: Routine };
+  "cloudTasks.folder": { params: BotIdParams; result: TaskFolderState };
+  "cloudTasks.setFolder": { params: SetTaskFolderParams; result: TaskFolderState };
+  "cloudTasks.preview": { params: TaskCopyParams; result: TaskCopyPreview };
+  "cloudTasks.send": { params: TaskSendParams; result: TaskSent };
   "chat.act": { params: ChatActParams; result: ChatItem };
   "documents.pdf": { params: DocumentPdfParams; result: DocumentPdf };
   "documents.list": { params: DocumentsListParams; result: Array<ChatItem> };

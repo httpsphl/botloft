@@ -22,6 +22,7 @@ fn routine(fx: &Fixture, next: i64) -> Routine {
         next_run_at: Some(next),
         last_run: None,
         fail_streak: 0,
+        cloud: None,
         created_at: 0,
         updated_at: 0,
         archived_at: None,
@@ -43,6 +44,7 @@ fn run(routine: &Routine, status: RunStatus, message: Option<MessageId>) -> Rout
         nothing_new: false,
         waited: None,
         asked_by: None,
+        cloud: false,
     }
 }
 
@@ -276,7 +278,10 @@ fn old_runs_learn_who_asked_from_what_they_kept() {
     fx.store
         .conn
         .execute_batch(
-            "ALTER TABLE conversations DROP COLUMN recap_until; \
+            "DROP TABLE cloud_results; DROP TABLE cloud_routines; DROP INDEX routine_runs_cloud_commit; \
+             ALTER TABLE routine_runs DROP COLUMN cloud_commit; \
+             ALTER TABLE routine_runs DROP COLUMN cloud; \
+             DROP TABLE cloud_copies; DROP TABLE cloud_repos; ALTER TABLE conversations DROP COLUMN recap_until; \
              ALTER TABLE conversations DROP COLUMN recap_in; \
              ALTER TABLE bots DROP COLUMN model_version; \
              ALTER TABLE bots DROP COLUMN model_declined; \

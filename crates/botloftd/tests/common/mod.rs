@@ -15,6 +15,7 @@ pub mod desktop;
 pub mod engines;
 pub mod google;
 pub mod google_drive;
+pub mod hub;
 pub mod maker;
 pub mod mcp;
 pub mod mobile;

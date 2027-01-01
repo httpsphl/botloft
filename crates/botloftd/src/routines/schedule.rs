@@ -17,6 +17,8 @@ pub const INTERVAL_MAX_MINUTES: u32 = 10_080;
 const MIN_SPACING_MS: i64 = 5 * 60 * 1000;
 /// Occurrences checked for that spacing.
 const SPACING_SAMPLES: usize = 20;
+/// Times looked at for the shortest time between two: past a week of hours.
+const GAP_SAMPLES: usize = 200;
 /// How far ahead a calendar schedule is searched: `0 0 29 2 *` runs every
 /// four years, or eight across a skipped leap year.
 const SEARCH_DAYS: i64 = 366 * 8 + 2;
@@ -190,6 +192,22 @@ impl Plan {
             return Err(Problem::new("never_runs", "this schedule never runs"));
         }
         Ok(())
+    }
+
+    /// The shortest time between two of its next times; `None` when it does
+    /// not come twice.
+    pub fn shortest_gap(&self, now: i64) -> Option<i64> {
+        let mut last = self.next_after(now, now)?;
+        let mut shortest = None;
+        for _ in 0..GAP_SAMPLES {
+            let Some(next) = self.next_after(last, last) else {
+                break;
+            };
+            let gap = next - last;
+            shortest = Some(shortest.map_or(gap, |known: i64| known.min(gap)));
+            last = next;
+        }
+        shortest
     }
 
     /// The first scheduled time after `after`, Unix ms. `from` is the last

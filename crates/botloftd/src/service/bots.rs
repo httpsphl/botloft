@@ -302,6 +302,7 @@ pub fn set_paused(daemon: &Daemon, params: BotsSetPausedParams) -> ApiResult<Bot
     store.update_bot(&record)?;
     let bot = changed(daemon, &store, &crew, record);
     daemon.supervisor.wake();
+    daemon.cloud_tasks.wake();
     if bot.paused {
         daemon.browsers.close(&bot.id);
     }

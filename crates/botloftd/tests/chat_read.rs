@@ -32,6 +32,7 @@ async fn reading_a_chat_is_kept_in_the_bot() {
             conversation_id: botloft_core::ids::ConversationId::main_of(&id),
             body: ChatBody::Reply(ReplyItem {
                 text: "Done.".into(),
+                cloud: None,
             }),
             created_at: 5_000,
             updated_at: 5_000,

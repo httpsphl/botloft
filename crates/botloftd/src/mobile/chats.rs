@@ -225,6 +225,7 @@ mod tests {
                     form: None,
                     answered: None,
                 }),
+                cloud: None,
             })
             .collect();
         let bot = BotId::generate();

@@ -46,6 +46,11 @@ pub fn router(daemon: Arc<Daemon>) -> Router {
                 .delete(tools::not_allowed)
                 .layer(DefaultBodyLimit::max(MAX_MCP_BYTES)),
         )
+        // Answers for the owner while a cloud task is made (spec 54.6).
+        .route(
+            crate::cloud_tasks::gate::PATH,
+            post(crate::cloud_tasks::gate::handle).layer(DefaultBodyLimit::max(MAX_MCP_BYTES)),
+        )
         .with_state(daemon)
 }
 

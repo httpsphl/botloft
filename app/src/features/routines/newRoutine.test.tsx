@@ -77,6 +77,7 @@ describe("new routines and past runs", () => {
       nothingNew: false,
       waited: null,
       askedBy: null,
+      cloud: false,
       messageId: null,
       createdAt: at,
       finishedAt: at,

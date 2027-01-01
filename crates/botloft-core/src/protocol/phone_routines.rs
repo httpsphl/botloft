@@ -33,6 +33,11 @@ pub struct PhoneRoutine {
     pub last_run: Option<RoutineRun>,
     /// Failures in a row (spec 20.3).
     pub fail_streak: u32,
+    /// The page of its task at claude.ai, for one that runs in Claude's own
+    /// cloud (spec 54.8).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub cloud_url: Option<String>,
     pub created_at: i64,
 }
 

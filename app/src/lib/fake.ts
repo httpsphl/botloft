@@ -15,6 +15,7 @@ import { FakeChanges } from "./fakeChanges";
 import { FakeChat } from "./fakeChat";
 import { FakeChrome } from "./fakeChrome";
 import { cloudHandlers } from "./fakeCloud";
+import { FakeCloudTasks } from "./fakeCloudTasks";
 import { FakeConversation } from "./fakeConversation";
 import { FakeConversations } from "./fakeConversations";
 import { FakeCrewAccess } from "./fakeCrewAccess";
@@ -159,6 +160,8 @@ export class FakeBotloft implements BotloftApi {
   /** The history of each bot's memory and instructions (spec 8.10). */
   readonly versions = new FakeVersions(this);
   readonly memoryNotes = new FakeMemoryNotes(this);
+  /** The folder of each crew's cloud tasks and what went there (spec 54.5). */
+  readonly cloudTasks = new FakeCloudTasks(this);
   readonly models = new FakeModels(this);
   readonly files = new FakeFiles(this);
   readonly browser = new FakeBrowser(this);
@@ -428,6 +431,7 @@ export class FakeBotloft implements BotloftApi {
     ...instructionsHandlers(this),
     ...this.versions.handlers(),
     ...this.memoryNotes.handlers(),
+    ...this.cloudTasks.handlers(),
     ...this.models.handlers(),
     ...homeHandlers(this),
     ...backupHandlers(this),

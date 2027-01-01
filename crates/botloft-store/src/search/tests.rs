@@ -11,7 +11,10 @@ fn reply(store: &Store, bot: &BotId, text: &str) -> ChatItem {
         id: ChatItemId::generate(),
         bot_id: bot.clone(),
         conversation_id: botloft_core::ids::ConversationId::main_of(bot),
-        body: ChatBody::Reply(ReplyItem { text: text.into() }),
+        body: ChatBody::Reply(ReplyItem {
+            text: text.into(),
+            cloud: None,
+        }),
         created_at: 0,
         updated_at: 0,
     };
@@ -141,6 +144,7 @@ fn the_index_follows_changes_and_deletes() {
             &item.id,
             &ChatBody::Reply(ReplyItem {
                 text: "final about pears".into(),
+                cloud: None,
             }),
             1,
         )

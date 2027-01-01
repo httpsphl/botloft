@@ -98,6 +98,7 @@ pub fn item(daemon: &Daemon, item: &ChatItem) -> Option<PhoneItem> {
                 document: None,
                 reaction: None,
                 card: None,
+                cloud: reply.cloud.clone(),
             }
         }
         ChatBody::Tool(tool) => match shared(tool, &item.bot_id) {
@@ -147,6 +148,7 @@ pub fn item(daemon: &Daemon, item: &ChatItem) -> Option<PhoneItem> {
                 document,
                 reaction: None,
                 card: super::card_act::act_of(card),
+                cloud: None,
             }
         }
         ChatBody::Turn(turn) => match turn.error.as_deref() {

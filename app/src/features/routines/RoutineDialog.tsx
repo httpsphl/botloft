@@ -1,18 +1,25 @@
 // Creating a routine for a bot, or editing one (spec 20.9): its name,
 // what the bot should do, and when. Opened from a page of several agents,
-// it first asks which one. A refusal the daemon explains with a
+// it first asks which one. For Claude's cloud (spec 54.6) a second step
+// shows what leaves the computer before anything does. A refusal the daemon explains with a
 // reason is worded here, in the owner's language.
 
 import { type FormEvent, useState } from "react";
 import { useT } from "../../i18n";
-import { errorText } from "../../lib/api";
-import { type Bot, FIELD_LIMITS, type Routine } from "../../lib/protocol.gen";
-import { RpcError } from "../../lib/rpc";
+import { type Bot, FIELD_LIMITS, type Routine, type RoutinePlace } from "../../lib/protocol.gen";
 import { placeName } from "../../store/assistants";
-import { useApi, useApp } from "../../store/context";
+import { useApp } from "../../store/context";
 import { Button } from "../../ui/Button";
+import { Callout } from "../../ui/Callout";
 import { Dialog } from "../../ui/Dialog";
 import { SelectField, TextArea, TextField } from "../../ui/Field";
+import { CloudStep } from "./cloud/CloudStep";
+import { cloudError } from "./cloud/cloudError";
+import { PlaceField } from "./cloud/PlaceField";
+import { useCloudCheck } from "./cloud/useCloudCheck";
+import { useCloudCopy } from "./cloud/useCloudCopy";
+import { useSaveRoutine } from "./cloud/useSaveRoutine";
+import { describeSchedule } from "./describe";
 import { blankForm, formOf, type RoutineForm, scheduleOf } from "./form";
 import { MoreOptions } from "./MoreOptions";
 import { ScheduleFields } from "./ScheduleFields";
@@ -39,8 +46,8 @@ export function RoutineDialog({
 }: Props) {
   const t = useT();
   const d = t.routines.dialog;
-  const api = useApi();
-  const putRoutine = useApp((state) => state.putRoutine);
+  const c = t.cloudRoutines;
+  const { save, saved } = useSaveRoutine(routine);
   const crews = useApp((state) => state.crews);
   const [bot, setBot] = useState(first);
   const pick = !routine && choices && choices.length > 1 ? choices : null;
@@ -53,35 +60,121 @@ export function RoutineDialog({
   const [busy, setBusy] = useState(false);
   const change = (patch: Partial<RoutineForm>) => setForm((current) => ({ ...current, ...patch }));
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
+  const [place, setPlace] = useState<RoutinePlace>(routine?.cloud ? "claude_cloud" : "computer");
+  const [step, setStep] = useState<"form" | "cloud">("form");
+  const cloud = place === "claude_cloud";
+  const schedule = scheduleOf(form);
+  const state = useCloudCheck(
+    cloud
+      ? {
+          botId: bot.id,
+          schedule,
+          timezone: form.timezone,
+          prompt: form.prompt,
+          routineId: saved()?.id ?? null,
+        }
+      : null,
+  );
+  const copy = useCloudCopy(bot.id, step === "cloud");
+  const ready = !cloud || state.check?.blocks.length === 0;
+  // There already and as it should be: saving is enough (spec 54.6).
+  const settled =
+    routine?.cloud && (routine.cloud.problem === null || routine.cloud.problem === "switch");
+  const confirms = cloud && !settled;
+
+  const store = async (sendCopy?: () => Promise<void>) => {
     setBusy(true);
     setError(null);
-    const fields = {
-      name: form.name,
-      prompt: form.prompt,
-      schedule: scheduleOf(form),
-      timezone: form.timezone,
-      overlap: form.overlap,
-      missed: form.missed,
-    };
     try {
-      putRoutine(
-        routine
-          ? await api.call("routines.update", { routineId: routine.id, ...fields })
-          : await api.call("routines.create", { botId: bot.id, ...fields }),
+      await save(
+        {
+          botId: bot.id,
+          name: form.name,
+          prompt: form.prompt,
+          schedule,
+          timezone: form.timezone,
+          overlap: form.overlap,
+          missed: form.missed,
+        },
+        place,
+        sendCopy,
       );
       onClose();
     } catch (failure) {
-      const reason = failure instanceof RpcError ? failure.reason : undefined;
-      const worded =
-        reason && reason in d.reasons ? d.reasons[reason as keyof typeof d.reasons] : null;
-      setError(worded ?? errorText(failure));
+      setError(cloudError(t, failure));
       setBusy(false);
+      if (sendCopy) {
+        // What is shown is what is sent: it may be this that changed.
+        void copy.reload();
+      }
+    }
+  };
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (confirms) {
+      setError(null);
+      setStep("cloud");
+    } else {
+      void store();
     }
   };
 
   const formId = "routine-form";
+  if (step === "cloud") {
+    const moved = saved();
+    return (
+      <Dialog
+        // A dialog of its own: it opens at the top, not where the form was.
+        key="cloud"
+        title={settled ? c.reviewTitle : c.title}
+        onClose={onClose}
+        width="lg"
+        footer={
+          <>
+            <Button disabled={busy} onClick={() => setStep("form")}>
+              {c.back}
+            </Button>
+            <Button
+              variant="primary"
+              disabled={
+                busy ||
+                copy.reading ||
+                !copy.copy ||
+                copy.error !== null ||
+                copy.copy.problems.length > 0
+              }
+              onClick={() => void store(copy.send)}
+            >
+              {busy ? c.creating : settled ? c.send : c.create}
+            </Button>
+          </>
+        }
+      >
+        <CloudStep
+          bot={bot}
+          name={form.name}
+          prompt={form.prompt}
+          schedule={describeSchedule(schedule, t.routines.when)}
+          timezone={form.timezone}
+          firstAt={settled ? null : (state.check?.nextRunAt ?? null)}
+          state={copy}
+        />
+        {busy && (
+          <p role="status" className="mt-4 text-muted text-sm">
+            {c.creatingHint}
+          </p>
+        )}
+        {error && (
+          <div className="mt-4">
+            <Callout tone="danger" title={error}>
+              {moved && !moved.cloud && <p>{c.stayed}</p>}
+            </Callout>
+          </div>
+        )}
+      </Dialog>
+    );
+  }
+
   return (
     <Dialog
       title={routine ? d.editTitle(routine.name) : d.newTitle(bot.name)}
@@ -90,8 +183,14 @@ export function RoutineDialog({
       footer={
         <>
           <Button onClick={onClose}>{t.common.cancel}</Button>
-          <Button variant="primary" type="submit" form={formId} disabled={busy}>
-            {routine ? d.save : d.create}
+          <Button variant="primary" type="submit" form={formId} disabled={busy || !ready}>
+            {busy && (cloud || routine?.cloud)
+              ? c.creating
+              : confirms
+                ? c.continue
+                : routine
+                  ? d.save
+                  : d.create}
           </Button>
         </>
       }
@@ -129,7 +228,25 @@ export function RoutineDialog({
           required
         />
         <ScheduleFields form={form} change={change} bot={bot.name} repeating={repeating} />
-        <MoreOptions form={form} change={change} />
+        {!repeating && (
+          <PlaceField
+            bot={bot}
+            place={place}
+            state={state}
+            onChange={(next) => {
+              setError(null);
+              setPlace(next);
+            }}
+          />
+        )}
+        {cloud && settled && (
+          <div>
+            <Button size="sm" disabled={!ready || busy} onClick={() => setStep("cloud")}>
+              {c.review}
+            </Button>
+          </div>
+        )}
+        <MoreOptions form={form} change={change} cloud={cloud} />
         {error && (
           <p role="alert" className="text-danger text-sm">
             {error}

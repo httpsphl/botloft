@@ -19,12 +19,14 @@ const DELETE_BOT: &[&str] = &[
     // Reactions point at chat items and at the messages that took them.
     "DELETE FROM reactions WHERE bot_id = ?1",
     "DELETE FROM memory_forgets WHERE bot_id = ?1",
+    "DELETE FROM cloud_results WHERE bot_id = ?1",
     "DELETE FROM approvals WHERE bot_id = ?1",
     "DELETE FROM chat_items WHERE bot_id = ?1",
     "DELETE FROM browser_sites WHERE bot_id = ?1",
     "DELETE FROM desktop_grants WHERE bot_id = ?1",
     "DELETE FROM bot_mcp_servers WHERE bot_id = ?1",
     "DELETE FROM agent_keys WHERE bot_id = ?1",
+    "DELETE FROM cloud_copies WHERE bot_id = ?1",
     "DELETE FROM agent_git_events WHERE bot_id = ?1",
     "DELETE FROM bot_connectors WHERE bot_id = ?1",
     "DELETE FROM bot_chrome WHERE bot_id = ?1",
@@ -101,6 +103,7 @@ impl Store {
             [id.as_str()],
         )?;
         tx.execute("DELETE FROM crew_logos WHERE crew_id = ?1", [id.as_str()])?;
+        tx.execute("DELETE FROM cloud_repos WHERE crew_id = ?1", [id.as_str()])?;
         let deleted = tx.execute("DELETE FROM crews WHERE id = ?1", [id.as_str()])? > 0;
         tx.commit()?;
         Ok(deleted)

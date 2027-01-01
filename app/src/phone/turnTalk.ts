@@ -33,6 +33,8 @@ export interface Open {
 }
 
 const WAIT = 20_000;
+/** For what the computer asks Claude first (spec 54.6). */
+export const CLAUDE_WAIT = 3 * 60_000;
 
 /** Answers waited for, each by a key; `null` for one that never came. */
 export class Waiting<T> {
@@ -41,9 +43,9 @@ export class Waiting<T> {
     { done: (answer: T | null) => void; timer: ReturnType<typeof setTimeout> }
   >();
 
-  async ask(key: string, send: () => Promise<boolean>): Promise<T | null> {
+  async ask(key: string, send: () => Promise<boolean>, wait = WAIT): Promise<T | null> {
     const answer = new Promise<T | null>((done) => {
-      const timer = setTimeout(() => this.settle(key, null), WAIT);
+      const timer = setTimeout(() => this.settle(key, null), wait);
       this.waiting.set(key, { done, timer });
     });
     if (!(await send())) {
@@ -124,10 +126,10 @@ export class TurnTalk {
   }
 
   /** Sends what `message` makes, and waits for its `chat.acted`. */
-  async act(kind: string, message: (clientId: string) => FromPhone): Promise<Acted> {
+  async act(kind: string, message: (clientId: string) => FromPhone, wait?: number): Promise<Acted> {
     this.counter += 1;
     const clientId = `${kind}-${Date.now().toString(36)}-${this.counter}`;
-    const answer = await this.acts.ask(clientId, () => this.send(message(clientId)));
+    const answer = await this.acts.ask(clientId, () => this.send(message(clientId)), wait);
     return answer ?? { ok: false, reason: "offline" };
   }
 

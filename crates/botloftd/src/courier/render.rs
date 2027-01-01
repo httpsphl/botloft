@@ -40,6 +40,8 @@ pub(super) struct Context<'a> {
     pub reactions: &'a [(String, String)],
     /// The notes the owner took out of the bot's memory (spec 8.14).
     pub forgotten: &'a [String],
+    /// What its routines did in Claude's cloud meanwhile (spec 54.7).
+    pub from_cloud: &'a [botloft_store::CloudResult],
     /// What was said before the agent changed its engine (spec 30.5).
     pub recap: Option<&'a str>,
 }
@@ -94,6 +96,7 @@ pub(super) fn render(
         },
     };
     let text = super::forgotten::told(context.forgotten, &text);
+    let text = super::from_cloud::told(context.from_cloud, text);
     let text = super::recap::before(context.recap, text);
     let images = message
         .attachments
@@ -196,6 +199,7 @@ mod tests {
             card: None,
             reactions: &[],
             forgotten: &[],
+            from_cloud: &[],
             recap: None,
         };
         let owner = render(
@@ -237,6 +241,7 @@ mod tests {
             card: None,
             reactions: &[],
             forgotten: &[],
+            from_cloud: &[],
             recap: None,
         };
         let mut owner = message(SenderKind::Owner, "Make it yearly");
@@ -286,6 +291,7 @@ Make it yearly"
             card: None,
             reactions: &[],
             forgotten: &[],
+            from_cloud: &[],
             recap: None,
         };
         let line = parse(&render(&owner, &context, 0, &ClaudeAgent));

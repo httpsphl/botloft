@@ -24,6 +24,7 @@ pub mod chrome;
 pub mod claude_models;
 pub mod clock;
 pub mod cloud;
+pub mod cloud_tasks;
 pub mod config;
 pub mod connectors;
 pub mod context;

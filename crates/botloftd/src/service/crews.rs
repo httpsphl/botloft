@@ -163,6 +163,7 @@ pub fn set_paused(daemon: &Daemon, params: CrewsSetPausedParams) -> ApiResult<Cr
         }
         let crew = changed(daemon, crew);
         daemon.supervisor.wake();
+        daemon.cloud_tasks.wake();
         return Ok(crew);
     }
     Ok(present(daemon, crew))

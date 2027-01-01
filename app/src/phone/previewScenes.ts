@@ -15,7 +15,16 @@ import { hitAt, seedSearch } from "./previewSearch";
 import { askCard, readLine, seedTurns, turnItems } from "./previewTurns";
 
 /** The screens the preview opens at once, by `?scene=`. */
-export const SCENES = ["home", "chats", "crew", "chat", "welcome", "main", "routines"] as const;
+export const SCENES = [
+  "home",
+  "chats",
+  "crew",
+  "chat",
+  "welcome",
+  "main",
+  "routines",
+  "away",
+] as const;
 export type Scene = (typeof SCENES)[number];
 
 export function sceneOf(name: string | null): Scene {
@@ -290,12 +299,31 @@ export async function previewPhone(
 
   seedRoutines(phone, now);
   const start: Start =
-    scene === "home" ? {} : scene === "routines" ? { tab: "routines" } : { tab: "chats" };
+    scene === "home"
+      ? {}
+      : scene === "routines" || scene === "away"
+        ? { tab: "routines" }
+        : { tab: "chats" };
   if (scene === "crew") {
     start.crew = "Financeiro";
   }
   if (scene === "chat" || scene === "welcome" || scene === "main") {
     await phone.openChat("bot_2");
+  }
+  // The computer is off: only what goes on in Claude's cloud (spec 54.8).
+  if (scene === "away") {
+    phone.sendable = false;
+    phone.set({
+      computer: "offline",
+      computerApp: null,
+      keptCloud: [
+        {
+          id: "rtn_4",
+          name: "Resumo da manhã",
+          url: "https://claude.ai/code/routines/trig_sample",
+        },
+      ],
+    });
   }
   return { phone, start };
 }
