@@ -32,6 +32,7 @@ export function seedRoutines(fake: FakeBotloft, bots: { scout: BotId; analyst: B
       nothingNew: false,
       waited: null,
       askedBy: "schedule",
+      cloud: false,
       ...run,
     };
     fake.routines.runs.push(last);
@@ -57,6 +58,29 @@ export function seedRoutines(fake: FakeBotloft, bots: { scout: BotId; analyst: B
   ran(50, { nothingNew: true, messageId: "msg_gone" });
   ran(26, { status: "skipped", reason: "bot_paused" });
   ran(2, { messageId: "msg_gone" });
+  // In Claude's own cloud (spec 54): one that waits, and its last result.
+  fake.cloudTasks.folders.set(fake.bot(bots.scout).crewId, {
+    name: "ana/botloft-cloud",
+    url: "https://github.com/ana/botloft-cloud",
+  });
+  const away = create(bots.scout, {
+    name: "News of the field",
+    prompt: "Search the web for what changed in our field and send me five lines.",
+    schedule: { kind: "weekly", days: [1, 2, 3, 4, 5], time: "07:00" },
+  });
+  fake.cloudTasks.move(away, "claude_cloud");
+  lastRun(away, { cloud: true, status: "queued", finishedAt: null, scheduledFor: fake.now });
+  fake.chat.add(bots.scout, {
+    kind: "reply",
+    text: "**Three things changed since yesterday.** The new rule starts in March, two suppliers raised prices, and the fair opened its sign-up.",
+    cloud: {
+      routineId: away.id,
+      routine: away.name,
+      url: away.cloud?.url ?? "",
+      ranAt: fake.now - 3 * HOUR,
+      cut: true,
+    },
+  });
   // Shortcuts on the home and by the message field (spec 20.9).
   create(bots.scout, {
     name: "Check the inbox",
@@ -127,6 +151,7 @@ export function seedRoutines(fake: FakeBotloft, bots: { scout: BotId; analyst: B
   // Every claim still had its source: nothing new to report (spec 20.5).
   lastRun(recheck, {
     askedBy: "signal",
+    cloud: false,
     signal: {
       name: "numbers-updated",
       fromBotId: bots.analyst,

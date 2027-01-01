@@ -3,7 +3,7 @@
 
 import type { FromPhone, ToPhone } from "../../lib/protocol.gen";
 import { open, SealError, seal } from "../crypto";
-import type { Session, SessionStore } from "../store";
+import type { KeptRoutine, Session, SessionStore } from "../store";
 
 const text = new TextEncoder();
 const decode = new TextDecoder();
@@ -19,6 +19,12 @@ export class Sealed {
   /** The session as it is now, counters and all. */
   get current(): Session {
     return this.session;
+  }
+
+  /** Keeps the routines in Claude's cloud with the session (spec 54.8). */
+  keepCloud(cloud: KeptRoutine[]): void {
+    this.session = { ...this.session, cloud };
+    void this.persist();
   }
 
   /** Saves the session; one save at a time, in order. */

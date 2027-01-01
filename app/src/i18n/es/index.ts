@@ -10,6 +10,7 @@ import { browser } from "./browser";
 import { catalog } from "./catalog";
 import { chat } from "./chat";
 import { chrome } from "./chrome";
+import { cloudRoutines } from "./cloudRoutines";
 import { common } from "./common";
 import { connections } from "./connections";
 import { conversations } from "./conversations";
@@ -69,6 +70,7 @@ import { versions } from "./versions";
 import { whatsNew } from "./whatsNew";
 
 export const es: Messages = {
+  cloudRoutines,
   common,
   shell,
   onboarding,

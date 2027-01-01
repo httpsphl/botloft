@@ -65,6 +65,7 @@ export class FakeRoutines {
           createdAt: this.fake.now,
           updatedAt: this.fake.now,
           archivedAt: null,
+          cloud: null,
         };
         this.routines.set(routine.id, routine);
         return this.changed(routine);
@@ -85,8 +86,20 @@ export class FakeRoutines {
       "routines.setEnabled": ({ routineId, enabled }) => {
         const routine = this.routine(routineId);
         routine.enabled = enabled;
+        if (routine.cloud) {
+          routine.cloud = { ...routine.cloud, state: enabled ? "on" : "off" };
+        }
         routine.nextRunAt =
           enabled && routine.schedule.kind !== "signal" ? this.fake.now + HOUR : null;
+        return this.changed(routine);
+      },
+      "routines.cloudCheck": (params) => ({
+        blocks: this.fake.cloudTasks.blocksOf(params),
+        nextRunAt: this.fake.now + HOUR,
+      }),
+      "routines.setPlace": ({ routineId, place }) => {
+        const routine = this.routine(routineId);
+        this.fake.cloudTasks.move(routine, place);
         return this.changed(routine);
       },
       "routines.runNow": ({ routineId }) => this.run(this.routine(routineId), "owner", null),
@@ -160,6 +173,7 @@ export class FakeRoutines {
       createdAt: this.fake.now,
       finishedAt: null,
       signal,
+      cloud: false,
     };
     this.runs.push(run);
     routine.lastRun = run;

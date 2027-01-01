@@ -32,6 +32,16 @@ function setup(initial: unknown = null) {
   return { records, vault, clock };
 }
 
+test("the routines in Claude's cloud are kept, and sealed under the PIN", async () => {
+  const { vault, records } = setup();
+  const cloud = [{ id: "rtn_1", name: "Morning", url: "https://claude.ai/code/routines/t" }];
+  await vault.save(await session({ cloud }));
+  expect((await vault.load())?.cloud).toEqual(cloud);
+  await vault.setPin(await session({ cloud }), "123456");
+  expect(JSON.stringify(await records.get())).not.toContain("Morning");
+  expect(await vault.unlock("123456")).toMatchObject({ ok: { cloud } });
+});
+
 describe("a session with no PIN", () => {
   test("is kept as it is, counters and all, and the keys still seal and open", async () => {
     const { vault } = setup();

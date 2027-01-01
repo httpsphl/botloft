@@ -71,6 +71,7 @@ export class PhoneClient implements PhoneApi {
       ...noHello,
       ...noFiles,
       ...noRoutines,
+      keptCloud: session.cloud ?? [],
     };
     this.relay = new Relay(deps, this.sealed, {
       connecting: () => this.set({ link: "connecting" }),
@@ -96,8 +97,12 @@ export class PhoneClient implements PhoneApi {
       this.turns.act(kind, message),
     );
     this.agents = new AgentTalk(send, (kind, message) => this.turns.act(kind, message));
-    this.routines = new RoutinesTalk(this.getState, set, send, (kind, message) =>
-      this.turns.act(kind, message),
+    this.routines = new RoutinesTalk(
+      this.getState,
+      set,
+      send,
+      (kind, message, wait) => this.turns.act(kind, message, wait),
+      (cloud) => this.sealed.keepCloud(cloud),
     );
     this.searches = new SearchTalk(send);
     this.notices = phoneNotices(deps.notices, () =>

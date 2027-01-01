@@ -1,7 +1,14 @@
 // How a run of a routine went, in a word, a color and a mark (spec 20.9):
 // the same on the routine's line and in the list of its runs.
 
-import { CircleAlert, CircleCheck, LoaderCircle, type LucideIcon, SkipForward } from "lucide-react";
+import {
+  CircleAlert,
+  CircleCheck,
+  Clock,
+  LoaderCircle,
+  type LucideIcon,
+  SkipForward,
+} from "lucide-react";
 import type { RoutineRun } from "../../lib/protocol.gen";
 
 /** The words for each way a run ends, as the line or the list says them. */
@@ -25,7 +32,19 @@ export interface RunLook {
   spins: boolean;
 }
 
-export function runLook(run: RoutineRun, words: RunWords): RunLook {
+/** In Claude's cloud nobody here sees it run: only that its time came. */
+export interface CloudRunWords {
+  queued: string;
+  failed: string;
+}
+
+export function runLook(run: RoutineRun, words: RunWords, cloud: CloudRunWords): RunLook {
+  if (run.cloud && run.status === "queued") {
+    return { icon: Clock, tone: "text-muted", text: cloud.queued, spins: false };
+  }
+  if (run.cloud && run.status === "failed") {
+    return { icon: CircleAlert, tone: "text-danger", text: cloud.failed, spins: false };
+  }
   switch (run.status) {
     case "queued":
       return { icon: LoaderCircle, tone: "text-work", text: words.queued, spins: true };

@@ -14,6 +14,7 @@ import { BotAvatar, moodOf } from "../bots/BotAvatar";
 import { CardInChat } from "../documents/CardInChat";
 import { QuestionCard } from "../questions/QuestionCard";
 import { ApprovalCard } from "./ApprovalCard";
+import { CloudResult } from "./CloudResult";
 import { KeyRequestCard } from "./KeyRequestCard";
 import { Markdown } from "./Markdown";
 import { MemoryNote } from "./MemoryNote";
@@ -214,21 +215,32 @@ function BotRunView({
                 />
               );
             }
-            case "reply":
+            case "reply": {
+              const { text, cloud } = head.body;
+              const balloon = (
+                <Repliable
+                  target={{ itemId: head.id, who: bot.name, text }}
+                  at={head.createdAt}
+                  react
+                >
+                  <div className={BALLOON}>
+                    <Markdown text={text} />
+                  </div>
+                </Repliable>
+              );
               // It was already on screen as it was written.
               return (
                 <div key={head.id} data-reply>
-                  <Repliable
-                    target={{ itemId: head.id, who: bot.name, text: head.body.text }}
-                    at={head.createdAt}
-                    react
-                  >
-                    <div className={BALLOON}>
-                      <Markdown text={head.body.text} />
-                    </div>
-                  </Repliable>
+                  {cloud ? (
+                    <CloudResult cloud={cloud} at={head.createdAt}>
+                      {balloon}
+                    </CloudResult>
+                  ) : (
+                    balloon
+                  )}
                 </div>
               );
+            }
             case "approval":
               return (
                 <Arriving key={head.id} id={head.id} at={head.createdAt}>

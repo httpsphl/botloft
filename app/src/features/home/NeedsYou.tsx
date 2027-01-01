@@ -20,6 +20,7 @@ import { Button } from "../../ui/Button";
 import { EmptyState } from "../../ui/EmptyState";
 import { FailedDialog } from "../messages/FailedDeliveries";
 import { QuestionEntry } from "../questions/QuestionEntry";
+import { FollowButton } from "../routines/cloud/CloudLine";
 import { useRunActions } from "../routines/useRunActions";
 import { KeyEntry } from "./KeyEntry";
 import { RequestEntry } from "./RequestEntry";
@@ -152,7 +153,8 @@ function FailedRoutine({ routine, text }: { routine: Routine; text: string }) {
   };
   return (
     <Line icon={<AlarmClock aria-hidden size={15} className="text-danger" />} text={text}>
-      {run && routine.schedule.kind !== "wait" && (
+      {run?.cloud && routine.cloud && <FollowButton cloud={routine.cloud} />}
+      {run && !run.cloud && routine.schedule.kind !== "wait" && (
         <Button size="sm" disabled={actions.asking} onClick={() => void actions.again(run)}>
           {t.routines.runs.again}
         </Button>

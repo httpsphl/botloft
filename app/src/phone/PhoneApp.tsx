@@ -131,7 +131,9 @@ function PhoneScreens({
   const waiting = state.approvals.length + state.questions.length + failures;
   const news = state.chats.some((line) => isUnread(line, state.seen));
   // The tab comes with a computer that lists the routines (spec 28.17).
-  const routinesOn = can(state, "routines");
+  // Those kept from Claude's cloud bring it with the computer off (54.8).
+  const lists = can(state, "routines");
+  const routinesOn = lists || state.keptCloud.length > 0;
   const openChat = (botId: string) => void api.openChat(botId);
   // With a computer that searches (spec 28.18), the hits take the list's place.
   const searchOn = can(state, "search");
@@ -157,7 +159,7 @@ function PhoneScreens({
       <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-3 bg-panel px-4 pt-1 pb-2">
         <div className="flex items-center justify-between gap-2">
           <h1 className="py-1 font-semibold text-xl">{t.tabs[tab]}</h1>
-          {(tab === "chats" || (tab === "routines" && routinesOn)) && (
+          {(tab === "chats" || (tab === "routines" && lists)) && (
             <NewButton api={api} state={state} tab={tab} crew={crew} />
           )}
         </div>

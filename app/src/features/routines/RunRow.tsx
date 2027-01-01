@@ -29,8 +29,9 @@ export function RunRow({
   onAgain?: (() => void) | undefined;
   onOpen(): void;
 }) {
-  const r = useT().routines;
-  const look = runLook(run, r.runs);
+  const t = useT();
+  const r = t.routines;
+  const look = runLook(run, r.runs, t.cloudRoutines.row);
   const asked = useAsked(run);
   // One that never started is not run "again".
   const again = run.status === "skipped" ? r.runNow : r.runs.again;
@@ -60,7 +61,7 @@ export function RunRow({
         )}
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        {onAgain && run.status !== "queued" && (
+        {onAgain && !run.cloud && run.status !== "queued" && (
           <Button
             variant={said ? "secondary" : "ghost"}
             size="sm"
@@ -115,7 +116,8 @@ export function askedText(
       if (run.reason === "missed") {
         return null;
       }
-      return run.createdAt - run.scheduledFor > ON_TIME_MS
+      // In the cloud it ran on time, whenever this computer saw it.
+      return !run.cloud && run.createdAt - run.scheduledFor > ON_TIME_MS
         ? words.late(when(run.createdAt))
         : words.schedule;
     default:

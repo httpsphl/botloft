@@ -5,7 +5,7 @@
 // memory only, and go when the page locks.
 
 import { fromB64, importKey, toB64 } from "./crypto";
-import type { RecordStore, Session, SessionStore } from "./store";
+import type { KeptRoutine, RecordStore, Session, SessionStore } from "./store";
 
 /** How many wrong PINs the phone puts up with before it forgets the session. */
 export const MAX_WRONG = 10;
@@ -22,6 +22,7 @@ interface PlainSession {
   received: number;
   c2p: string;
   p2c: string;
+  cloud?: KeptRoutine[];
 }
 
 interface PlainRecord {
@@ -61,6 +62,7 @@ function toPlain(session: Session): PlainSession {
     received: session.received,
     c2p: toB64(session.raw.c2p),
     p2c: toB64(session.raw.p2c),
+    ...(session.cloud ? { cloud: session.cloud } : {}),
   };
 }
 
@@ -75,6 +77,7 @@ async function fromPlain(plain: PlainSession): Promise<Session> {
     received: plain.received,
     keys: { c2p: await importKey(raw.c2p), p2c: await importKey(raw.p2c) },
     raw,
+    ...(plain.cloud ? { cloud: plain.cloud } : {}),
   };
 }
 

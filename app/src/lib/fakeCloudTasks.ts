@@ -4,7 +4,11 @@
 import type { FakeBotloft, Handlers } from "./fake";
 import type {
   BotId,
+  CloudBlock,
+  CloudCheckParams,
   CrewId,
+  Routine,
+  RoutinePlace,
   TaskCopyParams,
   TaskCopyPreview,
   TaskFile,
@@ -38,7 +42,45 @@ export class FakeCloudTasks {
   /** What the previews say cannot go. */
   problems: TaskProblem[] = [];
 
+  /** Why the next `setPlace` is refused. */
+  refusePlace: string | null = null;
+  /** What is in the way of every routine. */
+  blocks: CloudBlock[] = [];
+  private tasks = 0;
+
   constructor(private readonly fake: FakeBotloft) {}
+
+  /** What keeps a routine here (spec 54.4), the schedule's rules in short. */
+  blocksOf({ botId, schedule }: CloudCheckParams): CloudBlock[] {
+    const found = [...this.blocks];
+    if (schedule.kind === "manual" || schedule.kind === "signal") {
+      found.push("schedule_kind");
+    }
+    if (schedule.kind === "interval" && schedule.minutes < 60) {
+      found.push("too_often");
+    }
+    if (!this.folders.has(this.fake.bot(botId).crewId)) {
+      found.push("github");
+    }
+    return found;
+  }
+
+  move(routine: Routine, place: RoutinePlace): void {
+    if (this.refusePlace) {
+      throw ruled(this.refusePlace);
+    }
+    if (place === "computer") {
+      routine.cloud = null;
+      return;
+    }
+    this.tasks += 1;
+    routine.cloud = {
+      url: `https://claude.ai/code/routines/trig_${this.tasks}`,
+      state: routine.enabled ? "on" : "off",
+      problem: null,
+      copiedAt: this.sent.get(routine.botId)?.sentAt ?? null,
+    };
+  }
 
   private refused(): void {
     if (this.refuse) {

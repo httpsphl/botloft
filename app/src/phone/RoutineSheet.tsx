@@ -9,7 +9,7 @@ import { when } from "../lib/format";
 import type { PhoneRoutine, PhoneRoutineDetail } from "../lib/protocol.gen";
 import { BotDot, PhoneButton } from "./parts";
 import type { PhoneApi, PhoneState } from "./phoneApi";
-import { PhoneSwitch, RunLine, useToggle, whenText } from "./routineParts";
+import { FollowLink, PhoneSwitch, RunLine, useToggle, whenText } from "./routineParts";
 import { Sheet } from "./shell/Sheet";
 import { Skeleton } from "./shell/Skeleton";
 
@@ -115,7 +115,13 @@ export function RoutineSheet({
             </p>
           )}
         </section>
-        {wait ? (
+        {routine.cloudUrl ? (
+          <div className="flex flex-col gap-2">
+            <p className="text-ink-soft text-sm">{t.cloudRoutines.phone.runsThere}</p>
+            <FollowLink url={routine.cloudUrl} />
+            <p className="text-muted text-xs">{t.cloudRoutines.phone.followHint}</p>
+          </div>
+        ) : wait ? (
           <p className="text-muted text-sm">{p.waits}</p>
         ) : (
           <div className="flex flex-col gap-1">

@@ -12,6 +12,8 @@ import { Menu } from "../../ui/Menu";
 import { Switch } from "../../ui/Switch";
 import { attempt } from "../../ui/toast";
 import { BotAvatar } from "../bots/BotAvatar";
+import { CloudLine, CloudTag, FollowButton } from "./cloud/CloudLine";
+import { cloudError } from "./cloud/cloudError";
 import { describeSchedule, nextText } from "./describe";
 import { RoutineDialog } from "./RoutineDialog";
 import { RoutineRuns } from "./RoutineRuns";
@@ -26,19 +28,28 @@ export function RoutineRow({
   bot: Bot;
   showBot: boolean;
 }) {
-  const r = useT().routines;
+  const t = useT();
+  const r = t.routines;
   const api = useApi();
   const putRoutine = useApp((state) => state.putRoutine);
   const [open, setOpen] = useState<"edit" | "runs" | "remove" | null>(null);
   const close = () => setOpen(null);
 
+  // The cloud refuses with a reason the owner can act on (spec 54.10).
+  const worded = (action: () => Promise<void>) =>
+    action().catch((failure) => {
+      throw routine.cloud ? new Error(cloudError(t, failure)) : failure;
+    });
+
   const toggle = () =>
-    attempt(r.failed.toggle, async () =>
-      putRoutine(
-        await api.call("routines.setEnabled", {
-          routineId: routine.id,
-          enabled: !routine.enabled,
-        }),
+    attempt(r.failed.toggle, () =>
+      worded(async () =>
+        putRoutine(
+          await api.call("routines.setEnabled", {
+            routineId: routine.id,
+            enabled: !routine.enabled,
+          }),
+        ),
       ),
     );
   const runNow = () =>
@@ -65,9 +76,14 @@ export function RoutineRow({
             {bot.name}
           </p>
         )}
-        <p className={`truncate font-medium ${routine.enabled ? "text-ink" : "text-muted"}`}>
-          {routine.name}
-        </p>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <p
+            className={`min-w-0 truncate font-medium ${routine.enabled ? "text-ink" : "text-muted"}`}
+          >
+            {routine.name}
+          </p>
+          {routine.cloud && <CloudTag />}
+        </div>
         <p className="text-ink-soft text-sm">
           {describeSchedule(routine.schedule, r.when)}
           <span className="text-muted">
@@ -85,6 +101,7 @@ export function RoutineRow({
                       : r.off}
           </span>
         </p>
+        <CloudLine routine={routine} bot={bot.name} />
         {routine.lastRun && (
           <LastRun
             run={routine.lastRun}
@@ -93,8 +110,13 @@ export function RoutineRow({
             onOpen={() => setOpen("runs")}
           />
         )}
+        {routine.cloud && (
+          <div className="mt-2">
+            <FollowButton cloud={routine.cloud} />
+          </div>
+        )}
       </div>
-      {!wait && (
+      {!wait && !routine.cloud && (
         <Button size="sm" icon={Play} onClick={runNow}>
           {r.runNow}
         </Button>
@@ -112,12 +134,14 @@ export function RoutineRow({
           confirmLabel={r.remove}
           onClose={close}
           onConfirm={() =>
-            attempt(r.failed.remove, async () =>
-              putRoutine(await api.call("routines.archive", { routineId: routine.id })),
+            attempt(r.failed.remove, () =>
+              worded(async () =>
+                putRoutine(await api.call("routines.archive", { routineId: routine.id })),
+              ),
             )
           }
         >
-          {r.removeBody}
+          {routine.cloud ? t.cloudRoutines.removeBody : r.removeBody}
         </Confirm>
       )}
     </li>
@@ -137,12 +161,13 @@ function LastRun({
   words: Messages["routines"]["last"];
   onOpen(): void;
 }) {
-  const open = useT().routines.runs.open;
+  const t = useT();
+  const open = t.routines.runs.open;
   // Who sent the signal it ran for (spec 20.13), while that bot is around.
   const sender = useApp((state) =>
     run.signal?.fromBotId ? (state.bots[run.signal.fromBotId]?.name ?? null) : null,
   );
-  const look = runLook(run, words);
+  const look = runLook(run, words, t.cloudRoutines.row);
   return (
     <button
       type="button"
@@ -151,7 +176,7 @@ function LastRun({
       className={`mt-1 flex max-w-full items-center gap-1.5 rounded text-left text-xs underline-offset-2 hover:underline ${look.tone}`}
     >
       <look.icon aria-hidden size={12} className={`shrink-0 ${look.spins ? "animate-spin" : ""}`} />
-      {run.status === "failed" && streak >= 2 ? words.failedRow(streak) : look.text}
+      {run.status === "failed" && !run.cloud && streak >= 2 ? words.failedRow(streak) : look.text}
       {sender && <span className="text-muted">· {words.signalFrom(sender)}</span>}
     </button>
   );

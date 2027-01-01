@@ -35,6 +35,13 @@ const SLOW_MS: Partial<Record<Method, number>> = {
   "agents.models": 60_000,
   "connectors.list": 60_000,
   "cloud.support": 60_000,
+  // They wait for GitHub and for Claude (spec 54.5, 54.6).
+  "cloudTasks.setFolder": 5 * 60_000,
+  "cloudTasks.send": 5 * 60_000,
+  "routines.setPlace": 5 * 60_000,
+  "routines.update": 5 * 60_000,
+  "routines.setEnabled": 5 * 60_000,
+  "routines.archive": 5 * 60_000,
   "logins.share": 10 * 60_000,
   "logins.remove": 10 * 60_000,
   "storage.usage": 10 * 60_000,

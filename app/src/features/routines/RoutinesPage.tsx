@@ -14,6 +14,7 @@ import { Button } from "../../ui/Button";
 import { EmptyState } from "../../ui/EmptyState";
 import { PlaceMark } from "../assistants/PlaceMark";
 import { BotAvatar } from "../bots/BotAvatar";
+import { CloudTag } from "./cloud/CloudLine";
 import { describeSchedule, nextText } from "./describe";
 import { NewRoutine } from "./NewRoutine";
 import { RoutineDialog } from "./RoutineDialog";
@@ -68,7 +69,8 @@ function Upcoming({ bot, routine }: Owned) {
   const schedule = describeSchedule(routine.schedule, r.when);
   // A routine every few minutes is keeping watch more than it is due.
   const watching = routine.schedule.kind === "interval";
-  const running = routine.lastRun?.status === "queued";
+  // In the cloud nobody here sees it run.
+  const running = routine.lastRun?.status === "queued" && !routine.lastRun.cloud;
   const when = watching
     ? r.page.watching
     : capitalize(nextText(routine.nextRunAt ?? 0, routine.timezone, r));
@@ -86,7 +88,10 @@ function Upcoming({ bot, routine }: Owned) {
           mood={running ? "working" : undefined}
         />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{routine.name}</span>
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+            <span className="min-w-0 truncate font-medium">{routine.name}</span>
+            {routine.cloud && <CloudTag />}
+          </span>
           <span className="flex items-center gap-1.5 truncate text-muted text-sm">
             {running ? (
               <>

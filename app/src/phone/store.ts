@@ -1,9 +1,18 @@
 // What the phone keeps between visits (spec 28.7): the token, the keys and the
 // two counters, in IndexedDB (vault.ts decides in what form: plain, or
-// encrypted under the owner's PIN, spec 28.13). Nothing a bot asked is ever
-// kept: the cards live in memory only.
+// encrypted under the owner's PIN, spec 28.13), and the names and pages of
+// the routines in Claude's cloud (54.8). Nothing a bot asked is ever kept:
+// the cards live in memory only.
 
 import type { Keys } from "./crypto";
+
+/** A routine in Claude's cloud, to reach it with the computer off (spec 54.8). */
+export interface KeptRoutine {
+  id: string;
+  name: string;
+  /** Its page at claude.ai. */
+  url: string;
+}
 
 export interface Session {
   /** What the server knows this phone by. */
@@ -25,6 +34,8 @@ export interface Session {
   sent: number;
   /** The highest number taken from the computer; the next must be greater. */
   received: number;
+  /** Only their names and pages: behind the PIN with the rest, when it is on. */
+  cloud?: KeptRoutine[];
 }
 
 export interface SessionStore {

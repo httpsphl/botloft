@@ -7,11 +7,12 @@ import { useEffect, useState } from "react";
 import { nextText } from "../features/routines/describe";
 import { useT } from "../i18n";
 import type { PhoneRoutine } from "../lib/protocol.gen";
+import { CloudKept } from "./CloudKept";
 import { arranged } from "./chatOrder";
 import { BotDot } from "./parts";
 import type { PhoneApi, PhoneState } from "./phoneApi";
 import { RoutineSheet } from "./RoutineSheet";
-import { PhoneSwitch, RunLine, useToggle, whenText } from "./routineParts";
+import { CloudMark, PhoneSwitch, RunLine, useToggle, whenText } from "./routineParts";
 import { Skeleton } from "./shell/Skeleton";
 
 /** How many routines "Coming up" shows. */
@@ -29,7 +30,13 @@ export function RoutinesTab({ api, state }: { api: PhoneApi; state: PhoneState }
     void api.askRoutines();
   }, [api]);
 
+  // With the computer off, those in Claude's cloud still run (spec 54.8).
+  const away = state.computer === "offline" || state.link === "offline";
+  const kept = away && state.keptCloud.length > 0 && <CloudKept routines={state.keptCloud} />;
   if (!state.routinesLoaded) {
+    if (kept) {
+      return kept;
+    }
     return <Skeleton label={p.loading} />;
   }
   if (state.routines.length === 0) {
@@ -62,6 +69,7 @@ export function RoutinesTab({ api, state }: { api: PhoneApi; state: PhoneState }
 
   return (
     <div className="flex flex-col gap-6 pb-4">
+      {kept}
       {upcoming.length > 0 && (
         <section aria-labelledby="phone-upcoming" className="flex flex-col gap-1">
           <h2 id="phone-upcoming" className="font-semibold text-base">
@@ -116,6 +124,7 @@ export function RoutinesTab({ api, state }: { api: PhoneApi; state: PhoneState }
                         {routine.name}
                       </span>
                       <span className="text-ink-soft text-sm">{whenText(routine, r)}</span>
+                      {routine.cloudUrl && <CloudMark />}
                       {routine.lastRun && (
                         <RunLine
                           run={routine.lastRun}
