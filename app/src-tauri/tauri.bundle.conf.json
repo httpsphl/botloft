@@ -3,6 +3,10 @@
   "bundle": {
     "externalBin": ["binaries/botloftd"],
     "createUpdaterArtifacts": true,
+    "resources": {
+      "../../LICENSE": "LICENSE.txt",
+      "../../THIRD-PARTY-NOTICES.md": "THIRD-PARTY-NOTICES.md"
+    },
     "windows": {
       "signCommand": { "cmd": "node", "args": ["../scripts/sign.mjs", "%1"] },
       "nsis": {

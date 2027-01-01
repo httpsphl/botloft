@@ -1,7 +1,7 @@
 // The end of the site's page: the engines, privacy, the questions, the
 // last call to download and the foot (spec 39.1).
 
-import { Code, EyeOff, KeyRound, LockKeyhole, type LucideIcon } from "lucide-react";
+import { EyeOff, KeyRound, LockKeyhole, type LucideIcon, ShieldCheck } from "lucide-react";
 import { BOTLOFT_COLOR } from "../features/bots/mascotMood";
 import type { SiteMessages } from "../i18n/en/site";
 import { GetButtons, Languages } from "./Controls";
@@ -44,7 +44,7 @@ const PRIVACY: readonly { key: PrivacyKey; icon: LucideIcon }[] = [
   { key: "local", icon: EyeOff },
   { key: "sealed", icon: LockKeyhole },
   { key: "keys", icon: KeyRound },
-  { key: "code", icon: Code },
+  { key: "updates", icon: ShieldCheck },
 ];
 
 export function Privacy({ locale, t }: { locale: SiteLocale; t: SiteMessages }) {

@@ -8,7 +8,7 @@ export const site: SiteMessages = {
   meta: {
     title: "Botloft: seus agentes de IA, sempre ligados, trabalhando juntos",
     description:
-      "Um app gratuito para o computador que mantém uma equipe de agentes de IA trabalhando, no Claude Code, no Antigravity ou no Codex. Eles passam trabalho uns para os outros, continuam depois que você fecha a janela e pedem antes de agir.",
+      "Um app para o computador, gratuito para uso pessoal, que mantém uma equipe de agentes de IA trabalhando, no Claude Code, no Antigravity ou no Codex. Eles passam trabalho uns para os outros, continuam depois que você fecha a janela e pedem antes de agir.",
   },
   skip: "Pular para o conteúdo",
   nav: {
@@ -33,10 +33,9 @@ export const site: SiteMessages = {
     appImageFile: "Linux AppImage (prévia)",
   },
   hero: {
-    badge: "Gratuito · Windows, Linux e macOS",
+    badge: "Gratuito para uso pessoal · Windows, Linux e macOS",
     title: "Seus agentes de IA, sempre ligados, trabalhando juntos.",
     lead: "O Botloft mantém uma equipe de agentes trabalhando no seu computador, cada um na IA que você escolher: Claude Code, Antigravity ou Codex. Eles passam trabalho uns para os outros, continuam depois que você fecha a janela e pedem a você antes de agir.",
-    github: "Código no GitHub",
     needs: "O Botloft instala a IA que você escolher. Você entra com o seu próprio plano.",
     needsLink: "Como funciona",
     demo: "A equipe trabalhando no Botloft: o Scout pede para usar um site, acha as fontes e passa para o Writer",
@@ -48,7 +47,7 @@ export const site: SiteMessages = {
       "Continua quando você fecha",
       "Pede antes de agir",
       "Claude Code, Antigravity, Codex",
-      "Gratuito, com o código aberto ao público",
+      "Gratuito para uso pessoal",
     ],
   },
   cards: {
@@ -164,9 +163,9 @@ export const site: SiteMessages = {
         title: "Chaves fora da conversa",
         body: "Quando um agente precisa de uma senha ou de um token, você digita num campo escondido. Ela nunca entra na conversa.",
       },
-      code: {
-        title: "Código aberto ao público",
-        body: "Leia cada linha no GitHub. Cada versão também passa a ser Apache 2.0 dois anos depois de sair.",
+      updates: {
+        title: "Atualizações assinadas",
+        body: "Cada atualização é assinada com a chave do próprio Botloft, e o app confere a assinatura antes de instalar qualquer coisa.",
       },
     },
   },
@@ -175,7 +174,7 @@ export const site: SiteMessages = {
     items: {
       cost: {
         q: "O Botloft custa alguma coisa?",
-        a: "Não. O Botloft é gratuito, em casa ou no trabalho. Os agentes rodam no motor que você escolher, com a sua própria conta, então usam os limites do seu plano, e o Botloft mostra quanto resta de cada um.",
+        a: "Para uso pessoal, não: em casa, o Botloft é gratuito. Para usar no trabalho ou numa empresa, peça antes pelo euphelipelorran@gmail.com. Os agentes rodam no motor que você escolher, com a sua própria conta, então usam os limites do seu plano, e o Botloft mostra quanto resta de cada um.",
       },
       window: {
         q: "Preciso deixar a janela aberta?",
@@ -187,7 +186,7 @@ export const site: SiteMessages = {
       },
       warning: {
         q: "Por que o computador me avisa quando instalo?",
-        a: "O instalador do Windows ainda não tem assinatura de código, então o SmartScreen não conhece quem o publica: escolha “Mais informações” e depois “Executar assim mesmo”. A Apple também ainda não autenticou o app do macOS: permita uma vez em Ajustes do Sistema, Privacidade e Segurança. Cada versão é montada pelo GitHub a partir do código público, e as atualizações são assinadas e conferidas antes de instalar.",
+        a: "O instalador do Windows ainda não tem assinatura de código, então o SmartScreen não conhece quem o publica: escolha “Mais informações” e depois “Executar assim mesmo”. A Apple também ainda não autenticou o app do macOS: permita uma vez em Ajustes do Sistema, Privacidade e Segurança. As atualizações são assinadas e conferidas antes de instalar, e cada versão traz o SHA-256 de todos os arquivos.",
       },
       anthropic: {
         q: "O Botloft é feito pela Anthropic?",
@@ -197,7 +196,7 @@ export const site: SiteMessages = {
   },
   closing: {
     title: "Dê aos seus agentes um lugar para trabalhar.",
-    body: "Gratuito, e pronto em poucos minutos.",
+    body: "Gratuito para uso pessoal, e pronto em poucos minutos.",
   },
   missing: {
     title: "Esta página não existe",
@@ -209,7 +208,7 @@ export const site: SiteMessages = {
     links: "Links",
     tagline: "Seus agentes de IA, sempre ligados, trabalhando juntos.",
     releases: "Versões",
-    license: "Licença (FSL-1.1-ALv2)",
+    license: "Licença",
     signing: "Política de assinatura de código",
     security: "Segurança",
     privacy: "Política de privacidade",

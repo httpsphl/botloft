@@ -1,13 +1,10 @@
 name: Docker
 
-# The server's image (spec 42.8), built from the code when a pull request
-# touches it, and checked as a server would run it. The release builds it
-# again from the daemon it ships and publishes it (release.yml).
+# The server's image (spec 42.8), built from the code and checked as a
+# server would run it, by hand: the source repository is private and its
+# hosted runners cost money. Every release builds it again from the daemon it
+# ships, tests it and publishes it (release.yml).
 on:
-  pull_request:
-    paths:
-      - "deploy/docker/**"
-      - ".github/workflows/docker.yml"
   workflow_dispatch:
 
 permissions:
