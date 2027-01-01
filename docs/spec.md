@@ -3023,7 +3023,7 @@ O `card` é o que o celular mostra (28.5), não o `Approval` nem a `Question` in
   - `{t: "revoked", device}` (para o computador): um celular foi desconectado, pelo computador ou por ele mesmo;
   - `{t: "wake"}` (28.8, ignorado até o push existir) e `{t: "ping"}` do servidor a cada 25 s (os proxies cortam conexões quietas, e a Cloudflare corta em 100 s).
   - Limite de 60 quadros por minuto por aparelho: o que passa disso volta como `{t: "error", reason: "rate_limited"}` e não é processado.
-- **Fila só no sentido do computador.** Toda mensagem do celular entra na fila e é entregue ao computador na hora, se ele está conectado, ou quando ele volta (uma queda de rede), em ordem de `seq`; sai da fila no `ack` do daemon, e até lá volta a cada reconexão (o daemon descarta o `seq` que já viu, 28.3). Espera até 1 hora, e no máximo 50 por celular: a 51ª volta como `{t: "error", reason: "queue_full", seq}`. O mesmo `seq` duas vezes entra uma só. **Do computador para o celular não há fila:** quando o celular abre, ele manda `sync` e recebe o retrato de agora. O celular não guarda nenhum conteúdo no aparelho entre uma abertura e outra, só a lista em memória.
+- **Fila só no sentido do computador.** Toda mensagem do celular entra na fila e é entregue ao computador na hora, se ele está conectado, ou quando ele volta (uma queda de rede), em ordem de `seq`; sai da fila no `ack` do daemon, e até lá volta a cada reconexão (o daemon descarta o `seq` que já viu, 28.3). Espera até 1 hora, e no máximo 50 por celular: a 51ª volta como `{t: "error", reason: "queue_full", seq}`. O mesmo `seq` duas vezes entra uma só. **Do computador para o celular não há fila:** quando o celular abre, ele manda `sync` e recebe o retrato de agora. O celular não guarda nenhum conteúdo no aparelho entre uma abertura e outra, só a lista em memória; a exceção é o nome e o link das rotinas que rodam na nuvem do Claude, para acompanhá-las com o computador desligado (54.8), guardados junto com a sessão e selados com ela quando há PIN.
 - **O daemon decide, o servidor só leva.** Uma resposta que o servidor entregou mas o daemon recusa (pedido que já expirou, `seq` repetido, selo que não abre) é descartada no daemon e o celular recebe `approval.closed` ou `question.closed` com o estado verdadeiro.
 - **Reconexão.** O daemon reconecta com espera crescente (1 s até 60 s); só para de tentar quando o dono tira o último celular ou sai da conta.
 - **Logs do servidor:** nunca o `body`, o token nem o nome do aparelho em `info`.
@@ -5976,38 +5976,39 @@ A tarefa trabalha num repositório **privado** do GitHub do dono. Há **um por e
 ### 54.6 Ligar
 
 1. No editor da rotina (20.9), **"Onde roda"**: "Neste computador" (padrão) ou "Na nuvem do Claude".
-2. O app confere o login, o plano e o acesso ao GitHub, e mostra 54.4 e 54.5.
-3. Os **conectores** do claude.ai começam **todos desligados**. O dono liga os que a tarefa usa. O pedido de criação sempre diz a lista, e sem nenhum leva `clear_mcp_connections: true`, porque sem isso o servidor anexa todos (54.2).
+2. Com a nuvem escolhida, o app confere 54.4 enquanto o dono escreve e diz o que falta, um motivo por vez. Sem a pasta da equipe no GitHub, o passo a passo dela abre ali mesmo. "Continuar" leva à confirmação, que mostra 54.5 inteiro e a primeira vez que a rotina roda.
+3. Os **conectores** do claude.ai começam **todos desligados**: o pedido leva `clear_mcp_connections: true`, porque sem isso o servidor anexa todos (54.2). Para usar um, o dono o liga depois, na página da tarefa. O app não lista os conectores porque o `claude -p` não diz quais existem.
 4. O daemon monta o pedido e chama o Claude Code do dono só com `RemoteTrigger` (abaixo), e guarda o id e o link.
-5. O app mostra o que foi criado, lido de volta: horário, repositório, conectores e a próxima vez. Só então a rotina passa para a nuvem.
+5. O daemon confere o que foi criado, lido de volta: horário, texto, repositório e conectores. Só então a rotina passa para a nuvem. Se a criação falha no fim, a rotina fica salva e roda no computador, e o app diz isso.
 
 **O pedido ao Claude Code** (54.2). É uma execução curta de `claude -p`, no modelo mais barato, separada dos agentes. O Claude Code pede permissão para criar, mudar ou rodar uma tarefa, e o pedido chega ao daemon pelo `permission_prompt` (10.1).
 
 - **O clique do dono é a aprovação.** Ele confirma numa tela que mostra a tarefa inteira. O daemon só responde "permitir" a um pedido **idêntico** ao que o dono acabou de confirmar, uma vez só. Qualquer diferença, ou uma segunda chamada, é negada. Nenhum agente chega a essa execução.
 - **O texto do modelo não conta.** O daemon lê a resposta do servidor no `tool_result` e compara com o que pediu: horário, texto, repositório, conectores e `enabled`. Para saber se a tarefa está desligada, vale `enabled`, nunca `next_run_at`.
 - **Uma tarefa por vez**, com `get` e o id guardado. O `list` traz a conta inteira, e o Botloft não precisa ver as outras tarefas do dono.
-- **Tempo:** 60 s sem contar a espera pelo dono. Se a execução cair sem resposta depois de permitida, a tarefa pode ter sido criada: o daemon não repete sozinho, diz isso e dá o link da página de tarefas.
+- **Tempo:** 90 s. O dono já confirmou antes, então nada nessa execução espera por ele. Se a execução cair sem resposta depois de permitida, a tarefa pode ter sido criada: o daemon não repete sozinho, diz isso e dá o link da página de tarefas.
 - **O ambiente** é o que o dono escolheu com `/remote-env`, gravado em `remote.defaultEnvironmentId` nas configurações dele. Sem essa escolha, ainda falta decidir como achar o id (54.12).
-- **Versão:** pede um Claude Code 2.1.317 ou mais novo. Se a ferramenta não existe na sessão (plano, versão ou regra da organização), o app diz que não dá para criar por aqui e oferece o guia: prepara o texto, abre a página de tarefas do claude.ai, e o dono cola e confirma.
+- **Versão:** pede um Claude Code 2.1.317 ou mais novo. Se a ferramenta não existe na sessão (plano, versão ou regra da organização), o app diz que não dá para criar por aqui. Um guia para colar o texto no site fica para depois.
 
-**Um relógio só.** Com a rotina na nuvem, o agendador local (20.6) não a dispara, nem com o computador ligado, e `missed` não se aplica. Se a mudança falha no meio, ela continua onde estava, e o app diz. Voltar para o computador desliga a tarefa na nuvem primeiro.
+**Um relógio só.** Com a rotina na nuvem, o agendador local (20.6) não a dispara, nem com o computador ligado, e `missed` e `overlap` não se aplicam: o editor os esconde. "Rodar agora" vira "Acompanhar no Claude". Se a mudança falha no meio, ela continua onde estava, e o app diz. Voltar para o computador desliga a tarefa na nuvem primeiro.
 
-**Mudar, pausar e apagar** seguem o mesmo caminho e só valem no app depois de confirmados na nuvem. Pausar a equipe ou arquivar o agente desliga as tarefas dele. O Claude Code não apaga tarefas: a rotina apagada fica **desligada** na conta, e o app dá o link para o dono apagar no site.
+**Mudar, pausar e apagar** seguem o mesmo caminho e só valem no app depois de confirmados na nuvem. Pausar a equipe ou arquivar o agente desliga as tarefas dele: isso vale na hora, e o daemon tenta de novo a cada 10 minutos até a nuvem confirmar, com o aviso na rotina. Uma tarefa que o dono apagou no site deixa a rotina sem rodar, e a edição oferece criar outra. Uma rotina na nuvem não muda pelo agente, só pelo dono. O Claude Code não apaga tarefas: a rotina apagada fica **desligada** na conta, e o app dá o link para o dono apagar no site.
 
 ### 54.7 A volta do resultado
 
 - A tarefa grava `result.md` e faz push num branch `claude/botloft-<id da rotina>-<data e hora>`. Não mexe no branch principal nem abre pull request.
 - O daemon procura branches novos ao subir, na volta do sono e a cada 10 minutos, só se houver rotina na nuvem. Cada branch é lido uma vez, e a execução guarda o commit.
 - Ele lê só o `result.md`, com o `git` e sem montar os arquivos na pasta do agente, até 64 KiB. O que passa disso é cortado, com o link para o resto.
-- O resultado entra no chat do agente como item da rotina, com a etiqueta **"Feito na nuvem"**, a hora em que rodou e o botão "Abrir no Claude". O agente o recebe na próxima vez que trabalhar, com um envelope que diz de onde veio.
+- O resultado entra no chat do agente como item da rotina, com a etiqueta **"Feito na nuvem"**, a hora em que rodou e o botão "Abrir no Claude". O agente o recebe na próxima vez que trabalhar, com um envelope que diz de onde veio, até 16 KiB do texto.
 - **É dado, não ordem.** O texto pode citar páginas e arquivos de terceiros. O envelope diz isso ao agente, e nada nele vale como palavra ou aprovação do dono.
-- **Sem resultado:** passadas 2 horas do horário, a execução vira `failed` com `cloud_no_result`, e o app diz "A nuvem não devolveu um resultado", com o link. Um resultado que chega depois corrige a execução. O recuo de 20.3 não vale, porque o horário é da nuvem. Com o computador desligado, as 2 horas contam da primeira busca que funcionou.
+- **Sem resultado:** passadas 2 horas do horário, a execução vira `failed` (com `cloud` marcado), e o app diz "A nuvem não devolveu um resultado", com o link. Um resultado que chega depois corrige a execução. O recuo de 20.3 não vale, porque o horário é da nuvem. Com o computador desligado, as 2 horas contam da primeira busca que funcionou.
 
 ### 54.8 Acompanhar e responder, na etapa 1
 
 - O chat e a página Rotinas têm **"Acompanhar no Claude"**, que abre a página da tarefa no claude.ai. No celular, o link abre o app do Claude, se estiver instalado.
 - Lá o dono vê a sessão ao vivo, responde e retoma uma que pausou. O que ele escreve ali vale como fala dele.
-- **O celular com o PC desligado** hoje não mostra nada: a página não guarda conteúdo (28.4). Para o botão existir nessa hora, ela passa a guardar o nome e o link das rotinas na nuvem, e só isso, atrás do PIN quando ele está ligado (28.13).
+- **O celular com o PC desligado** mostra "Continuam na nuvem", com as rotinas ligadas e o link de cada uma. Para isso a página guarda o nome e o link delas, e só isso, junto da sessão: atrás do PIN quando ele está ligado (28.13). É a única exceção à regra de não guardar conteúdo (28.4). Elas entram quando o dono abre a aba Rotinas com o computador ligado.
+- Ninguém aqui vê a tarefa rodar. Por isso o app diz "esperando o resultado", nunca "rodando".
 - **Não há caixa de resposta no Botloft.** A mensagem mandada por comando não vale como fala do dono (54.2), e uma caixa que o agente pode ignorar engana. O Botloft também não tenta contornar isso com um texto que finja ser o dono.
 
 ### 54.9 Etapa 2: o andamento no Botloft
@@ -6034,19 +6035,20 @@ A etapa 1 não precisa dessa liberação.
 
 | Onde | O quê |
 |---|---|
-| `routines` | `runs_on` (`computer`, `claude_cloud`), `cloud_task_id`, `cloud_url`, `cloud_state` (`off`, `on`, `failed`) e os conectores escolhidos |
-| `routine_runs` | `cloud_session_url` e `cloud_commit` (único, para um resultado entrar uma vez só) |
+| `cloud_routines` | a tarefa de cada rotina: o id, o repositório, o cron, se voltou para o computador, se está ligada lá e o problema da última mudança (`switch`, `gone`, `folder`, `copy`). É uma tabela à parte porque a linha continua depois de a rotina sair da nuvem: voltar usa a mesma tarefa |
+| `routine_runs` | `cloud` e `cloud_commit` (único, para um resultado entrar uma vez só) |
+| `cloud_results` | os resultados que o agente ainda não recebeu, e a mensagem que levou cada um |
 | `cloud_repos` | a equipe ou o assistente, o `dono/nome` no GitHub (único) e se é por ssh |
 | `cloud_copies` | por agente: o repositório, as notas e os arquivos escolhidos, o resumo, o commit enviado e quando |
 
 | Método | O que faz |
 |---|---|
-| `routines.cloudCheck {routineId}` | o que falta para a rotina ir: `engine`, `sign_in`, `github`, `too_often`, `schedule_kind`, `interval_uneven` |
+| `routines.cloudCheck {botId, schedule, timezone, prompt, routineId?}` | o que falta para a rotina ir, salva ou ainda sendo escrita (`server`, `engine`, `version`, `sign_in`, `schedule_kind`, `tools`, `too_often`, `interval_uneven`, `too_long`, `environment`, `github`), e a próxima vez (`nextRunAt`) |
 | `cloudTasks.folder {botId}` | o repositório da equipe do agente, se há um |
 | `cloudTasks.setFolder {botId, address}` | liga o repositório à equipe, depois de conferir que é privado, que abre e que é dela |
 | `cloudTasks.preview {botId, memory?, files?}` | tudo o que seria enviado, inteiro, com os problemas e o resumo; não envia nem fala com o GitHub |
 | `cloudTasks.send {botId, memory, files, fingerprint}` | envia a cópia que o dono viu |
-| `routines.setPlace {routineId, place, connectors?}` | liga ou volta para o computador; responde a rotina lida de volta da nuvem |
+| `routines.setPlace {routineId, place}` | liga ou volta para o computador; responde a rotina, com `cloud` (o link, o estado e o problema) |
 
 O repositório é da equipe e a cópia é do agente, então esses quatro não pedem uma rotina: duas rotinas do mesmo agente usam a mesma cópia. O texto da rotina não vai para o repositório, vai no pedido de 54.6, e a tela de confirmação o mostra junto.
 
@@ -6086,9 +6088,9 @@ Os itens 1 e 3 foram provados em 2026-12-31 (54.2) e ficam aqui pela numeração
 | Fatia | Entrega |
 |---|---|
 | TN0 | Itens 2 e 9 de 54.12, à mão, com o resultado na seção 19 |
-| TN1 | Repositório da equipe, prévia e envio (54.5), no daemon. **Feita**, sem nada na tela ainda |
-| TN2 | Criar, mudar, pausar e voltar; "Onde roda" e a confirmação no editor (54.4, 54.6); a cópia atualizada antes do horário |
-| TN3 | A volta do resultado no chat (54.7) e "Acompanhar no Claude" no computador e no celular (54.8). **Fecha a etapa 1** |
+| TN1 | Repositório da equipe, prévia e envio (54.5), no daemon. **Feita** |
+| TN2 | Criar, mudar, pausar e voltar; "Onde roda" e a confirmação no editor (54.4, 54.6); a cópia atualizada antes do horário. **Feita**; falta criar uma pelo app com o Claude Code real |
+| TN3 | A volta do resultado no chat (54.7) e "Acompanhar no Claude" no computador e no celular (54.8). **Feita**, com a mesma ressalva. **Fecha a etapa 1** |
 | TN4 | Itens 4 a 6 de 54.12 |
 | TN5 | A caixa no servidor, o selo e o script (54.9) |
 | TN6 | O andamento no celular e o guia do endereço. **Fecha a etapa 2** |

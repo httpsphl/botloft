@@ -12,9 +12,9 @@ use super::copy::{AGENTS, Piece, RULES};
 use crate::platform;
 
 /// For what stays on this computer.
-const HERE: Duration = Duration::from_secs(30);
+pub(super) const HERE: Duration = Duration::from_secs(30);
 /// For what goes over the network.
-const AWAY: Duration = Duration::from_secs(120);
+pub(super) const AWAY: Duration = Duration::from_secs(120);
 /// Arguments of one call, so the command line never gets too long.
 const BATCH: usize = 40;
 
@@ -84,6 +84,10 @@ impl Bare {
             bare.git(&["init", "-q", "--bare", "--template=", "."], HERE)?;
         }
         Ok(bare)
+    }
+
+    pub(super) fn remote(&self) -> &str {
+        &self.remote
     }
 
     /// Reads where the repository stands and brings its last commit.
@@ -219,11 +223,16 @@ impl Bare {
         self.run(&args, HERE, index).map(|_| ())
     }
 
-    fn git(&self, args: &[&str], limit: Duration) -> Result<String, Fail> {
+    pub(super) fn git(&self, args: &[&str], limit: Duration) -> Result<String, Fail> {
         self.run(args, limit, &[])
     }
 
-    fn run(&self, args: &[&str], limit: Duration, more: &[(&str, &str)]) -> Result<String, Fail> {
+    pub(super) fn run(
+        &self,
+        args: &[&str],
+        limit: Duration,
+        more: &[(&str, &str)],
+    ) -> Result<String, Fail> {
         let mut env = ENV.to_vec();
         env.extend([("GIT_AUTHOR_EMAIL", EMAIL), ("GIT_COMMITTER_EMAIL", EMAIL)]);
         env.extend(more);

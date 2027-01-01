@@ -22,6 +22,7 @@ fn routine(fx: &Fixture) -> Routine {
         next_run_at: Some(1_000),
         last_run: None,
         fail_streak: 0,
+        cloud: None,
         created_at: 0,
         updated_at: 0,
         archived_at: None,
@@ -87,6 +88,7 @@ fn a_tracker_is_read_back_by_its_id_its_routine_and_a_run_of_it() {
         nothing_new: false,
         waited: None,
         asked_by: None,
+        cloud: false,
     };
     fx.store.insert_run(&run).expect("run");
     assert_eq!(read(fx.store.tracker_of_run(&run.id)), Some(made));

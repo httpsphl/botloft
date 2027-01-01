@@ -1,15 +1,26 @@
-//! Routines in Claude's own cloud (spec 54): so far, the private GitHub
+//! Routines in Claude's own cloud (spec 54). Here, the private GitHub
 //! repository a crew's tasks work in and the copy of an agent that goes
-//! there (54.5). Nothing is sent without the owner's OK to exactly that
-//! copy, nor to a repository anyone can see.
+//! there (54.5): nothing is sent without the owner's OK to exactly that
+//! copy, nor to a repository anyone can see. Beside it, the tasks
+//! themselves (`place`, `keeper`) and what comes back (`results`).
 
+mod branches;
+mod check;
+mod claude;
 mod copy;
+pub mod gate;
 mod git;
 mod github;
+pub mod keeper;
+pub mod place;
+mod request;
+pub(crate) mod results;
 mod words;
 
+use std::collections::HashSet;
 use std::future::Future;
-use std::sync::{Mutex, PoisonError};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use botloft_core::ids::BotId;
 use botloft_core::protocol::{
@@ -17,8 +28,11 @@ use botloft_core::protocol::{
     TaskFileKind, TaskFolder, TaskFolderState, TaskSendParams, TaskSent,
 };
 use botloft_store::{BotRecord, CloudCopy, CloudRepo, StoreError};
+use tokio::sync::Notify;
 use tracing::info;
 
+pub use check::check;
+pub use claude::Runner;
 pub use github::Github;
 
 use crate::service::{ApiError, ApiResult, bots};
@@ -33,8 +47,75 @@ const HARMLESS: [&str; 5] = ["readme", "readme.md", "license", "license.md", ".g
 #[derive(Default)]
 pub struct CloudTasks {
     pub github: Github,
+    /// Who answers for the owner while a task is made or changed.
+    pub gate: gate::Gate,
     /// One at a time talks to a repository.
     busy: Mutex<()>,
+    /// One at a time changes a task; taken before `busy`, never after.
+    turn: Mutex<()>,
+    /// Another Claude Code, for tests.
+    runner: Mutex<Option<Arc<dyn Runner>>>,
+    wake: Notify,
+    looks: Mutex<Looks>,
+}
+
+/// What the looks for results remember.
+#[derive(Default)]
+struct Looks {
+    last: Option<i64>,
+    /// Commits read already, with or without a result.
+    seen: HashSet<String>,
+}
+
+impl CloudTasks {
+    /// Tests: `runner` stands in for the owner's Claude Code.
+    pub fn stand_in(&self, runner: Arc<dyn Runner>) {
+        *lock(&self.runner) = Some(runner);
+    }
+
+    fn runner(&self) -> Arc<dyn Runner> {
+        lock(&self.runner)
+            .clone()
+            .unwrap_or_else(|| Arc::new(claude::ClaudeCode))
+    }
+
+    /// Something that decides whether a task is on may have changed.
+    pub fn wake(&self) {
+        self.wake.notify_one();
+    }
+
+    async fn woken(&self) {
+        self.wake.notified().await;
+    }
+
+    /// Whether it is time to look for results again, which it then counts
+    /// from now.
+    fn look_due(&self, now: i64, every: i64) -> bool {
+        let mut looks = lock(&self.looks);
+        let due = looks
+            .last
+            .is_none_or(|last| !(0..every).contains(&(now - last)));
+        if due {
+            looks.last = Some(now);
+        }
+        due
+    }
+
+    fn looked_at(&self, commit: &str) -> bool {
+        lock(&self.looks).seen.contains(commit)
+    }
+
+    fn mark_looked(&self, commit: String) {
+        lock(&self.looks).seen.insert(commit);
+    }
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn turn(daemon: &Daemon) -> MutexGuard<'_, ()> {
+    lock(&daemon.cloud_tasks.turn)
 }
 
 /// `cloudTasks.folder`: the crew's repository, if it has one.
@@ -75,6 +156,7 @@ pub fn set_folder(daemon: &Daemon, params: SetTaskFolderParams) -> ApiResult<Tas
             other => other.into(),
         })?;
     info!(crew = %crew.id, "a crew has a repository for its cloud tasks");
+    daemon.cloud_tasks.wake();
     Ok(TaskFolderState {
         folder: Some(shown(&repo)),
     })
@@ -206,8 +288,13 @@ fn private(daemon: &Daemon, name: &str) -> ApiResult<()> {
     }
 }
 
+/// Git's own store of the crew's repository.
+fn bare_dir(daemon: &Daemon, crew: &Crew) -> PathBuf {
+    daemon.paths.home.join("cloud-tasks").join(crew.id.as_str())
+}
+
 fn reach(daemon: &Daemon, crew: &Crew, address: &Address) -> ApiResult<(Bare, Head)> {
-    let dir = daemon.paths.home.join("cloud-tasks").join(crew.id.as_str());
+    let dir = bare_dir(daemon, crew);
     let remote = daemon.cloud_tasks.github.remote(address);
     let bare = Bare::open(dir, remote).map_err(failed)?;
     let head = bare.fetch().map_err(failed)?;
@@ -280,12 +367,8 @@ fn described(piece: &copy::Piece) -> TaskFile {
     }
 }
 
-fn busy(daemon: &Daemon) -> std::sync::MutexGuard<'_, ()> {
-    daemon
-        .cloud_tasks
-        .busy
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
+fn busy(daemon: &Daemon) -> MutexGuard<'_, ()> {
+    lock(&daemon.cloud_tasks.busy)
 }
 
 fn wait<T>(work: impl Future<Output = T>) -> T {

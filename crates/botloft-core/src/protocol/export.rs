@@ -33,6 +33,8 @@ mod chrome;
 mod claude_models;
 #[path = "export_cloud.rs"]
 mod cloud;
+#[path = "export_cloud_routines.rs"]
+mod cloud_routines;
 #[path = "export_cloud_tasks.rs"]
 mod cloud_tasks;
 #[path = "export_connectors.rs"]
@@ -153,6 +155,10 @@ fn export_bindings() {
     );
     out.text.push_str(
         "/** Longest values the daemon accepts, in characters (files, for attachments). */\n",
+    );
+    let _ = writeln!(
+        out.text,
+        "export const CLOUD_PROMPT_MAX_CHARS = {CLOUD_PROMPT_MAX_CHARS};\n"
     );
     out.text.push_str("export const FIELD_LIMITS = {\n");
     for (name, max) in [
@@ -279,6 +285,7 @@ fn export_bindings() {
     out.decl::<NoticeLevel>();
     out.decl::<NoticeCode>();
     out.decl::<InboundItem>();
+    out.decl::<CloudReply>();
     out.decl::<ReplyItem>();
     out.decl::<ToolItem>();
     out.decl::<EditLines>();
@@ -307,6 +314,7 @@ fn export_bindings() {
     usage::decls(&mut out);
     versions::decls(&mut out);
     memory::decls(&mut out);
+    cloud_routines::decls(&mut out);
     cloud_tasks::decls(&mut out);
     questions::decls(&mut out);
     reactions::decls(&mut out);
@@ -545,6 +553,7 @@ fn export_bindings() {
     usage::methods(&mut out);
     versions::methods(&mut out);
     memory::methods(&mut out);
+    cloud_routines::methods(&mut out);
     cloud_tasks::methods(&mut out);
     cards::methods(&mut out);
     rules::methods(&mut out);

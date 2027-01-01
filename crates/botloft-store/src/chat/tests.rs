@@ -15,7 +15,10 @@ fn item(bot: &BotId, body: ChatBody, at: i64) -> ChatItem {
 }
 
 fn reply(text: &str) -> ChatBody {
-    ChatBody::Reply(ReplyItem { text: text.into() })
+    ChatBody::Reply(ReplyItem {
+        text: text.into(),
+        cloud: None,
+    })
 }
 
 #[test]

@@ -4,6 +4,7 @@
 
 mod context;
 mod forgotten;
+mod from_cloud;
 mod recap;
 mod render;
 mod requeue;
@@ -244,6 +245,7 @@ fn prepare(daemon: &Daemon, store: &Store, delivery: &Delivery) -> Result<Step, 
         .map(|(reaction, quote)| (reaction.emoji, quote))
         .collect();
     let forgotten = forgotten::of(store, &message)?;
+    let from_cloud = from_cloud::of(store, &message)?;
     let recap = recap::of(store, delivery)?;
     Ok(Step::Send(Box::new(Draft {
         agent: bot.agent,
@@ -258,6 +260,7 @@ fn prepare(daemon: &Daemon, store: &Store, delivery: &Delivery) -> Result<Step, 
         card,
         reactions,
         forgotten,
+        from_cloud,
         recap,
     })))
 }
@@ -280,6 +283,8 @@ struct Draft {
     reactions: Vec<(String, String)>,
     /// The notes the owner took out of its memory (spec 8.14).
     forgotten: Vec<String>,
+    /// What its routines did in Claude's cloud meanwhile (spec 54.7).
+    from_cloud: Vec<botloft_store::CloudResult>,
     /// What was said before the agent changed its engine (spec 30.5).
     recap: Option<String>,
 }
@@ -301,6 +306,7 @@ impl Draft {
                 .map(|(id, title)| (id.as_str(), title.as_str())),
             reactions: &self.reactions,
             forgotten: &self.forgotten,
+            from_cloud: &self.from_cloud,
             recap: self.recap.as_deref(),
         };
         // Only agents the daemon runs get this far; the bot was checked at launch.

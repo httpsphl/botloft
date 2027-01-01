@@ -50,6 +50,7 @@ fn for_phone(routine: Routine) -> PhoneRoutine {
         next_run_at: routine.next_run_at,
         last_run: routine.last_run.map(run_for_phone),
         fail_streak: routine.fail_streak,
+        cloud_url: routine.cloud.map(|cloud| cloud.url),
         created_at: routine.created_at,
     }
 }
@@ -103,7 +104,7 @@ fn set(daemon: &Daemon, routine_id: RoutineId, enabled: bool) -> Result<(), &'st
     if one(daemon, &routine_id).is_none() {
         return Err("not_found");
     }
-    routines::set_enabled(
+    crate::cloud_tasks::place::set_enabled(
         daemon,
         RoutinesSetEnabledParams {
             routine_id,
@@ -147,20 +148,28 @@ impl Mobile {
                 routine_id,
                 enabled,
             } => {
-                let result = if self.within_limit(daemon, format!("control:{phone}")) {
-                    let work = move |daemon: &Daemon| set(daemon, routine_id, enabled);
-                    blocking_result(daemon, work).await.unwrap_or(Err("failed"))
-                } else {
-                    Err("rate_limited")
-                };
-                let acted = ToPhone::ChatActed {
-                    client_id,
-                    ok: result.is_ok(),
-                    reason: result.err().map(str::to_owned),
-                    conversation_id: None,
-                    bot_id: None,
-                };
-                self.send_to(daemon, phone, &acted);
+                let within = self.within_limit(daemon, format!("control:{phone}"));
+                let (daemon, phone) = (Arc::clone(daemon), phone.to_owned());
+                // Apart: for one in Claude's cloud (spec 54.6) it waits for
+                // Claude, and the phone's other messages do not.
+                tokio::spawn(async move {
+                    let result = if within {
+                        let work = move |daemon: &Daemon| set(daemon, routine_id, enabled);
+                        blocking_result(&daemon, work)
+                            .await
+                            .unwrap_or(Err("failed"))
+                    } else {
+                        Err("rate_limited")
+                    };
+                    let acted = ToPhone::ChatActed {
+                        client_id,
+                        ok: result.is_ok(),
+                        reason: result.err().map(str::to_owned),
+                        conversation_id: None,
+                        bot_id: None,
+                    };
+                    daemon.mobile.send_to(&daemon, &phone, &acted);
+                });
             }
             _ => {}
         }

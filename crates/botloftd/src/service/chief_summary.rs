@@ -13,8 +13,13 @@ use crate::state::{Daemon, Event};
 /// daemon know that routine.
 const SUMMARY_TOOL: &str = "crew_activity";
 
+/// Whether a routine's request is the daily summary's.
+pub(crate) fn asks_for_it(prompt: &str) -> bool {
+    prompt.contains(SUMMARY_TOOL)
+}
+
 fn is_summary(routine: &Routine) -> bool {
-    routine.prompt.contains(SUMMARY_TOOL) && !matches!(routine.schedule, Schedule::Wait { .. })
+    asks_for_it(&routine.prompt) && !matches!(routine.schedule, Schedule::Wait { .. })
 }
 
 /// Hands the crew's summary routines to its chief, now that `crew` says

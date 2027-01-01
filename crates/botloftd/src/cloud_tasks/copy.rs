@@ -211,6 +211,17 @@ fn every_key(daemon: &Daemon) -> Vec<(String, String)> {
         .collect()
 }
 
+/// Whether a text of the owner's has a key in it.
+pub fn text_holds_key(daemon: &Daemon, text: &str) -> bool {
+    let piece = Piece {
+        path: String::new(),
+        kind: TaskFileKind::Instructions,
+        bytes: text.as_bytes().to_vec(),
+        source: None,
+    };
+    holds_key(&piece, &every_key(daemon))
+}
+
 fn holds_key(piece: &Piece, keys: &[(String, String)]) -> bool {
     if piece.source.is_some() && made_for_keys(&piece.path) {
         return true;

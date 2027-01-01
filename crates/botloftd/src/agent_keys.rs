@@ -254,12 +254,14 @@ mod tests {
         assert!(text.contains("[chave WA_TOKEN]"), "{text}");
         let mut reply = ChatBody::Reply(ReplyItem {
             text: "the token is wa-1234567890".into(),
+            cloud: None,
         });
         redact_with(&pairs, &mut reply);
         assert_eq!(
             reply,
             ChatBody::Reply(ReplyItem {
-                text: "the token is [chave WA_TOKEN]".into()
+                text: "the token is [chave WA_TOKEN]".into(),
+                cloud: None
             })
         );
     }

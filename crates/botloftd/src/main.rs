@@ -302,6 +302,11 @@ fn run(paths: Paths, config: Config, config_path: PathBuf, scheduled: bool) -> a
         );
         // The outline around the window a bot uses (spec 24.9).
         if !daemon.server {
+            // The routines in Claude's own cloud (spec 54.6).
+            loops.spawn(
+                "cloud tasks",
+                botloftd::cloud_tasks::keeper::run(Arc::clone(&daemon)),
+            );
             loops.spawn(
                 "desktop outline",
                 botloftd::desktop::outline::run(Arc::clone(&daemon)),

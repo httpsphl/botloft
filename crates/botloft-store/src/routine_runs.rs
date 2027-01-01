@@ -11,7 +11,7 @@ use rusqlite::{OptionalExtension, Row, params};
 use crate::messages::optional_column;
 use crate::{Result, Store, parse_column};
 
-pub(crate) const RUN_COLUMNS: &str = "id, routine_id, scheduled_for, status, reason, skipped_count, message_id, created_at, finished_at, signal_name, signal_from, signal_note, nothing_new, waited, asked_by";
+pub(crate) const RUN_COLUMNS: &str = "id, routine_id, scheduled_for, status, reason, skipped_count, message_id, created_at, finished_at, signal_name, signal_from, signal_note, nothing_new, waited, asked_by, cloud";
 
 pub(crate) fn run_from_row(row: &Row<'_>) -> rusqlite::Result<RoutineRun> {
     Ok(RoutineRun {
@@ -35,6 +35,7 @@ pub(crate) fn run_from_row(row: &Row<'_>) -> rusqlite::Result<RoutineRun> {
         nothing_new: row.get(12)?,
         waited: optional_column(row, 13)?,
         asked_by: optional_column(row, 14)?,
+        cloud: row.get(15)?,
     })
 }
 
@@ -62,7 +63,7 @@ impl Store {
     fn insert_run_in(conn: &rusqlite::Connection, run: &RoutineRun) -> Result<()> {
         conn.execute(
             &format!(
-                "INSERT INTO routine_runs ({RUN_COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)"
+                "INSERT INTO routine_runs ({RUN_COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)"
             ),
             params![
                 run.id.as_str(),
@@ -83,6 +84,7 @@ impl Store {
                 run.nothing_new,
                 run.waited.map(|end| end.as_str()),
                 run.asked_by.map(|asker| asker.as_str()),
+                run.cloud,
             ],
         )?;
         Ok(())

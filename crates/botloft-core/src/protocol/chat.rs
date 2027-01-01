@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::{AllowScope, ApprovalOrigin, CardItem, Message, Question, TokenUsage};
-use crate::ids::{ApprovalId, BotId, ChatItemId, ConversationId};
+use crate::ids::{ApprovalId, BotId, ChatItemId, ConversationId, RoutineId};
 
 text_enum!(
     /// Where a tool call the bot made stands.
@@ -171,6 +171,26 @@ pub struct InboundItem {
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct ReplyItem {
     pub text: String,
+    /// A routine of the agent wrote it in Claude's own cloud (spec 54.7).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub cloud: Option<CloudReply>,
+}
+
+/// Where a result that came from Claude's cloud was made.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct CloudReply {
+    pub routine_id: RoutineId,
+    /// The routine's name then.
+    pub routine: String,
+    /// The task's page at claude.ai.
+    pub url: String,
+    /// When it ran, Unix ms.
+    pub ran_at: i64,
+    /// The result was longer than what came.
+    pub cut: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

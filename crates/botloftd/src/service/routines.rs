@@ -58,6 +58,7 @@ fn insert(daemon: &Daemon, params: RoutinesCreateParams) -> ApiResult<Routine> {
         next_run_at: plan.next_after(now, now),
         last_run: None,
         fail_streak: 0,
+        cloud: None,
         created_at: now,
         updated_at: now,
         archived_at: None,
@@ -83,7 +84,25 @@ pub(crate) fn next_run_text(routine: &Routine) -> Option<String> {
     Some(plan.local_time(routine.next_run_at?))
 }
 
+/// Changes a routine that runs on this computer. One in Claude's cloud
+/// changes there first, by the owner (`cloud_tasks::place`), and an agent
+/// cannot.
 pub fn update(daemon: &Daemon, params: RoutinesUpdateParams) -> ApiResult<Routine> {
+    if crate::cloud_tasks::place::task_of(daemon, &params.routine_id).is_some() {
+        return Err(ApiError::Rule {
+            reason: "cloud_by_owner",
+            message: "this routine runs in Claude's cloud, and only the owner changes it, in \
+                      the app"
+                .to_owned(),
+        });
+    }
+    let (routine, _) = edited(daemon, params)?;
+    save(daemon, &routine)
+}
+
+/// The routine with the changes in `params`, checked and not saved, and
+/// whether its times changed.
+pub(crate) fn edited(daemon: &Daemon, params: RoutinesUpdateParams) -> ApiResult<(Routine, bool)> {
     let store = daemon.store();
     let mut routine = active(&store, &params.routine_id)?;
     if let Some(name_) = params.name {
@@ -94,6 +113,7 @@ pub fn update(daemon: &Daemon, params: RoutinesUpdateParams) -> ApiResult<Routin
     }
     let now = daemon.clock.now_ms();
     let timing = params.schedule.is_some() || params.timezone.is_some();
+    let before = (routine.schedule.clone(), routine.timezone.clone());
     if timing {
         not_a_wait(&routine.schedule)?;
     }
@@ -118,8 +138,28 @@ pub fn update(daemon: &Daemon, params: RoutinesUpdateParams) -> ApiResult<Routin
         routine.missed = missed;
     }
     routine.updated_at = now;
-    store.update_routine(&routine)?;
-    Ok(changed(daemon, &store, routine))
+    let timing = timing && before != (routine.schedule.clone(), routine.timezone.clone());
+    Ok((routine, timing))
+}
+
+/// Saves a routine that was checked, and tells the app.
+pub(crate) fn save(daemon: &Daemon, routine: &Routine) -> ApiResult<Routine> {
+    let store = daemon.store();
+    store.update_routine(routine)?;
+    Ok(changed(daemon, &store, routine.clone()))
+}
+
+/// Tells the app how a routine stands, when something about it changed.
+pub(crate) fn tell(daemon: &Daemon, id: &RoutineId) {
+    let store = daemon.store();
+    if let Ok(Some(routine)) = store.routine(id) {
+        daemon.emit(Event::RoutineChanged(routine));
+    }
+}
+
+/// The routine, unless it is archived.
+pub(crate) fn active_one(daemon: &Daemon, id: &RoutineId) -> ApiResult<Routine> {
+    active(&daemon.store(), id)
 }
 
 /// Turning a routine back on starts from now: times that passed while it
@@ -208,6 +248,7 @@ pub(crate) fn archive_of(daemon: &Daemon, store: &Store, bot: &BotId, at: i64) {
             return;
         }
     };
+    daemon.cloud_tasks.wake();
     for id in archived {
         if let Ok(Some(routine)) = store.routine(&id) {
             daemon.emit(Event::RoutineChanged(routine));
@@ -295,6 +336,7 @@ pub(super) fn changed(daemon: &Daemon, store: &Store, routine: Routine) -> Routi
     daemon.emit(Event::RoutineChanged(routine.clone()));
     super::tracker_view::routine_changed(daemon, store, &routine.id);
     daemon.routines.wake();
+    daemon.cloud_tasks.wake();
     routine
 }
 

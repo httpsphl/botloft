@@ -150,6 +150,7 @@ mod tests {
             next_run_at: None,
             last_run: None,
             fail_streak: 0,
+            cloud: None,
             created_at: 0,
             updated_at: 0,
             archived_at: None,
@@ -169,6 +170,7 @@ mod tests {
             nothing_new: false,
             waited: None,
             asked_by: None,
+            cloud: false,
         };
         fx.store.insert_run(&run).expect("run");
         (routine.id, run.id)

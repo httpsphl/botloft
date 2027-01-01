@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::RunAsker;
+use super::{RoutineCloud, RunAsker};
 use crate::ids::{BotId, MessageId, RoutineId, RoutineRunId};
 
 /// When a routine runs (spec 20.2), kept as structure rather than cron text
@@ -135,6 +135,10 @@ pub struct Routine {
     /// (spec 20.3).
     #[serde(default)]
     pub fail_streak: u32,
+    /// Its task in Claude's own cloud (spec 54); `null` while it runs on
+    /// this computer.
+    #[serde(default)]
+    pub cloud: Option<RoutineCloud>,
     pub created_at: i64,
     pub updated_at: i64,
     pub archived_at: Option<i64>,
@@ -169,6 +173,10 @@ pub struct RoutineRun {
     /// What made it run; `null` for one saved before this was kept.
     #[serde(default)]
     pub asked_by: Option<RunAsker>,
+    /// It happens in Claude's own cloud (spec 54.7): open until its result
+    /// comes, failed when none did.
+    #[serde(default)]
+    pub cloud: bool,
 }
 
 /// A signal a bot sent (spec 20.13).

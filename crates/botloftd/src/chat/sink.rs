@@ -36,6 +36,7 @@ pub(crate) fn reply(daemon: &Daemon, bot: &Seat, text: &str) {
         bot,
         ChatBody::Reply(ReplyItem {
             text: text.to_owned(),
+            cloud: None,
         }),
     );
 }

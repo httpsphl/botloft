@@ -118,7 +118,10 @@ mod tests {
         add(&fx, scout, turn(Some(tokens(3, 4))), 30);
         // Older turns and other items do not count.
         add(&fx, scout, turn(None), 25);
-        let reply = ChatBody::Reply(ReplyItem { text: "hi".into() });
+        let reply = ChatBody::Reply(ReplyItem {
+            text: "hi".into(),
+            cloud: None,
+        });
         add(&fx, scout, reply, 26);
         add(&fx, writer, turn(Some(tokens(500, 0))), 40);
 

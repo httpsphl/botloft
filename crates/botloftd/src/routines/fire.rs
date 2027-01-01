@@ -11,6 +11,7 @@ use botloft_store::{BotRecord, Store};
 use tracing::{debug, warn};
 
 use super::schedule::Plan;
+use crate::cloud_tasks::place;
 use crate::service::{ApiError, ApiResult, bots, messages};
 use crate::state::{Daemon, Event};
 
@@ -26,7 +27,9 @@ pub(super) fn due(daemon: &Daemon, mut routine: Routine, now: i64) {
     let Some(first) = routine.next_run_at else {
         return;
     };
-    let plan = match Plan::new(&routine.schedule, &routine.timezone) {
+    let task = place::task_of(daemon, &routine.id);
+    let clock = super::there::clock_of(daemon, &routine);
+    let plan = match Plan::new(&clock, &routine.timezone) {
         Ok(plan) => plan,
         Err(err) => {
             // Checked when saved; a zone gone from a newer tz database.
@@ -61,6 +64,11 @@ pub(super) fn due(daemon: &Daemon, mut routine: Routine, now: i64) {
         save(daemon, &routine);
         return;
     };
+    if let Some(task) = task {
+        drop(store);
+        super::there::due(daemon, routine, &task, &plan, &times, now);
+        return;
+    }
     if missed > 0 {
         let mut run = skipped(&routine, times[missed - 1], SkipReason::Missed, missed, now);
         run.asked_by = Some(RunAsker::Schedule);
@@ -114,6 +122,12 @@ fn fire_for_owner(
         return Err(ApiError::Conflict(format!("routine {id} is archived")));
     }
     let (crew, bot) = bots::active(&store, &routine.bot_id)?;
+    if store.cloud_routine(id)?.is_some_and(|task| !task.away) {
+        return Err(ApiError::Rule {
+            reason: "cloud_runs_there",
+            message: "this routine runs in Claude's cloud: run it from its page there".to_owned(),
+        });
+    }
     let now = daemon.clock.now_ms();
     let run = attempt(
         daemon,
@@ -221,6 +235,7 @@ pub(super) fn attempt(
         nothing_new: false,
         waited,
         asked_by: Some(asked_by),
+        cloud: false,
     };
     let item = store.fire_run(&run, &message, &delivery)?;
     debug!(routine = %routine.id, run = %run.id, "routine fired");
@@ -250,6 +265,7 @@ pub(super) fn skipped(
         nothing_new: false,
         waited: None,
         asked_by: None,
+        cloud: false,
     }
 }
 

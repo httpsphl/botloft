@@ -64,6 +64,7 @@ fn the_last_copy_of_the_session_still_resumed_comes_back() {
         bot,
         ChatBody::Reply(ReplyItem {
             text: "Done.".into(),
+            cloud: None,
         }),
     );
     let saved = fx.store.saved_todos().expect("saved");

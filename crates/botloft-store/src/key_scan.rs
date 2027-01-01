@@ -162,6 +162,7 @@ mod tests {
             conversation_id: botloft_core::ids::ConversationId::main_of(&fx.bots[bot].id),
             body: ChatBody::Reply(ReplyItem {
                 text: text.to_owned(),
+                cloud: None,
             }),
             created_at: at,
             updated_at: at,

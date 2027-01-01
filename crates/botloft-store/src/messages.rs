@@ -154,6 +154,8 @@ impl Store {
         }
         // Every message to the bot takes the notes it was made to forget.
         Self::send_memory_forgets_in(conn, &message.to_bot_id, &message.id)?;
+        // And what its routines did in Claude's cloud meanwhile.
+        Self::send_cloud_results_in(conn, &delivery.conversation_id, &message.id)?;
         let item = ChatItem {
             id: ChatItemId::generate(),
             bot_id: message.to_bot_id.clone(),

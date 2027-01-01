@@ -4,6 +4,7 @@ use super::*;
 fn items_carry_their_kind() {
     let body = ChatBody::Reply(ReplyItem {
         text: "done".into(),
+        cloud: None,
     });
     let json = serde_json::to_value(&body).expect("serialize");
     assert_eq!(json, serde_json::json!({ "kind": "reply", "text": "done" }));
